@@ -17,3 +17,6 @@ requests.http
 TODO.txt
 .codex
 .cache
+# Shelfaware: local Docker data and overrides
+/db/
+docker-compose.override.yml

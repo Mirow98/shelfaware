@@ -1,3 +1,21 @@
+# Shelfaware
+
+> **Shelfaware is a personal fork of [Yamtrack](https://github.com/FuzzyGrim/Yamtrack)**, the self-hosted media tracker by [FuzzyGrim](https://github.com/FuzzyGrim). All credit for the original project goes to its author and contributors. See [NOTICE.md](NOTICE.md).
+
+Shelfaware aims to be a self-hosted place to track, log and rate movies, shows, anime, manga, games, books, comics and board games, for personal use and a small group of friends, inspired by Letterboxd, Backloggd and Simkl.
+
+Fork documentation (in Portuguese):
+
+- [Vision and goals](docs/shelfaware/visao.md)
+- [Testing Yamtrack (phase 1)](docs/shelfaware/testando-o-yamtrack.md)
+- [Fork workflow, upstream sync and licensing](docs/shelfaware/fluxo-do-fork.md)
+
+License: [AGPL-3.0](LICENSE), inherited from Yamtrack.
+
+---
+
+The original Yamtrack README follows, unchanged.
+
 <!-- --8<-- [start:docs-index-intro] -->
 
 # Yamtrack
