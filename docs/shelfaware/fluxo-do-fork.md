@@ -11,9 +11,9 @@
 
 | Branch | Papel |
 | --- | --- |
-| `main` | Branch padrão do Shelfaware. Todo o trabalho próprio entra aqui. |
-| `dev` | Espelho do `dev` do upstream. Não recebe commits próprios. |
-| `release` | Espelho do `release` do upstream (versões estáveis). |
+| `main` | Branch padrão do Shelfaware. Parte da última **versão estável** do Yamtrack (tag `vX.Y.Z`) e recebe todo o trabalho próprio. |
+| `release` | Espelho do `release` do upstream (versões estáveis). Não recebe commits próprios. |
+| `dev` | Espelho do `dev` do upstream (em desenvolvimento). Serve para acompanhar o que vem por aí e como base para PRs ao Yamtrack. **Nunca** é mesclado no `main`. |
 
 As demais branches (`dependabot/*`, `feat/*` etc.) vieram junto com o fork e pertencem ao upstream. Podem ser apagadas do `origin` sem prejuízo.
 
@@ -21,13 +21,27 @@ Para funcionalidades novas, crie branches a partir de `main` (`feat/nome-curto`)
 
 ## Trazendo novidades do upstream
 
+O `main` acompanha só as **versões estáveis** do Yamtrack. O app em uso roda a imagem publicada `ghcr.io/fuzzygrim/yamtrack` (tag `latest`, que é a última versão estável), então o código e o banco de dados ficam alinhados com a mesma versão.
+
+Quando o Yamtrack publicar uma versão nova:
+
 ```bash
-git fetch upstream
-git switch dev && git merge --ff-only upstream/dev && git push origin dev
-git switch main && git merge dev
+git fetch upstream --tags
+git tag --sort=-creatordate | head -3          # ver a versão mais recente, ex.: v0.27.0
+git switch release && git merge --ff-only upstream/release && git push origin release
+git switch main && git merge v0.27.0           # mesclar a tag da versão, não o dev
 ```
 
-Resolva conflitos no merge para `main`. Quanto mais as mudanças próprias ficarem em arquivos e apps separados (por exemplo, um app Django novo em vez de editar os existentes), mais fácil fica essa sincronização.
+Resolva os conflitos no merge para o `main`, rode os testes e só então atualize a instância.
+
+Regras:
+
+- **Mesclar só tags de versão** (ou o `release`) no `main`. Mesclar o `dev`, mesmo uma vez, traz migrations ainda não publicadas e impede voltar para o trilho estável sem reescrever o histórico.
+- **Correção urgente que só existe no `dev`**: trazer com `git cherry-pick <commit>` em vez de mesclar o `dev`. Na próxima versão estável o git reconhece a mudança.
+- **Sincronizar a cada versão** (não acumular várias): conflitos pequenos são fáceis de resolver.
+- Para manter o `dev` atualizado como referência: `git switch dev && git merge --ff-only upstream/dev && git push origin dev`.
+
+Quanto mais as mudanças próprias ficarem em arquivos e apps separados (por exemplo, um app Django novo em vez de editar os existentes), mais fácil fica essa sincronização.
 
 ## Identidade nos commits
 
