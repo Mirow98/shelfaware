@@ -8,29 +8,38 @@ O upstream mantém uma demo pública: <https://yamtrack.fuzzygrim.com> (usuário
 
 ## Opção B: Docker (o mais próximo de um deploy real)
 
-> Docker não está instalado nesta máquina hoje. No Arch: `sudo pacman -S docker docker-compose` e `sudo systemctl enable --now docker`.
-
 Na raiz do repositório:
 
-1. Crie um `docker-compose.override.yml` (ignorado pelo git) com seus valores, sem editar o `docker-compose.yml` versionado:
+1. Crie o `.env` a partir do modelo e preencha os valores (o `.env` é ignorado pelo git e guarda todos os segredos):
 
    ```bash
-   cat > docker-compose.override.yml <<EOF
-   services:
-     yamtrack:
-       environment:
-         - TZ=America/Sao_Paulo
-         - SECRET=$(openssl rand -hex 32)
-   EOF
+   cp .env.example .env
+   chmod 600 .env
+   sed -i "s/^SECRET=$/SECRET=$(openssl rand -hex 32)/" .env   # gera a SECRET
    ```
 
-2. Suba os containers (o Compose aplica o override automaticamente):
+   Chaves de importação (Steam, Simkl) e chaves próprias de API (IGDB etc.) também vão no `.env`.
+
+2. Crie um `docker-compose.override.yml` (ignorado pelo git) para ajustes locais, sem editar o `docker-compose.yml` versionado. Ele não deve conter segredos, só apontar para o `.env`:
+
+   ```yaml
+   services:
+     yamtrack:
+       env_file: .env
+       environment:
+         - TZ=America/Sao_Paulo
+         # environment tem prioridade sobre env_file e o docker-compose.yml define
+         # SECRET=longstring, por isso SECRET é repassado explicitamente:
+         - SECRET=${SECRET:?defina SECRET no .env}
+   ```
+
+3. Suba os containers (o Compose aplica o override automaticamente):
 
    ```bash
    docker compose up -d
    ```
 
-3. Abra <http://localhost:8000> e crie uma conta pela tela de cadastro.
+4. Abra <http://localhost:8000> e crie uma conta pela tela de cadastro.
 
 Esse modo usa a imagem publicada pelo upstream (`ghcr.io/fuzzygrim/yamtrack`), não o código deste fork. O banco SQLite fica em `./db`, também ignorado pelo git.
 
@@ -50,12 +59,11 @@ npm install -g tailwindcss @tailwindcss/cli
 # Dependências Python
 uv sync
 
-# .env na raiz do repositório (não é versionado)
-cat > .env <<'EOF'
-SECRET=troque-por-um-valor-aleatorio
-DEBUG=True
-TZ=America/Sao_Paulo
-EOF
+# .env na raiz do repositório (não é versionado): o mesmo da opção B.
+# Se ainda não existir: cp .env.example .env e preencha a SECRET.
+# Para desenvolver, exporte DEBUG só no terminal, sem gravar no .env
+# (o .env também vai para o container Docker):
+export DEBUG=True TZ=America/Sao_Paulo
 
 cd src
 uv run manage.py migrate
