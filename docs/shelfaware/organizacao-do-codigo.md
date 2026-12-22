@@ -18,13 +18,19 @@ src/
 │   ├── templates_override/      # só ajustes mínimos de identidade (ver Templates)
 │   ├── static/shelfaware/       # CSS, JS, imagens próprias
 │   ├── locale/                  # traduções das strings próprias
-│   ├── api/                     # endpoints para o front novo (a criar)
+│   ├── api/                     # endpoints DRF do front novo (/api/shelfaware/v1/)
+│   ├── spa.py                   # serve o build do front na rota /app/
+│   ├── static/shelfaware/app/   # build do front (gerado, fora do git)
 │   └── tests/
 ├── config/
     ├── settings_shelfaware.py       # from .settings import * + ajustes do fork
     ├── urls_shelfaware.py           # URLs do fork na frente das do Yamtrack
     └── test_settings_shelfaware.py  # o mesmo para os testes
-frontend/                            # front novo das funcionalidades do Shelfaware (a criar, stack a decidir)
+frontend/                            # front novo: React + TypeScript + Vite (ver direcionamento.md)
+├── src/api/                         # cliente tipado (schema.d.ts gerado), CSRF e login headless
+├── src/routes/                      # telas
+├── openapi.yaml                     # schema da API, gerado do backend
+└── vite.config.ts                   # proxy para o Django no dev, saída do build
 ```
 
 ## Onde cada tipo de mudança entra
@@ -39,6 +45,7 @@ frontend/                            # front novo das funcionalidades do Shelfaw
 | Telas de funcionalidades novas | No front novo (`frontend/`), consumindo a API do app `shelfaware`. Não em templates Django. | Nenhum |
 | Visual e identidade das telas do Yamtrack (nome, logo) | Só se indispensável, com override mínimo de bloco (ver Templates). | Nenhum |
 | Traduções | `locale/` do app próprio: o Django encontra sozinho. | Nenhum |
+| Endpoint para o front | View DRF em `shelfaware/api/` com `@method_decorator(login_not_required, name="dispatch")` (sem isso o login obrigatório do Yamtrack redireciona a chamada para a página de login, em vez de responder 401/403). Depois, `cd frontend && npm run gen:api` para regenerar o `openapi.yaml` e os tipos do cliente. | Nenhum |
 | Testes | `src/shelfaware/tests/`, rodando com `uv run pytest src --ds=config.test_settings_shelfaware` (a opção `--ds` tem prioridade sobre o `pytest.ini`). Salvar um modelo de mídia chama a API do provedor: use `@patch("app.models.providers.services.get_media_metadata")` como os testes do Yamtrack. | Nenhum |
 
 ### Nunca alterar modelos nem migrations do Yamtrack
@@ -81,6 +88,8 @@ A lista deve bater com a tabela abaixo e continuar curta.
 | `README.md` | Seção do Shelfaware no topo | Identificar o fork e dar créditos |
 | `.gitignore` | `/db/` e `docker-compose.override.yml` | Dados e configuração locais |
 | `NOTICE.md`, `.env.example` | Arquivos novos | Créditos e modelo de variáveis de ambiente |
+| `pyproject.toml`, `uv.lock` | `djangorestframework~=3.17.1`, `drf-spectacular~=0.29.0` | API do front novo. São as mesmas versões do `dev` do Yamtrack: quando a API dele sair numa versão estável, as linhas coincidem |
+| `.dockerignore` | `frontend/node_modules` e o build do front | Não levar binários nativos do host para a imagem (Alpine) |
 
 Nada do código do Yamtrack (`src/app`, `src/users` etc.) é alterado pelo esqueleto atual.
 
@@ -91,19 +100,49 @@ O esqueleto em `src/shelfaware/` é um "canário": cada ponto de extensão acima
 - Suíte completa do Yamtrack com os settings do fork: 737 testes passando e 1 falha (`test_hardcover_book`), que depende da API real do Hardcover e falha igual sem o fork. Os testes de integração com navegador (Playwright) não foram incluídos.
 - Ensaio de sincronização: mesclar o `upstream/dev` (106 commits e 7 migrations novas à frente da v0.26.3) no esqueleto, em branch descartável, gerou **um** conflito, no `.gitignore`. `makemigrations --check` não detectou mudanças, o plano de migrations aplicou as do Yamtrack antes da do fork e os testes do canário continuaram passando.
 
+Revalidado em 2026-12-22 com o setup do front (DRF, allauth headless, rota `/app/`): 716 testes passando. As 3 falhas, em `ImportYamtrackPartials`, estouram o tempo também com os settings originais do Yamtrack.
+
+**Testes que dependem de rede:** alguns testes do Yamtrack (provedores, importações do Goodreads e do Yamtrack) consultam APIs reais. Sem chaves próprias no `.env`, eles usam as chaves padrão do Yamtrack, compartilhadas e com limite baixo. Quando o provedor responde 429, o `api_request` do Yamtrack espera e tenta de novo, sem limite de tentativas, e a suíte parece travada. Para rodar a suíte inteira sem esse risco:
+
+```bash
+uv run --with pytest-timeout pytest src --ds=config.test_settings_shelfaware --timeout 60 \
+  --ignore=src/app/tests/test_integration.py --ignore=src/lists/tests/test_integration.py
+```
+
+Um teste que estourar os 60 s deve ser conferido com `--ds=config.test_settings`, que roda sem nada do fork: se falhar igual, é a rede, não o fork.
+
 ## Ao mesclar uma versão nova do Yamtrack
 
 1. Resolver os conflitos (devem aparecer só nos pontos de contato).
 2. Conferir os templates copiados: `git diff <versão anterior> <versão nova> -- src/templates/<arquivo>` mostra o que mudou no original.
-3. Rodar a suíte inteira: `pytest --ds=config.test_settings_shelfaware`.
+3. Rodar a suíte inteira com o limite por teste (comando acima) e, no front, `npm test && npm run typecheck`.
 4. Conferir se as migrations do app próprio ainda aplicam sobre as novas do Yamtrack: `python manage.py migrate --plan`.
+
+## Front novo (`frontend/`)
+
+| Comando (em `frontend/`) | O que faz |
+| --- | --- |
+| `npm install` | Instala as dependências (uma vez, ou quando o `package.json` mudar) |
+| `npm run dev` | Vite com HMR em `http://127.0.0.1:5173/app/` (o `dev.sh` já inicia) |
+| `npm test` | Testes (Vitest + Testing Library) |
+| `npm run typecheck` | Checagem de tipos |
+| `npm run build` | Gera o build em `src/shelfaware/static/shelfaware/app/`, servido pelo Django em `/app/` |
+| `npm run gen:api` | Regenera `openapi.yaml` e `src/api/schema.d.ts` a partir do backend |
+
+Como as peças se encaixam:
+
+- **Dev:** o navegador abre o Vite (5173). O Vite repassa ao Django (8100) os caminhos `/api`, `/_allauth`, `/accounts` e `/static`, então front e API ficam na mesma origem e o cookie de sessão funciona. O proxy preserva o `Host` do navegador (`changeOrigin: false`): sem isso, a checagem de origem do CSRF do Django recusa todo POST com 403.
+- **Produção:** o Django serve o `index.html` do build em qualquer rota sob `/app/` (o roteamento é do front) e o nginx da imagem serve os assets em `/static/shelfaware/app/`. A rota `/app/` também garante o cookie `csrftoken`.
+- **Login:** pelo allauth headless. No navegador, `/_allauth/browser/v1/auth/login` com cookie de sessão e o cabeçalho `X-CSRFToken`. Para um app desktop, `/_allauth/app/v1/auth/login` devolve um token, enviado depois no cabeçalho `X-Session-Token`. A API aceita os dois.
+- **TypeScript 5.9, não 7:** o template do Vite traz o TypeScript 7 (compilador nativo), mas o `openapi-typescript` ainda depende da API em JavaScript do 5.x.
+- **Testes com IP:** fora do `runserver` e do `manage.py test`, o Yamtrack confia no cabeçalho `X-Real-IP` posto pelo nginx, e o rate limit do allauth precisa do IP do cliente. No pytest essa regra também vale, então os testes de login mandam o cabeçalho (ver `src/shelfaware/tests/test_api.py`).
 
 ## Desenvolvimento diário
 
 Para desenvolver, **não é preciso reconstruir a imagem a cada mudança**. O script [scripts/dev.sh](../../scripts/dev.sh) roda o app direto na máquina, com recarga automática:
 
 ```bash
-./scripts/dev.sh        # http://127.0.0.1:8100, Ctrl+C encerra tudo
+./scripts/dev.sh        # Yamtrack em http://127.0.0.1:8100, front novo em http://127.0.0.1:5173/app/; Ctrl+C encerra tudo
 ```
 
 | O que muda | O que acontece |
@@ -119,7 +158,7 @@ O ambiente de desenvolvimento é **isolado da instância em uso**: banco própri
 Fluxo sugerido para cada funcionalidade:
 
 1. `./scripts/dev.sh` e programar vendo o resultado no navegador.
-2. `uv run pytest src/shelfaware --ds=config.test_settings_shelfaware` (rápido, sem Redis nem rede).
+2. `uv run pytest src/shelfaware --ds=config.test_settings_shelfaware` e, no front, `npm test && npm run typecheck`.
 3. Antes de mesclar, `./scripts/build-image.sh` e `docker compose up -d`, para confirmar que funciona na imagem real.
 
 ## Imagem Docker
@@ -130,7 +169,7 @@ A imagem publicada do Yamtrack (`ghcr.io/fuzzygrim/yamtrack`) não contém nada 
 DOCKER_BUILD_NETWORK=host ./scripts/build-image.sh   # gera shelfaware:local
 ```
 
-O script faz duas etapas: constrói a imagem base com o `Dockerfile` do Yamtrack (`yamtrack-base:local`) e depois aplica o [Dockerfile.shelfaware](../../Dockerfile.shelfaware), uma camada fina que define `DJANGO_SETTINGS_MODULE=config.settings_shelfaware` e refaz o `collectstatic`. O entrypoint, o gunicorn e o celery respeitam essa variável (usam `setdefault`), então o `migrate` do container já aplica as migrations do fork. O `DOCKER_BUILD_NETWORK=host` só é necessário se o build não resolver DNS (VPN/NAT do Docker), como acontece na máquina de desenvolvimento.
+O script faz duas etapas: constrói a imagem base com o `Dockerfile` do Yamtrack (`yamtrack-base:local`) e depois aplica o [Dockerfile.shelfaware](../../Dockerfile.shelfaware). Ele compila o front num estágio Node (`npm ci` e `npm run build`, que inclui o typecheck), copia o build para a imagem, define `DJANGO_SETTINGS_MODULE=config.settings_shelfaware` e refaz o `collectstatic`. O entrypoint, o gunicorn e o celery respeitam essa variável (usam `setdefault`), então o `migrate` do container já aplica as migrations do fork. O `DOCKER_BUILD_NETWORK=host` só é necessário se o build não resolver DNS (VPN/NAT do Docker), como acontece na máquina de desenvolvimento.
 
 Para usar a imagem no `docker-compose.override.yml` local, acrescente ao serviço `yamtrack`:
 

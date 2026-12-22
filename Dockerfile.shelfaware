@@ -1,8 +1,19 @@
 # Camada do Shelfaware sobre a imagem construída pelo Dockerfile do Yamtrack
-# (que não é editado). Troca o settings para o do fork e coleta os estáticos
-# do app próprio. Use scripts/build-image.sh, que faz as duas etapas.
+# (que não é editado). Use scripts/build-image.sh, que faz as duas etapas.
 ARG BASE_IMAGE=yamtrack-base:local
+
+# --- Build do front novo (frontend/) ---------------------------------------
+FROM node:24-alpine AS frontend
+WORKDIR /build/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+# O Vite grava em ../src/shelfaware/static/shelfaware/app (ver vite.config.ts).
+RUN mkdir -p ../src/shelfaware/static/shelfaware && npm run build
+
+# --- Imagem final -------------------------------------------------------------
 FROM ${BASE_IMAGE}
 
 ENV DJANGO_SETTINGS_MODULE=config.settings_shelfaware
+COPY --from=frontend /build/src/shelfaware/static/shelfaware/app ./shelfaware/static/shelfaware/app
 RUN python manage.py collectstatic --noinput

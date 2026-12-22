@@ -3,7 +3,8 @@
 #   - runserver recarrega ao salvar arquivos Python ou templates;
 #   - Redis, banco (src/db/) e porta próprios, isolados da instância em uso;
 #   - worker do Celery (precisa ser reiniciado para pegar mudanças em tasks);
-#   - watcher do Tailwind, se o CLI estiver instalado.
+#   - watcher do Tailwind do Yamtrack, se o CLI estiver instalado;
+#   - front novo (frontend/) no Vite, com HMR, em http://127.0.0.1:5173/app/.
 # Uso: ./scripts/dev.sh         (Ctrl+C encerra tudo)
 set -eu
 cd "$(dirname "$0")/.."
@@ -42,5 +43,14 @@ else
   echo "(tailwindcss não instalado: o CSS não será recompilado. npm install -g tailwindcss @tailwindcss/cli)"
 fi
 
-echo "Shelfaware (dev): http://127.0.0.1:${PORT}  |  banco: src/db/db.sqlite3  |  Redis: ${REDIS_PORT}"
+if [ -d frontend/node_modules ]; then
+  (cd frontend && DJANGO_DEV_URL="http://127.0.0.1:${PORT}" npm run -s dev) &
+  PIDS="$PIDS $!"
+  FRONT="  |  front novo (HMR): http://127.0.0.1:5173/app/"
+else
+  FRONT="  |  front novo: rode 'cd frontend && npm install' para ativar"
+fi
+
+echo "Yamtrack/Django (dev): http://127.0.0.1:${PORT}${FRONT}"
+echo "Banco: src/db/db.sqlite3  |  Redis: ${REDIS_PORT}"
 uv run python src/manage.py runserver "127.0.0.1:${PORT}"

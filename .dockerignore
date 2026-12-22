@@ -14,3 +14,7 @@ CLAUDE.md
 requests.http
 TODO.txt
 .codex
+
+# Shelfaware: dependências e build locais do front (a imagem gera os seus)
+frontend/node_modules
+src/shelfaware/static/shelfaware/app

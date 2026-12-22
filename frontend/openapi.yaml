@@ -1,0 +1,62 @@
+openapi: 3.0.3
+info:
+  title: Shelfaware API
+  version: 0.1.0
+paths:
+  /api/shelfaware/v1/csrf/:
+    get:
+      operationId: csrf_retrieve
+      description: Return no content; the cookie is the point.
+      tags:
+      - csrf
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/shelfaware/v1/me/:
+    get:
+      operationId: me_retrieve
+      description: Return the authenticated user.
+      tags:
+      - me
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+components:
+  schemas:
+    Me:
+      type: object
+      description: The authenticated user.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+      required:
+      - id
+      - username
+  securitySchemes:
+    XSessionTokenAuth:
+      type: apiKey
+      in: header
+      name: X-Session-Token
+      description: X-Session-Token authentication
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
