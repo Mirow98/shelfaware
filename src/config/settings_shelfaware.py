@@ -10,3 +10,31 @@ TEMPLATES[0]["DIRS"] = [  # noqa: F405
 
 # Own URLs are tried before Yamtrack's, without editing config/urls.py.
 ROOT_URLCONF = "config.urls_shelfaware"
+
+# --- API para o front novo (frontend/) ------------------------------------
+INSTALLED_APPS += [  # noqa: F405
+    "rest_framework",
+    "drf_spectacular",
+    "allauth.headless",
+]
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        # Navegador (front servido em /app/): cookie de sessão + CSRF.
+        "rest_framework.authentication.SessionAuthentication",
+        # App desktop futuro: token de sessão do allauth headless (X-Session-Token).
+        "allauth.headless.contrib.rest_framework.authentication.XSessionTokenAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Shelfaware API",
+    "VERSION": "0.1.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "SCHEMA_PATH_PREFIX": "/api/shelfaware/v[0-9]+",
+}
+
+# As páginas de login do Yamtrack continuam funcionando ao lado da API headless.
+HEADLESS_ONLY = False

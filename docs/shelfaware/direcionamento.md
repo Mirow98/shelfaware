@@ -56,7 +56,7 @@ Para que empacotar depois seja simples, o front novo segue estas regras desde o 
 
 - **Custos conhecidos de um app desktop:** um build por sistema operacional (CI), assinatura de código no Windows para evitar o aviso do SmartScreen, e atualização automática. Como o servidor é compartilhado com amigos, o app seria sempre um cliente dele, nunca uma instalação autônoma.
 
-## 7. Stack · proposta (aguardando aprovação)
+## 7. Stack · decidida
 
 Baseada na entrevista de produto de 2026-12-22 ([visao.md](visao.md#ideias-de-evolução)): uso em celular e computador, identidade visual forte, experiência prévia com React, sem necessidade de offline, VPS a longo prazo, e a meta de substituir toda a interface do Yamtrack aos poucos.
 
@@ -96,12 +96,14 @@ Baseada na entrevista de produto de 2026-12-22 ([visao.md](visao.md#ideias-de-ev
 
 Começar pelas sugestões dos próprios provedores (TMDB, IGDB, Last.fm/MusicBrainz para artistas parecidos), filtradas pelo que já foi consumido e ponderadas pelas suas notas. Um algoritmo próprio só depois, quando houver dados.
 
-### Ordem sugerida
+### Ordem de execução (decidida em 2026-12-22)
 
-1. **Piloto: Perfil e retrospectiva.** Usa só dados que já existem (sem domínio novo), é muito visual e começa só com leitura. Testa de ponta a ponta a stack, a API, a autenticação, os gráficos e a identidade visual com o menor risco.
-2. **Música.** O primeiro domínio novo: modelos, catálogo, importação do Last.fm e telas. Exige Postgres antes da importação de histórico.
-3. **Recomendações.** Ficam melhores com os dados de música e das notas já no sistema.
-4. **Migração das telas do Yamtrack**, uma a uma, conforme a necessidade.
+1. **Setup:** Vite + React servido pelo Django em `/app/`, login pelo allauth headless, um endpoint DRF com cliente tipado gerado, HMR no desenvolvimento junto do `dev.sh` e a imagem Docker incluindo o build do front. É o "hello world" que valida a stack de ponta a ponta.
+2. **Casca do app:** layout, navegação e tema (a identidade visual).
+3. **Primeira tela replicada: Estatísticas** (`statistics.html` do Yamtrack). Só leitura, e semente de "Perfil e retrospectiva".
+4. **Demais telas do Yamtrack**, uma por tarefa, refeitas do jeito desejado. As funcionalidades novas (música, recomendações) entram quando fizer sentido.
+
+A modelagem de música (contagem de escutas por mês em vez de uma linha por escuta, por exemplo) e a necessidade do PostgreSQL se decidem na spec da música.
 
 ## Histórico
 
@@ -109,3 +111,4 @@ Começar pelas sugestões dos próprios provedores (TMDB, IGDB, Last.fm/MusicBra
 | --- | --- |
 | 2026-12-22 | Documento criado: decisões 1 a 6 e itens em aberto da 7 |
 | 2026-12-22 | Proposta de stack (7) a partir da entrevista de produto |
+| 2026-12-22 | Stack aprovada; ordem: setup, casca, Estatísticas, demais telas |
