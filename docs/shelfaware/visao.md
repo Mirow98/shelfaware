@@ -32,7 +32,8 @@ Em vez de começar do zero, o Shelfaware é um **fork do [Yamtrack](https://gith
 ## Fora do escopo (por enquanto)
 
 - Ser um serviço público ou comercial.
-- Reescrever o Yamtrack ou trocar a stack (Django + Celery + Redis + Tailwind).
+- Funções sociais (feed de amigos, curtidas, comentários): fora por enquanto, decisão da entrevista de 2026-12-22.
+- Reescrever o backend do Yamtrack ou trocar a stack do servidor (Django + Celery + Redis). A interface, por outro lado, será substituída aos poucos ([direcionamento.md](direcionamento.md)).
 - Competir em escala com os serviços que inspiram o projeto.
 
 ## Fases
@@ -50,7 +51,24 @@ As decisões técnicas (base estável, front separado para as funcionalidades no
 
 Lista aberta, para preencher e priorizar depois da fase de avaliação. Cada ideia aprovada vira uma spec em `docs/shelfaware/specs/`.
 
-- [ ] _(a definir)_
+Levantadas na entrevista de produto de 2026-12-22, em ordem de prioridade:
+
+- [ ] **Perfil e retrospectiva:** estatísticas ricas e "retrospectiva do ano" (estilo Spotify Wrapped / Letterboxd Year in Review) sobre filmes, séries, anime, jogos e música.
+- [ ] **Música (domínio novo, o Yamtrack não tem):** busca e páginas de álbum/artista, avaliação e review de álbuns, e histórico de escuta importado automaticamente (scrobble via Last.fm/Spotify), com estatísticas.
+- [ ] **Sugestões e recomendações:** o que assistir, jogar ou ouvir a seguir, a partir do que já foi consumido e avaliado.
+- [ ] **Registro em dois níveis:** status/progresso por item (como o Yamtrack já faz) e, opcionalmente, um diário de entradas com data, nota e review (rewatch gera nova entrada). Verificar na fase 1 o quanto o "journal" do Yamtrack já cobre.
+- [ ] **Registro automático:** Jellyfin/Plex/Emby e Steam (o Yamtrack já tem integrações) e Spotify/Last.fm (novo).
+- [ ] **Interface própria:** com o tempo, substituir toda a interface do Yamtrack por um front com identidade visual forte, migrando tela a tela ([direcionamento.md](direcionamento.md)).
+
+Perfil de uso que orienta as decisões:
+
+| Aspecto | Resposta |
+| --- | --- |
+| Dispositivos | Celular e computador, com peso parecido |
+| Mídias prioritárias | Filmes e séries, jogos, anime, música (mangá, livros, quadrinhos e board games seguem como no Yamtrack) |
+| Social | Nenhum por enquanto (cada um com sua conta) |
+| Offline | Não precisa |
+| Hospedagem | Local por enquanto; VPS a longo prazo |
 
 Perguntas a responder durante a avaliação:
 
