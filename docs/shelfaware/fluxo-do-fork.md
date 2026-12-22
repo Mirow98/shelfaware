@@ -41,7 +41,7 @@ Regras:
 - **Sincronizar a cada versão** (não acumular várias): conflitos pequenos são fáceis de resolver.
 - Para manter o `dev` atualizado como referência: `git switch dev && git merge --ff-only upstream/dev && git push origin dev`.
 
-Quanto mais as mudanças próprias ficarem em arquivos e apps separados (por exemplo, um app Django novo em vez de editar os existentes), mais fácil fica essa sincronização.
+Quanto mais as mudanças próprias ficarem em arquivos e apps separados, mais fácil fica essa sincronização. As regras para isso estão em [organizacao-do-codigo.md](organizacao-do-codigo.md).
 
 ## Identidade nos commits
 

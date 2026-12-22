@@ -9,6 +9,7 @@ Fork documentation (in Portuguese):
 - [Vision and goals](docs/shelfaware/visao.md)
 - [Testing Yamtrack (phase 1)](docs/shelfaware/testando-o-yamtrack.md)
 - [Fork workflow, upstream sync and licensing](docs/shelfaware/fluxo-do-fork.md)
+- [How to organize the fork's own code](docs/shelfaware/organizacao-do-codigo.md)
 
 License: [AGPL-3.0](LICENSE), inherited from Yamtrack.
 
