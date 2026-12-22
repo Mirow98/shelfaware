@@ -95,4 +95,20 @@ O esqueleto em `src/shelfaware/` é um "canário": cada ponto de extensão acima
 
 ## Imagem Docker
 
-Hoje a instância roda a imagem publicada do Yamtrack (`ghcr.io/fuzzygrim/yamtrack`), que não contém nada do fork. Quando existir código próprio, a instância precisa rodar uma imagem construída a partir do `main` (`build: .` no compose, ou uma imagem publicada pelo próprio fork) com `DJANGO_SETTINGS_MODULE=config.settings_shelfaware`. Isso entra na fase 2 ([visao.md](visao.md#fases)).
+A imagem publicada do Yamtrack (`ghcr.io/fuzzygrim/yamtrack`) não contém nada do fork. Para rodar o código próprio, a imagem é construída a partir do `main`, sem editar o `Dockerfile` do Yamtrack:
+
+```bash
+DOCKER_BUILD_NETWORK=host ./scripts/build-image.sh   # gera shelfaware:local
+```
+
+O script faz duas etapas: constrói a imagem base com o `Dockerfile` do Yamtrack (`yamtrack-base:local`) e depois aplica o [Dockerfile.shelfaware](../../Dockerfile.shelfaware), uma camada fina que define `DJANGO_SETTINGS_MODULE=config.settings_shelfaware` e refaz o `collectstatic`. O entrypoint, o gunicorn e o celery respeitam essa variável (usam `setdefault`), então o `migrate` do container já aplica as migrations do fork. O `DOCKER_BUILD_NETWORK=host` só é necessário se o build não resolver DNS (VPN/NAT do Docker), como acontece na máquina de desenvolvimento.
+
+Para usar a imagem no `docker-compose.override.yml` local, acrescente ao serviço `yamtrack`:
+
+```yaml
+    image: shelfaware:local
+```
+
+Depois de qualquer mudança no código, rode o script de novo e `docker compose up -d`.
+
+Validado em 2026-12-22: imagem construída a partir do `main`, container saudável (`/health/`), migration do fork aplicada pelo entrypoint e páginas do canário respondendo (`/shelfaware/ping/`, cabeçalho `X-Shelfaware` na home, comentário do override no HTML). O teste rodou em rede, Redis e banco descartáveis, sem tocar na instância de uso.

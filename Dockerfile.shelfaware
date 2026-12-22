@@ -1,0 +1,8 @@
+# Camada do Shelfaware sobre a imagem construída pelo Dockerfile do Yamtrack
+# (que não é editado). Troca o settings para o do fork e coleta os estáticos
+# do app próprio. Use scripts/build-image.sh, que faz as duas etapas.
+ARG BASE_IMAGE=yamtrack-base:local
+FROM ${BASE_IMAGE}
+
+ENV DJANGO_SETTINGS_MODULE=config.settings_shelfaware
+RUN python manage.py collectstatic --noinput
