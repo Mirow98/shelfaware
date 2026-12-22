@@ -21,6 +21,7 @@ src/
 │   └── tests/
 └── config/
     ├── settings_shelfaware.py       # from .settings import * + ajustes do fork
+    ├── urls_shelfaware.py           # URLs do fork na frente das do Yamtrack
     └── test_settings_shelfaware.py  # o mesmo para os testes
 ```
 
@@ -31,11 +32,11 @@ src/
 | Configuração | `config/settings_shelfaware.py` importa tudo de `config/settings.py` e acrescenta o que precisar (app em `INSTALLED_APPS`, pasta de templates, variáveis novas). Ativado por `DJANGO_SETTINGS_MODULE=config.settings_shelfaware` no ambiente: `manage.py`, `wsgi.py` e `celery.py` usam `setdefault`, então respeitam a variável. | Nenhum |
 | Dados novos (reviews, diário, feed) | Modelos no app próprio, apontando para os modelos do Yamtrack. | Nenhum |
 | Reagir a algo do Yamtrack (ex.: item marcado como visto) | Signals (`post_save`, `post_delete`) registrados no `apps.py` do app próprio. | Nenhum |
-| Mudar uma tela ou view existente | Subclasse da view do Yamtrack no app próprio e URL própria apontando para ela, registrada antes da original. | `config/urls.py` (1 linha) |
-| Páginas novas | Views e URLs no app próprio. | `config/urls.py` (a mesma linha) |
+| Mudar uma tela ou view existente | View no app próprio que chama (ou herda de) a do Yamtrack e uma URL com o mesmo caminho em `shelfaware/urls.py`. O `urls_shelfaware.py` coloca as URLs do fork **antes** das do Yamtrack, então a do fork vence. | Nenhum |
+| Páginas novas | Views e URLs no app próprio. | Nenhum |
 | Visual e identidade (nome, logo, cores) | Override de templates e CSS próprio (ver abaixo). | Nenhum, ou um `{% block %}` novo |
 | Traduções | `locale/` do app próprio: o Django encontra sozinho. | Nenhum |
-| Testes | `src/shelfaware/tests/`, rodando com `pytest --ds=config.test_settings_shelfaware` (a opção `--ds` tem prioridade sobre o `pytest.ini`). | Nenhum |
+| Testes | `src/shelfaware/tests/`, rodando com `uv run pytest src --ds=config.test_settings_shelfaware` (a opção `--ds` tem prioridade sobre o `pytest.ini`). Salvar um modelo de mídia chama a API do provedor: use `@patch("app.models.providers.services.get_media_metadata")` como os testes do Yamtrack. | Nenhum |
 
 ### Nunca alterar modelos nem migrations do Yamtrack
 
@@ -43,11 +44,13 @@ src/
 
 ### Templates
 
+> O `settings_shelfaware.py` troca o `ROOT_URLCONF` para `config.urls_shelfaware`, que importa as URLs do Yamtrack e põe as do fork na frente. Assim o `config/urls.py` do Yamtrack não é editado.
+
 O `config/settings.py` do Yamtrack busca templates primeiro em `src/templates/` e só depois nos apps. Para substituir um template, o settings próprio coloca `src/shelfaware/templates_override/` **antes** dessa pasta em `TEMPLATES["DIRS"]`. Um arquivo com o mesmo caminho passa a valer no lugar do original.
 
 Do jeito mais leve para o mais pesado:
 
-1. **Estender e sobrescrever só um bloco.** O override pode começar com `{% extends "base.html" %}` mesmo se chamando `base.html`: o Django carrega o próximo template com esse nome na ordem de busca, que é o original. Basta redefinir o `{% block %}` desejado (o `base.html` já tem `extra_head`, `content`, `sidebar_*` etc.).
+1. **Estender e sobrescrever só um bloco.** Atenção: se um template filho (por exemplo `lists/custom_lists.html`) redefine o mesmo bloco sem `{{ block.super }}`, a versão do filho vence a do override. Escolha blocos que as páginas filhas não redefinem, ou confira na página que importa. O override pode começar com `{% extends "base.html" %}` mesmo se chamando `base.html`: o Django carrega o próximo template com esse nome na ordem de busca, que é o original. Basta redefinir o `{% block %}` desejado (o `base.html` já tem `extra_head`, `content`, `sidebar_*` etc.).
 2. **Criar o bloco que falta.** Se não houver bloco no lugar certo, acrescentar no template original um bloco vazio, `{% block shelfaware_xxx %}{% endblock %}`. É uma alteração de uma linha, que raramente conflita.
 3. **Copiar o template inteiro.** Só em último caso. A cópia não gera conflito quando o original muda, ela simplesmente fica desatualizada sem aviso. Anote no topo da cópia de qual versão ela veio (`{# shelfaware: copiado da v0.26.3 #}`) e registre na tabela de pontos de contato.
 
@@ -72,7 +75,16 @@ A lista deve bater com a tabela abaixo e continuar curta.
 | --- | --- | --- |
 | `README.md` | Seção do Shelfaware no topo | Identificar o fork e dar créditos |
 | `.gitignore` | `/db/` e `docker-compose.override.yml` | Dados e configuração locais |
-| `config/urls.py` | _(futuro)_ `include("shelfaware.urls")` | Rotas do app próprio |
+| `NOTICE.md`, `.env.example` | Arquivos novos | Créditos e modelo de variáveis de ambiente |
+
+Nada do código do Yamtrack (`src/app`, `src/users` etc.) é alterado pelo esqueleto atual.
+
+## Validação
+
+O esqueleto em `src/shelfaware/` é um "canário": cada ponto de extensão acima tem um teste em `src/shelfaware/tests/test_canary.py` (modelo ligado ao Yamtrack, signal, URL nova, URL sobreposta, override de template). Em 2026-12-22 ele foi validado:
+
+- Suíte completa do Yamtrack com os settings do fork: 737 testes passando e 1 falha (`test_hardcover_book`), que depende da API real do Hardcover e falha igual sem o fork. Os testes de integração com navegador (Playwright) não foram incluídos.
+- Ensaio de sincronização: mesclar o `upstream/dev` (106 commits e 7 migrations novas à frente da v0.26.3) no esqueleto, em branch descartável, gerou **um** conflito, no `.gitignore`. `makemigrations --check` não detectou mudanças, o plano de migrations aplicou as do Yamtrack antes da do fork e os testes do canário continuaram passando.
 
 ## Ao mesclar uma versão nova do Yamtrack
 
