@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{# shelfaware: canary. Extends the original base.html (next in the search order) and adds to one block. #}
+{% block sidebar_logout %}
+  {{ block.super }}
+  <!-- shelfaware-canary -->
+{% endblock sidebar_logout %}
