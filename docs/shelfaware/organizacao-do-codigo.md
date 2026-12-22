@@ -93,6 +93,30 @@ O esqueleto em `src/shelfaware/` é um "canário": cada ponto de extensão acima
 3. Rodar a suíte inteira: `pytest --ds=config.test_settings_shelfaware`.
 4. Conferir se as migrations do app próprio ainda aplicam sobre as novas do Yamtrack: `python manage.py migrate --plan`.
 
+## Desenvolvimento diário
+
+Para desenvolver, **não é preciso reconstruir a imagem a cada mudança**. O script [scripts/dev.sh](../../scripts/dev.sh) roda o app direto na máquina, com recarga automática:
+
+```bash
+./scripts/dev.sh        # http://127.0.0.1:8100, Ctrl+C encerra tudo
+```
+
+| O que muda | O que acontece |
+| --- | --- |
+| Arquivo Python (views, models, signals) | O `runserver` recarrega sozinho em 1 ou 2 segundos |
+| Template ou override | Vale na próxima requisição (com `DEBUG=True` os templates não ficam em cache) |
+| Task do Celery | Precisa reiniciar o script, o worker não recarrega |
+| Model novo ou alterado | `uv run python src/manage.py makemigrations shelfaware`; o `migrate` roda ao reiniciar o script |
+| Classe nova de CSS (Tailwind) | O script recompila sozinho se o CLI estiver instalado (`npm install -g tailwindcss @tailwindcss/cli`) |
+
+O ambiente de desenvolvimento é **isolado da instância em uso**: banco próprio (`src/db/db.sqlite3`, vazio no início: crie uma conta pela tela de cadastro), Redis próprio (container `shelfaware-dev-redis`, porta 6380) e porta própria (8100). O isolamento do Redis importa: se o worker de desenvolvimento usasse o Redis da instância, ele poderia consumir tarefas dela. Para testar com dados reais, copie um backup do banco para `src/db/db.sqlite3` com o app parado (nunca aponte o dev para o `db/` da instância).
+
+Fluxo sugerido para cada funcionalidade:
+
+1. `./scripts/dev.sh` e programar vendo o resultado no navegador.
+2. `uv run pytest src/shelfaware --ds=config.test_settings_shelfaware` (rápido, sem Redis nem rede).
+3. Antes de mesclar, `./scripts/build-image.sh` e `docker compose up -d`, para confirmar que funciona na imagem real.
+
 ## Imagem Docker
 
 A imagem publicada do Yamtrack (`ghcr.io/fuzzygrim/yamtrack`) não contém nada do fork. Para rodar o código próprio, a imagem é construída a partir do `main`, sem editar o `Dockerfile` do Yamtrack:

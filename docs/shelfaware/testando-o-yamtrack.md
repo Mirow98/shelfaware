@@ -69,7 +69,8 @@ cd src
 uv run manage.py migrate
 uv run manage.py compilemessages
 cd ..
-uvx honcho -e /dev/null start   # web + celery + tailwind
+uvx honcho -e /dev/null start   # web + celery + tailwind (forma do upstream)
+# No fork, prefira ./scripts/dev.sh: Redis, banco e porta próprios (ver organizacao-do-codigo.md)
 ```
 
 O app fica em <http://localhost:8000>. As chaves de API (TMDB, MAL, IGDB etc.) têm valores padrão; para uso contínuo vale criar as suas, principalmente IGDB (jogos), que tem limite baixo. Detalhes em [env-variables.md](../env-variables.md) e no guia de desenvolvimento do upstream, [development.md](../development.md).
