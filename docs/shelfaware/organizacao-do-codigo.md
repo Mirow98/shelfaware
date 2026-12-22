@@ -1,6 +1,6 @@
 # Organização do código próprio
 
-Como escrever código no Shelfaware sem dificultar a sincronização com o Yamtrack. O fluxo de sincronização em si (branches, tags, comandos) está em [fluxo-do-fork.md](fluxo-do-fork.md).
+Como escrever código no Shelfaware sem dificultar a sincronização com o Yamtrack. As decisões por trás destas regras estão em [direcionamento.md](direcionamento.md). O fluxo de sincronização em si (branches, tags, comandos) está em [fluxo-do-fork.md](fluxo-do-fork.md).
 
 ## Princípio
 
@@ -15,14 +15,16 @@ src/
 │   ├── migrations/              # só migrations deste app
 │   ├── views.py, urls.py, forms.py, signals.py
 │   ├── templates/shelfaware/    # templates novos
-│   ├── templates_override/      # templates que substituem os do Yamtrack (ver abaixo)
+│   ├── templates_override/      # só ajustes mínimos de identidade (ver Templates)
 │   ├── static/shelfaware/       # CSS, JS, imagens próprias
 │   ├── locale/                  # traduções das strings próprias
+│   ├── api/                     # endpoints para o front novo (a criar)
 │   └── tests/
-└── config/
+├── config/
     ├── settings_shelfaware.py       # from .settings import * + ajustes do fork
     ├── urls_shelfaware.py           # URLs do fork na frente das do Yamtrack
     └── test_settings_shelfaware.py  # o mesmo para os testes
+frontend/                            # front novo das funcionalidades do Shelfaware (a criar, stack a decidir)
 ```
 
 ## Onde cada tipo de mudança entra
@@ -34,7 +36,8 @@ src/
 | Reagir a algo do Yamtrack (ex.: item marcado como visto) | Signals (`post_save`, `post_delete`) registrados no `apps.py` do app próprio. | Nenhum |
 | Mudar uma tela ou view existente | View no app próprio que chama (ou herda de) a do Yamtrack e uma URL com o mesmo caminho em `shelfaware/urls.py`. O `urls_shelfaware.py` coloca as URLs do fork **antes** das do Yamtrack, então a do fork vence. | Nenhum |
 | Páginas novas | Views e URLs no app próprio. | Nenhum |
-| Visual e identidade (nome, logo, cores) | Override de templates e CSS próprio (ver abaixo). | Nenhum, ou um `{% block %}` novo |
+| Telas de funcionalidades novas | No front novo (`frontend/`), consumindo a API do app `shelfaware`. Não em templates Django. | Nenhum |
+| Visual e identidade das telas do Yamtrack (nome, logo) | Só se indispensável, com override mínimo de bloco (ver Templates). | Nenhum |
 | Traduções | `locale/` do app próprio: o Django encontra sozinho. | Nenhum |
 | Testes | `src/shelfaware/tests/`, rodando com `uv run pytest src --ds=config.test_settings_shelfaware` (a opção `--ds` tem prioridade sobre o `pytest.ini`). Salvar um modelo de mídia chama a API do provedor: use `@patch("app.models.providers.services.get_media_metadata")` como os testes do Yamtrack. | Nenhum |
 
@@ -44,6 +47,8 @@ src/
 
 ### Templates
 
+> **Regra:** os templates do Yamtrack não são editados nem copiados. A próxima versão do Yamtrack reescreve 51 dos 74 templates para traduções ([direcionamento.md](direcionamento.md#3-interface-os-templates-do-yamtrack-ficam-intocados--decidida)). Telas novas vão para o front novo. O mecanismo abaixo fica disponível só para ajustes mínimos de identidade, e só a opção 1.
+
 > O `settings_shelfaware.py` troca o `ROOT_URLCONF` para `config.urls_shelfaware`, que importa as URLs do Yamtrack e põe as do fork na frente. Assim o `config/urls.py` do Yamtrack não é editado.
 
 O `config/settings.py` do Yamtrack busca templates primeiro em `src/templates/` e só depois nos apps. Para substituir um template, o settings próprio coloca `src/shelfaware/templates_override/` **antes** dessa pasta em `TEMPLATES["DIRS"]`. Um arquivo com o mesmo caminho passa a valer no lugar do original.
@@ -52,7 +57,7 @@ Do jeito mais leve para o mais pesado:
 
 1. **Estender e sobrescrever só um bloco.** Atenção: se um template filho (por exemplo `lists/custom_lists.html`) redefine o mesmo bloco sem `{{ block.super }}`, a versão do filho vence a do override. Escolha blocos que as páginas filhas não redefinem, ou confira na página que importa. O override pode começar com `{% extends "base.html" %}` mesmo se chamando `base.html`: o Django carrega o próximo template com esse nome na ordem de busca, que é o original. Basta redefinir o `{% block %}` desejado (o `base.html` já tem `extra_head`, `content`, `sidebar_*` etc.).
 2. **Criar o bloco que falta.** Se não houver bloco no lugar certo, acrescentar no template original um bloco vazio, `{% block shelfaware_xxx %}{% endblock %}`. É uma alteração de uma linha, que raramente conflita.
-3. **Copiar o template inteiro.** Só em último caso. A cópia não gera conflito quando o original muda, ela simplesmente fica desatualizada sem aviso. Anote no topo da cópia de qual versão ela veio (`{# shelfaware: copiado da v0.26.3 #}`) e registre na tabela de pontos de contato.
+3. **Copiar o template inteiro.** Não usar (ver a regra acima). Registrado aqui só para documentar o risco: A cópia não gera conflito quando o original muda, ela simplesmente fica desatualizada sem aviso. Anote no topo da cópia de qual versão ela veio (`{# shelfaware: copiado da v0.26.3 #}`) e registre na tabela de pontos de contato.
 
 ## Quando for inevitável alterar o Yamtrack
 

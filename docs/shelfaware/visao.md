@@ -46,6 +46,8 @@ Em vez de começar do zero, o Shelfaware é um **fork do [Yamtrack](https://gith
 
 ## Ideias de evolução
 
+As decisões técnicas (base estável, front separado para as funcionalidades novas, API própria) estão em [direcionamento.md](direcionamento.md).
+
 Lista aberta, para preencher e priorizar depois da fase de avaliação. Cada ideia aprovada vira uma spec em `docs/shelfaware/specs/`.
 
 - [ ] _(a definir)_
