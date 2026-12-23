@@ -380,6 +380,10 @@ One commit each. Part A can be tried before part B starts.
 
 None. Answered on 2026-12-22 by approving the proposals: online search covers one media type at a time, starting with the last used; completed titles offer no rewatch (games still log hours); a title is not removed from the new front, except by "Desfazer" right after adding.
 
+## Later
+
+- **Tags scoped to media types** (raised by the owner on 2026-12-22, not part of this slice): besides global tags, a tag could be offered only on a set of media types. Likely shape: `Tag.media_types`, empty meaning all, so existing tags stay global and the migration only adds a column. Suggestions and filter chips would follow the media chosen at the top. It does not change how other slices are written, since every screen reads tags from the same endpoint.
+
 ## References
 
 - Mock: `docs/shelfaware/mock/Biblioteca.dc.html`, `Card.dc.html`, `screens/biblioteca.png`
