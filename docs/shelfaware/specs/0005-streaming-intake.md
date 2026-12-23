@@ -411,6 +411,13 @@ For the owner:
 
 Answered on 2026-12-23: rewatches are recorded without asking, whatever the source.
 
+## Later
+
+Left by the owner for a later round (2026-12-23); none is needed to use what is built.
+
+- **A season seen whole, told by counting:** when the file has, under one season or series, as many different episodes as the season has, record all of it with no names needed. The date of each episode would come from the order of the file. It would spare most questions about an anime not yet in the library whose names differ.
+- **Numbers from Netflix itself:** neither history file has them; the extension may read them (spec 0009, to be confirmed by the probe of spec 0008).
+
 ## References
 
 - `src/shelfaware/episodes.py`, `actions.py`, `igdb_series.py`, `src/integrations/webhooks/`, `src/integrations/imports/helpers.py`

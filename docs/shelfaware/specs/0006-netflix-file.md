@@ -123,7 +123,7 @@ The file is read inside the request, and only the viewings are stored. The impor
 
 ### Data, configuration and interfaces
 
-**Formats**, from memory and public descriptions. Task 1 checks both against real files. `[Confirm]`
+**Formats**, from memory and public descriptions. The quick file was checked against the owner's on 2026-12-23: columns `Title,Date`, dates as month/day/year with two digits, and names as below; some series have no season segment at all, and no row has an episode number. The complete file is still to be checked. `[Confirm]`
 
 | | Quick file | Complete file |
 |---|---|---|
