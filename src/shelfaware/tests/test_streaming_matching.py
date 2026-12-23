@@ -199,8 +199,25 @@ class EpisodeTests(StreamingTestCase):
         found = matching.find_episode("1", "pt-BR", **more)
         return found and (found["season"], found["number"])
 
-    def test_by_number(self):
-        self.assertEqual(self.find(season=2, episode=1), (2, 1))
+    def test_by_number_when_the_season_has_the_same_size(self):
+        self.assertEqual(self.find(season=2, episode=1, season_size=2), (2, 1))
+
+    def test_a_season_split_differently_is_not_guessed(self):
+        self.assertIsNone(self.find(season=2, episode=1, season_size=8))
+        self.assertIsNone(self.find(season=2, episode=1))
+
+    def test_the_name_comes_before_the_number(self):
+        found = self.find(
+            season=2, episode=1, season_size=2, episode_names=["Segredos"]
+        )
+
+        self.assertEqual(found, (1, 1))
+
+    def test_the_number_picks_among_two_of_one_name(self):
+        both = {"episode_names": ["Mentiras"], "episode": 2, "season_size": 2}
+
+        self.assertEqual(self.find(season=2, **both), (2, 2))
+        self.assertIsNone(self.find(season=0, **both))
 
     def test_a_number_that_does_not_exist_falls_to_the_name(self):
         found = self.find(season=5, episode=9, episode_names=["Segredos"])

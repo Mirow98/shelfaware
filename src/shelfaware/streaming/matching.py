@@ -250,6 +250,30 @@ def _by_number(data, season, episode):
     return None
 
 
+def _sized_number(data, season, episode, season_size, named):
+    """Return the episode of a service's numbers, if they can be trusted.
+
+    The season has to be of the size the service says, and when the name found
+    several, the number has to be one of them.
+    """
+    size = next(
+        (len(one["episodes"]) for one in data["seasons"] if one["number"] == season),
+        None,
+    )
+    found = _by_number(data, season, episode)
+    if not found or size != season_size:
+        return None
+    if named and (season, episode) not in {(o["season"], o["number"]) for o in named}:
+        return None
+    return found
+
+
+def episode_at(media_id, language, season, episode):
+    """Return the episode of a number the user gave, or None."""
+    data = tmdb_data.show(media_id, tmdb_data.languages(language)[0])
+    return _by_number(data, season, episode)
+
+
 def _labelled(data, season_name):
     """Return the season a label points to, by its name or its number."""
     if not season_name:
@@ -301,28 +325,32 @@ def find_episode(
     *,
     season=None,
     episode=None,
+    season_size=None,
     season_name="",
     episode_names=(),
 ):
     """Return the season, number and runtime of an episode, or None when unsure.
 
-    By number when the source gives it and it exists; by name otherwise.
+    By name first. A service may split or join seasons its own way, so its
+    numbers only settle what the name does not, and only when the season has as
+    many episodes in the catalogue as the service says.
     """
     spoken = tmdb_data.languages(language)
-    if season is not None and episode is not None:
-        found = _by_number(tmdb_data.show(media_id, spoken[0]), season, episode)
-        if found:
-            return found
-
+    numbered = season is not None and episode is not None
     wanted = {names.key(name) for name in episode_names if name}
-    if not wanted:
+    named = []
+    for one_language in spoken if wanted else ():
+        named = _by_name(tmdb_data.show(media_id, one_language), season_name, wanted)
+        if named:
+            break
+    if len(named) == 1:
+        return named[0]
+    if numbered:
+        data = tmdb_data.show(media_id, spoken[0])
+        return _sized_number(data, season, episode, season_size, named)
+    # Two episodes of one name: asking is better than guessing.
+    if named or not wanted:
         return None
-    for one_language in spoken:
-        data = tmdb_data.show(media_id, one_language)
-        found = _by_name(data, season_name, wanted)
-        if found:
-            # Two episodes of one name: asking is better than guessing.
-            return found[0] if len(found) == 1 else None
     data = tmdb_data.show(media_id, spoken[0])
     for name in episode_names:
         found = name and _numbered(data, season_name, name)

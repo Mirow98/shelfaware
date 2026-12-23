@@ -15,7 +15,9 @@ main,
 form,
 section,
 #no-permission,
-#unprotected {
+#unprotected,
+#reading,
+li {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -45,12 +47,11 @@ ul {
 }
 
 li {
-  padding: 6px 0;
+  padding: 8px 0;
   border-top: 1px solid #3b404b;
 }
 
 li span {
-  display: block;
   color: #a9aeba;
   font-size: 12px;
 }

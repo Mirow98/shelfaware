@@ -1,4 +1,4 @@
-import { trial } from './trial'
+import { netflix } from './netflix'
 import type { Service } from './types'
 
-export const SERVICES: Service[] = [trial]
+export const SERVICES: Service[] = [netflix()]

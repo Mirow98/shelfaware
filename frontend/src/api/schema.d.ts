@@ -1546,6 +1546,8 @@ export interface components {
             year?: number;
             season?: number;
             episode?: number;
+            /** @description How many episodes the service says the season has. */
+            season_size?: number;
             season_name?: string;
             episode_name?: string;
             /** @description Percentage. */

@@ -400,7 +400,7 @@ describe('connected browsers', () => {
 })
 
 /** Uma extensão de mentira: anota o que a página pede e diz o que se mandar. */
-function fakeExtension(state: { connected: boolean; running?: boolean } | null) {
+function fakeExtension(state: { connected: boolean; running?: boolean; services?: object[] } | null) {
   const asked: { type: string; code?: string }[] = []
   const dispatch = (message: object, from: object = {}) => {
     window.dispatchEvent(
@@ -426,8 +426,10 @@ function fakeExtension(state: { connected: boolean; running?: boolean } | null) 
 describe('the extension of this browser', () => {
   const sync = () => screen.findByRole('button', { name: 'Sincronizar agora' })
 
+  const netflix = { id: 'netflix', name: 'Netflix', state: 'ok', lastSyncAt: null, on: true, profile: 'Perfil Um' }
+
   it('syncs from the screen, shows the progress and then what arrived', async () => {
-    const extension = fakeExtension({ connected: true })
+    const extension = fakeExtension({ connected: true, services: [netflix] })
     const { calls } = server()
     await renderApp('/app/sincronizacao')
 
@@ -436,14 +438,16 @@ describe('the extension of this browser', () => {
 
     await extension.tell({ ...extension.said, running: true })
     expect(screen.getByRole('button', { name: 'Sincronizando…' })).toBeDisabled()
-    await extension.tell({ type: 'progress', service: 'trial', sent: 3, total: 3 })
-    expect(screen.getByText('Enviando: 3 de 3')).toBeInTheDocument()
+    await extension.tell({ type: 'progress', service: 'netflix', read: 40 })
+    expect(screen.getByText('Lidos do histórico da Netflix: 40')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar sincronização' }))
+    expect(extension.asked.at(-1)).toMatchObject({ type: 'cancel' })
 
     const before = calls.filter((call) => call.endsWith('/batches/')).length
     await extension.tell({ type: 'done', ok: true })
     await waitFor(() => expect(calls.filter((call) => call.endsWith('/batches/')).length).toBeGreaterThan(before))
     await extension.tell(extension.said!)
-    expect(screen.queryByText('Enviando: 3 de 3')).not.toBeInTheDocument()
+    expect(screen.queryByText('Lidos do histórico da Netflix: 40')).not.toBeInTheDocument()
   })
 
   it('ignores who is not the bridge of this page', async () => {
@@ -482,7 +486,7 @@ describe('the extension of this browser', () => {
   })
 
   it('asks to reload when the bridge stops answering', async () => {
-    fakeExtension({ connected: true })
+    fakeExtension({ connected: true, services: [netflix] })
     server()
     await renderApp('/app/sincronizacao')
 
@@ -492,15 +496,12 @@ describe('the extension of this browser', () => {
   }, 10_000)
 
   it('asks for a new login of the service that needs it', async () => {
-    const extension = fakeExtension({ connected: true })
+    const extension = fakeExtension({ connected: true, services: [netflix] })
     server()
     await renderApp('/app/sincronizacao')
     await sync()
 
-    await extension.tell({
-      ...extension.said,
-      services: [{ id: 'netflix', name: 'Netflix', state: 'needs_login', lastSyncAt: null }],
-    })
+    await extension.tell({ ...extension.said, services: [{ ...netflix, state: 'needs_login' }] })
     await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
 
     expect(screen.getByText('Netflix pede para entrar de novo.')).toBeInTheDocument()
@@ -508,7 +509,41 @@ describe('the extension of this browser', () => {
   })
 })
 
+describe('a service of the extension', () => {
+  const off = { id: 'netflix', name: 'Netflix', state: 'ok', lastSyncAt: null, on: false, profile: null }
+  const on = { ...off, on: true, profile: 'Perfil Um' }
+
+  it('is turned on in the extension, with nothing to sync before', async () => {
+    fakeExtension({ connected: true, services: [off] })
+    server()
+    await renderApp('/app/sincronizacao')
+
+    expect(await screen.findByText('Para ligar a Netflix, clique no ícone da extensão.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sincronizar agora' })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['other_profile', /troque para o perfil “Perfil Um”/],
+    ['changed', /envie o arquivo do histórico/],
+    ['refused', /só tenta de novo amanhã/],
+    ['offline', /não respondeu. A extensão tenta/],
+  ])('says what happened: %s', async (state, words) => {
+    fakeExtension({ connected: true, services: [{ ...on, state }] })
+    server()
+    await renderApp('/app/sincronizacao')
+
+    expect(await screen.findByText(words)).toBeInTheDocument()
+  })
+})
+
 describe('imports of the extension', () => {
+  it('warn that abandoned titles of Netflix may be among them', async () => {
+    server({ batches: [batch({ origin: 'extension', service: 'netflix' })] })
+    await renderApp('/app/sincronizacao?batch=3')
+
+    expect(await screen.findByText(/um título abandonado pode aparecer como assistido/)).toBeInTheDocument()
+  })
+
   it('say they are still arriving', async () => {
     server({
       batches: [

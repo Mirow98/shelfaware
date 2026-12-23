@@ -2,6 +2,8 @@
 import { defineConfig } from 'wxt'
 
 export default defineConfig({
+  // O código que vai à Mozilla não leva os arquivos já assinados.
+  zip: { excludeSources: ['web-ext-artifacts/**'] },
   manifest: {
     name: 'Shelfaware',
     description: '__MSG_description__',

@@ -1,7 +1,7 @@
 // A janela do ícone: conectar, ver o estado e pedir uma sincronização.
 import { browser } from 'wxt/browser'
 import { isProtected, originPattern, readAddress } from './address'
-import type { PopupRequest, Status } from './background'
+import type { PopupRequest, PopupService, Status } from './background'
 import { texts } from './texts'
 
 /** O que se lê da aba aberta, só quando ela é o Shelfaware (roda dentro dela). */
@@ -24,6 +24,9 @@ export function startPopup(page: Document) {
   // Um aviso do próprio formulário, que não vem do segundo plano.
   let formProblem = ''
   let leaving = false
+  // De qual serviço o texto das condições está aberto.
+  let asking = ''
+  let drawn = ''
 
   page.documentElement.lang = language
   for (const element of page.querySelectorAll<HTMLElement>('[data-t]')) {
@@ -47,20 +50,90 @@ export function startPopup(page: Document) {
     $('waiting-for').textContent = t.waiting.replace('{address}', status.address)
     $('where').textContent = status.address
     $('no-permission').hidden = status.permitted
+    $('sync').hidden = !status.services.some((one) => one.on)
     $<HTMLButtonElement>('sync').disabled = status.running || !status.permitted
     $('sync').textContent = status.running ? t.syncing : t.sync
     $('disconnect').textContent = leaving ? t.reallyDisconnect : t.disconnect
-    $('services').replaceChildren(
-      ...status.services.map((one) => {
-        const item = page.createElement('li')
-        const said = page.createElement('span')
-        const state = one.state === 'ok' && !one.lastSyncAt ? t.never : t.state[one.state]
-        const when = one.lastSyncAt ? t.last.replace('{date}', day(one.lastSyncAt)) : ''
-        said.textContent = [state, when].filter(Boolean).join(' · ')
-        item.append(one.name, said)
-        return item
-      }),
-    )
+    $('reading').hidden = status.read === null
+    $('read').textContent = t.read.replace('{count}', String(status.read ?? 0))
+
+    // A janela se atualiza a cada segundo: só redesenha o que mudou, para não
+    // trocar um botão debaixo do clique.
+    const next = JSON.stringify([status.services, status.address, asking])
+    if (next === drawn) return
+    drawn = next
+    $('services').replaceChildren(...status.services.map((one) => service(one, status.address)))
+  }
+
+  function service(one: PopupService, where: string) {
+    const item = page.createElement('li')
+    const fill = (text: string) =>
+      text
+        .replaceAll('{name}', one.name)
+        .replace('{address}', where)
+        .replace('{profile}', one.found ?? one.profile ?? '')
+    const say = (text: string) => {
+      const line = page.createElement('span')
+      line.textContent = fill(text)
+      item.append(line)
+    }
+    const button = (name: string, text: string, click: () => void, primary = false) => {
+      const made = page.createElement('button')
+      made.type = 'button'
+      made.dataset.act = name
+      made.textContent = fill(text)
+      if (primary) made.className = 'primary'
+      made.addEventListener('click', click)
+      item.append(made)
+    }
+    const send = (type: 'confirm' | 'turn-off' | 'login') => () => void act({ type, service: one.id })
+    // O Firefox só aceita pedir permissão no próprio clique.
+    const enable = () => {
+      const allowed = browser.permissions.request({ origins: [one.origin] })
+      asking = ''
+      void act({ type: 'enable', service: one.id })
+      void allowed.then((yes) => (yes ? undefined : act({ type: 'turn-off', service: one.id })))
+    }
+    const redraw = (value: string) => () => {
+      asking = value
+      if (last) show(last)
+    }
+
+    if (one.on) {
+      item.append(one.name)
+      const state = one.state === 'ok' && !one.lastSyncAt ? t.never : t.state[one.state]
+      const when = one.lastSyncAt ? t.last.replace('{date}', day(one.lastSyncAt)) : ''
+      say([state, when].filter(Boolean).join(' · '))
+      say(one.state === 'other_profile' ? t.switchTo : t.profile)
+      if (one.state === 'needs_login') {
+        say(t.containers)
+        button('login', t.enter, send('login'), true)
+      }
+      button('turn-off', t.turnOff, send('turn-off'))
+    } else if (one.found) {
+      say(t.isProfile)
+      say(t.otherProfileHint)
+      button('confirm', t.yes, send('confirm'), true)
+      button('turn-off', t.no, send('turn-off'))
+    } else if (one.turning) {
+      item.append(one.name)
+      say(one.checking ? t.checking : t.state[one.state])
+      if (!one.checking) {
+        if (one.state === 'needs_login') {
+          say(t.containers)
+          button('login', t.enter, send('login'), true)
+        }
+        button('retry', t.retry, enable)
+      }
+      button('turn-off', t.cancel, send('turn-off'))
+    } else if (asking === one.id) {
+      say(t.conditions)
+      button('agree', t.agree, enable, true)
+      button('back', t.cancel, redraw(''))
+    } else {
+      button('turn-on', t.turnOn, redraw(one.id), true)
+    }
+    return item
   }
 
   const act = (request: PopupRequest) => ask(request).then(show)
@@ -103,6 +176,7 @@ export function startPopup(page: Document) {
     })
   }
   $('cancel').addEventListener('click', () => void act({ type: 'cancel-pair' }))
+  $('stop').addEventListener('click', () => void act({ type: 'cancel' }))
   $('sync').addEventListener('click', () => void act({ type: 'sync' }))
   $('open').addEventListener('click', () => {
     if (last) void browser.tabs.create({ url: `${last.address}/app/sincronizacao` }).then(() => window.close())

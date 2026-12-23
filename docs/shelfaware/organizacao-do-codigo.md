@@ -191,7 +191,7 @@ Como as peças se encaixam:
 
 ## Sincronização dos streamings
 
-Specs [0005](specs/0005-streaming-intake.md), [0006](specs/0006-netflix-file.md), [0007](specs/0007-sync-api.md) e [0008](specs/0008-extension-base.md). Toda fonte (o arquivo e a extensão) entrega a mesma lista a `streaming/intake.py`; dali em diante nada depende da fonte.
+Specs [0005](specs/0005-streaming-intake.md), [0006](specs/0006-netflix-file.md), [0007](specs/0007-sync-api.md), [0008](specs/0008-extension-base.md) e [0009](specs/0009-extension-netflix.md). Toda fonte (o arquivo e a extensão) entrega a mesma lista a `streaming/intake.py`; dali em diante nada depende da fonte.
 
 | Arquivo em `shelfaware/streaming/` | O que faz |
 | --- | --- |
@@ -208,6 +208,8 @@ A gravação continua em `actions.py` e `episodes.py`. Os endpoints estão em `a
 **A extensão tem endereços e chave próprios** (`api/link.py` e `api/link_auth.py`). A chave só vale neles: a autenticação é declarada em cada view e nunca pode entrar em `DEFAULT_AUTHENTICATION_CLASSES`, ou abriria a API inteira. Um teste percorre todas as rotas para garantir isso. O servidor guarda só o resumo (digest) do código e da chave, e recusa campos que o formato não conhece, para que um cookie ou uma senha não tenham onde entrar.
 
 **A extensão do navegador** fica em `extension/` ([README](../../extension/README.md)) e fala com a tela pela ponte que roda só na instância conectada: o outro lado é `frontend/src/app/extension.ts`, e os dois precisam mudar juntos. Os tipos da API saem do mesmo `openapi.yaml` (`npm run gen:api` em `extension/`). Ela reconhece a aba do Shelfaware pela marca `application-name` de `frontend/index.html` e lê o código do elemento com `data-shelfaware-code`.
+
+**Um serviço de streaming** é uma pasta em `extension/src/services/` que cumpre o contrato de `types.ts`: quem está logado, o histórico do mais novo para o mais antigo e o endereço do login. Ligar, perfil, agenda, recusas, janela de login e cancelamento são de `background.ts` e valem para todos. O Firefox desliga o segundo plano parado há 30 s, mesmo com um pedido à rede em andamento: por isso a sincronização chama a API do navegador de tempos em tempos.
 
 Os testes usam um catálogo inventado no lugar do TMDB (`tests/streaming_base.py`). Arquivo real da Netflix, inteiro ou em parte, nunca vai para o repositório.
 

@@ -24,7 +24,8 @@ export function fakeFirefox() {
     execute: vi.fn(async (): Promise<unknown[]> => []),
     badge: vi.fn(async () => undefined),
     openTab: vi.fn(async () => ({})),
-    openWindow: vi.fn(async () => ({})),
+    openWindow: vi.fn(async () => ({ id: 7 })),
+    closeWindow: vi.fn(async () => undefined),
     query: vi.fn(async (filter: { active?: boolean } = {}) => tabs.filter((tab) => !filter.active || tab.active)),
     sendToTab: vi.fn(async (tab: number, message: unknown) => {
       said.push({ tab, message })
@@ -38,7 +39,7 @@ export function fakeFirefox() {
   })
   Object.assign(fakeBrowser.action, { setBadgeText: calls.badge })
   Object.assign(fakeBrowser.tabs, { query: calls.query, sendMessage: calls.sendToTab, create: calls.openTab })
-  Object.assign(fakeBrowser.windows, { create: calls.openWindow })
+  Object.assign(fakeBrowser.windows, { create: calls.openWindow, remove: calls.closeWindow })
   Object.assign(fakeBrowser.runtime, {
     id: 'extension@shelfaware',
     getURL: (path: string) => `moz-extension://abc${path}`,

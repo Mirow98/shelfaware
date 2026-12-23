@@ -3644,6 +3644,9 @@ components:
           type: integer
         episode:
           type: integer
+        season_size:
+          type: integer
+          description: How many episodes the service says the season has.
         season_name:
           type: string
         episode_name:

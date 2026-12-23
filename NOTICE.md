@@ -11,3 +11,29 @@ Yamtrack is licensed under the GNU Affero General Public License v3.0. Shelfawar
 The full history of the original project is preserved in this repository's git log. Changes specific to Shelfaware are made on the `main` branch.
 
 If you like Yamtrack, consider supporting the original author: star the [upstream repository](https://github.com/FuzzyGrim/Yamtrack) or [donate on Ko-fi](https://ko-fi.com/fuzzygrim).
+
+## Universal Trakt Scrobbler
+
+The reading of Netflix in the browser extension (`extension/src/services/netflix/`) is adapted from **[Universal Trakt Scrobbler](https://github.com/trakt-tools/universal-trakt-scrobbler)**: which internal addresses to ask and how to read their answers. Its license, MIT, also goes inside the signed extension ([extension/public/LICENSES.txt](extension/public/LICENSES.txt)):
+
+```text
+Copyright (c) 2020 trakt-tools
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE
+OR OTHER DEALINGS IN THE SOFTWARE.
+```

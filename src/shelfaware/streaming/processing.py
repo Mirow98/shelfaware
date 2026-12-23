@@ -50,6 +50,15 @@ def _percentage(viewing, runtime):
 
 def _episode(viewing, title, language):
     """Find the episode of a matched series; None when unsure."""
+    if viewing.answered:
+        found = matching.episode_at(
+            title.media_id,
+            language,
+            viewing.season,
+            viewing.episode,
+        )
+        if found:
+            return found
     episode_names = [viewing.episode_name] if viewing.episode_name else []
     if not episode_names and title.kind == StreamingTitle.Kind.UNKNOWN:
         episode_names = [rest for _, rest in matching.suffixes(title.name)]
@@ -58,6 +67,7 @@ def _episode(viewing, title, language):
         language,
         season=viewing.season,
         episode=viewing.episode,
+        season_size=viewing.season_size,
         season_name=viewing.season_name,
         episode_names=episode_names,
     )

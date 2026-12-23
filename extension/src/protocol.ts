@@ -6,13 +6,25 @@ export const PROTOCOL = 1
 export const FROM_PAGE = 'shelfaware-page'
 export const FROM_EXTENSION = 'shelfaware-extension'
 
-export type ServiceState = components['schemas']['ServiceStateEnum']
-export type ServiceStatus = { id: string; name: string; state: ServiceState; lastSyncAt: string | null }
+/** "offline" só existe aqui: o servidor não tem o que fazer com ele. */
+export type ServiceState = components['schemas']['ServiceStateEnum'] | 'offline'
+
+export type ServiceStatus = {
+  id: string
+  name: string
+  state: ServiceState
+  lastSyncAt: string | null
+  /** Ligado, com o perfil confirmado. */
+  on: boolean
+  /** O nome do perfil esperado. */
+  profile: string | null
+}
 
 export type PageRequest =
   | { type: 'hello' }
   | { type: 'pair'; code: string }
   | { type: 'sync' }
+  | { type: 'cancel' }
   | { type: 'open-login'; service: string }
 
 /** O que a página fica sabendo. Nunca a chave, um cookie ou o que foi assistido. */
@@ -26,7 +38,7 @@ export type PageState = {
 
 export type ExtensionMessage =
   | PageState
-  | { type: 'progress'; service: string; sent: number; total: number }
+  | { type: 'progress'; service: string; read: number }
   | { type: 'needs-login'; service: string }
   | { type: 'done'; ok: boolean }
 
@@ -41,7 +53,7 @@ export function readPageRequest(data: unknown): { id: string; request: PageReque
   if (typeof data !== 'object' || data === null) return null
   const { source, protocol, id, type, code, service } = data as Record<string, unknown>
   if (source !== FROM_PAGE || protocol !== PROTOCOL || typeof id !== 'string' || id.length > 40) return null
-  if (type === 'hello' || type === 'sync') return { id, request: { type } }
+  if (type === 'hello' || type === 'sync' || type === 'cancel') return { id, request: { type } }
   if (type === 'pair' && typeof code === 'string' && CODE.test(code)) return { id, request: { type, code } }
   if (type === 'open-login' && typeof service === 'string' && SERVICE.test(service)) {
     return { id, request: { type, service } }

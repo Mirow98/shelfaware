@@ -36,6 +36,8 @@ def episode(season, number, day=None, series="Escuro", **more):
         "watched_at": day or ago(10),
         "season": season,
         "episode": number,
+        # What the catalogue of these tests has in each season.
+        "season_size": {1: 3, 2: 2}.get(season),
         **more,
     }
 
@@ -692,6 +694,48 @@ class TwoImportsTests(RecordingTestCase):
         again = self.imported(movie(day=ago(299)), episode(1, 1, ago(10)))
         self.assertEqual(again.viewings.exclude(state=STATE.PRESENT).count(), 0)
         self.assertEqual(self.movies().count(), 2)
+
+
+class NetflixNumbersTests(RecordingTestCase):
+    """What the extension adds: ids of the service and numbers of its own."""
+
+    def test_what_the_file_recorded_is_not_recorded_again(self):
+        self.confirm(self.receive(movie(), episode(1, 1, episode_name="Um")))
+
+        batch = self.receive(
+            movie(external_id="70001"),
+            episode(1, 1, external_id="80001", external_series_id="800"),
+            origin="extension",
+        )
+
+        # The movie is known on arrival; the episode, once it is recognised.
+        self.assertEqual(batch.repeated, 1)
+        self.assertEqual(batch.viewings.get().state, "present")
+        self.assertEqual(Movie.objects.count(), 1)
+        self.assertEqual(Episode.objects.count(), 1)
+
+    def test_a_season_of_another_size_waits_for_an_answer(self):
+        batch = self.receive(episode(2, 1, season_size=8), origin="extension")
+
+        self.assertEqual(batch.viewings.get().state, "review")
+
+    def test_the_answer_of_the_user_is_taken_as_it_is(self):
+        batch = self.receive(
+            episode(2, 1, season_size=8, episode_name="Um"),
+            origin="extension",
+        )
+        # The name settles it: (1, 1). One with no name is left in doubt.
+        self.assertEqual(batch.viewings.get().state, "ready")
+        doubt = self.receive(
+            episode(1, 9, season_size=8, day=ago(3)),
+            origin="extension",
+        )
+
+        decisions.answer_episodes(doubt.viewings.all(), season=2, episode=2)
+        processing.run(doubt.pk)
+
+        viewing = doubt.viewings.get()
+        self.assertEqual((viewing.season_number, viewing.episode_number), (2, 2))
 
 
 class UndoTests(RecordingTestCase):

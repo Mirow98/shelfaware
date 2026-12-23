@@ -3,8 +3,9 @@
 A source hands over a list of dictionaries: `kind` ("movie", "episode" or
 "unknown"), `title` (the series, for an episode) and `watched_at` (a moment or
 only a day), and whatever else it knows: `external_id`, `external_series_id`,
-`year`, `season`, `episode`, `season_name`, `episode_name`, and `progress`
-(percentage) or `seconds_watched`. Nothing here touches the library.
+`year`, `season`, `episode`, `season_size` (how many episodes the service says
+the season has), `season_name`, `episode_name`, and `progress` (percentage) or
+`seconds_watched`. Nothing here touches the library.
 """
 
 from datetime import date, datetime, timedelta
@@ -37,6 +38,7 @@ FIELDS = frozenset(
         "year",
         "season",
         "episode",
+        "season_size",
         "season_name",
         "episode_name",
         "progress",
@@ -137,6 +139,9 @@ def _read(entry, *, strict=False):
         "day": timezone.localtime(moment).date(),
         "season": _number(entry, "season", 1000),
         "episode": _number(entry, "episode", 100_000),
+        "season_size": _number(entry, "season_size", 10_000),
+        # Numbers from a source replace the ones a person gave.
+        "answered": False,
         "season_name": _text(entry, "season_name", 200),
         "episode_name": _text(entry, "episode_name", 500),
         "progress": _number(entry, "progress", 100),
