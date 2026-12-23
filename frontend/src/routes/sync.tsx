@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { formatDay } from '../app/format'
 import { useBatch, useBatches, useErase, useFollow, working, type Batch } from '../app/sync'
 import { Notice } from '../components/states'
+import { Connections } from '../components/sync/Connections'
 import { CARD, HEADING, PRIMARY, SECONDARY } from '../components/sync/shared'
 import { Review } from '../components/sync/Review'
 import { Progress, Summary } from '../components/sync/Summary'
@@ -132,6 +133,7 @@ export function Sync() {
     <div className={PAGE}>
       {current && <Current batch={current} />}
       <UploadCard />
+      <Connections />
       <Review />
       {batches.isError && <Failed retry={() => void batches.refetch()} />}
       {!!batches.data?.length && <History batches={batches.data} />}

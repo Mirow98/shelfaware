@@ -488,6 +488,59 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/sync/links/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the browsers and what each one said. */
+        get: operations["shelfaware_sync_links_list"];
+        put?: never;
+        /** @description Create a code, shown this once. */
+        post: operations["sync_links_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/links/{link_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Disconnect it: its key stops working, what it sent stays. */
+        delete: operations["sync_links_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/pair/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Exchange a code for the key of a new connection. */
+        post: operations["sync_pair_create"];
+        /** @description Disconnect the browser that asks. */
+        delete: operations["sync_pair_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/sync/review/": {
         parameters: {
             query?: never;
@@ -515,6 +568,24 @@ export interface paths {
         /** @description Return the movies or series a name finds. */
         get: operations["sync_search_retrieve"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/services/{service}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return where the syncs stopped. */
+        get: operations["sync_services_retrieve"];
+        /** @description Keep the state of the service. */
+        put: operations["sync_services_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -550,6 +621,23 @@ export interface paths {
         put?: never;
         /** @description Say what to do with episodes not found. */
         post: operations["sync_viewings_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/viewings/batch/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Store one part; recognising and recording go on in the job. */
+        post: operations["sync_viewings_batch_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -819,6 +907,26 @@ export interface components {
             key: string;
             parts: components["schemas"]["MinutesPart"][];
         };
+        /** @description A code to connect a browser. */
+        Code: {
+            code: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        /** @description A connected browser. */
+        Connection: {
+            id: number;
+            name: string;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_used_at: string | null;
+            readonly services: components["schemas"]["ServiceState"][];
+        };
+        /** @description The connected browsers. */
+        ConnectionList: {
+            results: components["schemas"]["Connection"][];
+        };
         /** @description What to continue. */
         Continue: {
             results: components["schemas"]["ContinueTitle"][];
@@ -1015,6 +1123,10 @@ export interface components {
         /** @description The sections to keep on Início, in order. */
         HomeSections: {
             sections: string[];
+        };
+        /** @description The key, shown this once. */
+        Key: {
+            key: string;
         };
         /**
          * @description * `parent` - parent
@@ -1245,6 +1357,46 @@ export interface components {
             number: number;
             viewings: components["schemas"]["EpisodeViewing"][];
         };
+        /** @description A code typed or passed to the extension. */
+        Pair: {
+            code: string;
+            /**
+             * @description How the browser is shown in the list.
+             * @default
+             */
+            name: string;
+        };
+        /** @description The part as the schema shows it. */
+        PartDoc: {
+            format: number;
+            sync_id: string;
+            service: string;
+            /** @default  */
+            profile: string;
+            /** @default  */
+            language: string;
+            /** @default false */
+            last: boolean;
+            viewings: components["schemas"]["PartViewing"][];
+        };
+        /** @description A viewing as spec 0005 describes it. Only in the schema, for the types. */
+        PartViewing: {
+            kind: components["schemas"]["ViewingKindEnum"];
+            /** @description The series, for an episode. */
+            title: string;
+            /** @description A moment, or only a day. */
+            watched_at: string;
+            external_id?: string;
+            external_series_id?: string;
+            year?: number;
+            season?: number;
+            episode?: number;
+            season_name?: string;
+            episode_name?: string;
+            /** @description Percentage. */
+            progress?: number;
+            seconds_watched?: number;
+        };
         /** @description What can be changed on one viewing; only the fields sent are touched. */
         PatchedEntryChange: {
             /** Format: date-time */
@@ -1301,6 +1453,13 @@ export interface components {
             count: number;
             scores: components["schemas"]["ScoreCount"][];
         };
+        /** @description What became of a part. */
+        Received: {
+            new: number;
+            repeated: number;
+            /** @description Positions in the part, from 0. */
+            refused: number[];
+        };
         /** @description What a quick action did and how to reverse it. */
         Recorded: {
             title: components["schemas"]["Title"];
@@ -1335,6 +1494,12 @@ export interface components {
              */
             today: string;
             week_start: components["schemas"]["WeekStartEnum"];
+        };
+        /** @description What the extension says of a service. */
+        Report: {
+            /** @default  */
+            profile: string;
+            state: components["schemas"]["ServiceStateEnum"];
         };
         /** @description Everything that waits for an answer. */
         Review: {
@@ -1435,6 +1600,25 @@ export interface components {
             logo: string | null;
             kinds: components["schemas"]["KindsEnum"][];
         };
+        /** @description How one service is for a connected browser. */
+        ServiceState: {
+            service: string;
+            profile: string;
+            state: components["schemas"]["ServiceStateEnum"];
+            /** Format: date-time */
+            checked_at: string;
+            /** Format: date-time */
+            last_viewing_at: string | null;
+        };
+        /**
+         * @description * `ok` - ok
+         *     * `needs_login` - needs_login
+         *     * `other_profile` - other_profile
+         *     * `changed` - changed
+         *     * `refused` - refused
+         * @enum {string}
+         */
+        ServiceStateEnum: "ok" | "needs_login" | "other_profile" | "changed" | "refused";
         /** @description The last time a game was played. */
         Session: {
             /** Format: date-time */
@@ -1442,7 +1626,8 @@ export interface components {
             minutes: number;
         };
         /**
-         * @description * `recognising` - recognising
+         * @description * `receiving` - receiving
+         *     * `recognising` - recognising
          *     * `preview` - preview
          *     * `recording` - recording
          *     * `done` - done
@@ -1450,7 +1635,7 @@ export interface components {
          *     * `undone` - undone
          * @enum {string}
          */
-        StageEnum: "recognising" | "preview" | "recording" | "done" | "undoing" | "undone";
+        StageEnum: "receiving" | "recognising" | "preview" | "recording" | "done" | "undoing" | "undone";
         /**
          * @description * `next` - next
          *     * `time_left` - time_left
@@ -1474,6 +1659,14 @@ export interface components {
          * @enum {string}
          */
         StatusEnum: "Completed" | "In progress" | "Planning" | "Paused" | "Dropped";
+        /** @description Where the syncs of this browser stopped. */
+        Stopped: {
+            /**
+             * Format: date-time
+             * @description Empty means: send everything.
+             */
+            last_viewing_at: string | null;
+        };
         /** @description How far the job is. */
         SyncProgress: {
             done: number;
@@ -1676,6 +1869,13 @@ export interface components {
             end_date: string | null;
             notes: string;
         };
+        /**
+         * @description * `movie` - movie
+         *     * `episode` - episode
+         *     * `unknown` - unknown
+         * @enum {string}
+         */
+        ViewingKindEnum: "movie" | "episode" | "unknown";
         /** @description What to do with viewings in doubt. */
         ViewingsAnswer: {
             /**
@@ -2634,6 +2834,107 @@ export interface operations {
             };
         };
     };
+    shelfaware_sync_links_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionList"];
+                };
+            };
+        };
+    };
+    sync_links_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Code"];
+                };
+            };
+        };
+    };
+    sync_links_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sync_pair_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Pair"];
+                "application/x-www-form-urlencoded": components["schemas"]["Pair"];
+                "multipart/form-data": components["schemas"]["Pair"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Key"];
+                };
+            };
+        };
+    };
+    sync_pair_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     sync_review_retrieve: {
         parameters: {
             query?: never;
@@ -2681,6 +2982,55 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CandidateList"];
                 };
+            };
+        };
+    };
+    sync_services_retrieve: {
+        parameters: {
+            query?: {
+                profile?: string;
+            };
+            header?: never;
+            path: {
+                service: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Stopped"];
+                };
+            };
+        };
+    };
+    sync_services_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                service: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Report"];
+                "application/x-www-form-urlencoded": components["schemas"]["Report"];
+                "multipart/form-data": components["schemas"]["Report"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -2732,6 +3082,31 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    sync_viewings_batch_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartDoc"];
+                "application/x-www-form-urlencoded": components["schemas"]["PartDoc"];
+                "multipart/form-data": components["schemas"]["PartDoc"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Received"];
+                };
             };
         };
     };

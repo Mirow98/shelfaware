@@ -19,13 +19,16 @@ from rest_framework.views import APIView
 
 from shelfaware.api.link_auth import LinkAuthentication, PairThrottle
 from shelfaware.models import ExtensionLink, ServiceState
-from shelfaware.streaming import link
+from shelfaware.streaming import intake, link
 
 # The version of what the extension sends; a newer one needs a newer server.
 FORMAT = 1
 PART_SIZE = 200
 SERVICE = r"^[a-z0-9_-]{1,20}\Z"
 PROFILE_LENGTH = 64
+# Named in SPECTACULAR_SETTINGS: fields called "state" and "kind" exist already.
+SERVICE_STATES = [(value, value) for value in ServiceState.State.values]
+VIEWING_KINDS = [(value, value) for value in intake.KINDS]
 
 
 class CodeSerializer(serializers.Serializer):
@@ -40,12 +43,12 @@ class ServiceStateSerializer(serializers.Serializer):
 
     service = serializers.CharField()
     profile = serializers.CharField(allow_blank=True)
-    state = serializers.ChoiceField(choices=ServiceState.State.values)
+    state = serializers.ChoiceField(choices=SERVICE_STATES)
     checked_at = serializers.DateTimeField()
     last_viewing_at = serializers.DateTimeField(allow_null=True)
 
 
-class LinkSerializer(serializers.Serializer):
+class ConnectionSerializer(serializers.Serializer):
     """A connected browser."""
 
     id = serializers.IntegerField()
@@ -60,10 +63,10 @@ class LinkSerializer(serializers.Serializer):
         return ServiceStateSerializer(obj.services.all(), many=True).data
 
 
-class LinkListSerializer(serializers.Serializer):
+class ConnectionListSerializer(serializers.Serializer):
     """The connected browsers."""
 
-    results = LinkSerializer(many=True)
+    results = ConnectionSerializer(many=True)
 
 
 class PairSerializer(serializers.Serializer):
@@ -103,7 +106,7 @@ class ReportSerializer(serializers.Serializer):
         allow_blank=True,
         default="",
     )
-    state = serializers.ChoiceField(choices=ServiceState.State.values)
+    state = serializers.ChoiceField(choices=SERVICE_STATES)
 
 
 class PartSerializer(serializers.Serializer):
@@ -134,7 +137,7 @@ class PartSerializer(serializers.Serializer):
 class PartViewingSerializer(serializers.Serializer):
     """A viewing as spec 0005 describes it. Only in the schema, for the types."""
 
-    kind = serializers.ChoiceField(choices=["movie", "episode", "unknown"])
+    kind = serializers.ChoiceField(choices=VIEWING_KINDS)
     title = serializers.CharField(help_text="The series, for an episode.")
     watched_at = serializers.CharField(help_text="A moment, or only a day.")
     external_id = serializers.CharField(required=False)
@@ -183,12 +186,12 @@ class LinksView(APIView):
 
     @extend_schema(
         operation_id="shelfaware_sync_links_list",
-        responses=LinkListSerializer,
+        responses=ConnectionListSerializer,
     )
     def get(self, request):
         """Return the browsers and what each one said."""
         found = _links(request.user).prefetch_related("services")
-        return Response(LinkListSerializer({"results": found}).data)
+        return Response(ConnectionListSerializer({"results": found}).data)
 
     @extend_schema(request=None, responses={201: CodeSerializer})
     def post(self, request):
@@ -213,12 +216,10 @@ class LinkView(APIView):
 class PairView(APIView):
     """The exchange of a code for a key, and its end."""
 
-    def get_authenticators(self):
-        """Ask for the key only to disconnect: with a code there is none yet."""
-        return [LinkAuthentication()] if self.request.method == "DELETE" else []
+    authentication_classes = (LinkAuthentication,)
 
     def get_permissions(self):
-        """Let anyone with a code in."""
+        """Ask for the key only to disconnect: anyone with a code may connect."""
         return [IsAuthenticated() if self.request.method == "DELETE" else AllowAny()]
 
     def get_throttles(self):

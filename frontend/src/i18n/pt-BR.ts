@@ -754,6 +754,7 @@ export default {
     follow: 'Ver a importação',
     history: 'Importações',
     stage: {
+      receiving: 'Recebendo da extensão',
       recognising: 'Reconhecendo os títulos',
       preview: 'Esperando você conferir',
       recording: 'Gravando',
@@ -762,6 +763,7 @@ export default {
       undone: 'Desfeita',
     },
     progress: '{{done}} de {{total}}',
+    received: 'Já chegaram: {{total}}',
     canClose: 'Pode fechar esta tela: a importação continua.',
     providerDown: 'O TMDB não respondeu. A importação continua sozinha em alguns minutos.',
     counts: {
@@ -805,9 +807,13 @@ export default {
     discard: 'Descartar importação',
     discardAsk: 'Descartar a importação?',
     discardHint: 'Nada foi gravado na biblioteca. O arquivo pode ser enviado de novo.',
+    discardHintExtension:
+      'Nada foi gravado na biblioteca. A extensão não envia estes itens de novo; para trazê-los, use o arquivo da Netflix.',
     undo: 'Desfazer importação',
     undoAsk: 'Desfazer a importação?',
     undoHint: 'Sai da biblioteca o que ela gravou. O que você editou depois fica.',
+    undoHintExtension:
+      'Sai da biblioteca o que ela gravou. O que você editou depois fica. A extensão não envia estes itens de novo; para trazê-los, use o arquivo da Netflix.',
     undone: 'Importação desfeita.',
     undoneKept_one: 'Importação desfeita. {{count}} edição posterior foi mantida.',
     undoneKept_many: 'Importação desfeita. {{count}} edições posteriores foram mantidas.',
@@ -831,6 +837,30 @@ export default {
     eraseHint:
       'Somem as importações, as dúvidas e as respostas lembradas. O que foi gravado continua na biblioteca, e já não dá para desfazer de uma vez.',
     erased: 'Dados apagados.',
+    links: {
+      title: 'Navegadores conectados',
+      none: 'Nenhum navegador conectado.',
+      unnamed: 'Navegador sem nome',
+      another: 'Gerar outro código',
+      connect: 'Conectar extensão',
+      code: 'Digite este código na extensão:',
+      codeUntil: 'Vale até {{time}}, uma vez só.',
+      never: 'Ainda não enviou nada.',
+      heard: 'Último contato em {{day}}.',
+      silent: 'Sem notícias desde {{day}}.',
+      upTo: 'visto até {{day}}',
+      state: {
+        ok: 'em dia',
+        needs_login: 'precisa entrar de novo',
+        other_profile: 'outro perfil está aberto no navegador',
+        changed: 'o serviço mudou, e a extensão precisa ser atualizada',
+        refused: 'o serviço recusou o acesso',
+      },
+      disconnect: 'Desconectar',
+      disconnectOf: 'Desconectar: {{name}}',
+      disconnectAsk: 'Desconectar este navegador?',
+      disconnectHint: 'Ele deixa de enviar. O que já enviou continua.',
+    },
     failed: {
       provider: 'O TMDB não respondeu. Tente de novo.',
       notAvailable: 'Essa importação mudou enquanto isso. Confira de novo.',

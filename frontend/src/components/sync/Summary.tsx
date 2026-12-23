@@ -21,6 +21,18 @@ function useAmount() {
 export function Progress({ batch }: { batch: Batch }) {
   const { t } = useTranslation()
   const { done, total } = batch.progress
+  // Enquanto chega em partes, não se sabe quanto falta.
+  if (batch.stage === 'receiving') {
+    return (
+      <div className="flex flex-col gap-2">
+        <p role="status" className="font-bold">
+          {t('sync.stage.receiving')}
+        </p>
+        <p className="text-sm text-quiet">{t('sync.received', { total })}</p>
+        <p className="text-sm text-soft">{t('sync.canClose')}</p>
+      </div>
+    )
+  }
   return (
     <div className="flex flex-col gap-2">
       <p role="status" className="font-bold">
@@ -74,6 +86,8 @@ export function Summary({ batch, changing }: { batch: Batch; changing: number })
   const [asking, setAsking] = useState(false)
   const preview = batch.stage === 'preview'
   const busy = confirm.isPending || undo.isPending
+  // O que veio da extensão não volta sozinho; um arquivo pode ser enviado de novo.
+  const from = batch.origin === 'extension' ? 'Extension' : ''
 
   if (batch.stage === 'undone') return <p className={`${CARD} text-soft`}>{t('sync.undone')}</p>
 
@@ -114,7 +128,7 @@ export function Summary({ batch, changing }: { batch: Batch; changing: number })
       <ConfirmDialog
         open={asking}
         title={t(batch.confirmed ? 'sync.undoAsk' : 'sync.discardAsk')}
-        description={t(batch.confirmed ? 'sync.undoHint' : 'sync.discardHint')}
+        description={t(batch.confirmed ? `sync.undoHint${from}` : `sync.discardHint${from}`)}
         confirm={t(batch.confirmed ? 'sync.undo' : 'sync.discard')}
         cancel={t('common.cancel')}
         closeLabel={t('common.close')}

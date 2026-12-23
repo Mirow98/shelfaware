@@ -1150,6 +1150,93 @@ paths:
               schema:
                 $ref: '#/components/schemas/Uploaded'
           description: ''
+  /api/shelfaware/v1/sync/links/:
+    get:
+      operationId: shelfaware_sync_links_list
+      description: Return the browsers and what each one said.
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectionList'
+          description: ''
+    post:
+      operationId: sync_links_create
+      description: Create a code, shown this once.
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Code'
+          description: ''
+  /api/shelfaware/v1/sync/links/{link_id}/:
+    delete:
+      operationId: sync_links_destroy
+      description: 'Disconnect it: its key stops working, what it sent stays.'
+      parameters:
+      - in: path
+        name: link_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/shelfaware/v1/sync/pair/:
+    post:
+      operationId: sync_pair_create
+      description: Exchange a code for the key of a new connection.
+      tags:
+      - sync
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Pair'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Pair'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Pair'
+        required: true
+      security:
+      - extensionKey: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Key'
+          description: ''
+    delete:
+      operationId: sync_pair_destroy
+      description: Disconnect the browser that asks.
+      tags:
+      - sync
+      security:
+      - extensionKey: []
+      responses:
+        '204':
+          description: No response body
   /api/shelfaware/v1/sync/review/:
     get:
       operationId: sync_review_retrieve
@@ -1213,6 +1300,59 @@ paths:
               schema:
                 $ref: '#/components/schemas/CandidateList'
           description: ''
+  /api/shelfaware/v1/sync/services/{service}/:
+    get:
+      operationId: sync_services_retrieve
+      description: Return where the syncs stopped.
+      parameters:
+      - in: query
+        name: profile
+        schema:
+          type: string
+      - in: path
+        name: service
+        schema:
+          type: string
+        required: true
+      tags:
+      - sync
+      security:
+      - extensionKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stopped'
+          description: ''
+    put:
+      operationId: sync_services_update
+      description: Keep the state of the service.
+      parameters:
+      - in: path
+        name: service
+        schema:
+          type: string
+        required: true
+      tags:
+      - sync
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Report'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Report'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Report'
+        required: true
+      security:
+      - extensionKey: []
+      responses:
+        '204':
+          description: No response body
   /api/shelfaware/v1/sync/titles/{title_id}/:
     post:
       operationId: sync_titles_create
@@ -1271,6 +1411,33 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/shelfaware/v1/sync/viewings/batch/:
+    post:
+      operationId: sync_viewings_batch_create
+      description: Store one part; recognising and recording go on in the job.
+      tags:
+      - sync
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PartDoc'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PartDoc'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PartDoc'
+        required: true
+      security:
+      - extensionKey: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Received'
+          description: ''
   /api/shelfaware/v1/tags/:
     get:
       operationId: tags_retrieve
@@ -1849,6 +2016,54 @@ components:
       required:
       - key
       - parts
+    Code:
+      type: object
+      description: A code to connect a browser.
+      properties:
+        code:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+      required:
+      - code
+      - expires_at
+    Connection:
+      type: object
+      description: A connected browser.
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        last_used_at:
+          type: string
+          format: date-time
+          nullable: true
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceState'
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - last_used_at
+      - name
+      - services
+    ConnectionList:
+      type: object
+      description: The connected browsers.
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Connection'
+      required:
+      - results
     Continue:
       type: object
       description: What to continue.
@@ -2363,6 +2578,14 @@ components:
           maxItems: 100
       required:
       - sections
+    Key:
+      type: object
+      description: The key, shown this once.
+      properties:
+        key:
+          type: string
+      required:
+      - key
     KindEnum:
       enum:
       - parent
@@ -2834,6 +3057,88 @@ components:
       required:
       - number
       - viewings
+    Pair:
+      type: object
+      description: A code typed or passed to the extension.
+      properties:
+        code:
+          type: string
+          maxLength: 40
+        name:
+          type: string
+          default: ''
+          description: How the browser is shown in the list.
+          maxLength: 100
+      required:
+      - code
+    PartDoc:
+      type: object
+      description: The part as the schema shows it.
+      properties:
+        format:
+          type: integer
+        sync_id:
+          type: string
+          pattern: ^[A-Za-z0-9._-]{1,64}$
+        service:
+          type: string
+          pattern: ^[a-z0-9_-]{1,20}$
+        profile:
+          type: string
+          default: ''
+          maxLength: 64
+        language:
+          type: string
+          default: ''
+          maxLength: 10
+        last:
+          type: boolean
+          default: false
+        viewings:
+          type: array
+          items:
+            $ref: '#/components/schemas/PartViewing'
+      required:
+      - format
+      - service
+      - sync_id
+      - viewings
+    PartViewing:
+      type: object
+      description: A viewing as spec 0005 describes it. Only in the schema, for the
+        types.
+      properties:
+        kind:
+          $ref: '#/components/schemas/ViewingKindEnum'
+        title:
+          type: string
+          description: The series, for an episode.
+        watched_at:
+          type: string
+          description: A moment, or only a day.
+        external_id:
+          type: string
+        external_series_id:
+          type: string
+        year:
+          type: integer
+        season:
+          type: integer
+        episode:
+          type: integer
+        season_name:
+          type: string
+        episode_name:
+          type: string
+        progress:
+          type: integer
+          description: Percentage.
+        seconds_watched:
+          type: integer
+      required:
+      - kind
+      - title
+      - watched_at
     PatchedEntryChange:
       type: object
       description: What can be changed on one viewing; only the fields sent are touched.
@@ -2947,6 +3252,23 @@ components:
       - average
       - count
       - scores
+    Received:
+      type: object
+      description: What became of a part.
+      properties:
+        new:
+          type: integer
+        repeated:
+          type: integer
+        refused:
+          type: array
+          items:
+            type: integer
+          description: Positions in the part, from 0.
+      required:
+      - new
+      - refused
+      - repeated
     Recorded:
       type: object
       description: What a quick action did and how to reverse it.
@@ -3012,6 +3334,18 @@ components:
       - results
       - today
       - week_start
+    Report:
+      type: object
+      description: What the extension says of a service.
+      properties:
+        profile:
+          type: string
+          default: ''
+          maxLength: 64
+        state:
+          $ref: '#/components/schemas/ServiceStateEnum'
+      required:
+      - state
     Review:
       type: object
       description: Everything that waits for an answer.
@@ -3256,6 +3590,43 @@ components:
       - kinds
       - logo
       - name
+    ServiceState:
+      type: object
+      description: How one service is for a connected browser.
+      properties:
+        service:
+          type: string
+        profile:
+          type: string
+        state:
+          $ref: '#/components/schemas/ServiceStateEnum'
+        checked_at:
+          type: string
+          format: date-time
+        last_viewing_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - checked_at
+      - last_viewing_at
+      - profile
+      - service
+      - state
+    ServiceStateEnum:
+      enum:
+      - ok
+      - needs_login
+      - other_profile
+      - changed
+      - refused
+      type: string
+      description: |-
+        * `ok` - ok
+        * `needs_login` - needs_login
+        * `other_profile` - other_profile
+        * `changed` - changed
+        * `refused` - refused
     Session:
       type: object
       description: The last time a game was played.
@@ -3270,6 +3641,7 @@ components:
       - minutes
     StageEnum:
       enum:
+      - receiving
       - recognising
       - preview
       - recording
@@ -3278,6 +3650,7 @@ components:
       - undone
       type: string
       description: |-
+        * `receiving` - receiving
         * `recognising` - recognising
         * `preview` - preview
         * `recording` - recording
@@ -3323,6 +3696,17 @@ components:
         * `Planning` - Planning
         * `Paused` - Paused
         * `Dropped` - Dropped
+    Stopped:
+      type: object
+      description: Where the syncs of this browser stopped.
+      properties:
+        last_viewing_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: 'Empty means: send everything.'
+      required:
+      - last_viewing_at
     SyncProgress:
       type: object
       description: How far the job is.
@@ -3894,6 +4278,16 @@ components:
       - score
       - start_date
       - status
+    ViewingKindEnum:
+      enum:
+      - movie
+      - episode
+      - unknown
+      type: string
+      description: |-
+        * `movie` - movie
+        * `episode` - episode
+        * `unknown` - unknown
     ViewingsAnswer:
       type: object
       description: What to do with viewings in doubt.
@@ -3957,3 +4351,6 @@ components:
       type: apiKey
       in: cookie
       name: sessionid
+    extensionKey:
+      type: http
+      scheme: bearer
