@@ -1,4 +1,5 @@
 import { createRootRoute, createRoute, createRouter, Outlet, redirect, type RouterHistory } from '@tanstack/react-router'
+import { NoticeProvider } from './app/notices'
 import { ALL_SECTIONS, HOME, LIBRARY, SEARCH } from './app/sections'
 import { SessionGate } from './app/SessionGate'
 import { Shell } from './app/Shell'
@@ -10,9 +11,11 @@ import { Pending } from './routes/pending'
 const rootRoute = createRootRoute({
   component: () => (
     <SessionGate>
-      <Shell>
-        <Outlet />
-      </Shell>
+      <NoticeProvider>
+        <Shell>
+          <Outlet />
+        </Shell>
+      </NoticeProvider>
     </SessionGate>
   ),
 })

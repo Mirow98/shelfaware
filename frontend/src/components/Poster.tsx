@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Foil } from './card/Foil'
 import { coverSources } from './cover'
 import { MediaIcon } from './icons'
 import { mediaColor } from './media'
@@ -36,6 +37,7 @@ export function Poster({ title }: { title: Title }) {
           <MediaIcon type={title.media_type} size={22} className="flex-none" />
         </div>
       )}
+      {title.favorite && <Foil />}
     </div>
   )
 }

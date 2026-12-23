@@ -1,5 +1,6 @@
 export default {
   common: {
+    close: 'Fechar',
     loading: 'Carregando…',
     retry: 'Tentar de novo',
     openInYamtrack: 'Abrir no Yamtrack',
@@ -72,6 +73,19 @@ export default {
     Dropped: 'Abandonado',
   },
   card: {
+    favorite: 'Favorito',
+    favoriteOf: 'Favorito: {{title}}',
+    more: 'Mais ações',
+    moreOf: 'Mais ações: {{title}}',
+    tags: 'Tags',
+    newTag: 'Nova tag',
+    addTag: 'Adicionar',
+    removeTag: 'Remover a tag {{tag}}',
+    suggestions: 'Suas outras tags',
+    tagAdded: 'Tag {{tag}} adicionada.',
+    tagRemoved: 'Tag {{tag}} removida.',
+    tagLimit: 'Um título tem no máximo {{max}} tags.',
+    saveFailed: 'Não foi possível salvar: {{title}}.',
     episode: 'Ep. {{n}}',
     hours: '{{n}} h',
     minutes: '{{n}} min',
@@ -79,6 +93,7 @@ export default {
     score: 'Nota {{score}}',
   },
   shelf: {
+    openFavorite: 'Mostrar {{title}} (favorito)',
     library: 'Sua biblioteca',
     menu: 'Mídia na estante',
     previous: 'Página anterior',

@@ -27,7 +27,7 @@ export function Book({ title, height, selected, onOpen, onMove, onLeave }: Props
   return (
     <button
       type="button"
-      aria-label={t('shelf.open', { title: title.title })}
+      aria-label={t(title.favorite ? 'shelf.openFavorite' : 'shelf.open', { title: title.title })}
       aria-pressed={selected}
       title={title.title}
       onClick={onOpen}
@@ -38,7 +38,7 @@ export function Book({ title, height, selected, onOpen, onMove, onLeave }: Props
       style={{ height }}
     >
       <span
-        className="flex size-full flex-col items-center justify-between gap-2 overflow-hidden rounded-t py-3 outline-ink transition-transform group-hover:-translate-y-1 group-aria-pressed:-translate-y-2.5 group-aria-pressed:outline-2 group-aria-pressed:-outline-offset-2 group-focus-visible:outline-2 group-focus-visible:-outline-offset-2"
+        className={`${title.favorite ? 'foil-spine ' : ''}flex size-full flex-col items-center justify-between gap-2 overflow-hidden rounded-t py-3 outline-ink transition-transform group-hover:-translate-y-1 group-aria-pressed:-translate-y-2.5 group-aria-pressed:outline-2 group-aria-pressed:-outline-offset-2 group-focus-visible:outline-2 group-focus-visible:-outline-offset-2`}
         style={{ background, color: text, boxShadow: `inset 5px 0 0 ${accent}` }}
       >
         <span className="min-h-0 overflow-hidden pl-[5px] text-[17px] font-extrabold text-ellipsis whitespace-nowrap [font-stretch:76%] [writing-mode:vertical-rl]">

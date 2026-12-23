@@ -1,5 +1,6 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import i18n from '../../i18n'
+import { render } from '../../test-render'
 import type { Title } from '../title'
 import { Shelf } from './Shelf'
 
@@ -58,7 +59,7 @@ describe('shelf', () => {
     render(<Shelf label="Sua biblioteca" titles={titles(3)} />)
 
     expect(covers()).toHaveLength(3)
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Mostrar|página|Próxima|Anterior/ })).not.toBeInTheDocument()
   })
 
   it('opens a book by keyboard focus or click', () => {
@@ -154,6 +155,6 @@ describe('shelf', () => {
     render(<Shelf label="Sua biblioteca" titles={titles(20)} />)
 
     expect(covers()).toHaveLength(20)
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Mostrar|página|Próxima|Anterior/ })).not.toBeInTheDocument()
   })
 })

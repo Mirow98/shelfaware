@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { yamtrackUrl } from '../app/yamtrack'
 import i18n from '../i18n'
+import { render } from '../test-render'
 import { Card } from './Card'
 import { coverSources } from './cover'
 import type { Title } from './title'

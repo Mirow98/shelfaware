@@ -8,7 +8,7 @@ import i18n from './i18n'
 import { createAppRouter } from './router'
 
 type Reply = [status: number, body?: unknown]
-export type Server = (path: string, method: string, url: URL) => Reply
+export type Server = (path: string, method: string, url: URL, body: string) => Reply
 
 export const ME = { id: 1, username: 'ana', media_types: ['tv', 'movie', 'anime', 'game'] }
 
@@ -22,7 +22,8 @@ export function mockServer(server: Server) {
       const url = new URL(request?.url ?? (input as string), window.location.origin)
       const method = init?.method ?? request?.method ?? 'GET'
       calls.push(`${method} ${url.pathname}${url.search}`)
-      const [status, body = {}] = server(url.pathname, method, url)
+      const sent = request ? await request.clone().text() : String(init?.body ?? '')
+      const [status, body = {}] = server(url.pathname, method, url, sent)
       return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
     }),
   )

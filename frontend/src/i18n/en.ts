@@ -3,6 +3,7 @@ import type ptBR from './pt-BR'
 // O tipo garante, na compilação, as mesmas chaves do pt-BR.
 const en: typeof ptBR = {
   common: {
+    close: 'Close',
     loading: 'Loading…',
     retry: 'Try again',
     openInYamtrack: 'Open in Yamtrack',
@@ -75,6 +76,19 @@ const en: typeof ptBR = {
     Dropped: 'Dropped',
   },
   card: {
+    favorite: 'Favourite',
+    favoriteOf: 'Favourite: {{title}}',
+    more: 'More actions',
+    moreOf: 'More actions: {{title}}',
+    tags: 'Tags',
+    newTag: 'New tag',
+    addTag: 'Add',
+    removeTag: 'Remove tag {{tag}}',
+    suggestions: 'Your other tags',
+    tagAdded: 'Tag {{tag}} added.',
+    tagRemoved: 'Tag {{tag}} removed.',
+    tagLimit: 'A title can have up to {{max}} tags.',
+    saveFailed: 'Could not save: {{title}}.',
     episode: 'Ep. {{n}}',
     hours: '{{n}} h',
     minutes: '{{n}} min',
@@ -82,6 +96,7 @@ const en: typeof ptBR = {
     score: 'Score {{score}}',
   },
   shelf: {
+    openFavorite: 'Show {{title}} (favourite)',
     library: 'Your library',
     menu: 'Media on the shelf',
     previous: 'Previous page',
