@@ -129,6 +129,8 @@ Revalidado em 2026-12-23 com o Início completo (spec 0004, partes A e B): 953 t
 
 Revalidado em 2026-12-23 com o Calendário (spec 0010, parte A): 970 testes passando e 1 falha (`test_hardcover_book`, a mesma); nenhum arquivo do Yamtrack alterado. Imagem ainda não construída.
 
+Revalidado em 2026-12-23 com a Sincronização (specs 0005 e 0006, branch `feat/streaming`): 1.079 testes passando e 1 falha (`test_hardcover_book`, a mesma); nenhum arquivo do Yamtrack alterado. Imagem não construída.
+
 **Testes que dependem de rede:** alguns testes do Yamtrack (provedores, importações do Goodreads e do Yamtrack) consultam APIs reais. Sem chaves próprias no `.env`, eles usam as chaves padrão do Yamtrack, compartilhadas e com limite baixo. Quando o provedor responde 429, o `api_request` do Yamtrack espera e tenta de novo, sem limite de tentativas, e a suíte parece travada. Para rodar a suíte inteira sem esse risco:
 
 ```bash
