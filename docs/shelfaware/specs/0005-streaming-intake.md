@@ -112,8 +112,15 @@ The system SHALL find the season and episode by number when the source gives the
 
 #### Scenario: Not found
 
-- **WHEN** no episode fits, or more than one does
+- **WHEN** no episode fits, or more than one does, and the next scenario does not apply
 - **THEN** those episodes go to review under their series, and the ones recognised are not held back
+
+#### Scenario: Episode unknown, anime already watched
+
+- **WHEN** no episode fits, the user has anime enabled, and every episode already aired of the season named is completed as anime in the library
+- **THEN** the viewing counts as already there: which episode it was makes no difference [Decision, 2026-12-23]
+- **AND** with no season label, or one the catalogue does not have, every season must be completed
+- **AND** a name of unknown kind is read as an episode of such a series only when at least two other names under it are episodes of it by name, so a movie of the same franchise is still asked about
 
 #### Scenario: Anime
 
@@ -382,6 +389,8 @@ Where the code differs from the design above, or says more than it:
 - **One more call:** `GET sync/search/?media=movie|tv&q=&language=`. Yamtrack's search gives no year, and two titles of one name cannot be told apart without it.
 - **Undo** also erases the stored viewings of that import, so the same file can be imported again. The answers about titles are kept.
 - **A title TMDB no longer has** goes to review instead of stopping the import.
+- **Episode names differ:** Netflix and TMDB often translate them differently, and neither history file of Netflix has a season or episode number. MyAnimeList has no episode names, so it cannot help to find one; what it does say is what the user already completed. A series not watched yet with other names still goes to review; reading numbers from Netflix itself is left to spec 0009.
+- **Calendar:** after an import, only the titles new to the library are asked about. A reload of the whole library kept the one worker busy for minutes, and answers waited behind it.
 - **The screen** warns about abandoned titles in every file import: a batch does not say which of the two formats it came from.
 
 ## Risks
