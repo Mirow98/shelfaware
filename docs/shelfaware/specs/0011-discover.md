@@ -1,6 +1,6 @@
 # Spec 0011: Descobrir (slice 6)
 
-- **Status:** Approved by the owner on 2026-12-23; part A in progress
+- **Status:** Approved by the owner on 2026-12-23; part A built (branch `feat/discover`), waiting for the owner to use it
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md), [spec 0004](0004-home.md), [spec 0010](0010-calendar-dashboard.md), [direcionamento.md](../direcionamento.md). Screens: `Descobrir`, `Celular-Descobrir`, `Descobrir-decidir` and the "Descobrir" section of `Main` and `Celular-Inicio` in the design mock, approved on 2026-12-23 and adjusted the same day to the owner's answers. They are newer than the frozen copy in [mock/](../mock/README.md).
@@ -251,7 +251,7 @@ The system SHALL answer the screen only from what is stored. Rankings are renewe
 | src/shelfaware/covers.py | call | `spine_colors`, `small_cover_url`, :173 | Colour of the featured card |
 | src/shelfaware/actions.py | extend | `add` :479, `_stamp_dates` :117, `remove_entry` :501 | Add with date and score |
 | src/shelfaware/home.py | extend | `SECTIONS` :26 | Section `discover` |
-| src/shelfaware/models.py, migrations/ | extend | | Migration 0008 |
+| src/shelfaware/models.py, migrations/ | extend | | Migration 0009 |
 | src/shelfaware/tasks.py, config/settings_shelfaware.py | extend | schedule :48 | New job |
 | src/shelfaware/api/ | extend | urls.py | New routes |
 | src/app/providers (Yamtrack) | call | tmdb.py:154, mal.py:94, igdb.py:268 | No change |
@@ -303,7 +303,7 @@ Requests to providers carry only title identifiers, to providers already in use.
 
 ## Rollout and compatibility
 
-Three added tables (migration `shelfaware.0008`); removing the routes and page rolls back. The first fill asks a few hundred titles once, in the background [Confirm: time it on a copy]. Yamtrack's screens are unchanged.
+Three added tables (migration `shelfaware.0009`, after the streaming sync's `0008`); removing the routes and page rolls back. The first fill asks a few hundred titles once, in the background [Confirm: time it on a copy]. Yamtrack's screens are unchanged.
 
 ## Acceptance criteria
 
@@ -333,6 +333,25 @@ Three added tables (migration `shelfaware.0008`); removing the routes and page r
 6. "Decidir por mim" - **Verify:** tests for the time ranges, unknown time, no repeat and no match.
 7. Section on Início - **Verify:** tests for default and customised layouts.
 8. Phone, translations, timing on a copy, docs - **Verify:** 360 px; the screen under 500 ms.
+
+## Part A: what was checked (2026-12-23)
+
+On a scratch copy of the development database, with the real providers.
+
+| Check | Result |
+|---|---|
+| First fill, `manage.py fill_discover` | 689 s: 4 rankings, 47 lists, 691 titles, no failure. 19 titles hidden, 20 covers without colours, 4 empty lists |
+| The same through the periodic job alone | 60 s every 5 minutes: about an hour to complete [Assumption: from the figure above, not timed] |
+| Answering the screen | Under 40 ms in each of the five bases |
+| Widths 360, 390, 768, 1024, 1440 px | No horizontal page scroll; the featured card keeps its height, also while "Já vi" is open |
+| Each answer and its undo | Films, series, anime and games, with each kind of date; nothing left behind |
+
+Found while building, different from what was written above:
+
+- A series still airing that is marked "Já vi" gets every released episode and stays in progress, which is Yamtrack's rule; only an ended one becomes completed.
+- "Do meu gosto" says the genres come from what was watched or played, not from scores: they are counted over everything seen.
+- A pale cover colour is darkened on the featured card, so the lettering is always light.
+- "Fora das sugestões" opens as a panel, not as a box under its button.
 
 ## Risks
 
