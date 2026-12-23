@@ -195,6 +195,7 @@ export function createBackground({
     await announce()
     await unregisterBridge()
     await clear()
+    await browser.action.setBadgeText({ text: '' })
     if (address) await browser.permissions.remove({ origins: [originPattern(address)] }).catch(() => undefined)
   }
 

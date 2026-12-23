@@ -139,6 +139,14 @@ describe('background', () => {
     })
   })
 
+  it('leaves no mark on the icon after disconnecting', async () => {
+    await connected({ services: { trial: { state: 'needs_login', lastSyncAt: null } } })
+
+    await background().disconnect()
+
+    expect(firefox.calls.badge).toHaveBeenLastCalledWith({ text: '' })
+  })
+
   describe('trial sync', () => {
     it('sends invented data as the service "trial", with progress on the page', async () => {
       await connected()

@@ -257,12 +257,13 @@ Where the code differs from the design above, or says more than it:
 - **Trial sync:** service `trial`, three invented items dated today, only when asked. A scheduled run with no automatic service just asks the server where it stopped, which shows it is alive and finds a revoked key.
 - **Schedule:** a run counts only when the server was reached; after a failure to reach it, the next hour tries again.
 - **Permission prompt:** the background script waits up to 2 minutes for it, since the window may close meanwhile.
+- **Notices on the page** are on the "Sincronização" screen only; the mark on the icon covers the rest.
 - **Server, outside the scope above:** a title with nothing left to record (import discarded or undone) no longer waits for an answer in the review.
 - **The data consent** (`websiteContent`) is still to be confirmed by Mozilla's validation, at the first signature.
 
 ### How it was checked
 
-Automated tests of the extension (68) and of the page, and a script in a headless Firefox 162 with the extension loaded as temporary, against a throwaway instance: connecting through the icon and by hand, on the built front, on the Vite server and on an `http` address outside the computer; the real permission prompt, denied and allowed; the trial sync up to the preview; a page on another port of the same machine, where the bridge runs and stays silent; disconnecting.
+Automated tests of the extension (69) and of the page, and a script in a headless Firefox 162 with the extension loaded as temporary, against a throwaway instance: connecting through the icon and by hand, on the built front, on the Vite server and on an `http` address outside the computer; the real permission prompt, denied and allowed; the trial sync up to the preview; a page on another port of the same machine, where the bridge runs and stays silent; disconnecting.
 
 Not checked, because it needs the signed file in the owner's Firefox: installation, restart, and a newer version over the older one. Long syncs while Firefox may stop the idle background script are for spec 0009.
 
