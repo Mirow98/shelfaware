@@ -765,3 +765,191 @@ class WatchDateSerializer(serializers.Serializer):
     """When something was watched. Absent means now; null, an unknown date."""
 
     date = serializers.DateTimeField(required=False, allow_null=True)
+
+
+class DashboardQuerySerializer(MediaQuerySerializer):
+    """Query string of the Dashboard."""
+
+    period = serializers.RegexField(
+        r"^(all|\d{4})$",
+        required=False,
+        help_text='A year, or "all" for everything; the current year when absent.',
+    )
+
+    def validate_period(self, value):
+        """Accept everything or a year already begun, of a reasonable past."""
+        if value == "all":
+            return value
+        if not OLDEST_YEAR <= int(value) <= timezone.localdate().year:
+            msg = "no such year"
+            raise serializers.ValidationError(msg)
+        return value
+
+    def validate(self, attrs):
+        """Turn the period into a year, or None for everything."""
+        period = attrs.get("period")
+        if period is None:
+            attrs["period"] = timezone.localdate().year
+        else:
+            attrs["period"] = None if period == "all" else int(period)
+        return attrs
+
+
+class ScoreQuerySerializer(DashboardQuerySerializer):
+    """Query string of the titles of one score."""
+
+    score = serializers.IntegerField(min_value=0, max_value=10)
+
+
+class MinutesPartSerializer(serializers.Serializer):
+    """The time one media took."""
+
+    media_type = serializers.ChoiceField(choices=LIBRARY_TYPES)
+    minutes = serializers.IntegerField()
+
+
+class ChartColumnSerializer(serializers.Serializer):
+    """A month of a year, or a year of everything."""
+
+    key = serializers.CharField(help_text="YYYY-MM or YYYY.")
+    parts = MinutesPartSerializer(many=True)
+
+
+class DashboardCountsSerializer(serializers.Serializer):
+    """What was consumed in the period, in numbers."""
+
+    movies = serializers.IntegerField()
+    episodes = serializers.IntegerField(help_text="Of series and anime.")
+    games_finished = serializers.IntegerField()
+    games_played = serializers.IntegerField()
+    series_finished = serializers.IntegerField()
+    anime_finished = serializers.IntegerField()
+    days = serializers.IntegerField(help_text="Days with something dated.")
+    chapters = serializers.IntegerField()
+    issues = serializers.IntegerField()
+    pages = serializers.IntegerField()
+    plays = serializers.IntegerField()
+
+
+class ScoredTitleSerializer(CalendarTitleSerializer):
+    """A title with the user's score."""
+
+    score = serializers.FloatField()
+
+
+class RunSerializer(serializers.Serializer):
+    """Days in a row with consumption."""
+
+    length = serializers.IntegerField()
+    start = serializers.DateField(allow_null=True)
+    end = serializers.DateField(allow_null=True)
+
+
+class HabitDaySerializer(serializers.Serializer):
+    """A day with consumption."""
+
+    date = serializers.DateField()
+    minutes = serializers.IntegerField(help_text="0 when no duration is known.")
+
+
+class HabitSerializer(serializers.Serializer):
+    """The days of one year."""
+
+    year = serializers.IntegerField()
+    end = serializers.DateField(help_text="Today, or the end of a past year.")
+    days = HabitDaySerializer(many=True)
+    elapsed = serializers.IntegerField()
+    current = RunSerializer()
+    longest = RunSerializer()
+    last_length = serializers.IntegerField()
+    weekdays = serializers.ListField(
+        child=serializers.IntegerField(),
+        help_text="Average minutes of each weekday, Monday first.",
+    )
+
+
+class GenreCountSerializer(serializers.Serializer):
+    """How many titles have a genre."""
+
+    name = serializers.CharField()
+    count = serializers.IntegerField()
+
+
+class MediaGenresSerializer(serializers.Serializer):
+    """The most frequent genres of one media."""
+
+    media_type = serializers.ChoiceField(choices=LIBRARY_TYPES)
+    genres = GenreCountSerializer(many=True)
+
+
+class ScoreCountSerializer(serializers.Serializer):
+    """How many titles have a score."""
+
+    score = serializers.IntegerField()
+    count = serializers.IntegerField()
+
+
+class RatingsSerializer(serializers.Serializer):
+    """The scores of the period."""
+
+    average = serializers.FloatField(allow_null=True)
+    count = serializers.IntegerField()
+    scores = ScoreCountSerializer(many=True)
+
+
+class DashboardSerializer(serializers.Serializer):
+    """A year, or everything."""
+
+    period = serializers.CharField()
+    today = serializers.DateField()
+    week_start = serializers.ChoiceField(choices=["monday", "sunday"])
+    years = serializers.ListField(child=serializers.IntegerField())
+    empty = serializers.BooleanField()
+    minutes = serializers.IntegerField()
+    media_minutes = MinutesPartSerializer(many=True)
+    previous_minutes = serializers.IntegerField(allow_null=True)
+    undated_minutes = serializers.IntegerField()
+    missing = serializers.IntegerField(help_text="Consumed with no known duration.")
+    chart = ChartColumnSerializer(many=True)
+    counts = DashboardCountsSerializer()
+    best = ScoredTitleSerializer(many=True)
+    habit = HabitSerializer()
+    genres = MediaGenresSerializer(many=True)
+    genres_missing = serializers.IntegerField()
+    ratings = RatingsSerializer()
+
+
+class ScoreTitlesSerializer(serializers.Serializer):
+    """The titles of one score."""
+
+    total = serializers.IntegerField()
+    results = ScoredTitleSerializer(many=True)
+
+
+class StatusCountSerializer(serializers.Serializer):
+    """How many titles are in a status."""
+
+    status = serializers.ChoiceField(choices=Status.values)
+    count = serializers.IntegerField()
+
+
+class MediaStatusSerializer(serializers.Serializer):
+    """The titles of one media by status."""
+
+    media_type = serializers.ChoiceField(choices=LIBRARY_TYPES)
+    statuses = StatusCountSerializer(many=True)
+
+
+class BacklogSerializer(serializers.Serializer):
+    """The time to clear what is planned."""
+
+    planned = serializers.IntegerField()
+    known = serializers.IntegerField(help_text="Over how many it can be said.")
+    minutes = serializers.IntegerField()
+
+
+class LibraryStatusSerializer(serializers.Serializer):
+    """The library as it is today."""
+
+    media = MediaStatusSerializer(many=True)
+    backlog = BacklogSerializer()

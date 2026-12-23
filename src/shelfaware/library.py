@@ -69,7 +69,7 @@ def _latest(queryset, outer, field):
     return Subquery(rows.annotate(latest=Max(field)).values("latest"))
 
 
-def _rows(user, media_type, *, with_touched):
+def title_rows(user, media_type, *, with_touched=False):
     """Return one row per title of a type: the user's latest entry of it."""
     model = apps.get_model("app", media_type)
     queryset = model.objects.filter(user=user)
@@ -239,7 +239,9 @@ def library(
     types = [value for value in enabled_types(user) if media in (None, value)]
     with_touched = sort in ("touched", "continue")
     rows = [
-        row for value in types for row in _rows(user, value, with_touched=with_touched)
+        row
+        for value in types
+        for row in title_rows(user, value, with_touched=with_touched)
     ]
     library_total = len(rows)
 

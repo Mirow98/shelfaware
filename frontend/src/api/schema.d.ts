@@ -55,6 +55,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/dashboard/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the numbers of the period. */
+        get: operations["dashboard_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/dashboard/library/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return titles per status and media, and the time of the planned. */
+        get: operations["dashboard_library_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/dashboard/scores/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the titles of one score in the period. */
+        get: operations["dashboard_scores_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/entries/{media_type}/{entry_id}/": {
         parameters: {
             query?: never;
@@ -437,6 +488,13 @@ export interface components {
             /** @description Null when nothing was created, so there is nothing to undo. */
             entry_id: number | null;
         };
+        /** @description The time to clear what is planned. */
+        Backlog: {
+            planned: number;
+            /** @description Over how many it can be said. */
+            known: number;
+            minutes: number;
+        };
         /** @description A month of Calendário. */
         Calendar: {
             /**
@@ -529,6 +587,12 @@ export interface components {
             /** Format: uri */
             image: string | null;
         };
+        /** @description A month of a year, or a year of everything. */
+        ChartColumn: {
+            /** @description YYYY-MM or YYYY. */
+            key: string;
+            parts: components["schemas"]["MinutesPart"][];
+        };
         /** @description What to continue. */
         Continue: {
             results: components["schemas"]["ContinueTitle"][];
@@ -568,6 +632,44 @@ export interface components {
             accent: string;
             text: string;
         };
+        /** @description A year, or everything. */
+        Dashboard: {
+            period: string;
+            /** Format: date */
+            today: string;
+            week_start: components["schemas"]["WeekStartEnum"];
+            years: number[];
+            empty: boolean;
+            minutes: number;
+            media_minutes: components["schemas"]["MinutesPart"][];
+            previous_minutes: number | null;
+            undated_minutes: number;
+            /** @description Consumed with no known duration. */
+            missing: number;
+            chart: components["schemas"]["ChartColumn"][];
+            counts: components["schemas"]["DashboardCounts"];
+            best: components["schemas"]["ScoredTitle"][];
+            habit: components["schemas"]["Habit"];
+            genres: components["schemas"]["MediaGenres"][];
+            genres_missing: number;
+            ratings: components["schemas"]["Ratings"];
+        };
+        /** @description What was consumed in the period, in numbers. */
+        DashboardCounts: {
+            movies: number;
+            /** @description Of series and anime. */
+            episodes: number;
+            games_finished: number;
+            games_played: number;
+            series_finished: number;
+            anime_finished: number;
+            /** @description Days with something dated. */
+            days: number;
+            chapters: number;
+            issues: number;
+            pages: number;
+            plays: number;
+        };
         /** @description An episode and the user's viewings of it, the latest first. */
         Episode: {
             number: number;
@@ -601,6 +703,34 @@ export interface components {
             finished_at: string | null;
             release_date: string | null;
             kind: components["schemas"]["KindEnum"];
+        };
+        /** @description How many titles have a genre. */
+        GenreCount: {
+            name: string;
+            count: number;
+        };
+        /** @description The days of one year. */
+        Habit: {
+            year: number;
+            /**
+             * Format: date
+             * @description Today, or the end of a past year.
+             */
+            end: string;
+            days: components["schemas"]["HabitDay"][];
+            elapsed: number;
+            current: components["schemas"]["Run"];
+            longest: components["schemas"]["Run"];
+            last_length: number;
+            /** @description Average minutes of each weekday, Monday first. */
+            weekdays: number[];
+        };
+        /** @description A day with consumption. */
+        HabitDay: {
+            /** Format: date */
+            date: string;
+            /** @description 0 when no duration is known. */
+            minutes: number;
         };
         /** @description The sections of Início. */
         HomeLayout: {
@@ -647,6 +777,11 @@ export interface components {
             /** @description Enabled types that have at least one title. */
             media_types: components["schemas"]["MediaTypesEnum"][];
         };
+        /** @description The library as it is today. */
+        LibraryStatus: {
+            media: components["schemas"]["MediaStatus"][];
+            backlog: components["schemas"]["Backlog"];
+        };
         /** @description A page about the title elsewhere. */
         Link: {
             name: string;
@@ -672,6 +807,16 @@ export interface components {
             readonly media_types: string[];
             readonly last_search_type: string;
         };
+        /** @description The most frequent genres of one media. */
+        MediaGenres: {
+            media_type: components["schemas"]["MediaTypeEnum"];
+            genres: components["schemas"]["GenreCount"][];
+        };
+        /** @description The titles of one media by status. */
+        MediaStatus: {
+            media_type: components["schemas"]["MediaTypeEnum"];
+            statuses: components["schemas"]["StatusCount"][];
+        };
         /**
          * @description * `tv` - tv
          *     * `movie` - movie
@@ -696,6 +841,11 @@ export interface components {
          * @enum {string}
          */
         MediaTypesEnum: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
+        /** @description The time one media took. */
+        MinutesPart: {
+            media_type: components["schemas"]["MediaTypeEnum"];
+            minutes: number;
+        };
         /** @description The month asked for on "Seu mês" and the one before. */
         Month: {
             /**
@@ -840,6 +990,13 @@ export interface components {
          * @enum {string}
          */
         QuickActionEnum: "chapter" | "episode" | "hours" | "issue" | "pages" | "play" | "watch";
+        /** @description The scores of the period. */
+        Ratings: {
+            /** Format: double */
+            average: number | null;
+            count: number;
+            scores: components["schemas"]["ScoreCount"][];
+        };
         /** @description What a quick action did and how to reverse it. */
         Recorded: {
             title: components["schemas"]["Title"];
@@ -874,6 +1031,38 @@ export interface components {
              */
             today: string;
             week_start: components["schemas"]["WeekStartEnum"];
+        };
+        /** @description Days in a row with consumption. */
+        Run: {
+            length: number;
+            /** Format: date */
+            start: string | null;
+            /** Format: date */
+            end: string | null;
+        };
+        /** @description How many titles have a score. */
+        ScoreCount: {
+            score: number;
+            count: number;
+        };
+        /** @description The titles of one score. */
+        ScoreTitles: {
+            total: number;
+            results: components["schemas"]["ScoredTitle"][];
+        };
+        /** @description A title with the user's score. */
+        ScoredTitle: {
+            id: number;
+            media_type: components["schemas"]["MediaTypeEnum"];
+            source: string;
+            media_id: string;
+            title: string;
+            /** Format: uri */
+            image: string | null;
+            colors: components["schemas"]["CoverColors"] | null;
+            yamtrack_url: string;
+            /** Format: double */
+            score: number;
         };
         /** @description A page of catalogue results. */
         Search: {
@@ -951,6 +1140,11 @@ export interface components {
          * @enum {string}
          */
         StateEnum: "next" | "time_left" | "up_to_date" | "unknown" | "done";
+        /** @description How many titles are in a status. */
+        StatusCount: {
+            status: components["schemas"]["StatusEnum"];
+            count: number;
+        };
         /**
          * @description * `Completed` - Completed
          *     * `In progress` - In progress
@@ -1168,6 +1362,104 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    dashboard_retrieve: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `tv` - tv
+                 *     * `movie` - movie
+                 *     * `anime` - anime
+                 *     * `manga` - manga
+                 *     * `game` - game
+                 *     * `book` - book
+                 *     * `comic` - comic
+                 *     * `boardgame` - boardgame
+                 */
+                media?: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
+                /** @description A year, or "all" for everything; the current year when absent. */
+                period?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Dashboard"];
+                };
+            };
+        };
+    };
+    dashboard_library_retrieve: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `tv` - tv
+                 *     * `movie` - movie
+                 *     * `anime` - anime
+                 *     * `manga` - manga
+                 *     * `game` - game
+                 *     * `book` - book
+                 *     * `comic` - comic
+                 *     * `boardgame` - boardgame
+                 */
+                media?: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryStatus"];
+                };
+            };
+        };
+    };
+    dashboard_scores_retrieve: {
+        parameters: {
+            query: {
+                /**
+                 * @description * `tv` - tv
+                 *     * `movie` - movie
+                 *     * `anime` - anime
+                 *     * `manga` - manga
+                 *     * `game` - game
+                 *     * `book` - book
+                 *     * `comic` - comic
+                 *     * `boardgame` - boardgame
+                 */
+                media?: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
+                /** @description A year, or "all" for everything; the current year when absent. */
+                period?: string;
+                score: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoreTitles"];
+                };
             };
         };
     };

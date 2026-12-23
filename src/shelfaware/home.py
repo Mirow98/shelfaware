@@ -471,6 +471,21 @@ def current_scores(user, titles):
     return scores
 
 
+def minutes_of(one, durations):
+    """Return the time of something consumed.
+
+    None when it has a duration nobody knows; 0 for what is only counted. The
+    month of Início and the Dashboard share it, so their numbers agree.
+    """
+    if one.media_type == MediaTypes.GAME.value:
+        # A game's progress already is time.
+        return one.amount
+    if one.media_type not in TIMED_TYPES:
+        return 0
+    minutes = durations.get(one.part_id)
+    return one.amount * minutes if minutes else None
+
+
 def _month_numbers(found, durations, scores):
     days = {}
     missing = 0
@@ -479,15 +494,11 @@ def _month_numbers(found, durations, scores):
         titles.add((one.media_type, one.item_id))
         part = days.setdefault(one.day.day, {}).setdefault(one.media_type, [0, 0])
         part[0] += one.amount
-        if one.media_type == MediaTypes.GAME.value:
-            # A game's progress already is time.
-            part[1] += one.amount
-        elif one.media_type in TIMED_TYPES:
-            minutes = durations.get(one.part_id)
-            if minutes:
-                part[1] += one.amount * minutes
-            else:
-                missing += one.amount
+        minutes = minutes_of(one, durations)
+        if minutes is None:
+            missing += one.amount
+        else:
+            part[1] += minutes
 
     rated = [scores[title] for title in titles if scores.get(title) is not None]
     return {

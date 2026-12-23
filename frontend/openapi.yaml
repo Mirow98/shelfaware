@@ -74,6 +74,147 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/shelfaware/v1/dashboard/:
+    get:
+      operationId: dashboard_retrieve
+      description: Return the numbers of the period.
+      parameters:
+      - in: query
+        name: media
+        schema:
+          enum:
+          - tv
+          - movie
+          - anime
+          - manga
+          - game
+          - book
+          - comic
+          - boardgame
+          type: string
+          minLength: 1
+        description: |-
+          * `tv` - tv
+          * `movie` - movie
+          * `anime` - anime
+          * `manga` - manga
+          * `game` - game
+          * `book` - book
+          * `comic` - comic
+          * `boardgame` - boardgame
+      - in: query
+        name: period
+        schema:
+          type: string
+          pattern: ^(all|\d{4})$
+          minLength: 1
+        description: A year, or "all" for everything; the current year when absent.
+      tags:
+      - dashboard
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+          description: ''
+  /api/shelfaware/v1/dashboard/library/:
+    get:
+      operationId: dashboard_library_retrieve
+      description: Return titles per status and media, and the time of the planned.
+      parameters:
+      - in: query
+        name: media
+        schema:
+          enum:
+          - tv
+          - movie
+          - anime
+          - manga
+          - game
+          - book
+          - comic
+          - boardgame
+          type: string
+          minLength: 1
+        description: |-
+          * `tv` - tv
+          * `movie` - movie
+          * `anime` - anime
+          * `manga` - manga
+          * `game` - game
+          * `book` - book
+          * `comic` - comic
+          * `boardgame` - boardgame
+      tags:
+      - dashboard
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LibraryStatus'
+          description: ''
+  /api/shelfaware/v1/dashboard/scores/:
+    get:
+      operationId: dashboard_scores_retrieve
+      description: Return the titles of one score in the period.
+      parameters:
+      - in: query
+        name: media
+        schema:
+          enum:
+          - tv
+          - movie
+          - anime
+          - manga
+          - game
+          - book
+          - comic
+          - boardgame
+          type: string
+          minLength: 1
+        description: |-
+          * `tv` - tv
+          * `movie` - movie
+          * `anime` - anime
+          * `manga` - manga
+          * `game` - game
+          * `book` - book
+          * `comic` - comic
+          * `boardgame` - boardgame
+      - in: query
+        name: period
+        schema:
+          type: string
+          pattern: ^(all|\d{4})$
+          minLength: 1
+        description: A year, or "all" for everything; the current year when absent.
+      - in: query
+        name: score
+        schema:
+          type: integer
+          maximum: 10
+          minimum: 0
+        required: true
+      tags:
+      - dashboard
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScoreTitles'
+          description: ''
   /api/shelfaware/v1/entries/{media_type}/{entry_id}/:
     patch:
       operationId: entries_partial_update
@@ -1047,6 +1188,21 @@ components:
       required:
       - entry_id
       - title
+    Backlog:
+      type: object
+      description: The time to clear what is planned.
+      properties:
+        planned:
+          type: integer
+        known:
+          type: integer
+          description: Over how many it can be said.
+        minutes:
+          type: integer
+      required:
+      - known
+      - minutes
+      - planned
     Calendar:
       type: object
       description: A month of Calendário.
@@ -1248,6 +1404,20 @@ components:
       - character
       - image
       - name
+    ChartColumn:
+      type: object
+      description: A month of a year, or a year of everything.
+      properties:
+        key:
+          type: string
+          description: YYYY-MM or YYYY.
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/MinutesPart'
+      required:
+      - key
+      - parts
     Continue:
       type: object
       description: What to continue.
@@ -1347,6 +1517,115 @@ components:
       - accent
       - background
       - text
+    Dashboard:
+      type: object
+      description: A year, or everything.
+      properties:
+        period:
+          type: string
+        today:
+          type: string
+          format: date
+        week_start:
+          $ref: '#/components/schemas/WeekStartEnum'
+        years:
+          type: array
+          items:
+            type: integer
+        empty:
+          type: boolean
+        minutes:
+          type: integer
+        media_minutes:
+          type: array
+          items:
+            $ref: '#/components/schemas/MinutesPart'
+        previous_minutes:
+          type: integer
+          nullable: true
+        undated_minutes:
+          type: integer
+        missing:
+          type: integer
+          description: Consumed with no known duration.
+        chart:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChartColumn'
+        counts:
+          $ref: '#/components/schemas/DashboardCounts'
+        best:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScoredTitle'
+        habit:
+          $ref: '#/components/schemas/Habit'
+        genres:
+          type: array
+          items:
+            $ref: '#/components/schemas/MediaGenres'
+        genres_missing:
+          type: integer
+        ratings:
+          $ref: '#/components/schemas/Ratings'
+      required:
+      - best
+      - chart
+      - counts
+      - empty
+      - genres
+      - genres_missing
+      - habit
+      - media_minutes
+      - minutes
+      - missing
+      - period
+      - previous_minutes
+      - ratings
+      - today
+      - undated_minutes
+      - week_start
+      - years
+    DashboardCounts:
+      type: object
+      description: What was consumed in the period, in numbers.
+      properties:
+        movies:
+          type: integer
+        episodes:
+          type: integer
+          description: Of series and anime.
+        games_finished:
+          type: integer
+        games_played:
+          type: integer
+        series_finished:
+          type: integer
+        anime_finished:
+          type: integer
+        days:
+          type: integer
+          description: Days with something dated.
+        chapters:
+          type: integer
+        issues:
+          type: integer
+        pages:
+          type: integer
+        plays:
+          type: integer
+      required:
+      - anime_finished
+      - chapters
+      - days
+      - episodes
+      - games_finished
+      - games_played
+      - issues
+      - movies
+      - pages
+      - plays
+      - series_finished
     Episode:
       type: object
       description: An episode and the user's viewings of it, the latest first.
@@ -1443,6 +1722,66 @@ components:
       - source
       - status
       - title
+    GenreCount:
+      type: object
+      description: How many titles have a genre.
+      properties:
+        name:
+          type: string
+        count:
+          type: integer
+      required:
+      - count
+      - name
+    Habit:
+      type: object
+      description: The days of one year.
+      properties:
+        year:
+          type: integer
+        end:
+          type: string
+          format: date
+          description: Today, or the end of a past year.
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/HabitDay'
+        elapsed:
+          type: integer
+        current:
+          $ref: '#/components/schemas/Run'
+        longest:
+          $ref: '#/components/schemas/Run'
+        last_length:
+          type: integer
+        weekdays:
+          type: array
+          items:
+            type: integer
+          description: Average minutes of each weekday, Monday first.
+      required:
+      - current
+      - days
+      - elapsed
+      - end
+      - last_length
+      - longest
+      - weekdays
+      - year
+    HabitDay:
+      type: object
+      description: A day with consumption.
+      properties:
+        date:
+          type: string
+          format: date
+        minutes:
+          type: integer
+          description: 0 when no duration is known.
+      required:
+      - date
+      - minutes
     HomeLayout:
       type: object
       description: The sections of Início.
@@ -1541,6 +1880,19 @@ components:
       - outside_list
       - results
       - total
+    LibraryStatus:
+      type: object
+      description: The library as it is today.
+      properties:
+        media:
+          type: array
+          items:
+            $ref: '#/components/schemas/MediaStatus'
+        backlog:
+          $ref: '#/components/schemas/Backlog'
+      required:
+      - backlog
+      - media
     Link:
       type: object
       description: A page about the title elsewhere.
@@ -1604,6 +1956,32 @@ components:
       - last_search_type
       - media_types
       - username
+    MediaGenres:
+      type: object
+      description: The most frequent genres of one media.
+      properties:
+        media_type:
+          $ref: '#/components/schemas/MediaTypeEnum'
+        genres:
+          type: array
+          items:
+            $ref: '#/components/schemas/GenreCount'
+      required:
+      - genres
+      - media_type
+    MediaStatus:
+      type: object
+      description: The titles of one media by status.
+      properties:
+        media_type:
+          $ref: '#/components/schemas/MediaTypeEnum'
+        statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusCount'
+      required:
+      - media_type
+      - statuses
     MediaTypeEnum:
       enum:
       - tv
@@ -1644,6 +2022,17 @@ components:
         * `book` - book
         * `comic` - comic
         * `boardgame` - boardgame
+    MinutesPart:
+      type: object
+      description: The time one media took.
+      properties:
+        media_type:
+          $ref: '#/components/schemas/MediaTypeEnum'
+        minutes:
+          type: integer
+      required:
+      - media_type
+      - minutes
     Month:
       type: object
       description: The month asked for on "Seu mês" and the one before.
@@ -1948,6 +2337,24 @@ components:
         * `pages` - pages
         * `play` - play
         * `watch` - watch
+    Ratings:
+      type: object
+      description: The scores of the period.
+      properties:
+        average:
+          type: number
+          format: double
+          nullable: true
+        count:
+          type: integer
+        scores:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScoreCount'
+      required:
+      - average
+      - count
+      - scores
     Recorded:
       type: object
       description: What a quick action did and how to reverse it.
@@ -2013,6 +2420,85 @@ components:
       - results
       - today
       - week_start
+    Run:
+      type: object
+      description: Days in a row with consumption.
+      properties:
+        length:
+          type: integer
+        start:
+          type: string
+          format: date
+          nullable: true
+        end:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - end
+      - length
+      - start
+    ScoreCount:
+      type: object
+      description: How many titles have a score.
+      properties:
+        score:
+          type: integer
+        count:
+          type: integer
+      required:
+      - count
+      - score
+    ScoreTitles:
+      type: object
+      description: The titles of one score.
+      properties:
+        total:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScoredTitle'
+      required:
+      - results
+      - total
+    ScoredTitle:
+      type: object
+      description: A title with the user's score.
+      properties:
+        id:
+          type: integer
+        media_type:
+          $ref: '#/components/schemas/MediaTypeEnum'
+        source:
+          type: string
+        media_id:
+          type: string
+        title:
+          type: string
+        image:
+          type: string
+          format: uri
+          nullable: true
+        colors:
+          allOf:
+          - $ref: '#/components/schemas/CoverColors'
+          nullable: true
+        yamtrack_url:
+          type: string
+        score:
+          type: number
+          format: double
+      required:
+      - colors
+      - id
+      - image
+      - media_id
+      - media_type
+      - score
+      - source
+      - title
+      - yamtrack_url
     Search:
       type: object
       description: A page of catalogue results.
@@ -2184,6 +2670,17 @@ components:
         * `up_to_date` - up_to_date
         * `unknown` - unknown
         * `done` - done
+    StatusCount:
+      type: object
+      description: How many titles are in a status.
+      properties:
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        count:
+          type: integer
+      required:
+      - count
+      - status
     StatusEnum:
       enum:
       - Completed

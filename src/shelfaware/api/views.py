@@ -14,7 +14,15 @@ from rest_framework.views import APIView
 from app.models import MediaTypes, Sources
 from app.providers.services import ProviderAPIError
 from events import tasks as event_tasks
-from shelfaware import actions, agenda, catalogue, details, episodes, home
+from shelfaware import (
+    actions,
+    agenda,
+    catalogue,
+    details,
+    episodes,
+    home,
+    stats,
+)
 from shelfaware.api.serializers import (
     AddedSerializer,
     AddSerializer,
@@ -22,12 +30,15 @@ from shelfaware.api.serializers import (
     CalendarSerializer,
     ContinueQuerySerializer,
     ContinueSerializer,
+    DashboardQuerySerializer,
+    DashboardSerializer,
     EntryChangeSerializer,
     EpisodeDateSerializer,
     HomeLayoutSerializer,
     HomeSectionsSerializer,
     LibraryQuerySerializer,
     LibrarySerializer,
+    LibraryStatusSerializer,
     ListMembershipSerializer,
     MediaQuerySerializer,
     MeSerializer,
@@ -36,6 +47,8 @@ from shelfaware.api.serializers import (
     ProgressSerializer,
     RecordedSerializer,
     ReleasesSerializer,
+    ScoreQuerySerializer,
+    ScoreTitlesSerializer,
     SearchQuerySerializer,
     SearchSerializer,
     SeasonEpisodesSerializer,
@@ -219,6 +232,54 @@ class CalendarRefreshView(APIView):
         """Queue the refresh; it takes a while."""
         event_tasks.reload_calendar.delay(request.user)
         return Response(status=202)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class DashboardView(APIView):
+    """A year, or everything, in numbers."""
+
+    @extend_schema(
+        parameters=[DashboardQuerySerializer],
+        responses=DashboardSerializer,
+    )
+    def get(self, request):
+        """Return the numbers of the period."""
+        query = DashboardQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        data = stats.dashboard(request.user, **query.validated_data)
+        return Response(DashboardSerializer(data).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class DashboardScoresView(APIView):
+    """The titles behind a bar of "Minhas notas"."""
+
+    @extend_schema(
+        parameters=[ScoreQuerySerializer],
+        responses=ScoreTitlesSerializer,
+    )
+    def get(self, request):
+        """Return the titles of one score in the period."""
+        query = ScoreQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        data = stats.scores(request.user, **query.validated_data)
+        return Response(ScoreTitlesSerializer(data).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class DashboardLibraryView(APIView):
+    """The library as it is today, whatever the period."""
+
+    @extend_schema(
+        parameters=[MediaQuerySerializer],
+        responses=LibraryStatusSerializer,
+    )
+    def get(self, request):
+        """Return titles per status and media, and the time of the planned."""
+        query = MediaQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        data = stats.library_status(request.user, **query.validated_data)
+        return Response(LibraryStatusSerializer(data).data)
 
 
 @method_decorator(login_not_required, name="dispatch")

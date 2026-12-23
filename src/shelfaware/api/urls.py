@@ -96,6 +96,17 @@ urlpatterns = [
         views.CalendarRefreshView.as_view(),
         name="shelfaware_api_calendar_refresh",
     ),
+    path("dashboard/", views.DashboardView.as_view(), name="shelfaware_api_dashboard"),
+    path(
+        "dashboard/scores/",
+        views.DashboardScoresView.as_view(),
+        name="shelfaware_api_dashboard_scores",
+    ),
+    path(
+        "dashboard/library/",
+        views.DashboardLibraryView.as_view(),
+        name="shelfaware_api_dashboard_library",
+    ),
     path("search/", views.SearchView.as_view(), name="shelfaware_api_search"),
     path("tags/", views.TagListView.as_view(), name="shelfaware_api_tags"),
     path("csrf/", views.CsrfView.as_view(), name="shelfaware_api_csrf"),

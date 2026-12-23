@@ -9,9 +9,10 @@ from datetime import date, datetime, timedelta
 from datetime import time as clock
 
 from django.apps import apps
+from django.db.models import Q
 from django.utils import timezone
 
-from app.models import Episode, MediaTypes
+from app.models import Episode, MediaTypes, Status
 
 # Written in Yamtrack's history when a viewing is logged here as one more. An
 # entry born complete is otherwise an import, and counts on no day.
@@ -32,7 +33,8 @@ PROGRESS_TYPES = (
 class Done:
     """Something consumed on one day."""
 
-    day: date
+    # None for what `everything` found with no date.
+    day: date | None
     media_type: str
     # The title: for an episode, its series.
     item_id: int
@@ -142,5 +144,44 @@ def done(user, first, last, types):
         for when, amount, entry_id, upto in sessions(media_type, mine.values("id")):
             if start <= when < end:
                 add(when, media_type, items[entry_id], amount, upto=upto)
+
+    return found
+
+
+def everything(user, types):
+    """Return all that was consumed, dated or not, as the library holds it.
+
+    Every completed or dated film, every episode and the progress of every
+    entry, imports included. No day is told.
+    """
+    found = []
+
+    def add(media_type, item_id, amount=1, part_id=None):
+        found.append(Done(None, media_type, item_id, part_id or item_id, amount))
+
+    if MediaTypes.MOVIE.value in types:
+        model = apps.get_model("app", MediaTypes.MOVIE.value)
+        seen = model.objects.filter(
+            Q(status=Status.COMPLETED.value) | Q(end_date__isnull=False),
+            user=user,
+        )
+        for item_id in seen.values_list("item_id", flat=True):
+            add(MediaTypes.MOVIE.value, item_id)
+
+    if MediaTypes.TV.value in types:
+        episodes = Episode.objects.filter(
+            related_season__user=user,
+            related_season__item__season_number__gt=0,
+        ).values_list("related_season__related_tv__item_id", "item_id")
+        for show_id, episode_id in episodes:
+            add(MediaTypes.TV.value, show_id, part_id=episode_id)
+
+    for media_type in PROGRESS_TYPES:
+        if media_type not in types:
+            continue
+        model = apps.get_model("app", media_type)
+        entries = model.objects.filter(user=user, progress__gt=0)
+        for item_id, progress in entries.values_list("item_id", "progress"):
+            add(media_type, item_id, progress)
 
     return found

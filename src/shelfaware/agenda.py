@@ -65,7 +65,7 @@ def month(user, month=None, media=None):
         "month": first,
         "today": today,
         "week_start": user.week_start_day,
-        "titles": _titles(named),
+        "titles": cards(named),
         "days": [days[day] for day in sorted(days)],
     }
 
@@ -389,7 +389,7 @@ def _added(user, first, last, types):
     return list(dict.fromkeys(found))
 
 
-def _titles(item_ids):
+def cards(item_ids):
     """Return what is needed to draw and open each title."""
     items = Item.objects.filter(id__in=item_ids).select_related("shelfaware_look")
     return [
