@@ -1,0 +1,253 @@
+"""Receiving viewings from any source: the one format they all use.
+
+A source hands over a list of dictionaries: `kind` ("movie", "episode" or
+"unknown"), `title` (the series, for an episode) and `watched_at` (a moment or
+only a day), and whatever else it knows: `external_id`, `external_series_id`,
+`year`, `season`, `episode`, `season_name`, `episode_name`, and `progress`
+(percentage) or `seconds_watched`. Nothing here touches the library.
+"""
+
+from datetime import date, datetime, timedelta
+from datetime import time as clock
+
+from django.db import transaction
+from django.utils import timezone
+from django.utils.dateparse import parse_date, parse_datetime
+
+from shelfaware.models import StreamingTitle, StreamingViewing, SyncBatch
+from shelfaware.streaming import names
+
+# Netflix started streaming after this; an older date is a mistake.
+OLDEST = date(1998, 1, 1)
+KINDS = {
+    "movie": StreamingTitle.Kind.MOVIE,
+    "episode": StreamingTitle.Kind.SERIES,
+    "unknown": StreamingTitle.Kind.UNKNOWN,
+}
+
+
+class InvalidViewingError(ValueError):
+    """A viewing that cannot be accepted."""
+
+
+def _text(entry, field, limit):
+    return " ".join(str(entry.get(field) or "").split())[:limit]
+
+
+def _number(entry, field, limit):
+    value = entry.get(field)
+    if value is None or value == "":
+        return None
+    if isinstance(value, bool) or not isinstance(value, int | float | str):
+        raise InvalidViewingError
+    try:
+        number = int(float(value))
+    except (ValueError, OverflowError) as error:
+        raise InvalidViewingError from error
+    if not 0 <= number <= limit:
+        raise InvalidViewingError
+    return number
+
+
+def _moment(value):
+    """Return when it was watched; a day alone is taken at midday.
+
+    Midday, so that no time zone shows the day before or after.
+    """
+    moment = value if isinstance(value, datetime) else None
+    day = value if isinstance(value, date) and not moment else None
+    if isinstance(value, str):
+        try:
+            day = parse_date(value) if len(value) <= len("2000-01-01") else None
+            moment = None if day else parse_datetime(value)
+        except ValueError as error:
+            raise InvalidViewingError from error
+    if day:
+        moment = datetime.combine(day, clock(12))
+    if not moment:
+        raise InvalidViewingError
+    if timezone.is_naive(moment):
+        moment = timezone.make_aware(moment)
+    local = timezone.localtime(moment).date()
+    # A day of slack: the source may be ahead of the instance's time zone.
+    if not OLDEST <= local <= timezone.localdate() + timedelta(days=1):
+        raise InvalidViewingError
+    return moment.replace(second=0, microsecond=0)
+
+
+def _read(entry):
+    """Check one viewing and return its title and its own fields."""
+    if not isinstance(entry, dict) or entry.get("kind") not in KINDS:
+        raise InvalidViewingError
+    kind = KINDS[entry["kind"]]
+    name = _text(entry, "title", 500)
+    if not name:
+        raise InvalidViewingError
+    episode = kind == StreamingTitle.Kind.SERIES
+    title = {
+        "kind": kind,
+        "name": name,
+        "key": names.key(name)[:500],
+        "external_id": _text(
+            entry,
+            "external_series_id" if episode else "external_id",
+            100,
+        ),
+        "year": _number(entry, "year", 3000) or None,
+    }
+    moment = _moment(entry.get("watched_at"))
+    viewing = {
+        "external_id": _text(entry, "external_id", 100),
+        "watched_at": moment,
+        "day": timezone.localtime(moment).date(),
+        "season": _number(entry, "season", 1000),
+        "episode": _number(entry, "episode", 100_000),
+        "season_name": _text(entry, "season_name", 200),
+        "episode_name": _text(entry, "episode_name", 500),
+        "progress": _number(entry, "progress", 100),
+        "seconds_watched": _number(entry, "seconds_watched", 10_000_000),
+    }
+    viewing["item_key"] = _item_key(viewing) if kind != "movie" else ""
+    return title, viewing
+
+
+def _item_key(viewing):
+    """Tell one episode of a title from another with what the source gave."""
+    if viewing["external_id"]:
+        return viewing["external_id"]
+    if viewing["season"] is not None and viewing["episode"] is not None:
+        return f"s{viewing['season']}e{viewing['episode']}"
+    parts = [viewing["season_name"], viewing["episode_name"]]
+    return "|".join(names.key(part) if part else "" for part in parts)[:500]
+
+
+class _Titles:
+    """The rows of a user's titles on one service, found or created."""
+
+    def __init__(self, user, service):
+        self.user = user
+        self.service = service
+        rows = list(StreamingTitle.objects.filter(user=user, service=service))
+        self.by_id = {row.external_id: row for row in rows if row.external_id}
+        self.by_name = {}
+        for row in rows:
+            self.by_name.setdefault((row.kind, row.key), []).append(row)
+
+    def row(self, title):
+        """Return the row of a title, by the service's id and then by name."""
+        external_id = title["external_id"]
+        if external_id in self.by_id:
+            return self.by_id[external_id]
+        same = self.by_name.get((title["kind"], title["key"]), [])
+        if external_id:
+            # Another id under the same name is another title.
+            same = [row for row in same if not row.external_id]
+        if same:
+            row = same[0]
+            if external_id:
+                row.external_id = external_id
+                row.save(update_fields=["external_id", "updated_at"])
+                self.by_id[external_id] = row
+            return row
+        row = StreamingTitle.objects.create(
+            user=self.user,
+            service=self.service,
+            **title,
+        )
+        self.by_name.setdefault((row.kind, row.key), []).append(row)
+        if external_id:
+            self.by_id[external_id] = row
+        return row
+
+
+def _further(new, old):
+    """Tell whether a viewing got further than the one already stored."""
+    for field in ("progress", "seconds_watched"):
+        if new[field] is not None and getattr(old, field) is not None:
+            return new[field] > getattr(old, field)
+    # Not saying how much means it was watched.
+    return new["progress"] is None and new["seconds_watched"] is None
+
+
+class _Arrival:
+    """One batch being stored, against what had arrived before."""
+
+    def __init__(self, batch):
+        self.batch = batch
+        self.stored = {
+            (row.title_id, row.item_key, row.day): row
+            for row in StreamingViewing.objects.filter(
+                title__user=batch.user,
+                title__service=batch.service,
+            )
+        }
+        self.unfinished = {}
+        for row in self.stored.values():
+            if row.state == StreamingViewing.State.UNFINISHED:
+                self.unfinished.setdefault((row.title_id, row.item_key), []).append(row)
+        self.new = {}
+
+    def take(self, title, viewing):
+        """Store one viewing, or count it as received before."""
+        where = (title.pk, viewing["item_key"], viewing["day"])
+        if where in self.new:
+            self.batch.repeated += 1
+            if _further(viewing, self.new[where]):
+                _update(self.new[where], viewing)
+        elif where in self.stored:
+            self.batch.repeated += 1
+            self._resume(self.stored[where], viewing)
+        else:
+            self._replace_unfinished(where, viewing)
+            self.new[where] = StreamingViewing(
+                batch=self.batch,
+                title=title,
+                **viewing,
+            )
+
+    def _resume(self, old, viewing):
+        """Take up again what was unfinished and advanced on the same day."""
+        if old.state == old.State.UNFINISHED and _further(viewing, old):
+            _update(old, viewing)
+            old.batch = self.batch
+            old.state = old.State.PENDING
+            old.save()
+
+    def _replace_unfinished(self, where, viewing):
+        """The same item left halfway on an earlier day gives way to this one."""
+        for earlier in self.unfinished.pop(where[:2], []):
+            if earlier.day < viewing["day"] and _further(viewing, earlier):
+                earlier.delete()
+
+
+def _update(row, viewing):
+    for field, value in viewing.items():
+        setattr(row, field, value)
+
+
+@transaction.atomic
+def receive(user, service, origin, entries, *, language=""):
+    """Store a list of viewings and return the batch; nothing is recognised yet.
+
+    What was already received is only counted. The exception is an unfinished
+    viewing that comes back further along, which takes the earlier one's place.
+    """
+    batch = SyncBatch.objects.create(
+        user=user,
+        service=service,
+        origin=origin,
+        language=language,
+    )
+    titles = _Titles(user, service)
+    arrival = _Arrival(batch)
+    for entry in entries:
+        try:
+            title, viewing = _read(entry)
+        except InvalidViewingError:
+            batch.invalid += 1
+            continue
+        arrival.take(titles.row(title), viewing)
+
+    StreamingViewing.objects.bulk_create(arrival.new.values(), batch_size=500)
+    batch.save(update_fields=["repeated", "invalid", "updated_at"])
+    return batch

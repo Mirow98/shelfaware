@@ -168,3 +168,179 @@ class TaggedItem(models.Model):
     def __str__(self):
         """Return the tag and the title."""
         return f"{self.tag}: {self.item}"
+
+
+class SyncBatch(models.Model):
+    """One arrival of viewings from a streaming service: a file or a sync."""
+
+    class Origin(models.TextChoices):
+        """Where the viewings came from."""
+
+        FILE = "file"
+        EXTENSION = "extension"
+
+    class State(models.TextChoices):
+        """How far the batch is."""
+
+        RECOGNISING = "recognising"
+        # The first import of a service waits for the user here.
+        PREVIEW = "preview"
+        RECORDING = "recording"
+        DONE = "done"
+        UNDOING = "undoing"
+        UNDONE = "undone"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    service = models.CharField(max_length=20)
+    origin = models.CharField(max_length=10, choices=Origin)
+    state = models.CharField(
+        max_length=12,
+        choices=State,
+        default=State.RECOGNISING,
+    )
+    # The language the service names things in, to search and compare with.
+    language = models.CharField(max_length=10, blank=True)
+    repeated = models.PositiveIntegerField(default=0)
+    invalid = models.PositiveIntegerField(default=0)
+    # Why the job stopped, as a short code; empty while all is well.
+    error = models.CharField(max_length=40, blank=True)
+    # What was added to the library or changed in it, so it can be undone.
+    changes = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        """Newest first."""
+
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        """Return who imported from where, and how far it is."""
+        return f"{self.user}: {self.service} ({self.state})"
+
+
+class StreamingTitle(models.Model):
+    """A movie or series as a service names it, and what it is here.
+
+    Kept for good: it is also the memory of the answers given.
+    """
+
+    class Kind(models.TextChoices):
+        """What the service says it is."""
+
+        MOVIE = "movie"
+        SERIES = "series"
+        UNKNOWN = "unknown"
+
+    class State(models.TextChoices):
+        """Whether it is known which title of the catalogue it is."""
+
+        NEW = "new"
+        MATCHED = "matched"
+        REVIEW = "review"
+        IGNORED = "ignored"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    service = models.CharField(max_length=20)
+    # The service's own id, when the source gives one.
+    external_id = models.CharField(max_length=100, blank=True)
+    name = models.CharField(max_length=500)
+    # The name without case, accents and punctuation, to find it again.
+    key = models.CharField(max_length=500)
+    kind = models.CharField(max_length=10, choices=Kind)
+    year = models.PositiveSmallIntegerField(null=True, blank=True)
+    state = models.CharField(max_length=10, choices=State, default=State.NEW)
+    # The title of the catalogue, once matched.
+    media_type = models.CharField(max_length=10, blank=True)
+    source = models.CharField(max_length=20, blank=True)
+    media_id = models.CharField(max_length=20, blank=True)
+    # What the user can choose from while in review.
+    candidates = models.JSONField(default=list, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        """One row per name of a service for each user."""
+
+        ordering = ["key", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "service", "kind", "key", "external_id"],
+                name="shelfaware_streaming_title_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return the name and what became of it."""
+        return f"{self.service}: {self.name} ({self.state})"
+
+
+class StreamingViewing(models.Model):
+    """One viewing as it came, and what was done with it."""
+
+    class State(models.TextChoices):
+        """Where the viewing is."""
+
+        # Waiting to be recognised, or for the title to be answered.
+        PENDING = "pending"
+        # Recognised and new: to be recorded.
+        READY = "ready"
+        RECORDED = "recorded"
+        # The library already has it.
+        PRESENT = "present"
+        # The library has it from before: the user says whether it counts.
+        REWATCH = "rewatch"
+        # The episode was not found.
+        REVIEW = "review"
+        UNFINISHED = "unfinished"
+        IGNORED = "ignored"
+        # The user turned this media type off.
+        DISABLED = "disabled"
+
+    batch = models.ForeignKey(
+        SyncBatch,
+        on_delete=models.CASCADE,
+        related_name="viewings",
+    )
+    title = models.ForeignKey(
+        StreamingTitle,
+        on_delete=models.CASCADE,
+        related_name="viewings",
+    )
+    # What tells one episode of the title from another; empty for a movie.
+    item_key = models.CharField(max_length=500, blank=True)
+    external_id = models.CharField(max_length=100, blank=True)
+    watched_at = models.DateTimeField()
+    day = models.DateField()
+    season = models.PositiveSmallIntegerField(null=True, blank=True)
+    episode = models.PositiveIntegerField(null=True, blank=True)
+    season_name = models.CharField(max_length=200, blank=True)
+    episode_name = models.CharField(max_length=500, blank=True)
+    # How much was watched, as a percentage or as time; empty when not said.
+    progress = models.PositiveSmallIntegerField(null=True, blank=True)
+    seconds_watched = models.PositiveIntegerField(null=True, blank=True)
+    state = models.CharField(max_length=10, choices=State, default=State.PENDING)
+    # What it is recorded as: "movie", "tv" or "anime", and where.
+    media_type = models.CharField(max_length=10, blank=True)
+    media_id = models.CharField(max_length=20, blank=True)
+    season_number = models.PositiveSmallIntegerField(null=True, blank=True)
+    episode_number = models.PositiveIntegerField(null=True, blank=True)
+    # The record this viewing created, to take it back.
+    entry_type = models.CharField(max_length=10, blank=True)
+    entry_id = models.PositiveBigIntegerField(null=True, blank=True)
+
+    class Meta:
+        """The same item on the same day arrives once."""
+
+        ordering = ["watched_at", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["title", "item_key", "day"],
+                name="shelfaware_streaming_viewing_unique",
+            ),
+        ]
+        indexes = [models.Index(fields=["batch", "state"])]
+
+    def __str__(self):
+        """Return the title, the day and the state."""
+        return f"{self.title.name} on {self.day} ({self.state})"
