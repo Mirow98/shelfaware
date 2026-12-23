@@ -183,6 +183,46 @@ paths:
               schema:
                 $ref: '#/components/schemas/HomeLayout'
           description: ''
+  /api/shelfaware/v1/home/releases/:
+    get:
+      operationId: home_releases_retrieve
+      description: Return the next release of each title followed.
+      parameters:
+      - in: query
+        name: media
+        schema:
+          enum:
+          - tv
+          - movie
+          - anime
+          - manga
+          - game
+          - book
+          - comic
+          - boardgame
+          type: string
+          minLength: 1
+        description: |-
+          * `tv` - tv
+          * `movie` - movie
+          * `anime` - anime
+          * `manga` - manga
+          * `game` - game
+          * `book` - book
+          * `comic` - comic
+          * `boardgame` - boardgame
+      tags:
+      - home
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Releases'
+          description: ''
   /api/shelfaware/v1/items/{item_id}/:
     patch:
       operationId: items_partial_update
@@ -1489,6 +1529,51 @@ components:
       required:
       - title
       - undo
+    Release:
+      type: object
+      description: The next release of one title.
+      properties:
+        title:
+          $ref: '#/components/schemas/Title'
+        date:
+          type: string
+          format: date
+        time:
+          type: string
+          format: date-time
+          nullable: true
+          description: Null when only the day is known.
+        season:
+          type: integer
+          nullable: true
+        number:
+          type: integer
+          nullable: true
+          description: Episode, chapter or issue.
+      required:
+      - date
+      - number
+      - season
+      - time
+      - title
+    Releases:
+      type: object
+      description: What comes out next.
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Release'
+        today:
+          type: string
+          format: date
+          description: In the server's time zone.
+        week_start:
+          $ref: '#/components/schemas/WeekStartEnum'
+      required:
+      - results
+      - today
+      - week_start
     Search:
       type: object
       description: A page of catalogue results.
@@ -2029,6 +2114,14 @@ components:
           type: string
           format: date-time
           nullable: true
+    WeekStartEnum:
+      enum:
+      - monday
+      - sunday
+      type: string
+      description: |-
+        * `monday` - monday
+        * `sunday` - sunday
   securitySchemes:
     XSessionTokenAuth:
       type: apiKey

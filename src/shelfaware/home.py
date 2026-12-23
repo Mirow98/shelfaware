@@ -4,17 +4,29 @@ Nothing here asks a provider: what was released comes from Yamtrack's calendar,
 kept up to date by Yamtrack's own job.
 """
 
+from datetime import UTC, time, timedelta
+
 from django.db.models import Max
 from django.utils import timezone
 
-from app.models import Episode, MediaTypes, Season, Status
-from events.models import Event
-from shelfaware.library import library, types_with_titles
+from app.models import Episode, Item, MediaTypes, Season, Status
+from events.models import Event, SentinelDatetime
+from shelfaware.library import enabled_types, library, types_with_titles
 
 # Also what a user who never changed anything sees.
-DEFAULT_SECTIONS = ("continue",)
+DEFAULT_SECTIONS = ("continue", "releases")
 
 SHELF_LIMIT = 40
+
+RELEASE_LIMIT = 12
+RELEASE_DAYS = 365
+# The calendar's way of saying "this day, at no known time".
+NO_TIME = time(
+    SentinelDatetime.HOUR,
+    SentinelDatetime.MINUTE,
+    SentinelDatetime.SECOND,
+    SentinelDatetime.MICROSECOND,
+)
 
 CONTINUE_STATUSES = (Status.IN_PROGRESS.value, Status.PAUSED.value)
 
@@ -56,6 +68,82 @@ def continuing(user, media=None, keep=None):
     return {
         "results": [title | {"next": steps[title["id"]]} for title in titles],
         "total": page["total"],
+    }
+
+
+def _has_time(event):
+    return event.datetime.astimezone(UTC).time() != NO_TIME
+
+
+def _release_order(event):
+    """Sort by day; within one, what has a time first, then the lower episode."""
+    return (
+        timezone.localtime(event.datetime).date(),
+        not _has_time(event),
+        event.datetime,
+        event.item.season_number or 0,
+        event.content_number or 0,
+    )
+
+
+def releases(user, media=None):
+    """Return the next release of each title the user follows, soonest first.
+
+    Which titles and seasons count is Yamtrack's calendar's own rule. A season
+    stands for its series.
+    """
+    today = timezone.localdate()
+    events = Event.objects.get_user_events(
+        user,
+        today,
+        today + timedelta(days=RELEASE_DAYS),
+    )
+    wanted = {value for value in enabled_types(user) if media in (None, value)}
+
+    upcoming = {}
+    for event in sorted(events, key=_release_order):
+        item = event.item
+        season = item.media_type == MediaTypes.SEASON.value
+        kind = MediaTypes.TV.value if season else item.media_type
+        if kind in wanted:
+            upcoming.setdefault((kind, item.source, item.media_id), event)
+
+    series = {
+        (source, media_id): item_id
+        for item_id, source, media_id in Item.objects.filter(
+            media_type=MediaTypes.TV.value,
+            media_id__in=[key[2] for key in upcoming if key[0] == MediaTypes.TV.value],
+        ).values_list("id", "source", "media_id")
+    }
+    by_item = {}
+    for (kind, source, media_id), event in upcoming.items():
+        item_id = (
+            series.get((source, media_id))
+            if kind == MediaTypes.TV.value
+            else event.item_id
+        )
+        if item_id and len(by_item) < RELEASE_LIMIT:
+            by_item[item_id] = event
+
+    titles = []
+    if by_item:
+        titles = library(user, media=media, keep=list(by_item))["results"]
+    results = []
+    for title in titles:
+        event = by_item[title["id"]]
+        results.append(
+            {
+                "title": title,
+                "date": timezone.localtime(event.datetime).date(),
+                "time": event.datetime if _has_time(event) else None,
+                "season": event.item.season_number,
+                "number": event.content_number,
+            },
+        )
+    return {
+        "results": results,
+        "today": today,
+        "week_start": user.week_start_day,
     }
 
 

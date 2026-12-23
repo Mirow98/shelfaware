@@ -33,6 +33,7 @@ export function useRefreshLibrary() {
   return () => {
     void client.invalidateQueries({ queryKey: ['library'] })
     void client.invalidateQueries({ queryKey: ['continuing'] })
+    void client.invalidateQueries({ queryKey: ['releases'] })
     void client.invalidateQueries({ queryKey: ['home-layout'] })
     void client.invalidateQueries({ queryKey: ['tags'] })
     void client.invalidateQueries({ queryKey: ['title'] })

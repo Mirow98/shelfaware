@@ -1,7 +1,7 @@
 import type { MouseEventHandler } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MediaIcon } from '../icons'
-import { mediaColor } from '../media'
+import { coverColors } from '../media'
 import type { Title } from '../title'
 
 type Props = {
@@ -16,13 +16,7 @@ type Props = {
 /** Um título visto pela lombada, com as cores tiradas da capa. */
 export function Book({ title, height, selected, onOpen, onMove, onLeave }: Props) {
   const { t } = useTranslation()
-  const color = mediaColor(title.media_type)
-  // Enquanto a capa não foi lida pelo servidor, vale a cor da mídia.
-  const { background, accent, text } = title.colors ?? {
-    background: `color-mix(in srgb, ${color} 32%, var(--color-sidebar))`,
-    accent: color,
-    text: 'var(--color-ink)',
-  }
+  const { background, accent, text } = coverColors(title)
 
   return (
     <button

@@ -91,6 +91,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/home/releases/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the next release of each title followed. */
+        get: operations["home_releases_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/items/{item_id}/": {
         parameters: {
             query?: never;
@@ -644,6 +661,30 @@ export interface components {
             /** @description Send back to reverse the action. */
             undo: string;
         };
+        /** @description The next release of one title. */
+        Release: {
+            title: components["schemas"]["Title"];
+            /** Format: date */
+            date: string;
+            /**
+             * Format: date-time
+             * @description Null when only the day is known.
+             */
+            time: string | null;
+            season: number | null;
+            /** @description Episode, chapter or issue. */
+            number: number | null;
+        };
+        /** @description What comes out next. */
+        Releases: {
+            results: components["schemas"]["Release"][];
+            /**
+             * Format: date
+             * @description In the server's time zone.
+             */
+            today: string;
+            week_start: components["schemas"]["WeekStartEnum"];
+        };
         /** @description A page of catalogue results. */
         Search: {
             page: number;
@@ -843,6 +884,12 @@ export interface components {
             /** Format: date-time */
             date?: string | null;
         };
+        /**
+         * @description * `monday` - monday
+         *     * `sunday` - sunday
+         * @enum {string}
+         */
+        WeekStartEnum: "monday" | "sunday";
     };
     responses: never;
     parameters: never;
@@ -1012,6 +1059,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HomeLayout"];
+                };
+            };
+        };
+    };
+    home_releases_retrieve: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `tv` - tv
+                 *     * `movie` - movie
+                 *     * `anime` - anime
+                 *     * `manga` - manga
+                 *     * `game` - game
+                 *     * `book` - book
+                 *     * `comic` - comic
+                 *     * `boardgame` - boardgame
+                 */
+                media?: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Releases"];
                 };
             };
         };

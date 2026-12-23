@@ -80,6 +80,11 @@ urlpatterns = [
         views.ContinueView.as_view(),
         name="shelfaware_api_home_continue",
     ),
+    path(
+        "home/releases/",
+        views.ReleasesView.as_view(),
+        name="shelfaware_api_home_releases",
+    ),
     path("search/", views.SearchView.as_view(), name="shelfaware_api_search"),
     path("tags/", views.TagListView.as_view(), name="shelfaware_api_tags"),
     path("csrf/", views.CsrfView.as_view(), name="shelfaware_api_csrf"),

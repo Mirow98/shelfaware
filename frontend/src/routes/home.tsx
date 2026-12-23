@@ -3,6 +3,7 @@ import type { ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useHomeLayout } from '../app/home'
 import { ContinueSection } from '../components/home/ContinueSection'
+import { ReleasesSection } from '../components/home/ReleasesSection'
 import { Notice } from '../components/states'
 
 const BUTTON = 'flex h-11 items-center rounded-lg bg-ink px-5 font-bold text-sidebar'
@@ -10,6 +11,7 @@ const BUTTON = 'flex h-11 items-center rounded-lg bg-ink px-5 font-bold text-sid
 // Cada seção pede os próprios dados: uma lenta ou quebrada não segura as outras.
 const SECTIONS: Record<string, ComponentType<{ types: string[] }>> = {
   continue: ContinueSection,
+  releases: ReleasesSection,
 }
 
 export function Home() {

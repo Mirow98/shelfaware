@@ -6,6 +6,8 @@ import { unwrap } from './session'
 
 type MediaType = components['schemas']['MediaTypeEnum']
 export type ContinueTitle = components['schemas']['ContinueTitle']
+export type Release = components['schemas']['Release']
+export type Releases = components['schemas']['Releases']
 
 export const mediaQuery = (media: string) => (media === 'all' ? {} : { media: media as MediaType })
 
@@ -37,6 +39,16 @@ export function useContinuing(media: string) {
     // Sem guardar ao sair da tela: a ordem antiga não reaparece na volta.
     gcTime: 0,
     // Ao trocar de mídia a estante não esvazia enquanto a resposta não chega.
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** O próximo lançamento de cada título acompanhado. */
+export function useReleases(media: string) {
+  return useQuery({
+    queryKey: ['releases', media],
+    queryFn: async () =>
+      unwrap(await api.GET('/api/shelfaware/v1/home/releases/', { params: { query: mediaQuery(media) } })),
     placeholderData: keepPreviousData,
   })
 }

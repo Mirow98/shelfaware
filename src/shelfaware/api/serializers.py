@@ -152,6 +152,30 @@ class ContinueSerializer(serializers.Serializer):
     total = serializers.IntegerField(help_text="Including those left out.")
 
 
+class ReleaseSerializer(serializers.Serializer):
+    """The next release of one title."""
+
+    title = TitleSerializer()
+    date = serializers.DateField()
+    time = serializers.DateTimeField(
+        allow_null=True,
+        help_text="Null when only the day is known.",
+    )
+    season = serializers.IntegerField(allow_null=True)
+    number = serializers.IntegerField(
+        allow_null=True,
+        help_text="Episode, chapter or issue.",
+    )
+
+
+class ReleasesSerializer(serializers.Serializer):
+    """What comes out next."""
+
+    results = ReleaseSerializer(many=True)
+    today = serializers.DateField(help_text="In the server's time zone.")
+    week_start = serializers.ChoiceField(choices=["monday", "sunday"])
+
+
 class TitleChangeSerializer(serializers.Serializer):
     """What can be changed on a title; only the fields sent are touched."""
 

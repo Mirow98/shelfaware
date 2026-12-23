@@ -24,9 +24,11 @@ from shelfaware.api.serializers import (
     LibraryQuerySerializer,
     LibrarySerializer,
     ListMembershipSerializer,
+    MediaQuerySerializer,
     MeSerializer,
     ProgressSerializer,
     RecordedSerializer,
+    ReleasesSerializer,
     SearchQuerySerializer,
     SearchSerializer,
     SeasonEpisodesSerializer,
@@ -153,6 +155,19 @@ class ContinueView(APIView):
         query.is_valid(raise_exception=True)
         data = home.continuing(request.user, **query.validated_data)
         return Response(ContinueSerializer(data).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class ReleasesView(APIView):
+    """What comes out next."""
+
+    @extend_schema(parameters=[MediaQuerySerializer], responses=ReleasesSerializer)
+    def get(self, request):
+        """Return the next release of each title followed."""
+        query = MediaQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        data = home.releases(request.user, **query.validated_data)
+        return Response(ReleasesSerializer(data).data)
 
 
 @method_decorator(login_not_required, name="dispatch")

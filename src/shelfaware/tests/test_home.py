@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import UTC, datetime, time, timedelta
 from unittest.mock import patch
 
 from django.test import Client
@@ -21,6 +21,7 @@ from shelfaware.tests.base import LibraryTestCase
 
 LAYOUT_URL = "/api/shelfaware/v1/home/layout/"
 CONTINUE_URL = "/api/shelfaware/v1/home/continue/"
+RELEASES_URL = "/api/shelfaware/v1/home/releases/"
 
 
 @patch(
@@ -38,7 +39,7 @@ class HomeApiTests(LibraryTestCase):
         return [title["title"] for title in self.shelf(query)["results"]]
 
     def test_requires_login(self, _):
-        for url in (LAYOUT_URL, CONTINUE_URL):
+        for url in (LAYOUT_URL, CONTINUE_URL, RELEASES_URL):
             self.assertIn(Client().get(url).status_code, (401, 403), url)
 
     def test_layout_lists_the_sections_and_the_media_with_titles(self, _):
@@ -47,7 +48,10 @@ class HomeApiTests(LibraryTestCase):
 
         layout = self.client.get(LAYOUT_URL).json()
 
-        self.assertEqual(layout, {"sections": ["continue"], "media_types": ["game"]})
+        self.assertEqual(
+            layout,
+            {"sections": ["continue", "releases"], "media_types": ["game"]},
+        )
 
     def test_in_progress_then_paused_each_by_last_touched(self, _):
         older = self.add(Game, "game", "Older", status=Status.IN_PROGRESS)
@@ -230,3 +234,115 @@ class NextStepTests(LibraryTestCase):
                 self.next_step(f"?media={media_type}"),
                 {"state": "unknown", "season": None, "number": done, "ratio": None},
             )
+
+
+@patch(
+    "app.models.providers.services.get_media_metadata", return_value={"max_progress": 0}
+)
+class ReleaseTests(LibraryTestCase):
+    """GET /api/shelfaware/v1/home/releases/."""
+
+    def releases(self, query=""):
+        response = self.client.get(RELEASES_URL + query)
+        self.assertEqual(response.status_code, 200, response.content)
+        return response.json()["results"]
+
+    def event(self, item, days, number=None, at=None):
+        """Put a release in the calendar `days` from today, at no set time."""
+        day = timezone.localdate() + timedelta(days=days)
+        moment = datetime.combine(day, at or time(11, 59, 59, 999999), tzinfo=UTC)
+        Event.objects.create(item=item, content_number=number, datetime=moment)
+
+    def test_next_release_of_each_title_soonest_first(self, _):
+        anime = self.add(Anime, "anime", "Anime", status=Status.IN_PROGRESS)
+        film = self.add(Movie, "movie", "Film", status=Status.PLANNING)
+        self.event(anime.item, 9, 7)
+        self.event(anime.item, 2, 6, at=time(15, 30))
+        self.event(anime.item, -3, 5)
+        self.event(film.item, 200)
+
+        found = self.releases()
+
+        self.assertEqual(
+            [(r["title"]["title"], r["number"]) for r in found],
+            [("Anime", 6), ("Film", None)],
+        )
+        self.assertTrue(found[0]["time"])
+        self.assertIsNone(found[1]["time"])
+        self.assertEqual(
+            found[1]["date"],
+            str(timezone.localdate() + timedelta(days=200)),
+        )
+        self.assertEqual(
+            [r["title"]["title"] for r in self.releases("?media=movie")], ["Film"]
+        )
+
+    def test_a_season_is_shown_as_its_series(self, _):
+        show = self.add(TV, "tv", "Show", status=Status.IN_PROGRESS)
+        season = Item.objects.create(
+            media_id=show.item.media_id,
+            source=show.item.source,
+            media_type=MediaTypes.SEASON.value,
+            season_number=2,
+            title="Show",
+        )
+        self.event(season, 4, 2)
+        self.event(season, 4, 1)
+
+        [release] = self.releases()
+
+        self.assertEqual(release["title"]["id"], show.item_id)
+        self.assertEqual((release["season"], release["number"]), (2, 1))
+
+    def test_leaves_out_what_the_calendar_leaves_out(self, _):
+        for title, status in (("Paused", Status.PAUSED), ("Dropped", Status.DROPPED)):
+            game = self.add(Game, "game", title, status=status)
+            self.event(game.item, 5)
+        unknown = self.add(Game, "game", "No date", status=Status.PLANNING)
+        Event.objects.create(
+            item=unknown.item,
+            datetime=datetime(9999, 12, 31, 11, 59, 59, 999999, tzinfo=UTC),
+        )
+        theirs = self.add(Game, "game", "Theirs", user=self.other)
+        self.event(theirs.item, 5)
+        far = self.add(Game, "game", "Too far", status=Status.PLANNING)
+        self.event(far.item, 400)
+
+        self.assertEqual(self.releases(), [])
+
+    def test_holds_twelve_and_says_how_weeks_start(self, _):
+        for n in range(14):
+            game = self.add(Game, "game", f"Jogo {n}", status=Status.PLANNING)
+            self.event(game.item, n + 1)
+        self.user.week_start_day = "sunday"
+        self.user.save()
+
+        data = self.client.get(RELEASES_URL).json()
+
+        self.assertEqual(len(data["results"]), 12)
+        self.assertEqual(data["week_start"], "sunday")
+        self.assertEqual(data["today"], str(timezone.localdate()))
+
+
+class NoProviderTests(LibraryTestCase):
+    """Opening Início asks nothing of anyone."""
+
+    def test_no_request_leaves_the_server(self):
+        anime = self.add(Anime, "anime", "Planned", status=Status.PLANNING)
+        with patch(
+            "app.models.providers.services.get_media_metadata",
+            return_value={"max_progress": 0},
+        ):
+            self.add(Game, "game", "Jogo", status=Status.IN_PROGRESS)
+        Event.objects.create(
+            item=anime.item,
+            content_number=1,
+            datetime=timezone.now() + timedelta(days=1),
+        )
+
+        with patch(
+            "requests.sessions.Session.request",
+            side_effect=AssertionError("asked a provider"),
+        ):
+            for url in (LAYOUT_URL, CONTINUE_URL, RELEASES_URL):
+                self.assertEqual(self.client.get(url).status_code, 200, url)
