@@ -858,8 +858,8 @@ export default {
       login: 'Entrar',
       codeUntil: 'Vale até {{time}}, uma vez só.',
       never: 'Ainda não enviou nada.',
-      heard: 'Último contato em {{day}}.',
-      silent: 'Sem notícias desde {{day}}.',
+      heard: 'Último contato em {{day}}',
+      silent: 'Sem notícias desde {{day}}',
       upTo: 'visto até {{day}}',
       state: {
         ok: 'em dia',
