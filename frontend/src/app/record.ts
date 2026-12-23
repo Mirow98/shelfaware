@@ -34,14 +34,15 @@ function doneMessage(kind: QuickAction, done: Recorded, t: TFunction): string {
   return status === 'Completed' && kind !== 'hours' ? `${message} ${t('quick.completed')}` : message
 }
 
-export function useQuickAction() {
+/** Desfaz um registro pelo sinal que o servidor devolveu junto com ele. */
+export function useUndo() {
   const client = useQueryClient()
   const notify = useNotify()
   const refresh = useRefreshLibrary()
   const { t } = useTranslation()
 
   // Fora de um useMutation: o card pode já ter saído da tela quando o aviso é usado.
-  const undo = async (id: number, token: string) => {
+  return async (id: number, token: string) => {
     try {
       const title = unwrap(
         await api.POST('/api/shelfaware/v1/items/{item_id}/progress/undo/', {
@@ -57,6 +58,14 @@ export function useQuickAction() {
     }
     refresh()
   }
+}
+
+export function useQuickAction() {
+  const client = useQueryClient()
+  const notify = useNotify()
+  const refresh = useRefreshLibrary()
+  const undo = useUndo()
+  const { t } = useTranslation()
 
   return useMutation({
     mutationFn: async ({ title, amount }: { title: Title; amount?: number }) =>

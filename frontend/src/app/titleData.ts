@@ -8,6 +8,9 @@ import { unwrap } from './session'
 export type TitleData = components['schemas']['TitleData']
 export type TitleInfo = components['schemas']['TitleInfo']
 export type TitleCard = components['schemas']['TitleCard']
+export type Season = components['schemas']['SeasonEpisodes']
+export type Episode = components['schemas']['Episode']
+export type Viewing = components['schemas']['Viewing']
 
 /** O que identifica um título, na biblioteca ou fora dela. */
 export type Identity = { media_type: string; source: string; media_id: string }
@@ -36,5 +39,17 @@ export function useTitleInfo(identity: Identity) {
         }),
       ),
     staleTime: 5 * 60 * 1000,
+  })
+}
+
+export function useSeason(identity: Identity, number: number) {
+  return useQuery({
+    queryKey: [...key('season', identity), number],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/shelfaware/v1/titles/{media_type}/{source}/{media_id}/seasons/{number}/', {
+          params: { path: { ...identity, number } },
+        }),
+      ),
   })
 }

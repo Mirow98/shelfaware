@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { TitleData, TitleInfo } from '../app/titleData'
+import type { Season, TitleData, TitleInfo } from '../app/titleData'
 import { ME, mockServer, renderApp } from '../test-app'
 import type { Title } from '../components/title'
 
@@ -72,16 +72,37 @@ const INFO: TitleInfo = {
   next_part: null,
 }
 
-type Options = { data?: TitleData; info?: [number, unknown]; }
+const episode = (number: number, seen: boolean, released = true): Season['episodes'][number] => ({
+  number,
+  title: `Capítulo ${number}`,
+  overview: '',
+  air_date: released ? '2025-12-01' : '2099-01-01',
+  released,
+  runtime_minutes: 48,
+  image: null,
+  viewings: seen ? [{ id: 100 + number, end_date: '2025-12-10T20:00:00-03:00' }] : [],
+})
+
+const SEASON: Season = {
+  number: 2,
+  episodes: [episode(1, true), episode(4, false), episode(5, false, false)],
+  orphans: [],
+}
+
+type Options = { data?: TitleData; info?: [number, unknown] }
 
 function server({ data = DATA, info = [200, INFO] }: Options = {}) {
   const sent: [string, string, unknown][] = []
   const calls = mockServer((path, method, _url, body) => {
     if (path.endsWith('/me/')) return [200, ME]
     if (path.endsWith('/info/')) return info as [number, unknown]
-    if (path.includes('/titles/')) return [200, data]
+    if (method === 'GET' && path.includes('/seasons/')) return [200, SEASON]
+    if (method === 'GET' && path.includes('/titles/')) return [200, data]
     if (method !== 'GET') sent.push([method, path, body ? JSON.parse(body) : null])
     if (path.endsWith('/progress/')) return [200, { title: SHOW, season: 2, episode: 4, undo: 'token' }]
+    if (path.includes('/seasons/')) return [200, { title: SHOW, season: 2, episode: 4, amount: 1, undo: 'token' }]
+    if (path.includes('/entries/') || path.includes('/episodes/')) return [200, {}]
+    if (path.endsWith('/viewings/')) return [201, { title: SHOW, entry_id: 9 }]
     if (method === 'PATCH') return [200, { ...SHOW, ...JSON.parse(body) }]
     if (method === 'POST') return [201, { title: SHOW, entry_id: 3 }]
     return [200, { results: [] }]
@@ -271,5 +292,90 @@ describe('title page', () => {
       '/api/shelfaware/v1/library/',
       { media_type: 'game', source: 'igdb', media_id: '2', status: 'Planning' },
     ])
+  })
+
+  it('marks an episode of the season in progress, but not one still to air', async () => {
+    const { sent } = server()
+    await renderApp(PATH)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Marcar como visto: episódio 4' }))
+
+    expect(await screen.findByText('O Farol Sete: T2 E4 visto.')).toBeInTheDocument()
+    expect(sent[0]).toEqual(['POST', '/api/shelfaware/v1/items/5/seasons/2/episodes/4/', null])
+    expect(screen.queryByRole('button', { name: 'Marcar como visto: episódio 5' })).not.toBeInTheDocument()
+  })
+
+  it('unmarks or watches again a seen episode', async () => {
+    const { sent } = server()
+    await renderApp(PATH)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Visto: episódio 1. Opções' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Ver de novo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Visto: episódio 1. Opções' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Desmarcar' }))
+
+    expect(sent.map(([method, path]) => [method, path])).toEqual([
+      ['POST', '/api/shelfaware/v1/items/5/seasons/2/episodes/1/'],
+      ['DELETE', '/api/shelfaware/v1/items/5/seasons/2/episodes/1/'],
+    ])
+  })
+
+  it('confirms the number before marking every released episode', async () => {
+    const { sent } = server()
+    await renderApp(PATH)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Marcar todos os que já saíram' }))
+    expect(sent).toEqual([])
+    await userEvent.click(await screen.findByRole('button', { name: 'Marcar 1 episódio' }))
+
+    expect(sent[0]).toEqual(['POST', '/api/shelfaware/v1/items/5/seasons/2/watch-released/', null])
+  })
+
+  it('asks before going back in an anime', async () => {
+    const anime: Title = { ...SHOW, media_type: 'anime', source: 'mal', progress: 3 }
+    const { sent } = server({ data: { ...DATA, title: anime }, info: [200, { ...INFO, seasons: [], episodes: 12 }] })
+    await renderApp('/titulo/anime/mal/8')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Episódio 2' }))
+    expect(sent).toEqual([])
+    await userEvent.click(await screen.findByRole('button', { name: 'Voltar para 2' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Episódio 7' }))
+
+    expect(sent.map((one) => one[2])).toEqual([{ to: 2 }, { to: 7 }])
+  })
+
+  const MOVIE: Title = { ...SHOW, media_type: 'movie', status: 'Completed', quick_action: null }
+  const SEEN: TitleData = {
+    ...DATA,
+    title: MOVIE,
+    viewings: [
+      { id: 3, status: 'Completed', score: 8, progress: 1, start_date: null, end_date: '2025-12-01T20:00:00-03:00', notes: '' },
+    ],
+  }
+
+  it('logs a rewatch of a completed movie', async () => {
+    const { sent } = server({ data: SEEN, info: [200, { ...INFO, seasons: [], up_next: null }] })
+    await renderApp('/titulo/movie/tmdb/8')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar que revi' }))
+
+    expect(sent[0]).toEqual(['POST', '/api/shelfaware/v1/items/5/viewings/', null])
+  })
+
+  it('saves only what changed in a viewing, and refuses a finish before the start', async () => {
+    const { sent } = server({ data: SEEN, info: [200, { ...INFO, seasons: [] }] })
+    await renderApp('/titulo/movie/tmdb/8')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar' }))
+    await userEvent.type(screen.getByLabelText('Início'), '2025-12-02T10:00')
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('O fim não pode ser antes do início.')
+    expect(sent).toEqual([])
+
+    await userEvent.clear(screen.getByLabelText('Início'))
+    await userEvent.type(screen.getByLabelText('Anotação'), 'ótimo')
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+
+    expect(sent).toEqual([['PATCH', '/api/shelfaware/v1/entries/movie/3/', { notes: 'ótimo' }]])
   })
 })

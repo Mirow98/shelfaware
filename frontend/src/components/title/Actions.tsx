@@ -5,6 +5,7 @@ import { yamtrackUrl } from '../../app/yamtrack'
 import { ScoreStepper } from '../card/ScoreStepper'
 import type { Title } from '../title'
 import { DialogPanel, DialogRoot, DialogTrigger } from '../ui/dialog'
+import { EditDialog } from './EditDialog'
 import { ListsAndTags } from './ListsAndTags'
 import { NumberRows } from './Numbers'
 import { useTitleSave } from './useTitleSave'
@@ -30,19 +31,20 @@ export function FavoriteButton({ title, className }: { title: Title; className: 
 }
 
 /** Histórico, listas, tags e favorito, no painel de telas largas. */
-export function SecondaryActions({ title }: { title: Title }) {
+export function SecondaryActions({ title, data }: { title: Title; data: TitleData }) {
   const { t } = useTranslation()
   return (
     <div className="flex flex-col gap-2">
       <div className="flex gap-2">
+        <EditDialog title={title} data={data} className={BUTTON} />
         <a href={yamtrackUrl(title.yamtrack_url)} className={BUTTON}>
           <History size={17} aria-hidden="true" />
           {t('title.history')}
         </a>
-        <FavoriteButton title={title} className="grid size-11 flex-none place-items-center rounded-lg bg-white/10 hover:bg-white/15" />
       </div>
       <div className="flex gap-2">
         <ListsAndTags title={title} className={BUTTON} />
+        <FavoriteButton title={title} className="grid size-11 flex-none place-items-center rounded-lg bg-white/10 hover:bg-white/15" />
       </div>
     </div>
   )
@@ -73,6 +75,7 @@ export function MoreSheet({ title, data, info }: { title: Title; data: TitleData
           </div>
         </section>
         {data.numbers && <NumberRows title={title} data={data} info={info} />}
+        <EditDialog title={title} data={data} className={ROW} />
         <ListsAndTags title={title} className={ROW} />
         <a href={yamtrackUrl(title.yamtrack_url)} className={ROW}>
           <History size={18} aria-hidden="true" />

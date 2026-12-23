@@ -34,6 +34,7 @@ export function useRefreshLibrary() {
     void client.invalidateQueries({ queryKey: ['tags'] })
     void client.invalidateQueries({ queryKey: ['title'] })
     void client.invalidateQueries({ queryKey: ['title-info'] })
+    void client.invalidateQueries({ queryKey: ['season'] })
   }
 }
 

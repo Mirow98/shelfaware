@@ -3,6 +3,7 @@ import type { Addable } from '../../app/catalogue'
 import type { TitleData, TitleInfo } from '../../app/titleData'
 import { AddMenu } from '../catalogue/AddMenu'
 import { SecondaryActions } from './Actions'
+import { Again } from './Again'
 import { MainAction } from './MainAction'
 import { NumberRows, ProgressSummary } from './Numbers'
 import { StatusMenu } from './StatusMenu'
@@ -51,11 +52,12 @@ function Tracked({ title, data, info, accent, compact }: TrackedProps) {
     <>
       <StatusMenu title={title} saving={savingStatus} onChange={(status) => save({ status }, t('card.statusSaved'))} />
       <MainAction title={title} info={info} />
+      <Again title={title} />
       {data.numbers && <ProgressSummary title={title} data={data} info={info} accent={accent} />}
       {!compact && (
         <>
           {data.numbers && <NumberRows title={title} data={data} info={info} />}
-          <SecondaryActions title={title} />
+          <SecondaryActions title={title} data={data} />
         </>
       )}
     </>

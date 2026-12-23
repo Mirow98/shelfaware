@@ -35,8 +35,9 @@ const routes = [
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/titulo/$media/$source/$id',
-    validateSearch: (raw: Record<string, unknown>): { tab?: string } => ({
+    validateSearch: (raw: Record<string, unknown>): { tab?: string; season?: number } => ({
       tab: typeof raw.tab === 'string' ? raw.tab : undefined,
+      season: Number.isInteger(raw.season) ? (raw.season as number) : undefined,
     }),
     component: TitlePage,
   }),

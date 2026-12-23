@@ -3,26 +3,35 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Info, Layers, Play, Puzzle, Sparkles, Users, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { TitleInfo } from '../../app/titleData'
+import type { Identity, TitleData, TitleInfo } from '../../app/titleData'
 import type { Title } from '../title'
+import { AnimeGrid } from './AnimeGrid'
 import { Cast } from './Cast'
 import { Details } from './Details'
+import { Episodes } from './Episodes'
 import { RelatedGrid } from './RelatedGrid'
-import { Seasons } from './Seasons'
 
 type Tab = { id: string; label: string; icon: LucideIcon; content: ReactNode }
 
-type Props = { info: TitleInfo; title: Title | null; media: string; mediaId: string }
+type Props = { info: TitleInfo; title: Title | null; identity: Identity; trackTime: TitleData['track_time'] }
 
 /** As abas do título. Só aparecem as que têm o que mostrar. */
-export function TitleTabs({ info, title, media, mediaId }: Props) {
+export function TitleTabs({ info, title, identity, trackTime }: Props) {
+  const { media_type: media, media_id: mediaId } = identity
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { tab } = useSearch({ from: '/titulo/$media/$source/$id' })
   const tabs: Tab[] = []
 
   if (media === 'tv' && info.seasons.length > 0) {
-    tabs.push({ id: 'episodes', label: t('title.tab.episodes'), icon: Play, content: <Seasons seasons={info.seasons} title={title} /> })
+    const content = (
+      <Episodes identity={identity} title={title} seasons={info.seasons} upNext={info.up_next} trackTime={trackTime} />
+    )
+    tabs.push({ id: 'episodes', label: t('title.tab.episodes'), icon: Play, content })
+  }
+  // Fora da biblioteca não há o que marcar.
+  if (media === 'anime' && title) {
+    tabs.push({ id: 'episodes', label: t('title.tab.episodes'), icon: Play, content: <AnimeGrid title={title} total={info.episodes} /> })
   }
   if (info.sequence) {
     tabs.push({
@@ -66,7 +75,9 @@ export function TitleTabs({ info, title, media, mediaId }: Props) {
     <Tabs.Root
       value={current}
       // No endereço: voltar de um título parecido cai na mesma aba.
-      onValueChange={(next) => void navigate({ to: '.', search: { tab: next }, replace: true, resetScroll: false })}
+      onValueChange={(next) =>
+        void navigate({ to: '.', search: (before) => ({ ...before, tab: next }), replace: true, resetScroll: false })
+      }
     >
       <Tabs.List className="flex overflow-x-auto border-b border-board">
         {tabs.map(({ id, label, icon: Icon }) => (
