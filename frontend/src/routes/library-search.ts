@@ -2,6 +2,7 @@
 import type { components } from '../api/schema'
 
 export type Status = components['schemas']['StatusEnum']
+export type MediaType = components['schemas']['MediaTypeEnum']
 
 export const STATUSES: Status[] = ['In progress', 'Planning', 'Completed', 'Paused', 'Dropped']
 export const SORTS = ['touched', 'added', 'finished', 'score', 'title'] as const
@@ -17,6 +18,10 @@ export type LibrarySearch = {
   fav?: boolean
   tags?: string[]
   sort?: Sort
+  /** Buscando no catálogo online, e não na biblioteca. */
+  online?: boolean
+  /** O tipo buscado online quando o topo está em "Todas". */
+  type?: MediaType
   /** Chegou pelo botão de busca: foca o campo. */
   focus?: boolean
 }
@@ -36,6 +41,9 @@ export function parseLibrarySearch(raw: Record<string, unknown>): LibrarySearch 
     fav: raw.fav === true || undefined,
     tags: tags.length ? tags : undefined,
     sort: SORTS.includes(raw.sort as Sort) && raw.sort !== 'touched' ? (raw.sort as Sort) : undefined,
+    online: raw.online === true || undefined,
+    // Um tipo desconhecido é descartado por quem usa, que conhece os habilitados.
+    type: typeof raw.type === 'string' && raw.type ? (raw.type as MediaType) : undefined,
     focus: raw.focus === true || undefined,
   }
 }

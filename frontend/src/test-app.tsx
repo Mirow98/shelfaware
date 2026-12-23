@@ -10,7 +10,12 @@ import { createAppRouter } from './router'
 type Reply = [status: number, body?: unknown]
 export type Server = (path: string, method: string, url: URL, body: string) => Reply
 
-export const ME = { id: 1, username: 'ana', media_types: ['tv', 'movie', 'anime', 'game'] }
+export const ME = {
+  id: 1,
+  username: 'ana',
+  media_types: ['tv', 'movie', 'anime', 'game'],
+  last_search_type: 'tv',
+}
 
 export function mockServer(server: Server) {
   const calls: string[] = []

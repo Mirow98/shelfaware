@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/entries/{media_type}/{entry_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Undo an addition. */
+        delete: operations["entries_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/items/{item_id}/": {
         parameters: {
             query?: never;
@@ -117,7 +134,8 @@ export interface paths {
         /** @description Return a page of titles, filtered and sorted. */
         get: operations["library_retrieve"];
         put?: never;
-        post?: never;
+        /** @description Add a title found in the catalogue. */
+        post: operations["library_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -133,6 +151,23 @@ export interface paths {
         };
         /** @description Return the authenticated user. */
         get: operations["me_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/search/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Search the default provider of the media type. */
+        get: operations["search_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -162,6 +197,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description A title of the catalogue to put in the library. */
+        Add: {
+            media_type: components["schemas"]["MediaTypeEnum"];
+            source: string;
+            media_id: string;
+            /** @default Planning */
+            status: components["schemas"]["StatusEnum"];
+        };
+        /** @description The title added, or the one that was already there. */
+        Added: {
+            title: components["schemas"]["Title"];
+            /** @description Null when nothing was created, so there is nothing to undo. */
+            entry_id: number | null;
+        };
         /** @description Colours taken from a cover, used to draw the book spine. */
         CoverColors: {
             background: string;
@@ -196,6 +245,7 @@ export interface components {
             username: string;
             /** @description Return the media types the user keeps enabled. */
             readonly media_types: string[];
+            readonly last_search_type: string;
         };
         /**
          * @description * `tv` - tv
@@ -261,6 +311,33 @@ export interface components {
             /** @description Send back to reverse the action. */
             undo: string;
         };
+        /** @description A page of catalogue results. */
+        Search: {
+            page: number;
+            total_pages: number;
+            results: components["schemas"]["SearchResult"][];
+        };
+        /** @description A title found in the online catalogue. */
+        SearchResult: {
+            media_type: components["schemas"]["MediaTypeEnum"];
+            source: string;
+            media_id: string;
+            title: string;
+            /** Format: uri */
+            image: string | null;
+            item_id: number | null;
+            /**
+             * @description Set when the title is already in the library.
+             *
+             *     * `Completed` - Completed
+             *     * `In progress` - In progress
+             *     * `Planning` - Planning
+             *     * `Paused` - Paused
+             *     * `Dropped` - Dropped
+             */
+            status: (components["schemas"]["StatusEnum"] | components["schemas"]["NullEnum"]) | null;
+            yamtrack_url: string;
+        };
         /**
          * @description * `Completed` - Completed
          *     * `In progress` - In progress
@@ -311,6 +388,27 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    entries_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+                media_type: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -517,6 +615,31 @@ export interface operations {
             };
         };
     };
+    library_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Add"];
+                "application/x-www-form-urlencoded": components["schemas"]["Add"];
+                "multipart/form-data": components["schemas"]["Add"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Added"];
+                };
+            };
+        };
+    };
     me_retrieve: {
         parameters: {
             query?: never;
@@ -532,6 +655,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    search_retrieve: {
+        parameters: {
+            query: {
+                /**
+                 * @description * `tv` - tv
+                 *     * `movie` - movie
+                 *     * `anime` - anime
+                 *     * `manga` - manga
+                 *     * `game` - game
+                 *     * `book` - book
+                 *     * `comic` - comic
+                 *     * `boardgame` - boardgame
+                 */
+                media: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
+                page?: number;
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Search"];
                 };
             };
         };

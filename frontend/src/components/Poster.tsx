@@ -6,7 +6,13 @@ import { mediaColor } from './media'
 import type { Title } from './title'
 
 /** A capa de um título, sempre no mesmo tamanho, com ou sem imagem. */
-export function Poster({ title }: { title: Title }) {
+type Props = {
+  title: Pick<Title, 'media_type' | 'title' | 'image'> & { favorite?: boolean }
+  /** Sem o ícone da capa desenhada, quando há um botão no lugar dele. */
+  bare?: boolean
+}
+
+export function Poster({ title, bare }: Props) {
   // Guarda o endereço que falhou: se a capa mudar, tenta de novo.
   const [failed, setFailed] = useState<string | null>(null)
   const image = title.image !== failed ? title.image : null
@@ -34,7 +40,7 @@ export function Poster({ title }: { title: Title }) {
           <span className="line-clamp-5 text-2xl leading-7 font-extrabold break-words [font-stretch:68%]">
             {title.title}
           </span>
-          <MediaIcon type={title.media_type} size={22} className="flex-none" />
+          {!bare && <MediaIcon type={title.media_type} size={22} className="flex-none" />}
         </div>
       )}
       {title.favorite && <Foil />}

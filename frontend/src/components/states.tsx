@@ -22,7 +22,7 @@ export function CardPlaceholder() {
 }
 
 /** Aviso no lugar de um conteúdo: vazio ou erro, sempre com o que fazer. */
-export function Notice({ role, message, children }: { role?: 'alert'; message: string; children: ReactNode }) {
+export function Notice({ role, message, children }: { role?: 'alert'; message: string; children?: ReactNode }) {
   return (
     <div role={role} className="flex flex-col items-center gap-3 rounded-lg bg-panel px-6 py-10 text-center">
       <p className="text-soft">{message}</p>

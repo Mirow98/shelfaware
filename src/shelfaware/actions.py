@@ -1,6 +1,6 @@
 """Everything that changes a title, always limited to the user's own library."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from django.apps import apps
@@ -32,6 +32,8 @@ from users.models import QuickWatchDateChoices
 
 UNDO_SALT = "shelfaware.undo"
 UNDO_SECONDS = 15 * 60
+# How long an addition can still be taken back.
+UNDO_ADD_SECONDS = 5 * 60
 # The fields a quick action may touch on an entry that is not a series.
 STATE_FIELDS = ("status", "progress", "progressed_at", "start_date", "end_date")
 DATE_FIELDS = ("progressed_at", "start_date", "end_date")
@@ -353,3 +355,41 @@ def undo(user, entry, token):
         _restore_series(user, media, change["before"], change["after"])
     else:
         _restore_entry(user, media, change["before"])
+
+
+@transaction.atomic
+def add(user, media_type, source, media_id, status):
+    """Put a title of the catalogue in the library, as Yamtrack's form would.
+
+    Return the item and the new entry, or None when the title was already there.
+    """
+    metadata = services.get_media_metadata(media_type, media_id, source, [None])
+    item, _ = Item.objects.get_or_create(
+        media_id=media_id,
+        source=source,
+        media_type=media_type,
+        season_number=None,
+        defaults={"title": metadata["title"], "image": metadata["image"]},
+    )
+    model = apps.get_model("app", media_type)
+    if model.objects.filter(user=user, item=item).exists():
+        return item, None
+    media = model(item=item, user=user, status=status)
+    _stamp_dates(media)
+    media.save()
+    return item, media
+
+
+@transaction.atomic
+def remove_addition(user, media_type, entry_id):
+    """Take back a title just added; older entries stay."""
+    if media_type not in LIBRARY_TYPES:
+        msg = "entry not found"
+        raise Http404(msg)
+    model = apps.get_model("app", media_type)
+    recent = timezone.now() - timedelta(seconds=UNDO_ADD_SECONDS)
+    media = model.objects.filter(pk=entry_id, user=user, created_at__gte=recent).first()
+    if not media:
+        msg = "entry not found"
+        raise Http404(msg)
+    media.delete()

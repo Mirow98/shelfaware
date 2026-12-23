@@ -13,18 +13,21 @@ export class HttpError extends Error {
   readonly status: number
   /** O motivo, quando o servidor diz qual foi. */
   readonly reason?: string
+  /** O provedor que não respondeu. */
+  readonly provider?: string
 
-  constructor(status: number, reason?: string) {
+  constructor(status: number, body?: { detail?: string; provider?: string }) {
     super(`HTTP ${status}`)
     this.status = status
-    this.reason = reason
+    this.reason = body?.detail
+    this.provider = body?.provider
   }
 }
 
 /** Devolve o corpo da resposta, ou o erro que o app sabe tratar. */
 export function unwrap<T>({ data, error, response }: { data?: T; error?: unknown; response: Response }): T {
   if (response.status === 401 || response.status === 403) throw new SessionExpired()
-  if (data === undefined) throw new HttpError(response.status, (error as { detail?: string } | undefined)?.detail)
+  if (data === undefined) throw new HttpError(response.status, error as { detail?: string; provider?: string } | undefined)
   return data
 }
 

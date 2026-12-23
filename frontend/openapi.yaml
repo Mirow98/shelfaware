@@ -16,6 +16,29 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/shelfaware/v1/entries/{media_type}/{entry_id}/:
+    delete:
+      operationId: entries_destroy
+      description: Undo an addition.
+      parameters:
+      - in: path
+        name: entry_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: media_type
+        schema:
+          type: string
+        required: true
+      tags:
+      - entries
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/shelfaware/v1/items/{item_id}/:
     patch:
       operationId: items_partial_update
@@ -302,6 +325,33 @@ paths:
               schema:
                 $ref: '#/components/schemas/Library'
           description: ''
+    post:
+      operationId: library_create
+      description: Add a title found in the catalogue.
+      tags:
+      - library
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Add'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Add'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Add'
+        required: true
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
+          description: ''
   /api/shelfaware/v1/me/:
     get:
       operationId: me_retrieve
@@ -317,6 +367,61 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Me'
+          description: ''
+  /api/shelfaware/v1/search/:
+    get:
+      operationId: search_retrieve
+      description: Search the default provider of the media type.
+      parameters:
+      - in: query
+        name: media
+        schema:
+          enum:
+          - tv
+          - movie
+          - anime
+          - manga
+          - game
+          - book
+          - comic
+          - boardgame
+          type: string
+          minLength: 1
+        description: |-
+          * `tv` - tv
+          * `movie` - movie
+          * `anime` - anime
+          * `manga` - manga
+          * `game` - game
+          * `book` - book
+          * `comic` - comic
+          * `boardgame` - boardgame
+        required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          maximum: 500
+          minimum: 1
+          default: 1
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 200
+          minLength: 1
+        required: true
+      tags:
+      - search
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Search'
           description: ''
   /api/shelfaware/v1/tags/:
     get:
@@ -336,6 +441,40 @@ paths:
           description: ''
 components:
   schemas:
+    Add:
+      type: object
+      description: A title of the catalogue to put in the library.
+      properties:
+        media_type:
+          $ref: '#/components/schemas/MediaTypeEnum'
+        source:
+          type: string
+          maxLength: 20
+        media_id:
+          type: string
+          maxLength: 40
+          pattern: ^[A-Za-z0-9]+$
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          default: Planning
+      required:
+      - media_id
+      - media_type
+      - source
+    Added:
+      type: object
+      description: The title added, or the one that was already there.
+      properties:
+        title:
+          $ref: '#/components/schemas/Title'
+        entry_id:
+          type: integer
+          nullable: true
+          description: Null when nothing was created, so there is nothing to undo.
+      required:
+      - entry_id
+      - title
     CoverColors:
       type: object
       description: Colours taken from a cover, used to draw the book spine.
@@ -421,8 +560,12 @@ components:
             type: string
           description: Return the media types the user keeps enabled.
           readOnly: true
+        last_search_type:
+          type: string
+          readOnly: true
       required:
       - id
+      - last_search_type
       - media_types
       - username
     MediaTypeEnum:
@@ -536,6 +679,65 @@ components:
       required:
       - title
       - undo
+    Search:
+      type: object
+      description: A page of catalogue results.
+      properties:
+        page:
+          type: integer
+        total_pages:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchResult'
+      required:
+      - page
+      - results
+      - total_pages
+    SearchResult:
+      type: object
+      description: A title found in the online catalogue.
+      properties:
+        media_type:
+          $ref: '#/components/schemas/MediaTypeEnum'
+        source:
+          type: string
+        media_id:
+          type: string
+        title:
+          type: string
+        image:
+          type: string
+          format: uri
+          nullable: true
+        item_id:
+          type: integer
+          nullable: true
+        status:
+          nullable: true
+          description: |-
+            Set when the title is already in the library.
+
+            * `Completed` - Completed
+            * `In progress` - In progress
+            * `Planning` - Planning
+            * `Paused` - Paused
+            * `Dropped` - Dropped
+          oneOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        yamtrack_url:
+          type: string
+      required:
+      - image
+      - item_id
+      - media_id
+      - media_type
+      - source
+      - status
+      - title
+      - yamtrack_url
     StatusEnum:
       enum:
       - Completed

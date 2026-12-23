@@ -2,6 +2,7 @@ from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from app.models import Status
+from shelfaware.catalogue import default_source
 from shelfaware.library import (
     LIBRARY_TYPES,
     QUICK_ACTIONS,
@@ -14,12 +15,13 @@ class MeSerializer(serializers.ModelSerializer):
     """The authenticated user."""
 
     media_types = serializers.SerializerMethodField()
+    last_search_type = serializers.CharField(read_only=True)
 
     class Meta:
         """Meta options."""
 
         model = get_user_model()
-        fields = ["id", "username", "media_types"]
+        fields = ["id", "username", "media_types", "last_search_type"]
 
     def get_media_types(self, user) -> list[str]:
         """Return the media types the user keeps enabled."""
@@ -144,6 +146,65 @@ class UndoSerializer(serializers.Serializer):
     """Body of an undo."""
 
     token = serializers.CharField()
+
+
+class SearchQuerySerializer(serializers.Serializer):
+    """Query string of the catalogue search."""
+
+    media = serializers.ChoiceField(choices=LIBRARY_TYPES)
+    q = serializers.CharField(max_length=200)
+    page = serializers.IntegerField(min_value=1, max_value=500, default=1)
+
+
+class SearchResultSerializer(serializers.Serializer):
+    """A title found in the online catalogue."""
+
+    media_type = serializers.ChoiceField(choices=LIBRARY_TYPES)
+    source = serializers.CharField()
+    media_id = serializers.CharField()
+    title = serializers.CharField()
+    image = serializers.URLField(allow_null=True)
+    item_id = serializers.IntegerField(allow_null=True)
+    status = serializers.ChoiceField(
+        choices=Status.values,
+        allow_null=True,
+        help_text="Set when the title is already in the library.",
+    )
+    yamtrack_url = serializers.CharField()
+
+
+class SearchSerializer(serializers.Serializer):
+    """A page of catalogue results."""
+
+    page = serializers.IntegerField()
+    total_pages = serializers.IntegerField()
+    results = SearchResultSerializer(many=True)
+
+
+class AddSerializer(serializers.Serializer):
+    """A title of the catalogue to put in the library."""
+
+    media_type = serializers.ChoiceField(choices=LIBRARY_TYPES)
+    source = serializers.CharField(max_length=20)
+    # The id goes into the provider's address: letters and digits only.
+    media_id = serializers.RegexField(r"^[A-Za-z0-9]+\Z", max_length=40)
+    status = serializers.ChoiceField(choices=Status.values, default=Status.PLANNING)
+
+    def validate(self, data):
+        """Accept only the provider the search uses."""
+        if data["source"] != default_source(data["media_type"]):
+            raise serializers.ValidationError({"source": "not searched"})
+        return data
+
+
+class AddedSerializer(serializers.Serializer):
+    """The title added, or the one that was already there."""
+
+    title = TitleSerializer()
+    entry_id = serializers.IntegerField(
+        allow_null=True,
+        help_text="Null when nothing was created, so there is nothing to undo.",
+    )
 
 
 class ListSerializer(serializers.Serializer):

@@ -7,15 +7,20 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from app.models import Sources
 from app.providers.services import ProviderAPIError
-from shelfaware import actions
+from shelfaware import actions, catalogue
 from shelfaware.api.serializers import (
+    AddedSerializer,
+    AddSerializer,
     LibraryQuerySerializer,
     LibrarySerializer,
     ListMembershipSerializer,
     MeSerializer,
     ProgressSerializer,
     RecordedSerializer,
+    SearchQuerySerializer,
+    SearchSerializer,
     TagListSerializer,
     TitleChangeSerializer,
     TitleSerializer,
@@ -26,9 +31,13 @@ from shelfaware.library import describe, library, types_with_titles
 PROVIDER_ERRORS = (ProviderAPIError, requests.RequestException)
 
 
-def _provider_down():
+def _provider_down(error=None):
     # Nothing was saved: every change is one transaction.
-    return Response({"detail": "provider_unavailable"}, status=503)
+    body = {"detail": "provider_unavailable"}
+    provider = getattr(error, "provider", None)
+    if provider in Sources.values:
+        body["provider"] = Sources(provider).label
+    return Response(body, status=503)
 
 
 def _title(user, item_id):
@@ -62,6 +71,54 @@ class LibraryView(APIView):
         data = library(request.user, **asked)
         data["media_types"] = types_with_titles(request.user)
         return Response(LibrarySerializer(data).data)
+
+    @extend_schema(request=AddSerializer, responses=AddedSerializer)
+    def post(self, request):
+        """Add a title found in the catalogue."""
+        body = AddSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        try:
+            item, media = actions.add(request.user, **body.validated_data)
+        except PROVIDER_ERRORS as error:
+            return _provider_down(error)
+        data = {
+            "title": _title(request.user, item.id),
+            "entry_id": media.id if media else None,
+        }
+        return Response(AddedSerializer(data).data, status=201 if media else 200)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class EntryView(APIView):
+    """An entry just added."""
+
+    @extend_schema(responses={204: None})
+    def delete(self, request, media_type, entry_id):
+        """Undo an addition."""
+        actions.remove_addition(request.user, media_type, entry_id)
+        return Response(status=204)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class SearchView(APIView):
+    """The online catalogue of one media type."""
+
+    @extend_schema(parameters=[SearchQuerySerializer], responses=SearchSerializer)
+    def get(self, request):
+        """Search the default provider of the media type."""
+        query = SearchQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        asked = query.validated_data
+        try:
+            data = catalogue.search(
+                request.user,
+                asked["media"],
+                asked["q"],
+                asked["page"],
+            )
+        except PROVIDER_ERRORS as error:
+            return _provider_down(error)
+        return Response(SearchSerializer(data).data)
 
 
 @method_decorator(login_not_required, name="dispatch")
