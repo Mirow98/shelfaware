@@ -111,4 +111,5 @@ urlpatterns = [
     path("tags/", views.TagListView.as_view(), name="shelfaware_api_tags"),
     path("csrf/", views.CsrfView.as_view(), name="shelfaware_api_csrf"),
     path("sync/", include("shelfaware.api.sync")),
+    path("sync/", include("shelfaware.api.link")),
 ]

@@ -166,7 +166,7 @@ class PreviewTests(RecordingTestCase):
         self.assertEqual(batch.state, BATCH.PREVIEW)
 
     def test_later_syncs_record_at_once_and_only_doubts_wait(self):
-        self.imported(movie())
+        self.imported(movie(), origin="extension")
 
         later = self.receive(episode(1, 1), movie("Desconhecido"), origin="extension")
 

@@ -9,6 +9,7 @@ only a day), and whatever else it knows: `external_id`, `external_series_id`,
 
 from datetime import date, datetime, timedelta
 from datetime import time as clock
+from typing import NamedTuple
 
 from django.db import transaction
 from django.utils import timezone
@@ -24,14 +25,44 @@ KINDS = {
     "episode": StreamingTitle.Kind.SERIES,
     "unknown": StreamingTitle.Kind.UNKNOWN,
 }
+# All a viewing may say. An address open to the outside accepts nothing else, so
+# a cookie or a password has nowhere to go.
+FIELDS = frozenset(
+    {
+        "kind",
+        "title",
+        "watched_at",
+        "external_id",
+        "external_series_id",
+        "year",
+        "season",
+        "episode",
+        "season_name",
+        "episode_name",
+        "progress",
+        "seconds_watched",
+    },
+)
 
 
 class InvalidViewingError(ValueError):
     """A viewing that cannot be accepted."""
 
 
+class Received(NamedTuple):
+    """What became of a list of viewings."""
+
+    new: int
+    repeated: int
+    # Positions in the list of the ones that could not be accepted.
+    refused: list
+
+
 def _text(entry, field, limit):
-    return " ".join(str(entry.get(field) or "").split())[:limit]
+    value = entry.get(field)
+    if isinstance(value, dict | list):
+        raise InvalidViewingError
+    return " ".join(str(value or "").split())[:limit]
 
 
 def _number(entry, field, limit):
@@ -75,9 +106,13 @@ def _moment(value):
     return moment.replace(second=0, microsecond=0)
 
 
-def _read(entry):
+def _read(entry, *, strict=False):
     """Check one viewing and return its title and its own fields."""
-    if not isinstance(entry, dict) or entry.get("kind") not in KINDS:
+    if not isinstance(entry, dict) or not isinstance(entry.get("kind"), str):
+        raise InvalidViewingError
+    if strict and set(entry) - FIELDS:
+        raise InvalidViewingError
+    if entry["kind"] not in KINDS:
         raise InvalidViewingError
     kind = KINDS[entry["kind"]]
     name = _text(entry, "title", 500)
@@ -186,31 +221,54 @@ class _Arrival:
             if row.state == StreamingViewing.State.UNFINISHED:
                 self.unfinished.setdefault((row.title_id, row.item_key), []).append(row)
         self.new = {}
+        self.revived = 0
+        self.repeated = 0
+        # A sync undone while still sending keeps what arrives as undone too.
+        self.state = StreamingViewing.State.PENDING
+        if batch.state == SyncBatch.State.UNDONE:
+            self.state = StreamingViewing.State.UNDONE
 
     def take(self, title, viewing):
         """Store one viewing, or count it as received before."""
         where = (title.pk, viewing["item_key"], viewing["day"])
         if where in self.new:
+            self.repeated += 1
             self.batch.repeated += 1
             if _further(viewing, self.new[where]):
                 _update(self.new[where], viewing)
         elif where in self.stored:
-            self.batch.repeated += 1
-            self._resume(self.stored[where], viewing)
+            self._again(self.stored[where], viewing)
         else:
             self._replace_unfinished(where, viewing)
             self.new[where] = StreamingViewing(
                 batch=self.batch,
                 title=title,
+                state=self.state,
                 **viewing,
             )
+
+    def _again(self, old, viewing):
+        """Deal with one that is already stored."""
+        # What was undone comes back when the user sends the file.
+        if old.state == old.State.UNDONE and self.batch.origin == SyncBatch.Origin.FILE:
+            _update(old, viewing)
+            old.batch = self.batch
+            old.state = old.State.PENDING
+            old.save()
+            self.revived += 1
+            return
+        self.repeated += 1
+        # A part sent twice does not make its viewings repeated ones.
+        if old.batch_id != self.batch.pk:
+            self.batch.repeated += 1
+        self._resume(old, viewing)
 
     def _resume(self, old, viewing):
         """Take up again what was unfinished and advanced on the same day."""
         if old.state == old.State.UNFINISHED and _further(viewing, old):
             _update(old, viewing)
             old.batch = self.batch
-            old.state = old.State.PENDING
+            old.state = self.state
             old.save()
 
     def _replace_unfinished(self, where, viewing):
@@ -238,16 +296,30 @@ def receive(user, service, origin, entries, *, language=""):
         origin=origin,
         language=language,
     )
-    titles = _Titles(user, service)
+    add(batch, entries)
+    return batch
+
+
+@transaction.atomic
+def add(batch, entries, *, strict=False):
+    """Store viewings in a batch, which may receive more later.
+
+    With `strict`, one that says anything besides FIELDS is refused.
+    """
+    titles = _Titles(batch.user, batch.service)
     arrival = _Arrival(batch)
-    for entry in entries:
+    refused = []
+    for position, entry in enumerate(entries):
         try:
-            title, viewing = _read(entry)
+            title, viewing = _read(entry, strict=strict)
         except InvalidViewingError:
             batch.invalid += 1
+            refused.append(position)
             continue
+        moment = viewing["watched_at"]
+        batch.latest_at = max(batch.latest_at or moment, moment)
         arrival.take(titles.row(title), viewing)
 
     StreamingViewing.objects.bulk_create(arrival.new.values(), batch_size=500)
-    batch.save(update_fields=["repeated", "invalid", "updated_at"])
-    return batch
+    batch.save(update_fields=["repeated", "invalid", "latest_at", "updated_at"])
+    return Received(len(arrival.new) + arrival.revived, arrival.repeated, refused)

@@ -27,6 +27,8 @@ logger = logging.getLogger(__name__)
 STATE = StreamingViewing.State
 # Less than this much watched is left unfinished.
 FINISHED_FROM = 80
+# A sync that says nothing for this long is taken as it is.
+QUIET_SYNC = timedelta(minutes=10)
 PROVIDER_ERRORS = (ProviderAPIError, requests.RequestException)
 # One odd title must not stop everything behind it.
 ODD_ANSWERS = (AttributeError, IndexError, KeyError, TypeError, ValueError, Http404)
@@ -385,9 +387,10 @@ def _move_on(batch):
         earlier = SyncBatch.objects.filter(
             user=batch.user,
             service=batch.service,
+            origin=SyncBatch.Origin.EXTENSION,
             confirmed_at__isnull=False,
-        )
-        # After a first import the user confirmed, the extension just records.
+        ).exclude(state=SyncBatch.State.UNDONE)
+        # After its first import was confirmed, the extension just records.
         if batch.origin == SyncBatch.Origin.EXTENSION and earlier.exists():
             batch.confirmed_at = batch.confirmed_at or timezone.now()
         batch.state = (
@@ -492,3 +495,36 @@ def stalled():
             flat=True,
         ),
     )
+
+
+def close(batch):
+    """Send a sync that ended to be recognised; tell whether there is anything.
+
+    One that brought nothing new is dropped, so a daily sync leaves no empty
+    import behind.
+    """
+    if not batch.viewings.exists() and not batch.invalid:
+        batch.delete()
+        return False
+    batch.state = SyncBatch.State.RECOGNISING
+    batch.save(update_fields=["state", "updated_at"])
+    return True
+
+
+def close_quiet():
+    """Close the syncs the extension never ended; return the ones with work."""
+    quiet = SyncBatch.objects.filter(
+        state=SyncBatch.State.RECEIVING,
+        updated_at__lt=timezone.now() - QUIET_SYNC,
+    )
+    closed = []
+    for batch in quiet:
+        with transaction.atomic():
+            lock(batch)
+            # A part may have arrived since the list was read.
+            still = batch.state == SyncBatch.State.RECEIVING
+            if not still or batch.updated_at >= timezone.now() - QUIET_SYNC:
+                continue
+            if close(batch):
+                closed.append(batch.pk)
+    return closed

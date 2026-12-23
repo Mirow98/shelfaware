@@ -26,6 +26,11 @@ MOVIES = Q(title__kind=StreamingTitle.Kind.MOVIE) | Q(
 )
 
 
+def _received(batch):
+    """Return the viewings of an import that stand: not the undone ones."""
+    return batch.viewings.exclude(state=STATE.UNDONE)
+
+
 def _counts(viewings):
     wanted = {name: Count("id", filter=query) for name, query in COUNTED.items()}
     wanted["total"] = Count("id")
@@ -47,7 +52,7 @@ def _progress(batch, counts):
 
 def batch_summary(batch):
     """Return the state of an import and how many viewings are in each group."""
-    counts = _counts(batch.viewings.all())
+    counts = _counts(_received(batch))
     return {
         "id": batch.pk,
         "service": batch.service,
@@ -106,8 +111,12 @@ def _status_change(user, latest):
 
 def batch_titles(batch):
     """Return every title of an import with its counts, in alphabetical order."""
-    rows = batch.viewings.values("title_id").annotate(
-        **{name: Count("id", filter=query) for name, query in COUNTED.items()},
+    rows = (
+        _received(batch)
+        .values("title_id")
+        .annotate(
+            **{name: Count("id", filter=query) for name, query in COUNTED.items()},
+        )
     )
     counts = {row.pop("title_id"): row for row in rows.order_by("title_id")}
     # What the latest viewing to be recorded of each title points at.
@@ -173,7 +182,7 @@ def review(user):
     mine = StreamingViewing.objects.filter(title__user=user)
     doubts = (
         StreamingTitle.objects.filter(user=user, state=StreamingTitle.State.REVIEW)
-        .annotate(amount=Count("viewings"))
+        .annotate(amount=Count("viewings", filter=~Q(viewings__state=STATE.UNDONE)))
         .order_by("-amount", "key")
     )
     return {

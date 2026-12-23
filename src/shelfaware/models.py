@@ -182,6 +182,8 @@ class SyncBatch(models.Model):
     class State(models.TextChoices):
         """How far the batch is."""
 
+        # A sync of the extension with parts still to come.
+        RECEIVING = "receiving"
         RECOGNISING = "recognising"
         # The first import of a service waits for the user here.
         PREVIEW = "preview"
@@ -200,6 +202,16 @@ class SyncBatch(models.Model):
     )
     # The language the service names things in, to search and compare with.
     language = models.CharField(max_length=10, blank=True)
+    # Of a sync of the extension: who sends it, which sync the parts are of, and
+    # the latest viewing seen in them.
+    link = models.ForeignKey(
+        "ExtensionLink",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+    )
+    sync_id = models.CharField(max_length=64, blank=True)
+    latest_at = models.DateTimeField(null=True, blank=True)
     repeated = models.PositiveIntegerField(default=0)
     invalid = models.PositiveIntegerField(default=0)
     # Why the job stopped, as a short code; empty while all is well.
@@ -300,6 +312,8 @@ class StreamingViewing(models.Model):
         IGNORED = "ignored"
         # The user turned this media type off.
         DISABLED = "disabled"
+        # Sent by the extension and undone: it does not come back by itself.
+        UNDONE = "undone"
 
     batch = models.ForeignKey(
         SyncBatch,
@@ -348,3 +362,80 @@ class StreamingViewing(models.Model):
     def __str__(self):
         """Return the title, the day and the state."""
         return f"{self.title.name} on {self.day} ({self.state})"
+
+
+class ExtensionLink(models.Model):
+    """A browser connected to an account, or the code waiting to connect one.
+
+    Neither the code nor the key is kept, only their digests.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    name = models.CharField(max_length=100, blank=True)
+    code_digest = models.CharField(max_length=64, blank=True)
+    code_expires_at = models.DateTimeField(null=True, blank=True)
+    key_digest = models.CharField(max_length=64, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_used_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        """Oldest first; no two with the same code or key."""
+
+        ordering = ["created_at", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["code_digest"],
+                condition=~models.Q(code_digest=""),
+                name="shelfaware_link_code_unique",
+            ),
+            models.UniqueConstraint(
+                fields=["key_digest"],
+                condition=~models.Q(key_digest=""),
+                name="shelfaware_link_key_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return whose browser it is."""
+        return f"{self.user}: {self.name or 'browser'}"
+
+
+class ServiceState(models.Model):
+    """How a service is for one connected browser, and where its sync stopped."""
+
+    class State(models.TextChoices):
+        """What the extension last said."""
+
+        OK = "ok"
+        NEEDS_LOGIN = "needs_login"
+        OTHER_PROFILE = "other_profile"
+        # The service answers in a way the extension does not know.
+        CHANGED = "changed"
+        REFUSED = "refused"
+
+    link = models.ForeignKey(
+        ExtensionLink,
+        on_delete=models.CASCADE,
+        related_name="services",
+    )
+    service = models.CharField(max_length=20)
+    profile = models.CharField(max_length=64, blank=True)
+    state = models.CharField(max_length=13, choices=State, default=State.OK)
+    checked_at = models.DateTimeField()
+    # The latest viewing of the syncs that ended: the next one can stop there.
+    last_viewing_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        """One row per service and profile of a browser."""
+
+        ordering = ["service", "profile"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["link", "service", "profile"],
+                name="shelfaware_service_state_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return the service and what was said of it."""
+        return f"{self.service} ({self.state})"
