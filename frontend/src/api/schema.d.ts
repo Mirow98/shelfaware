@@ -497,6 +497,18 @@ export interface components {
             /** Format: date-time */
             time: string | null;
             seen: boolean;
+            /** @description A released episode that can be recorded from the calendar. */
+            can_mark: boolean;
+            /**
+             * @description With `can_mark`: the title's status before marking.
+             *
+             *     * `Completed` - Completed
+             *     * `In progress` - In progress
+             *     * `Planning` - Planning
+             *     * `Paused` - Paused
+             *     * `Dropped` - Dropped
+             */
+            status: (components["schemas"]["StatusEnum"] | components["schemas"]["NullEnum"]) | null;
         };
         /** @description What draws and opens one title of the calendar. */
         CalendarTitle: {
@@ -508,6 +520,7 @@ export interface components {
             /** Format: uri */
             image: string | null;
             colors: components["schemas"]["CoverColors"] | null;
+            yamtrack_url: string;
         };
         /** @description Someone in the cast. */
         Cast: {

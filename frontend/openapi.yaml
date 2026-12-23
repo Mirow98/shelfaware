@@ -1175,10 +1175,28 @@ components:
           nullable: true
         seen:
           type: boolean
+        can_mark:
+          type: boolean
+          description: A released episode that can be recorded from the calendar.
+        status:
+          nullable: true
+          description: |-
+            With `can_mark`: the title's status before marking.
+
+            * `Completed` - Completed
+            * `In progress` - In progress
+            * `Planning` - Planning
+            * `Paused` - Paused
+            * `Dropped` - Dropped
+          oneOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          - $ref: '#/components/schemas/NullEnum'
       required:
+      - can_mark
       - number
       - season
       - seen
+      - status
       - time
       - title
     CalendarTitle:
@@ -1203,6 +1221,8 @@ components:
           allOf:
           - $ref: '#/components/schemas/CoverColors'
           nullable: true
+        yamtrack_url:
+          type: string
       required:
       - colors
       - id
@@ -1211,6 +1231,7 @@ components:
       - media_type
       - source
       - title
+      - yamtrack_url
     Cast:
       type: object
       description: Someone in the cast.

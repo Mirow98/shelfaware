@@ -127,6 +127,7 @@ class CalendarApiTests(LibraryTestCase):
                     "title": "Film",
                     "image": film.item.image,
                     "colors": None,
+                    "yamtrack_url": f"/details/tmdb/movie/{film.item.media_id}/film",
                 },
             ],
         )
@@ -208,10 +209,38 @@ class CalendarApiTests(LibraryTestCase):
                     "number": 1,
                     "time": None,
                     "seen": True,
+                    "can_mark": False,
+                    "status": None,
                 },
             ],
         )
         self.assertFalse(found[10][0]["seen"])
+        self.assertEqual(
+            (found[10][0]["can_mark"], found[10][0]["status"]),
+            (True, "In progress"),
+        )
+
+    def test_of_an_anime_only_the_next_episode_can_be_marked(self, _):
+        anime = self.add(Anime, "anime", "Anime", status=Status.IN_PROGRESS)
+        Anime.objects.filter(pk=anime.pk).update(progress=4)
+        for number, day in ((5, 1), (6, 8)):
+            self.event(anime.item, day, number)
+        coming = self.add(Anime, "anime", "Coming", status=Status.IN_PROGRESS)
+        Event.objects.create(
+            item=coming.item,
+            content_number=1,
+            datetime=timezone.now() + timedelta(days=3),
+        )
+
+        found = self.days("releases")
+        later = self.calendar("")["days"]
+
+        self.assertEqual(
+            [found[1][0]["can_mark"], found[8][0]["can_mark"]], [True, False]
+        )
+        self.assertFalse(
+            any(one["can_mark"] for day in later for one in day["releases"]),
+        )
 
     def test_seen_for_what_is_followed_by_a_number_and_for_one_offs(self, _):
         anime = self.add(Anime, "anime", "Anime", status=Status.IN_PROGRESS)

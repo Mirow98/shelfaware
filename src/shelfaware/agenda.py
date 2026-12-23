@@ -9,7 +9,8 @@ from datetime import timedelta
 from django.apps import apps
 from django.utils import timezone
 
-from app.models import TV, Episode, Item, MediaTypes, Status
+from app.models import TV, Anime, Episode, Item, MediaTypes, Status
+from app.templatetags.app_tags import media_url
 from events.models import Event
 from shelfaware import activity
 from shelfaware.home import current_scores, has_time, release_order
@@ -228,6 +229,7 @@ def _releases(user, first, last, types):
         ).values_list("id", "source", "media_id")
     }
     seen = _seen(user, wanted)
+    mark = _markable(user, wanted)
 
     found = []
     for kind, event in wanted:
@@ -239,6 +241,8 @@ def _releases(user, first, last, types):
         )
         if not item_id:
             continue
+        watched = seen(kind, event)
+        status = None if watched else mark(kind, event, item_id)
         found.append(
             (
                 timezone.localtime(event.datetime).date(),
@@ -247,11 +251,63 @@ def _releases(user, first, last, types):
                     "season": item.season_number,
                     "number": event.content_number,
                     "time": event.datetime if has_time(event) else None,
-                    "seen": seen(kind, event),
+                    "seen": watched,
+                    "can_mark": status is not None,
+                    "status": status,
                 },
             ),
         )
     return found
+
+
+def _markable(user, releases):
+    """Return the status of a title whose release can be marked from here.
+
+    A released episode of a series can; of an anime, only the next one, since
+    its progress is one number. Anything else answers None.
+    """
+    shows = dict(
+        TV.objects.filter(
+            user=user,
+            item__media_id__in=[
+                event.item.media_id
+                for kind, event in releases
+                if kind == MediaTypes.TV.value
+            ],
+        )
+        .order_by("created_at", "id")
+        .values_list("item_id", "status"),
+    )
+    anime = {
+        item_id: (status, progress)
+        # The newest entry, which comes last, is the one marked.
+        for item_id, status, progress in Anime.objects.filter(
+            user=user,
+            item_id__in=[
+                event.item_id
+                for kind, event in releases
+                if kind == MediaTypes.ANIME.value
+            ],
+        )
+        .order_by("created_at", "id")
+        .values_list("item_id", "status", "progress")
+    }
+    now = timezone.now()
+
+    def mark(kind, event, item_id):
+        out = (
+            event.datetime <= now
+            if has_time(event)
+            else (timezone.localtime(event.datetime).date() <= timezone.localdate())
+        )
+        if not out or event.content_number is None:
+            return None
+        if kind == MediaTypes.TV.value:
+            return shows.get(item_id)
+        status, progress = anime.get(item_id, (None, None))
+        return status if progress == event.content_number - 1 else None
+
+    return mark
 
 
 def _seen(user, releases):
@@ -345,6 +401,7 @@ def _titles(item_ids):
             "title": item.title,
             "image": item.image,
             "colors": spine_colors(item),
+            "yamtrack_url": media_url(item),
         }
         for item in items
     ]

@@ -240,6 +240,7 @@ class CalendarTitleSerializer(serializers.Serializer):
     title = serializers.CharField()
     image = serializers.URLField(allow_null=True)
     colors = CoverColorsSerializer(allow_null=True)
+    yamtrack_url = serializers.CharField()
 
 
 class CalendarEpisodeSerializer(serializers.Serializer):
@@ -278,6 +279,14 @@ class CalendarReleaseSerializer(serializers.Serializer):
     number = serializers.IntegerField(allow_null=True)
     time = serializers.DateTimeField(allow_null=True)
     seen = serializers.BooleanField()
+    can_mark = serializers.BooleanField(
+        help_text="A released episode that can be recorded from the calendar.",
+    )
+    status = serializers.ChoiceField(
+        choices=Status.values,
+        allow_null=True,
+        help_text="With `can_mark`: the title's status before marking.",
+    )
 
 
 class CalendarDaySerializer(serializers.Serializer):
