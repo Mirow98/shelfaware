@@ -1,0 +1,215 @@
+# Spec 0009: Netflix, by itself
+
+- **Status:** Draft, waiting for the owner's review and for the probe of spec 0008
+- **Date:** 2026-12-23
+- **Owner:** Project owner
+- **Related:** [spec 0005](0005-streaming-intake.md) (lists the whole series of specs), [spec 0008](0008-extension-base.md) (required)
+
+Labels: `[Evidence: path:line]` fact from the code · `[Decision]` confirmed by the owner · `[Assumption]` inferred, not confirmed · `[Open]` waiting for the owner · `[Confirm]` needs a measurement or a human check.
+
+## Summary
+
+The extension reads the user's Netflix history once a day, or when asked, and sends what is new to Shelfaware. Since the history belongs to the account, what was watched on the TV or phone comes too.
+
+## Problem and goal
+
+- **Problem:** the file of spec 0006 has to be downloaded and sent by hand every time.
+- **Goal:** what is watched on Netflix appears in the library without doing anything.
+- **Success:** for two weeks, everything the owner watches on Netflix shows up by the next day, with the right date and nothing extra.
+
+## Scope
+
+| In scope | Out of scope (non-goals) |
+|---|---|
+| History of one Netflix profile | Following playback in real time |
+| Login in a small window when the session expires | Logging in by itself, or storing a password |
+| First sync with the whole history | Getting around a block by Netflix |
+| | Prime Video, HBO Max and Crunchyroll: a spec each, later. Disney+ offers no history to read, as far as known |
+
+## Users and scenarios
+
+1. In the evening the user watches two episodes on the TV. The next day they are in the library.
+2. The session expired. Shelfaware says so, the user presses "Entrar", logs in to Netflix in the small window, it closes and the sync goes on.
+3. Someone else's profile is active in the browser: nothing of it is read.
+
+## Requirements
+
+### Requirement: Choosing the profile
+
+#### Scenario: First time
+
+- **WHEN** the first sync starts
+- **THEN** the user confirms which profile is theirs, seeing the name of the one active in the browser, and nothing is read before that
+
+#### Scenario: Another profile active
+
+- **WHEN** the browser is in another profile
+- **THEN** nothing is read, the state says which profile is expected, and the extension does not change it by itself
+
+### Requirement: Reading
+
+#### Scenario: First sync
+
+- **WHEN** the profile is confirmed
+- **THEN** the whole history is read and goes through the preview of spec 0005, with progress and "Cancelar"
+
+#### Scenario: Next ones
+
+- **WHEN** a later sync runs
+- **THEN** it reads from the newest back to two days before the last one received, and stops
+
+#### Scenario: Numbers of the episodes
+
+- **WHEN** an episode is read
+- **THEN** its season and episode numbers are obtained from Netflix, once per series, and the name goes along
+- **AND** when Netflix hides the numbers, only the names are sent
+
+#### Scenario: Not finished
+
+- **WHEN** Netflix says how far the user got
+- **THEN** the percentage is sent, and spec 0005 decides; the same item comes again when it is finished
+
+### Requirement: Expired session
+
+#### Scenario: Notice
+
+- **WHEN** Netflix asks for login
+- **THEN** the state becomes "precisa entrar", with a notice in the open page and a mark on the icon, and no new attempt is made until the user acts or the next day
+
+#### Scenario: Logging in
+
+- **WHEN** the user presses "Entrar"
+- **THEN** a small window opens with the real Netflix page, its address visible, over Shelfaware
+- **AND** after the login it closes, and the sync goes on
+
+#### Scenario: Giving up
+
+- **WHEN** the user closes the window without logging in
+- **THEN** the state stays as it was, with no insistence
+
+### Requirement: Failures
+
+#### Scenario: Telling them apart
+
+- **WHEN** something fails
+- **THEN** the state says which: needs login, another profile, Netflix changed, Netflix refused, no internet, or Shelfaware out of reach
+
+#### Scenario: Refused
+
+- **WHEN** Netflix answers that there were too many requests or refuses them
+- **THEN** the extension stops and waits for the next day; after three days in a row it stops until the user asks
+
+#### Scenario: Netflix changed
+
+- **WHEN** the answer is not in the expected format
+- **THEN** nothing doubtful is sent, and the screen suggests the file of spec 0006 meanwhile
+
+### Requirement: Knowing the conditions
+
+#### Scenario: Before turning on
+
+- **WHEN** the user turns on Netflix in the extension
+- **THEN** a short text says what is read, where it goes, and that the terms of Netflix do not allow automated access, which could lead to restrictions on the account; and the user confirms
+
+### Non-functional requirements
+
+- **Moderation:** one request at a time, at least 1 s apart, one automatic sync a day.
+- **First sync:** `[Confirm]` how long the owner's history takes; at 50 items per page and one request per series, a few minutes are expected.
+
+## Affected modules
+
+| Module / file | Change | Evidence | Notes |
+|---|---|---|---|
+| `extension/src/services/netflix/` | new | | Session, history, numbers of episodes |
+| `extension/src/services/index.ts` | new | | What every service must offer, so that the next one is a new folder |
+| `extension/` manifest | extend | spec 0008 | Permission for `www.netflix.com` only |
+| `extension/src/login.ts` | new | | Small window and noticing the login |
+| `frontend/src/components/sync/` | extend | spec 0008 | Profile, login notice, conditions |
+| `NOTICE.md` | extend | | Credit and MIT license of Universal Trakt Scrobbler |
+| `src/shelfaware/` | not changed | specs 0005 and 0007 | The server does not know how Netflix works |
+
+## Design
+
+### Approach
+
+Follow the open extension [Universal Trakt Scrobbler](https://github.com/trakt-tools/universal-trakt-scrobbler), MIT licensed, which does this today and works in Firefox. Its code, read on 2026-12-23, does the following in `src/services/netflix/NetflixApi.ts`:
+
+1. Opens `/settings/viewed/` with the user's session and takes from the page the name and identifier of the profile. No name means no session.
+2. Asks for the history, 50 items at a time, at the internal address `/api/aui/pathEvaluator/...` (`viewingActivity`). Each item has the identifier, the series, the date and time and, in part of the cases, how far it was watched.
+3. For each series, asks for its details at `/nq/website/memberapi/...`, which gives season and episode numbers.
+
+Parts may be adapted with the credit, not copied whole: the rest of that project is about Trakt.
+
+### Decisions
+
+| Decision | Options considered | Chosen | Why | Status |
+|---|---|---|---|---|
+| Source of the data | Internal addresses / reading the visible page | Internal addresses | They give identifiers, time and numbers; the page gives only name and day | [Assumption] |
+| Login | Inside Shelfaware (iframe) / small window / new tab | Small window | Netflix forbids the first, and removing that protection would weaken the user's account | [Assumption] |
+| Profile | The active one / one chosen | One chosen | A shared account would mix histories | [Assumption] |
+| Unofficial access | Accept / only the file | Accept, with notice and moderation | The owner knows the terms; the file remains as the alternative | [Assumption] |
+
+### Data, configuration and interfaces
+
+- To the server, in the format of spec 0005: `external_id`, `external_series_id`, names, numbers, year, moment and percentage. Nothing about the account, the device or the profile besides its identifier, which is sent as a digest [Assumption].
+- What each service offers: `check()` (session and profile), `history(until)` in pages, and the address of its login.
+
+### Errors and edge cases
+
+| Case | Behaviour |
+|---|---|
+| Netflix opened inside a container | Outside the first version unless the probe of spec 0008 shows it is needed; the screen explains |
+| An item continued days later changes its date | The unfinished one is replaced, by spec 0005 |
+| Item hidden or removed from the history by the user | Never reaches Shelfaware; one already sent stays |
+| Firefox closed in the middle | The parts sent are kept; the next sync completes it |
+| Account without a subscription | Treated as needing login, and the window shows what Netflix says |
+| Several Netflix profiles of the same person | One per connection, for now |
+
+## Security and privacy
+
+- **Cookies are never read, stored or sent.** Firefox attaches them to the requests to Netflix, and the extension does not ask for the permission to see them.
+- The password is typed only on Netflix's page.
+- Only the address of the history, of the details and of the login are used, always reading. Nothing on the account is changed.
+- **Terms:** section 1.8 of the [Netflix terms](https://help.netflix.com/legal/termsofuse), updated on 2026-04-10, forbids "any robot, spider, scraper or other automated means" and allows the service to be restricted or ended. Running in the user's own browser makes it more discreet, not permitted. For this reason the extension stays unlisted, each person turns it on knowingly, and it never tries to get around a refusal.
+
+## Rollout and compatibility
+
+- Comes in a new signed file. The new permission is asked when turning Netflix on, since Firefox does not show permissions added by an update.
+- Turning Netflix off stops everything, and what was recorded stays.
+
+## Acceptance criteria
+
+- [ ] The first sync of the owner's profile goes through the preview, and the count matches the file of spec 0006, with the differences explained.
+- [ ] What was already imported from the file is not duplicated.
+- [ ] An episode watched on the TV appears by the next day, with the right date.
+- [ ] With the session ended, the notice, the small window and the continuation work.
+- [ ] With another profile active, nothing is sent (automated test).
+- [ ] The permissions do not include cookies, and no request goes to other addresses (automated test).
+- [ ] Each failure of the list shows its own message (automated tests with recorded and altered answers, with invented data).
+- [ ] Two weeks of use by the owner.
+
+## Tasks
+
+1. Session, profile and the text of conditions. **Verify:** tests with invented pages, with and without session; the owner's browser.
+2. History and numbers of episodes. **Verify:** tests with invented answers: movie, series, hidden numbers, other format.
+3. Sending, where it stopped, cancelling, moderation. **Verify:** closing Firefox in the middle; count of requests per sync.
+4. Login window, notices and failures. **Verify:** ending the session of the browser on Netflix; closing the window; each failure simulated.
+5. Credits, signed file and the owner's two weeks. **Verify:** acceptance criteria.
+
+## Risks
+
+| Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|
+| Netflix changes the internal addresses | High, over time | Medium | It happened in July 2025 and took weeks to be fixed in the other project. The failure is clear, the file keeps working, and nothing is lost because the history stays on Netflix |
+| Netflix restricts the account | Low | High | Moderation, stopping at the first refusal, conscious choice of each person |
+| Dates or percentages differ from the expected | Medium | Medium | Comparison with the file in the first sync |
+
+## Open questions
+
+For the owner:
+
+1. **Next service**, after two weeks of Netflix: which one do you and your friends use most? Crunchyroll, Prime Video and HBO Max have a readable history.
+
+## References
+
+- Universal Trakt Scrobbler: <https://github.com/trakt-tools/universal-trakt-scrobbler>, and the change of July 2025: <https://github.com/trakt-tools/universal-trakt-scrobbler/issues/424>

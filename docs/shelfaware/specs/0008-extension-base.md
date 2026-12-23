@@ -1,0 +1,244 @@
+# Spec 0008: The Firefox extension, installed and connected
+
+- **Status:** Probe (task 1) asked by the owner on 2026-12-23; the rest waits for its result
+- **Date:** 2026-12-23
+- **Owner:** Project owner
+- **Related:** [spec 0005](0005-streaming-intake.md) (lists the whole series of specs), [spec 0007](0007-sync-api.md) (required, except for task 1), [spec 0009](0009-extension-netflix.md)
+
+Labels: `[Evidence: path:line]` fact from the code · `[Decision]` confirmed by the owner · `[Assumption]` inferred, not confirmed · `[Open]` waiting for the owner · `[Confirm]` needs a measurement or a human check.
+
+## Summary
+
+A Firefox extension that can be developed, tested, signed and installed, and that talks with the open Shelfaware page in both directions. It does not read any service yet; it ends with a trial sync of invented data.
+
+## Problem and goal
+
+- **Problem:** only something running in the user's browser can read the history of a service without taking the session out of it.
+- **Goal:** all the parts around the reading in place, so that spec 0009 deals only with Netflix.
+- **Success:** the owner installs the signed file, connects it, closes and opens Firefox, and it is still there and connected.
+
+## Scope
+
+| In scope | Out of scope (non-goals) |
+|---|---|
+| Project in `extension/`, in this repository [Decision] | A repository of its own |
+| Firefox on the computer [Decision] | Publishing in the store of Mozilla or Chrome |
+| Signed file, installed by hand | Chrome: the code avoids what only Firefox has, but it is not tested |
+| Connecting, conversation with the page, icon with state | Firefox for Android |
+| Trial sync with invented data | Reading Netflix: spec 0009 |
+
+## Users and scenarios
+
+1. The user installs the file, opens Shelfaware, presses "Conectar extensão" and authorises the address.
+2. In Shelfaware, they press "Sincronizar agora" and follow the progress on the same screen.
+3. They click the icon and see the state, without opening Shelfaware.
+
+## Requirements
+
+### Requirement: Installing
+
+#### Scenario: Signed file
+
+- **WHEN** the user opens the signed file in the usual Firefox
+- **THEN** it installs, with the permissions explained by Firefox, and stays after restarting
+
+#### Scenario: New version
+
+- **WHEN** the user installs a newer file
+- **THEN** the connection and the preferences stay
+
+### Requirement: Connecting
+
+#### Scenario: From the page
+
+- **WHEN** the extension is installed and the user presses "Conectar extensão" in Shelfaware
+- **THEN** the extension asks for permission for that address only, and connects by the code of spec 0007
+
+#### Scenario: By hand
+
+- **WHEN** the page and the extension have not met yet
+- **THEN** the user types the address and the code in the extension's window
+
+#### Scenario: Address without HTTPS
+
+- **WHEN** the address is `http` and is not the computer itself
+- **THEN** the extension warns that the history would travel unprotected, and asks for confirmation
+
+#### Scenario: Disconnected
+
+- **WHEN** the server refuses the key
+- **THEN** the extension erases it, stops syncing and offers to connect again
+
+### Requirement: Talking with the page
+
+#### Scenario: Extension present
+
+- **WHEN** Shelfaware is open in a browser with the extension connected
+- **THEN** "Sincronização" shows it, with "Sincronizar agora"
+- **AND** without the extension it explains how to install, with no error
+
+#### Scenario: Page asks
+
+- **WHEN** the page asks for a sync
+- **THEN** the extension starts and tells the progress until the end, and the page updates what it shows
+
+#### Scenario: Extension tells
+
+- **WHEN** something needs the user, such as an expired login
+- **THEN** the open page shows a notice with a button, and the icon shows a mark even with no page open
+
+#### Scenario: Stranger
+
+- **WHEN** another site, or another address of the same machine, sends the same messages
+- **THEN** the extension ignores them
+
+### Requirement: Working by itself
+
+#### Scenario: Schedule
+
+- **WHEN** Firefox is open and 24 hours have passed since the last sync, or Shelfaware is opened after more than 6 hours [Assumption]
+- **THEN** a sync starts, one at a time
+
+#### Scenario: Computer off
+
+- **WHEN** the time passed with Firefox closed
+- **THEN** it syncs a few minutes after opening
+
+### Requirement: The extension's window
+
+#### Scenario: Clicking the icon
+
+- **WHEN** the user clicks the icon
+- **THEN** a small window shows the address, the state of each service, the last sync, and the buttons "Sincronizar agora", "Abrir Shelfaware" and "Desconectar"
+
+### Non-functional requirements
+
+- **Permissions:** only storage, alarms and page scripts, plus the address of the instance, asked when connecting. Each service adds its own address in its spec.
+- **Languages:** pt-BR and en, following Firefox.
+- **Minimum version:** Firefox 140, the first with the data consent that Mozilla requires from new extensions.
+
+## Affected modules
+
+| Module / file | Change | Evidence | Notes |
+|---|---|---|---|
+| `extension/` | new | mirrors `frontend/` | Own `package.json`, TypeScript 5.9, Vitest |
+| `extension/src/api/schema.d.ts` | generated | `frontend/openapi.yaml` | Types of the API, from the same file as the front |
+| `frontend/src/app/extension.ts` | new | | The page's side of the conversation |
+| `frontend/src/components/sync/` | extend | spec 0007 | Connect, sync now, progress, how to install |
+| `.dockerignore`, `.gitignore` | extend | .dockerignore:19 | `extension/node_modules` and builds. The image needs no other change: it copies only `src` and `frontend` [Evidence: Dockerfile:56, Dockerfile.shelfaware] |
+| `scripts/` | new | `build-image.sh` | `build-extension.sh`: build and sign |
+| `docs/shelfaware/organizacao-do-codigo.md` | extend | | Structure, commands and points of contact |
+
+## Design
+
+### Approach
+
+```text
+Shelfaware page ◄── messages ──► page script ◄──► background script ──► server (key)
+   (React)                        (extension)       alarm, state, key
+                                                         │
+                                                         └──► services (spec 0009)
+```
+
+- **Background script:** the only one with the key and the only one that talks to the server and to services. Firefox stops it when idle, so everything it needs is stored, not kept in memory.
+- **Page script:** a bridge that runs only in the connected address. It passes a fixed set of messages.
+- **Tool:** [WXT](https://wxt.dev), which opens a separate Firefox with the extension, reloads it on each change and generates the manifest.
+
+### Decisions
+
+| Decision | Options considered | Chosen | Why | Status |
+|---|---|---|---|---|
+| Place | This repository / another | This one | API, front and extension change together | [Decision] |
+| Browser | Firefox / Chrome / both | Firefox | What the owner uses | [Decision] |
+| Distribution | Signed and unlisted / listed in the store / temporary | Signed, unlisted | Stays installed, without a public page | [Assumption] |
+| Tool | WXT / web-ext with Vite / no tool | WXT | Same Vite and TypeScript as the front, and generates Chrome later | [Assumption] |
+| Manifest | V2 / V3 | V3 | Firefox accepts both, Chrome only V3. WXT uses V2 for Firefox by default, so `--mv3` is needed | [Assumption] |
+| Talking to the page | Direct channel between site and extension / page script | Page script | Firefox does not have the first | [Assumption] |
+| Updates | By hand / file checked by Firefox | By hand | Few users; see question 1 | [Open] |
+
+### Data, configuration and interfaces
+
+**Messages** (each with the version of the conversation and an identifier):
+
+| Direction | Messages |
+|---|---|
+| Page to extension | `hello`, `pair` (code), `sync`, `open-login` (service) |
+| Extension to page | `state` (connected, version, services), `progress`, `needs-login`, `done` |
+
+No message carries the key, a cookie or what was watched. The page gets the results from the server, as always.
+
+**Stored in the extension:** address, key, state and date of the last sync per service. Nothing goes to Firefox Sync.
+
+**Details of Firefox to respect:**
+
+- Address patterns have no port: permission for `http://127.0.0.1/*` covers all ports. The page script must compare the whole address, port included, before listening.
+- The default security policy of V3 turns `http` requests into `https`, which would break an instance without a certificate. The manifest declares its own policy. `[Confirm]`
+- The extension needs a fixed identifier, `extension@shelfaware`, or an update would be another extension [Assumption].
+- The data consent has to declare what leaves the browser: `websiteContent`, since the history goes to the user's server. `[Confirm]` with Mozilla's validation.
+
+**Signing:** `web-ext sign --channel unlisted`, with the credentials of the owner's Mozilla account in environment variables, never in the repository. Mozilla validates automatically, and may review the code later; since the code is bundled, the source is sent too.
+
+### Errors and edge cases
+
+| Case | Behaviour |
+|---|---|
+| Development and real instances | One address at a time; the development Firefox of WXT has its own profile, so both exist side by side |
+| Shelfaware open in several tabs | All receive the state; the sync is one |
+| Extension updated with the page open | The page notices the silence and asks to reload |
+| Permission for the address removed in Firefox | Asked again at the next use |
+| Private window | Does not work there, by Firefox's default |
+
+## Security and privacy
+
+- The page script checks the address and the sender of each message, and accepts only the ones in the table.
+- The page is never trusted with more than asking: it cannot choose which address is read, nor receive content of a service.
+- No measurement, error report or request to anyone besides the instance and, in spec 0009, the service.
+- Dependencies are kept to a minimum, since they run next to the user's sessions; versions are locked.
+
+## Rollout and compatibility
+
+- The app works the same without the extension.
+- Removing it from Firefox erases what it stored; the connection remains in the list until disconnected there.
+
+## Acceptance criteria
+
+- [ ] The signed file installs in the owner's Firefox and survives a restart.
+- [ ] Connecting works from the page and by hand, in the development and real addresses.
+- [ ] "Sincronizar agora" sends invented data, with progress on the page, and it appears in the preview of spec 0005.
+- [ ] Messages from another address or port are ignored (automated test).
+- [ ] The page never receives the key (automated test).
+- [ ] The Docker image has the same content as before.
+- [ ] Tests and type check of the front and of the extension pass.
+
+## Tasks
+
+1. **Probe, before spec 0007:** a throwaway extension, outside the repository, loaded temporarily in the owner's Firefox. It checks that the background script reaches the Netflix history page with the user's session, in V3, and with containers if they are used. **Verify:** yes or no for each, written here and in spec 0009. If the answer is no, specs 0007 to 0009 are reviewed before anything else.
+2. Project, development command, tests, ignore files. **Verify:** WXT opens Firefox with it; the image builds as before.
+3. Connecting, by the page and by hand, and the window of the icon. **Verify:** tests with a simulated browser; both addresses.
+4. Conversation with the page, and the screen. **Verify:** tests of strange senders; page without the extension.
+5. Schedule and trial sync. **Verify:** invented data reaches the preview; Firefox closed and reopened.
+6. Build, signature and instructions. **Verify:** the owner installs the signed file.
+
+## Risks
+
+| Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|
+| Firefox isolates the session, and the background script does not see it | Low | High | Task 1; another open extension already does this in Firefox. Alternative: read from a Netflix tab opened in the background |
+| Mozilla refuses to sign | Low | Medium | Firefox Developer Edition and ESR can accept unsigned files, by a setting |
+| Rules for extensions change | Medium | Low | Little code depends on them |
+
+## Open questions
+
+For the owner:
+
+1. **Updates:** is installing each new file by hand fine to begin with (recommended)? Automatic updates need a public address for the file.
+2. **Mozilla account:** signing needs one, free, created by you.
+3. **Containers:** do you open Netflix inside a container of Firefox?
+
+## References
+
+- Signing and distribution: <https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/>
+- Permissions in V3: <https://extensionworkshop.com/documentation/develop/manifest-v3-migration-guide/>
+- Data consent: <https://extensionworkshop.com/documentation/develop/firefox-builtin-data-consent/>
+- Address patterns: <https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/Match_patterns>
+- WXT and browsers: <https://wxt.dev/guide/essentials/target-different-browsers.html>
