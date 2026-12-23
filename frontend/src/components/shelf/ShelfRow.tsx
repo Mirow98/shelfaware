@@ -10,17 +10,17 @@ import { useRest } from './useRest'
 // Alturas variadas, como livros de verdade numa estante.
 const BOOK_HEIGHTS = [1, 0.94, 1.04, 0.97, 0.91, 1.02]
 
-type Props = {
-  titles: Title[]
+type Props<T extends Title> = {
+  titles: T[]
   width: number
   coverWidth: number
   first: number
   onPage: (first: number) => void
-  renderCard: (title: Title) => ReactNode
+  renderCard: (title: T) => ReactNode
 }
 
 /** A fileira de telas largas: capas, a vitrine e os livros. */
-export function ShelfRow({ titles, width, coverWidth, first, onPage, renderCard }: Props) {
+export function ShelfRow<T extends Title>({ titles, width, coverWidth, first, onPage, renderCard }: Props<T>) {
   const { t } = useTranslation()
   const [chosen, setChosen] = useState<number | null>(null)
   const rest = useRest(setChosen)

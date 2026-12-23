@@ -14,11 +14,11 @@ import { rowHeight, rowStyle } from './size'
 const PHONE = '(max-width: 767px)'
 const PHONE_COVER = 150
 
-type Props = {
+type Props<T extends Title> = {
   label: string
   icon?: ReactNode
   /** Indefinido enquanto carrega. A estante não sabe de onde os títulos vêm. */
-  titles: Title[] | undefined
+  titles: T[] | undefined
   failed?: boolean
   onRetry?: () => void
   menu?: Menu
@@ -29,14 +29,14 @@ type Props = {
   menuColumn?: boolean
   /** O que dizer quando não há nada. */
   emptyMessage?: string
-  renderCard?: (title: Title) => ReactNode
+  renderCard?: (title: T) => ReactNode
   /** À direita do nome da estante. */
   action?: ReactNode
 }
 
 const card = (title: Title) => <Card title={title} />
 
-export function Shelf({
+export function Shelf<T extends Title>({
   label,
   icon,
   titles,
@@ -47,7 +47,7 @@ export function Shelf({
   emptyMessage,
   renderCard = card,
   action,
-}: Props) {
+}: Props<T>) {
   const { t } = useTranslation()
   const headingId = useId()
   const phone = useMediaQuery(PHONE)

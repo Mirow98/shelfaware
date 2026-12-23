@@ -1,0 +1,42 @@
+import type { TFunction } from 'i18next'
+import type { ContinueTitle } from '../../app/home'
+
+/** O que o card diz: o que vem a seguir ou, sem saber, até onde se foi. */
+export function continueLine(title: ContinueTitle, t: TFunction): string {
+  const status = t(`status.${title.status}`)
+  const what = stepText(title, t)
+  if (title.status !== 'Paused') return what ?? status
+  return what ? t('home.paused', { status, what }) : status
+}
+
+function stepText({ media_type, status, progress, next }: ContinueTitle, t: TFunction): string | null {
+  if (status === 'Completed' || next.state === 'done') return null
+  if (next.state === 'up_to_date') return t('home.upToDate')
+
+  const { season, number } = next
+  const known = next.state === 'next'
+  if (media_type === 'game') {
+    // No Yamtrack, o progresso de um jogo é contado em minutos.
+    if (!progress) return null
+    const time = progress < 60 ? t('card.minutes', { n: progress }) : t('card.hours', { n: Math.floor(progress / 60) })
+    return t('home.played', { time })
+  }
+  if (number === null) return null
+  switch (media_type) {
+    case 'tv':
+      return t(known ? 'home.next.episode' : 'home.done.episode', { season, number })
+    case 'anime':
+      return t(known ? 'home.next.anime' : 'home.done.anime', { number })
+    case 'manga':
+      return t(known ? 'home.next.chapter' : 'home.done.chapter', { number })
+    case 'comic':
+      return t(known ? 'home.next.issue' : 'home.done.issue', { number })
+    case 'book':
+      // O próximo não se chama pela página: diz o que já foi lido.
+      return t('home.done.page', { count: progress })
+    case 'boardgame':
+      return t('home.done.play', { count: progress })
+    default:
+      return null
+  }
+}

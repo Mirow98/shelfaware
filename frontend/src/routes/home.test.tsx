@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { mockServer, ME, renderApp } from '../test-app'
 
@@ -18,12 +18,13 @@ const title = (id: number, media_type: string, name: string) => ({
   colors: null,
   favorite: false,
   tags: [],
+  next: { state: 'unknown', season: null as number | null, number: null as number | null, ratio: null as number | null },
 })
 
 const SHELVES: Record<string, ReturnType<typeof title>[]> = {
   all: [title(1, 'movie', 'Um filme'), title(2, 'game', 'Um jogo')],
   game: [title(2, 'game', 'Um jogo')],
-  movie: [],
+  anime: [],
 }
 
 type Options = { types?: string[]; layoutFails?: boolean; shelfFails?: boolean }
@@ -51,6 +52,24 @@ afterEach(() => {
 })
 
 const menu = () => screen.queryByRole('group', { name: 'Mídia na estante' })
+
+const step = (state: string, rest: Partial<ReturnType<typeof title>['next']> = {}) => ({
+  ...title(0, 'tv', '').next,
+  state,
+  ...rest,
+})
+
+/** Uma estante com os títulos dados; `reply` pode olhar o que foi pedido. */
+function shelfOf(reply: (url: URL) => { results: unknown[]; total: number }) {
+  return mockServer((path, method, url) => {
+    if (path.endsWith('/me/')) return [200, ME]
+    if (path.endsWith('/home/layout/')) return [200, { sections: ['continue'], media_types: ['movie', 'tv', 'game'] }]
+    if (method === 'POST') {
+      return [200, { title: title(1, 'tv', 'Uma série'), undo: 'x', season: 2, episode: 4 }]
+    }
+    return [200, reply(url)]
+  })
+}
 
 describe('home', () => {
   it('shows each section with a menu of the media that have titles', async () => {
@@ -91,7 +110,7 @@ describe('home', () => {
   })
 
   it('says when a section has nothing', async () => {
-    localStorage.setItem('shelfaware.media', 'movie')
+    localStorage.setItem('shelfaware.media', 'anime')
     server()
     await renderApp('/')
 
@@ -122,5 +141,60 @@ describe('home', () => {
     await renderApp('/')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar o Início.')
+  })
+
+  it('says what comes next on each card, with a bar when it can measure', async () => {
+    const results = [
+      { ...title(1, 'tv', 'Série'), next: step('next', { season: 2, number: 4, ratio: 0.5 }) },
+      { ...title(2, 'anime', 'Anime'), next: step('next', { number: 9, ratio: 0.25 }) },
+      { ...title(3, 'tv', 'Em dia'), next: step('up_to_date', { ratio: 1 }) },
+      { ...title(4, 'game', 'Jogo'), status: 'Paused', progress: 840 },
+      { ...title(5, 'tv', 'Sem calendário'), next: step('unknown', { season: 2, number: 3 }) },
+    ]
+    shelfOf(() => ({ results, total: 5 }))
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1600)
+    await renderApp('/')
+
+    const card = async (name: string) => (await screen.findByRole('link', { name })).closest('article')!
+    expect(await card('Série')).toHaveTextContent('T2 E4 a seguir')
+    expect(within(await card('Série')).getByRole('img', { name: '50% feito' })).toBeInTheDocument()
+    expect(await card('Anime')).toHaveTextContent('E9 a seguir')
+    expect(await card('Em dia')).toHaveTextContent('Em dia')
+    expect(await card('Jogo')).toHaveTextContent('Pausado · 14 h jogadas')
+    expect(within(await card('Jogo')).queryByRole('img')).not.toBeInTheDocument()
+    expect(await card('Sem calendário')).toHaveTextContent('T2 E3 visto')
+    expect(screen.queryByRole('link', { name: /Ver todos/ })).not.toBeInTheDocument()
+  })
+
+  it('asks for the same titles in the same places after recording one', async () => {
+    const calls = shelfOf(() => ({
+      results: [{ ...title(1, 'tv', 'Uma série'), quick_action: 'episode' }],
+      total: 1,
+    }))
+    await renderApp('/')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Próximo episódio: Uma série' }))
+
+    await waitFor(() => expect(calls).toContain('GET /api/shelfaware/v1/home/continue/?keep=1'))
+    expect(calls.filter((call) => call.includes('/home/continue/'))[0]).toBe('GET /api/shelfaware/v1/home/continue/')
+  })
+
+  it('calls it the queue for films', async () => {
+    localStorage.setItem('shelfaware.media', 'movie')
+    shelfOf(() => ({ results: [], total: 0 }))
+    await renderApp('/')
+
+    expect(await screen.findByText('Nenhum filme na fila.')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Próximos da fila' })).toBeInTheDocument()
+  })
+
+  it('leads to the library when there are more than the shelf holds', async () => {
+    shelfOf(() => ({ results: [title(1, 'game', 'Um jogo')], total: 241 }))
+    await renderApp('/')
+
+    expect(await screen.findByRole('link', { name: 'Ver todos (241)' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/app/biblioteca?status='),
+    )
   })
 })

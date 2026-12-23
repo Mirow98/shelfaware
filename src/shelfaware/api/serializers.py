@@ -114,10 +114,41 @@ class MediaQuerySerializer(serializers.Serializer):
     media = serializers.ChoiceField(choices=LIBRARY_TYPES, required=False)
 
 
+class ContinueQuerySerializer(MediaQuerySerializer):
+    """Query string of "Continuar"."""
+
+    keep = serializers.ListField(
+        child=serializers.IntegerField(min_value=1),
+        max_length=40,
+        required=False,
+        help_text="Titles already on screen: these come back, in this order.",
+    )
+
+
+class NextStepSerializer(serializers.Serializer):
+    """What comes next on a title, and how far the user is."""
+
+    state = serializers.ChoiceField(
+        choices=["next", "up_to_date", "unknown", "done"],
+    )
+    season = serializers.IntegerField(allow_null=True)
+    number = serializers.IntegerField(
+        allow_null=True,
+        help_text="The one to watch or read; when unknown, the last one done.",
+    )
+    ratio = serializers.FloatField(allow_null=True, help_text="From 0 to 1.")
+
+
+class ContinueTitleSerializer(TitleSerializer):
+    """A title on "Continuar"."""
+
+    next = NextStepSerializer()
+
+
 class ContinueSerializer(serializers.Serializer):
     """What to continue."""
 
-    results = TitleSerializer(many=True)
+    results = ContinueTitleSerializer(many=True)
     total = serializers.IntegerField(help_text="Including those left out.")
 
 

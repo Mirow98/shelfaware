@@ -124,6 +124,15 @@ paths:
       description: Return what is in progress and then what is paused.
       parameters:
       - in: query
+        name: keep
+        schema:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          maxItems: 40
+        description: 'Titles already on screen: these come back, in this order.'
+      - in: query
         name: media
         schema:
           enum:
@@ -866,13 +875,79 @@ components:
         results:
           type: array
           items:
-            $ref: '#/components/schemas/Title'
+            $ref: '#/components/schemas/ContinueTitle'
         total:
           type: integer
           description: Including those left out.
       required:
       - results
       - total
+    ContinueTitle:
+      type: object
+      description: A title on "Continuar".
+      properties:
+        id:
+          type: integer
+        media_type:
+          $ref: '#/components/schemas/MediaTypeEnum'
+        source:
+          type: string
+        media_id:
+          type: string
+        title:
+          type: string
+        image:
+          type: string
+          format: uri
+          nullable: true
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        score:
+          type: number
+          format: double
+          nullable: true
+        progress:
+          type: integer
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        quick_action:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/QuickActionEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        yamtrack_url:
+          type: string
+        colors:
+          allOf:
+          - $ref: '#/components/schemas/CoverColors'
+          nullable: true
+        favorite:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+        next:
+          $ref: '#/components/schemas/NextStep'
+      required:
+      - colors
+      - favorite
+      - finished_at
+      - id
+      - image
+      - media_id
+      - media_type
+      - next
+      - progress
+      - quick_action
+      - score
+      - source
+      - status
+      - tags
+      - title
+      - yamtrack_url
     CoverColors:
       type: object
       description: Colours taken from a cover, used to draw the book spine.
@@ -1224,6 +1299,29 @@ components:
       - source
       - status
       - title
+    NextStep:
+      type: object
+      description: What comes next on a title, and how far the user is.
+      properties:
+        state:
+          $ref: '#/components/schemas/StateEnum'
+        season:
+          type: integer
+          nullable: true
+        number:
+          type: integer
+          nullable: true
+          description: The one to watch or read; when unknown, the last one done.
+        ratio:
+          type: number
+          format: double
+          nullable: true
+          description: From 0 to 1.
+      required:
+      - number
+      - ratio
+      - season
+      - state
     NullEnum:
       enum:
       - null
@@ -1533,6 +1631,18 @@ components:
       required:
       - date
       - minutes
+    StateEnum:
+      enum:
+      - next
+      - up_to_date
+      - unknown
+      - done
+      type: string
+      description: |-
+        * `next` - next
+        * `up_to_date` - up_to_date
+        * `unknown` - unknown
+        * `done` - done
     StatusEnum:
       enum:
       - Completed

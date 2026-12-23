@@ -376,9 +376,31 @@ export interface components {
         };
         /** @description What to continue. */
         Continue: {
-            results: components["schemas"]["Title"][];
+            results: components["schemas"]["ContinueTitle"][];
             /** @description Including those left out. */
             total: number;
+        };
+        /** @description A title on "Continuar". */
+        ContinueTitle: {
+            id: number;
+            media_type: components["schemas"]["MediaTypeEnum"];
+            source: string;
+            media_id: string;
+            title: string;
+            /** Format: uri */
+            image: string | null;
+            status: components["schemas"]["StatusEnum"];
+            /** Format: double */
+            score: number | null;
+            progress: number;
+            /** Format: date-time */
+            finished_at: string | null;
+            quick_action: (components["schemas"]["QuickActionEnum"] | components["schemas"]["NullEnum"]) | null;
+            yamtrack_url: string;
+            colors: components["schemas"]["CoverColors"] | null;
+            favorite: boolean;
+            tags: string[];
+            next: components["schemas"]["NextStep"];
         };
         /** @description Colours taken from a cover, used to draw the book spine. */
         CoverColors: {
@@ -528,6 +550,18 @@ export interface components {
             finished_at: string | null;
             release_date: string | null;
         };
+        /** @description What comes next on a title, and how far the user is. */
+        NextStep: {
+            state: components["schemas"]["StateEnum"];
+            season: number | null;
+            /** @description The one to watch or read; when unknown, the last one done. */
+            number: number | null;
+            /**
+             * Format: double
+             * @description From 0 to 1.
+             */
+            ratio: number | null;
+        };
         /** @enum {unknown} */
         NullEnum: null;
         /** @description What the user did with a title, summed up. Games count in minutes. */
@@ -670,6 +704,14 @@ export interface components {
             date: string;
             minutes: number;
         };
+        /**
+         * @description * `next` - next
+         *     * `up_to_date` - up_to_date
+         *     * `unknown` - unknown
+         *     * `done` - done
+         * @enum {string}
+         */
+        StateEnum: "next" | "up_to_date" | "unknown" | "done";
         /**
          * @description * `Completed` - Completed
          *     * `In progress` - In progress
@@ -925,6 +967,8 @@ export interface operations {
     home_continue_retrieve: {
         parameters: {
             query?: {
+                /** @description Titles already on screen: these come back, in this order. */
+                keep?: number[];
                 /**
                  * @description * `tv` - tv
                  *     * `movie` - movie

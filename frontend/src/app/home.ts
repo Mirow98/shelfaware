@@ -1,9 +1,11 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useRef } from 'react'
 import { api } from '../api/client'
 import type { components } from '../api/schema'
 import { unwrap } from './session'
 
 type MediaType = components['schemas']['MediaTypeEnum']
+export type ContinueTitle = components['schemas']['ContinueTitle']
 
 export const mediaQuery = (media: string) => (media === 'all' ? {} : { media: media as MediaType })
 
@@ -15,12 +17,25 @@ export function useHomeLayout() {
   })
 }
 
-/** O que está em andamento e depois o que está pausado. */
+/**
+ * O que continuar. Enquanto a tela está aberta, uma releitura pede os mesmos
+ * títulos na mesma ordem: o card não sai de baixo do ponteiro depois de um
+ * registro. A ordem nova vem ao voltar para o Início.
+ */
 export function useContinuing(media: string) {
+  const onScreen = useRef<Record<string, number[]>>({})
   return useQuery({
     queryKey: ['continuing', media],
-    queryFn: async () =>
-      unwrap(await api.GET('/api/shelfaware/v1/home/continue/', { params: { query: mediaQuery(media) } })),
+    queryFn: async () => {
+      const keep = onScreen.current[media]
+      const data = unwrap(
+        await api.GET('/api/shelfaware/v1/home/continue/', { params: { query: { ...mediaQuery(media), keep } } }),
+      )
+      onScreen.current[media] = data.results.map((title) => title.id)
+      return data
+    },
+    // Sem guardar ao sair da tela: a ordem antiga não reaparece na volta.
+    gcTime: 0,
     // Ao trocar de mídia a estante não esvazia enquanto a resposta não chega.
     placeholderData: keepPreviousData,
   })

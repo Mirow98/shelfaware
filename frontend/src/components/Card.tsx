@@ -9,15 +9,37 @@ import { detailText, formatScore, type Title } from './title'
 
 /** Altura da frente da tábua, com a etiqueta da cor da mídia. A tábua em si é
     desenhada pela estante, de ponta a ponta. */
-export function Board({ color }: { color?: string }) {
+export function Board({ color, progress }: { color?: string; progress?: Progress | null }) {
   return (
     <div className="h-3.5 px-[9px]">
-      {color && <div className="relative top-[5px] mx-3 h-1 rounded-full" style={{ background: color }} />}
+      {progress ? (
+        <div
+          role="img"
+          aria-label={progress.label}
+          className="relative top-[5px] mx-3 h-1 overflow-hidden rounded-full bg-black/60"
+        >
+          <div className="h-full" style={{ width: `${progress.ratio * 100}%`, background: color }} />
+        </div>
+      ) : (
+        // null: aqui a barra é de progresso e não há o que medir.
+        progress === undefined &&
+        color && <div className="relative top-[5px] mx-3 h-1 rounded-full" style={{ background: color }} />
+      )}
     </div>
   )
 }
 
-export function Card({ title }: { title: Title }) {
+type Progress = { ratio: number; label: string }
+
+type Props = {
+  title: Title
+  /** A linha sob o nome; sem ela, o status ou o que foi feito. */
+  line?: string
+  /** Uma barra na tábua no lugar da etiqueta da mídia; null é nenhuma das duas. */
+  progress?: Progress | null
+}
+
+export function Card({ title, line, progress }: Props) {
   const { t, i18n } = useTranslation()
   const score = title.score === null ? null : formatScore(title.score, i18n.language)
 
@@ -34,7 +56,7 @@ export function Card({ title }: { title: Title }) {
           <CardActions title={title} />
         </div>
       </div>
-      <Board color={mediaColor(title.media_type)} />
+      <Board color={mediaColor(title.media_type)} progress={progress} />
       <div className="px-[9px] pt-2.5">
         <p className="truncate text-sm leading-5 font-semibold" title={title.title}>
           {title.title}
@@ -42,7 +64,9 @@ export function Card({ title }: { title: Title }) {
         <div className="mt-[3px] flex items-center gap-1.5 text-[13px] leading-[18px] text-quiet">
           <MediaIcon type={title.media_type} size={14} className="flex-none" />
           <span className="sr-only">{t(`mediaOne.${title.media_type}`)}</span>
-          <span className="min-w-0 flex-1 truncate">{detailText(title, t)}</span>
+          <span className="min-w-0 flex-1 truncate" title={line}>
+            {line ?? detailText(title, t)}
+          </span>
           {title.favorite && (
             <span className="flex flex-none text-ink">
               <Heart size={13} fill="currentColor" aria-hidden="true" />

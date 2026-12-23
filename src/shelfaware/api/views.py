@@ -16,6 +16,7 @@ from shelfaware import actions, catalogue, details, episodes, home
 from shelfaware.api.serializers import (
     AddedSerializer,
     AddSerializer,
+    ContinueQuerySerializer,
     ContinueSerializer,
     EntryChangeSerializer,
     EpisodeDateSerializer,
@@ -23,7 +24,6 @@ from shelfaware.api.serializers import (
     LibraryQuerySerializer,
     LibrarySerializer,
     ListMembershipSerializer,
-    MediaQuerySerializer,
     MeSerializer,
     ProgressSerializer,
     RecordedSerializer,
@@ -146,10 +146,10 @@ class HomeLayoutView(APIView):
 class ContinueView(APIView):
     """What to continue."""
 
-    @extend_schema(parameters=[MediaQuerySerializer], responses=ContinueSerializer)
+    @extend_schema(parameters=[ContinueQuerySerializer], responses=ContinueSerializer)
     def get(self, request):
         """Return what is in progress and then what is paused."""
-        query = MediaQuerySerializer(data=request.query_params)
+        query = ContinueQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
         data = home.continuing(request.user, **query.validated_data)
         return Response(ContinueSerializer(data).data)

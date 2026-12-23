@@ -213,11 +213,14 @@ def _load(user, rows):
     return [entries[row.media_type, row.entry_id] for row in rows]
 
 
-def library(user, *, media=None, sort="touched", offset=0, limit=40, **filters):
+def library(
+    user, *, media=None, sort="touched", offset=0, limit=40, keep=None, **filters
+):
     """Return one page of the library.
 
     `library_total` counts what the media choice alone would list, so the front
-    can say "7 of 19".
+    can say "7 of 19". `keep` returns those titles instead, by item id and in
+    that order, whether or not they still pass the filters.
     """
     types = [value for value in enabled_types(user) if media in (None, value)]
     with_touched = sort in ("touched", "continue")
@@ -226,15 +229,20 @@ def library(user, *, media=None, sort="touched", offset=0, limit=40, **filters):
     ]
     library_total = len(rows)
 
-    matches = _matcher(user, filters)
-    ordered = sorted(filter(matches, rows), key=KEYS[sort])
-
+    matched = list(filter(_matcher(user, filters), rows))
+    total = len(matched)
     end = offset + limit
+    if keep:
+        by_item = {row.item_id: row for row in rows}
+        page = [by_item[item_id] for item_id in keep if item_id in by_item]
+    else:
+        page = sorted(matched, key=KEYS[sort])[offset:end]
+
     return {
-        "results": describe(user, _load(user, ordered[offset:end])),
-        "total": len(ordered),
+        "results": describe(user, _load(user, page)),
+        "total": total,
         "library_total": library_total,
-        "next_offset": end if end < len(ordered) else None,
+        "next_offset": end if end < total else None,
     }
 
 
