@@ -183,6 +183,8 @@ def review(user):
     doubts = (
         StreamingTitle.objects.filter(user=user, state=StreamingTitle.State.REVIEW)
         .annotate(amount=Count("viewings", filter=~Q(viewings__state=STATE.UNDONE)))
+        # With everything discarded or undone there is nothing to answer about.
+        .filter(amount__gt=0)
         .order_by("-amount", "key")
     )
     return {

@@ -1,6 +1,7 @@
 // "Sincronização": o que veio dos serviços de streaming e o que se faz com isso.
 import { useEffect, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import type { components } from '../api/schema'
@@ -187,6 +188,10 @@ export function useUpload() {
     },
   })
 }
+
+/** O nome de um serviço. "trial" é o teste da extensão, com dados inventados. */
+export const serviceName = (t: TFunction, service: string) =>
+  service === 'netflix' ? 'Netflix' : service === 'trial' ? t('sync.trial') : service
 
 /** Há um navegador além dos que já existiam quando o código foi pedido. */
 export const connectedSince = (links: Connection[] | undefined, known: number[]) =>

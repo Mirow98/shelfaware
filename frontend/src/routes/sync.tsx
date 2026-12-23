@@ -4,7 +4,7 @@ import { Link, useSearch } from '@tanstack/react-router'
 import { ChevronLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { formatDay } from '../app/format'
-import { useBatch, useBatches, useErase, useFollow, working, type Batch } from '../app/sync'
+import { serviceName, useBatch, useBatches, useErase, useFollow, working, type Batch } from '../app/sync'
 import { Notice } from '../components/states'
 import { Connections } from '../components/sync/Connections'
 import { CARD, HEADING, PRIMARY, SECONDARY } from '../components/sync/shared'
@@ -15,6 +15,18 @@ import { UploadCard } from '../components/sync/UploadCard'
 import { ConfirmDialog } from '../components/ui/confirm'
 
 const PAGE = 'mx-auto flex w-full max-w-3xl flex-col gap-4 px-3 py-4 md:px-7'
+
+/** "Importação de 5 jan", e de onde, quando é o teste da extensão. */
+function useImportName() {
+  const { t, i18n } = useTranslation()
+  return (batch: Batch) =>
+    [
+      t('sync.importOf', { day: formatDay(batch.created_at, i18n.language) }),
+      batch.service === 'trial' && serviceName(t, batch.service),
+    ]
+      .filter(Boolean)
+      .join(' · ')
+}
 
 function Failed({ retry }: { retry: () => void }) {
   const { t } = useTranslation()
@@ -28,7 +40,8 @@ function Failed({ retry }: { retry: () => void }) {
 }
 
 function Import({ id }: { id: number }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const name = useImportName()
   const batch = useBatch(id)
   const changing = batch.data?.titles.filter((title) => title.status_change).length ?? 0
 
@@ -40,7 +53,7 @@ function Import({ id }: { id: number }) {
       </Link>
       {batch.data ? (
         <>
-          <h2 className={HEADING}>{t('sync.importOf', { day: formatDay(batch.data.created_at, i18n.language) })}</h2>
+          <h2 className={HEADING}>{name(batch.data)}</h2>
           <Summary batch={batch.data} changing={changing} />
           <TitleList batch={batch.data} />
         </>
@@ -71,7 +84,8 @@ function Current({ batch }: { batch: Batch }) {
 }
 
 function History({ batches }: { batches: Batch[] }) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
+  const name = useImportName()
   const erase = useErase()
   const [asking, setAsking] = useState(false)
 
@@ -88,9 +102,7 @@ function History({ batches }: { batches: Batch[] }) {
               search={{ batch: batch.id }}
               className="flex min-h-11 flex-wrap items-center gap-x-3 py-2 text-sm hover:underline"
             >
-              <span className="min-w-0 flex-1 font-semibold">
-                {t('sync.importOf', { day: formatDay(batch.created_at, i18n.language) })}
-              </span>
+              <span className="min-w-0 flex-1 font-semibold">{name(batch)}</span>
               <span className="text-quiet">
                 {t(`sync.stage.${batch.stage}`)}
                 {batch.counts.recorded > 0 && ` · ${t('sync.short.recorded')}: ${batch.counts.recorded}`}

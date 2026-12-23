@@ -1,16 +1,16 @@
-// Os navegadores ligados pela extensão, e o que cada um disse de cada serviço.
+// A extensão: a deste navegador, para sincronizar daqui, e os navegadores ligados,
+// com o que cada um disse de cada serviço.
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useExtension } from '../../app/extension'
 import { formatDay } from '../../app/format'
-import { connectedSince, useConnections, useDisconnect, useNewCode, type Connection } from '../../app/sync'
+import { connectedSince, serviceName, useConnections, useDisconnect, useNewCode, type Connection } from '../../app/sync'
+import { useDelayed } from '../../app/useDelayed'
 import { ConfirmDialog } from '../ui/confirm'
 import { CARD, HEADING, PRIMARY, SECONDARY } from './shared'
 
-// A extensão ainda não existe (spec 0008): até lá, ninguém é convidado a ligá-la.
-const EXTENSION_READY = false
 // Sem notícias por tanto tempo, vale avisar.
 const SILENT_AFTER = 7 * 24 * 60 * 60 * 1000
-const SERVICES: Record<string, string> = { netflix: 'Netflix' }
 
 function Browser({ link, now, disconnect }: { link: Connection; now: number; disconnect: () => void }) {
   const { t, i18n } = useTranslation()
@@ -38,7 +38,7 @@ function Browser({ link, now, disconnect }: { link: Connection; now: number; dis
       <p className="text-sm text-quiet">{heard}</p>
       {link.services.map((one) => (
         <p key={`${one.service} ${one.profile}`} className="text-sm">
-          {SERVICES[one.service] ?? one.service}: {t(`sync.links.state.${one.state}`)}
+          {serviceName(t, one.service)}: {t(`sync.links.state.${one.state}`)}
           {one.last_viewing_at && ` · ${t('sync.links.upTo', { day: day(one.last_viewing_at) })}`}
         </p>
       ))}
@@ -46,8 +46,51 @@ function Browser({ link, now, disconnect }: { link: Connection; now: number; dis
   )
 }
 
-export function Connections({ canConnect = EXTENSION_READY }: { canConnect?: boolean }) {
+/** A extensão deste navegador, já conectada. */
+function Here({ extension }: { extension: ReturnType<typeof useExtension> }) {
+  const { t } = useTranslation()
+  const { state, progress, failed, silent } = extension
+  if (!state) return null
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm">{t('sync.links.here')}</p>
+      {state.services
+        .filter((one) => one.state === 'needs_login')
+        .map((one) => (
+          <div key={one.id} role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p className="text-sm font-semibold">{t('sync.links.loginAgain', { service: serviceName(t, one.id) })}</p>
+            <button type="button" onClick={() => extension.openLogin(one.id)} className={SECONDARY}>
+              {t('sync.links.login')}
+            </button>
+          </div>
+        ))}
+      {state.running && progress && (
+        <p role="status" className="text-sm text-quiet">
+          {t('sync.links.sending', { sent: progress.sent, total: progress.total })}
+        </p>
+      )}
+      {failed && (
+        <p role="alert" className="text-sm">
+          {t('sync.links.failed')}
+        </p>
+      )}
+      {silent && (
+        <p role="alert" className="text-sm">
+          {t('sync.links.noAnswer')}
+        </p>
+      )}
+      <button type="button" disabled={state.running} onClick={extension.sync} className={`${PRIMARY} self-start`}>
+        {t(state.running ? 'sync.links.syncing' : 'sync.links.syncNow')}
+      </button>
+    </div>
+  )
+}
+
+export function Connections() {
   const { t, i18n } = useTranslation()
+  const extension = useExtension()
+  const here = !!extension.state?.connected
+  const unheard = useDelayed(!extension.state, 800)
   const code = useNewCode()
   const disconnect = useDisconnect()
   // Os que já existiam quando o código foi pedido.
@@ -57,13 +100,22 @@ export function Connections({ canConnect = EXTENSION_READY }: { canConnect?: boo
   const [now] = useState(Date.now)
   const shown = code.data && !connectedSince(links.data, known) ? code.data : null
 
-  if (!canConnect && !links.data?.length) return null
+  function connect() {
+    setKnown(links.data?.map((link) => link.id) ?? [])
+    code.mutate(undefined, {
+      // A extensão daqui, sem chave, recebe o código sem ninguém digitar.
+      onSuccess: (made) => {
+        if (extension.state && !here) extension.pair(made.code)
+      },
+    })
+  }
 
   return (
     <section aria-labelledby="sync-links" className={`${CARD} flex flex-col gap-3`}>
       <h2 id="sync-links" className={HEADING}>
         {t('sync.links.title')}
       </h2>
+      {here && <Here extension={extension} />}
       {links.data?.length ? (
         <ul className="flex flex-col divide-y divide-board">
           {links.data.map((link) => (
@@ -73,10 +125,14 @@ export function Connections({ canConnect = EXTENSION_READY }: { canConnect?: boo
       ) : (
         <p className="text-sm text-soft">{t('sync.links.none')}</p>
       )}
+      {unheard && <p className="text-sm text-quiet">{t('sync.links.install')}</p>}
       {shown && (
         <div role="status" className="flex flex-col gap-1">
-          <p className="text-sm">{t('sync.links.code')}</p>
-          <p className="font-mono text-2xl font-bold tracking-widest">{shown.code}</p>
+          <p className="text-sm">{t(here ? 'sync.links.codeThere' : 'sync.links.code')}</p>
+          {/* A extensão lê o código daqui quando se clica no ícone dela. */}
+          <p data-shelfaware-code className="font-mono text-2xl font-bold tracking-widest">
+            {shown.code}
+          </p>
           <p className="text-sm text-quiet">
             {t('sync.links.codeUntil', {
               time: new Intl.DateTimeFormat(i18n.language, { hour: '2-digit', minute: '2-digit' }).format(
@@ -87,19 +143,14 @@ export function Connections({ canConnect = EXTENSION_READY }: { canConnect?: boo
         </div>
       )}
       {/* Pedir outro serve quando o código venceu: o anterior deixa de valer. */}
-      {canConnect && (
-        <button
-          type="button"
-          disabled={code.isPending}
-          onClick={() => {
-            setKnown(links.data?.map((link) => link.id) ?? [])
-            code.mutate()
-          }}
-          className={`${shown ? SECONDARY : PRIMARY} self-start`}
-        >
-          {t(shown ? 'sync.links.another' : 'sync.links.connect')}
-        </button>
-      )}
+      <button
+        type="button"
+        disabled={code.isPending}
+        onClick={connect}
+        className={`${shown || here ? SECONDARY : PRIMARY} self-start`}
+      >
+        {t(shown ? 'sync.links.another' : here ? 'sync.links.connectAnother' : 'sync.links.connect')}
+      </button>
       <ConfirmDialog
         open={leaving !== null}
         title={t('sync.links.disconnectAsk')}
