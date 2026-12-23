@@ -25,6 +25,7 @@ from app.models import (
 )
 from app.providers import services, tmdb
 from lists.models import CustomList
+from shelfaware.activity import REWATCH
 from shelfaware.library import LIBRARY_TYPES, quick_action
 from shelfaware.models import Favorite, Tag, TaggedItem
 from shelfaware.text import fold
@@ -363,6 +364,8 @@ def watch_again(user, entry, when):
         media.start_date = when
     else:
         media.end_date = when
+    # So the episodes of an anime seen again count on the date given.
+    media._change_reason = REWATCH
     media.save()
     return media
 

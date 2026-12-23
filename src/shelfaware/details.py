@@ -27,6 +27,7 @@ from app.models import (
 from app.providers import services, tmdb
 from shelfaware import igdb_series
 from shelfaware.actions import season_in_progress
+from shelfaware.activity import sessions
 from shelfaware.catalogue import default_source, owned
 from shelfaware.durations import read_minutes, time_to_beat
 from shelfaware.library import describe, quick_action
@@ -127,42 +128,6 @@ def _series_numbers(show):
     return found | {"times": 0, "this_week": None, "last_session": None}
 
 
-def _sessions(entries):
-    """Return the play sessions of a game, from Yamtrack's history.
-
-    A session is an increase of the minutes played between two records. The
-    record that created an entry does not count (an import brings every hour at
-    once), and a decrease cancels the latest increase, so an undone session
-    disappears.
-    """
-    model = apps.get_model("app", MediaTypes.GAME.value)
-    records = model.history.model.objects.filter(
-        id__in=[entry.id for entry in entries],
-    ).order_by("history_date", "history_id")
-    before = {}
-    sessions = {}
-    for entry_id, date, minutes in records.values_list(
-        "id",
-        "history_date",
-        "progress",
-    ):
-        previous = before.get(entry_id)
-        before[entry_id] = minutes
-        if previous is None:
-            continue
-        stack = sessions.setdefault(entry_id, [])
-        change = minutes - previous
-        if change > 0:
-            stack.append([date, change])
-        while change < 0 and stack:
-            taken = min(-change, stack[-1][1])
-            stack[-1][1] -= taken
-            change += taken
-            if not stack[-1][1]:
-                stack.pop()
-    return sorted(session for stack in sessions.values() for session in stack)
-
-
 def _week_start():
     today = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
     return today - timedelta(days=today.weekday())
@@ -189,16 +154,16 @@ def _numbers(media_type, entries):
         entry.start_date or entry.end_date for entry in entries
     )
     if media_type == MediaTypes.GAME.value:
-        sessions = _sessions(entries)
+        played = sessions(media_type, [entry.id for entry in entries])
         week = _week_start()
         numbers["this_week"] = sum(
-            minutes for date, minutes in sessions if date >= week
+            minutes for date, minutes, _ in played if date >= week
         )
-        if sessions:
-            date, minutes = sessions[-1]
+        if played:
+            date, minutes, _ = played[-1]
             numbers["last_session"] = {"date": date, "minutes": minutes}
         numbers["last"] = _latest(
-            [entry.end_date for entry in entries] + [date for date, _ in sessions],
+            [entry.end_date for entry in entries] + [date for date, _, _ in played],
         )
         return numbers
 

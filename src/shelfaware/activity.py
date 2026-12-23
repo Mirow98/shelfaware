@@ -1,0 +1,142 @@
+"""What the user watched, played and read, and on which day.
+
+Read from the records as they are now, so what was deleted, undone or corrected
+leaves with it. Nothing here changes anything.
+"""
+
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta
+from datetime import time as clock
+
+from django.apps import apps
+from django.utils import timezone
+
+from app.models import Episode, MediaTypes
+
+# Written in Yamtrack's history when a viewing is logged here as one more. An
+# entry born complete is otherwise an import, and counts on no day.
+REWATCH = "shelfaware: watched again"
+
+# Their progress is what was consumed: a day gets what it went up by.
+PROGRESS_TYPES = (
+    MediaTypes.ANIME.value,
+    MediaTypes.GAME.value,
+    MediaTypes.MANGA.value,
+    MediaTypes.COMIC.value,
+    MediaTypes.BOOK.value,
+    MediaTypes.BOARDGAME.value,
+)
+
+
+@dataclass(frozen=True)
+class Done:
+    """Something consumed on one day."""
+
+    day: date
+    media_type: str
+    # The title: for an episode, its series.
+    item_id: int
+    # What has a duration: the movie, the episode or the anime itself.
+    part_id: int
+    # Films or episodes; minutes for a game; chapters, issues, pages or plays.
+    amount: int
+
+
+def sessions(media_type, entry_ids):
+    """Return (date, amount, entry id) for each increase of progress that stands.
+
+    Read from Yamtrack's history. The record that created an entry does not
+    count (an import brings everything at once), unless it was logged here as
+    watched again, and then it counts on the date of the viewing. A decrease
+    cancels the latest increase, so what was undone disappears.
+    """
+    model = apps.get_model("app", media_type)
+    records = (
+        model.history.model.objects.filter(id__in=entry_ids)
+        .order_by("history_date", "history_id")
+        .values_list(
+            "id",
+            "history_date",
+            "progress",
+            "end_date",
+            "history_change_reason",
+        )
+    )
+    before = {}
+    viewed_on = {}
+    stacks = {}
+    for entry_id, recorded_at, progress, end_date, reason in records:
+        previous = before.get(entry_id)
+        before[entry_id] = progress
+        viewed_on[entry_id] = end_date
+        stack = stacks.setdefault(entry_id, [])
+        if previous is None:
+            if reason == REWATCH and progress:
+                # None: the date of the viewing, which may still be edited.
+                stack.append([None, progress])
+            continue
+        change = progress - previous
+        if change > 0:
+            stack.append([recorded_at, change])
+        while change < 0 and stack:
+            taken = min(-change, stack[-1][1])
+            stack[-1][1] -= taken
+            change += taken
+            if not stack[-1][1]:
+                stack.pop()
+
+    found = [
+        (recorded_at or viewed_on[entry_id], amount, entry_id)
+        for entry_id, stack in stacks.items()
+        for recorded_at, amount in stack
+    ]
+    # An undated viewing belongs to no day.
+    return sorted(session for session in found if session[0])
+
+
+def _midnight(day):
+    return timezone.make_aware(datetime.combine(day, clock.min))
+
+
+def done(user, first, last, types):
+    """Return what was consumed from `first` to `last`, days included.
+
+    Days are those of the instance's time zone. `types` limits the media types.
+    """
+    start, end = _midnight(first), _midnight(last + timedelta(days=1))
+    dated = {"end_date__gte": start, "end_date__lt": end}
+    found = []
+
+    def add(when, media_type, item_id, amount=1, part_id=None):
+        day = timezone.localtime(when).date()
+        found.append(Done(day, media_type, item_id, part_id or item_id, amount))
+
+    if MediaTypes.MOVIE.value in types:
+        model = apps.get_model("app", MediaTypes.MOVIE.value)
+        for item_id, when in model.objects.filter(user=user, **dated).values_list(
+            "item_id",
+            "end_date",
+        ):
+            add(when, MediaTypes.MOVIE.value, item_id)
+
+    if MediaTypes.TV.value in types:
+        episodes = Episode.objects.filter(
+            related_season__user=user,
+            # Specials count nowhere, as on the title page.
+            related_season__item__season_number__gt=0,
+            **dated,
+        ).values_list("related_season__related_tv__item_id", "item_id", "end_date")
+        for show_id, episode_id, when in episodes:
+            add(when, MediaTypes.TV.value, show_id, part_id=episode_id)
+
+    for media_type in PROGRESS_TYPES:
+        if media_type not in types:
+            continue
+        model = apps.get_model("app", media_type)
+        mine = model.objects.filter(user=user)
+        items = dict(mine.values_list("id", "item_id"))
+        for when, amount, entry_id in sessions(media_type, mine.values("id")):
+            if start <= when < end:
+                add(when, media_type, items[entry_id], amount)
+
+    return found
