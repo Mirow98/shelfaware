@@ -65,6 +65,14 @@ const routes = [
       throw redirect({ to: '/biblioteca', search: { focus: true }, replace: true })
     },
   }),
+  // O "Diário" é uma visão do Calendário.
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/diario',
+    beforeLoad: () => {
+      throw redirect({ to: '/calendario', search: { vista: 'diario' }, replace: true })
+    },
+  }),
   ...ALL_SECTIONS.filter((section) => !BUILT.includes(section)).map((section) =>
     createRoute({
       getParentRoute: () => rootRoute,

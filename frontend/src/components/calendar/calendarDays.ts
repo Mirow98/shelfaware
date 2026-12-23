@@ -36,6 +36,19 @@ export function marksOf({ done, releases }: Content): Mark[] {
   ]
 }
 
+export type DiaryDay = Content & { date: string; added: number[] }
+
+/**
+ * Os dias do diário, do mais novo ao mais antigo. O que entrou em "Quero ver"
+ * não é consumo nem lançamento: só aparece em "Tudo".
+ */
+export function diaryDays(days: CalendarDay[], show: Show | undefined): DiaryDay[] {
+  return days
+    .map((day) => ({ ...visible(day, show), date: day.date, added: show ? [] : day.added }))
+    .filter((day) => day.done.length + day.releases.length + day.added.length > 0)
+    .reverse()
+}
+
 export const unseen = (mark: Mark) => !!mark.releases?.some((release) => !release.seen)
 
 /** As seis semanas que a grade mostra: a altura não muda de um mês para outro. */

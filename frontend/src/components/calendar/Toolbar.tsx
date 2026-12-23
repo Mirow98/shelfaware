@@ -15,14 +15,16 @@ const LABELS = { all: 'calendar.shows.all', lancamentos: 'calendar.shows.release
 type Props = {
   month: string
   current: string
+  view: 'diario' | undefined
   show: Show | undefined
   feedUrl: string
   onMonth: (month: string) => void
   onToday: () => void
   onShow: (show: Show | undefined) => void
+  onView: (view: 'diario' | undefined) => void
 }
 
-export function Toolbar({ month, current, show, feedUrl, onMonth, onToday, onShow }: Props) {
+export function Toolbar({ month, current, view, show, feedUrl, onMonth, onToday, onShow, onView }: Props) {
   const { t } = useTranslation()
   const phone = useMediaQuery(PHONE)
   const refresh = useReleaseRefresh()
@@ -33,6 +35,17 @@ export function Toolbar({ month, current, show, feedUrl, onMonth, onToday, onSho
   const value = show ?? 'all'
   const choose = (next: string) => onShow(next === 'all' ? undefined : (next as Show))
   const options = ['all', ...SHOWS] as const
+
+  const views = (
+    <Segmented label={t('calendar.view')}>
+      <Segment on={!view} onClick={() => onView(undefined)}>
+        {t('calendar.views.month')}
+      </Segment>
+      <Segment on={view === 'diario'} onClick={() => onView('diario')}>
+        {t('calendar.views.diary')}
+      </Segment>
+    </Segmented>
+  )
 
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
@@ -47,35 +60,38 @@ export function Toolbar({ month, current, show, feedUrl, onMonth, onToday, onSho
         </button>
       </div>
 
-      <div className="ml-auto flex items-center gap-2">
+      <div className={`flex flex-wrap items-center gap-2 ${phone ? 'w-full justify-between' : 'ml-auto justify-end'}`}>
         {phone ? (
-          <MenuRoot>
-            <MenuTrigger
-              aria-label={`${t('calendar.show')}: ${t(LABELS[value])}`}
-              className="flex h-11 items-center gap-2 rounded-full bg-control px-4 text-sm font-semibold"
-            >
-              {t(LABELS[value])}
-              <ChevronDown size={15} aria-hidden="true" />
-            </MenuTrigger>
-            <MenuContent>
-              <MenuRadioGroup value={value} onValueChange={choose}>
-                {options.map((option) => (
-                  <MenuRadioItem key={option} value={option}>
-                    {t(LABELS[option])}
-                  </MenuRadioItem>
-                ))}
-              </MenuRadioGroup>
-              <MenuSeparator />
-              <MenuItem disabled={refresh.isPending} onSelect={() => refresh.mutate()}>
-                <RefreshCw size={18} aria-hidden="true" />
-                {t('calendar.refresh')}
-              </MenuItem>
-              <MenuItem onSelect={() => setSubscribing(true)}>
-                <Link2 size={18} aria-hidden="true" />
-                {t('calendar.subscribe')}
-              </MenuItem>
-            </MenuContent>
-          </MenuRoot>
+          <>
+            {views}
+            <MenuRoot>
+              <MenuTrigger
+                aria-label={`${t('calendar.show')}: ${t(LABELS[value])}`}
+                className="flex h-11 items-center gap-2 rounded-full bg-control px-4 text-sm font-semibold"
+              >
+                {t(LABELS[value])}
+                <ChevronDown size={15} aria-hidden="true" />
+              </MenuTrigger>
+              <MenuContent>
+                <MenuRadioGroup value={value} onValueChange={choose}>
+                  {options.map((option) => (
+                    <MenuRadioItem key={option} value={option}>
+                      {t(LABELS[option])}
+                    </MenuRadioItem>
+                  ))}
+                </MenuRadioGroup>
+                <MenuSeparator />
+                <MenuItem disabled={refresh.isPending} onSelect={() => refresh.mutate()}>
+                  <RefreshCw size={18} aria-hidden="true" />
+                  {t('calendar.refresh')}
+                </MenuItem>
+                <MenuItem onSelect={() => setSubscribing(true)}>
+                  <Link2 size={18} aria-hidden="true" />
+                  {t('calendar.subscribe')}
+                </MenuItem>
+              </MenuContent>
+            </MenuRoot>
+          </>
         ) : (
           <>
             <Segmented label={t('calendar.show')}>
@@ -85,6 +101,7 @@ export function Toolbar({ month, current, show, feedUrl, onMonth, onToday, onSho
                 </Segment>
               ))}
             </Segmented>
+            {views}
             <button
               type="button"
               aria-label={t('calendar.refresh')}

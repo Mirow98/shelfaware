@@ -1,6 +1,5 @@
 import {
   BarChart3,
-  BookText,
   Calendar,
   House,
   LibraryBig,
@@ -24,7 +23,6 @@ export type Section = {
     | 'nav.trending'
     | 'nav.dashboard'
     | 'nav.lists'
-    | 'nav.journal'
     | 'nav.create'
   icon: LucideIcon
   /** Tela equivalente do Yamtrack, enquanto a nova não existe. */
@@ -57,13 +55,6 @@ export const DASHBOARD: Section = {
   yamtrack: () => '/statistics',
 }
 export const LISTS: Section = { id: 'lists', path: '/listas', label: 'nav.lists', icon: List, yamtrack: () => '/lists' }
-export const JOURNAL: Section = {
-  id: 'journal',
-  path: '/diario',
-  label: 'nav.journal',
-  icon: BookText,
-  yamtrack: () => '/journal',
-}
 export const CREATE: Section = {
   id: 'create',
   path: '/cadastrar',
@@ -75,8 +66,8 @@ export const CREATE: Section = {
 /** Menu lateral: dois grupos separados por uma linha, como no mock. */
 export const SIDEBAR_GROUPS = [
   [HOME, LIBRARY, RECOMMENDATIONS, CALENDAR, TRENDING, DASHBOARD],
-  [LISTS, JOURNAL, CREATE],
+  [LISTS, CREATE],
 ]
 export const BOTTOM_BAR = [HOME, LIBRARY, SEARCH, CALENDAR]
-export const BOTTOM_MORE = [RECOMMENDATIONS, TRENDING, DASHBOARD, LISTS, JOURNAL, CREATE]
+export const BOTTOM_MORE = [RECOMMENDATIONS, TRENDING, DASHBOARD, LISTS, CREATE]
 export const ALL_SECTIONS = [...SIDEBAR_GROUPS.flat(), SEARCH]

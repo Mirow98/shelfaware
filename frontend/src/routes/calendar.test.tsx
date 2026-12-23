@@ -134,6 +134,7 @@ describe('calendar days', () => {
   it('ignores what does not make sense in the address', () => {
     expect(parseCalendarSearch({ mes: '2026-13', mostrar: 'x', dia: 'ontem' })).toEqual({
       mes: undefined,
+      vista: undefined,
       mostrar: undefined,
       dia: undefined,
     })
@@ -273,5 +274,69 @@ describe('calendar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Assinar no seu calendário' }))
     const field = screen.getByRole('textbox', { name: 'Link do calendário' })
     expect(field).toHaveValue('http://testserver/calendar/token.ics')
+  })
+})
+
+describe('journal', () => {
+  const added = (ids: number[]) => ids.map((id) => title(id, 'movie', `Filme ${id}`))
+
+  it('lists the days with something, newest first, with their time', async () => {
+    server({
+      days: [
+        ...DECEMBER,
+        day('2026-12-21', { done: [done(1)], added: [4] }),
+      ].sort((a, b) => a.date.localeCompare(b.date)),
+    })
+    const { history } = await open()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Diário' }))
+
+    expect(history.location.search).toContain('vista=diario')
+    const days = await screen.findAllByRole('region', { name: /de dezembro$/ })
+    expect(days.map((one) => one.getAttribute('aria-label'))).toEqual([
+      'Terça-feira, 22 de dezembro',
+      'Segunda-feira, 21 de dezembro',
+      'Sábado, 5 de dezembro',
+    ])
+    expect(within(days[0]).getByRole('heading', { name: 'Hoje' })).toBeInTheDocument()
+    expect(within(days[1]).getByRole('heading', { name: 'Ontem' })).toBeInTheDocument()
+    expect(within(days[1]).getByText('Entrou em Quero ver')).toBeInTheDocument()
+    expect(within(days[2]).getByText('3 h 50 min')).toBeInTheDocument()
+  })
+
+  it('keeps additions out of the filters', async () => {
+    server({ days: [day('2026-12-21', { done: [done(1)], added: [4] })] })
+    await renderApp('/app/calendario?vista=diario&mostrar=vi')
+
+    expect(await screen.findByRole('link', { name: 'Um filme' })).toBeInTheDocument()
+    expect(screen.queryByText('Entrou em Quero ver')).not.toBeInTheDocument()
+  })
+
+  it('groups many additions in one line that opens them', async () => {
+    const titles = added([1, 2, 3, 4, 5, 6])
+    server({ titles, days: [day('2026-12-21', { added: titles.map(({ id }) => id) })] })
+    await renderApp('/app/calendario?vista=diario')
+
+    const line = await screen.findByRole('button', { name: '6 títulos entraram em Quero ver' })
+    expect(screen.queryByRole('link', { name: 'Filme 6' })).not.toBeInTheDocument()
+    await userEvent.click(line)
+    expect(screen.getByRole('link', { name: 'Filme 6' })).toBeInTheDocument()
+  })
+
+  it('says when the month has nothing', async () => {
+    server({ days: [] })
+    await renderApp('/app/calendario?vista=diario')
+
+    expect(await screen.findByText('Nada em Dezembro de 2026.')).toBeInTheDocument()
+  })
+
+  it('takes the old journal address, and the menu no longer lists it', async () => {
+    server()
+    const { history } = await renderApp('/app/diario')
+
+    await screen.findByRole('heading', { name: 'Calendário' })
+    expect(history.location.pathname).toBe('/app/calendario')
+    expect(history.location.search).toContain('vista=diario')
+    expect(screen.queryByRole('link', { name: 'Diário' })).not.toBeInTheDocument()
   })
 })

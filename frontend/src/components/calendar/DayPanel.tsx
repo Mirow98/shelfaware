@@ -72,16 +72,18 @@ export function DayPanel({ date, today, content, titles }: Props) {
 }
 
 /** Dez linhas; o resto abre no mesmo lugar. */
-export function List({ label, total, children }: { label: string; total?: string; children: ReactNode[] }) {
+export function List({ label, total, children }: { label?: string; total?: string; children: ReactNode[] }) {
   const { t } = useTranslation()
   const [all, setAll] = useState(false)
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-3 text-[13px] font-semibold text-quiet">
-        <h3>{label}</h3>
-        {total && <span className="tabular-nums">{total}</span>}
-      </div>
+      {label && (
+        <div className="flex items-baseline justify-between gap-3 text-[13px] font-semibold text-quiet">
+          <h3>{label}</h3>
+          {total && <span className="tabular-nums">{total}</span>}
+        </div>
+      )}
       <ul className="flex flex-col gap-3">{all ? children : children.slice(0, FIRST)}</ul>
       {!all && children.length > FIRST && (
         <button
