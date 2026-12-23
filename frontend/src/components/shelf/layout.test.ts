@@ -1,4 +1,4 @@
-import { ARROWS, BOOK, COVER_MIN, layoutShelf } from './layout'
+import { ARROWS, BOOK, COVER_MIN, layoutGrid, layoutShelf, SIDE } from './layout'
 
 // Largura útil da estante em janelas de 1024, 1440 e 1920, sem e com o menu.
 const WIDTHS = [736, 1152, 1632, 620, 1036, 1516]
@@ -53,5 +53,18 @@ describe('shelf layout', () => {
 
     expect(layout).toMatchObject({ covers: 1, books: 1 })
     expect(rowWidth(layout)).toBeLessThanOrEqual(364)
+  })
+})
+
+describe('library grid', () => {
+  it.each([320, 366, 736, 1152, 1632])('fits its covers inside %i px', (width) => {
+    const { columns, coverWidth } = layoutGrid(width)
+
+    expect(columns).toBeGreaterThanOrEqual(2)
+    expect(columns * coverWidth + 2 * SIDE).toBeLessThanOrEqual(width)
+  })
+
+  it('has more covers per row as the window grows', () => {
+    expect(layoutGrid(1152).columns).toBeGreaterThan(layoutGrid(736).columns)
   })
 })

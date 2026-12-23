@@ -118,7 +118,7 @@ export function TopBar() {
 
   return (
     <header className="sticky top-0 z-20 flex min-h-17 items-center gap-2.5 bg-bg px-4 py-3 md:px-7">
-      <h1 className="min-w-0 flex-1 truncate text-[26px] leading-8 font-bold [font-stretch:108%]">
+      <h1 className="min-w-0 flex-1 truncate text-xl leading-8 font-bold min-[400px]:text-[26px] [font-stretch:108%]">
         {t(section.label)}
       </h1>
       <Link

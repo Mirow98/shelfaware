@@ -47,3 +47,14 @@ export function layoutShelf(width: number, total: number, first: number): ShelfL
   const books = Math.max(0, Math.min(perPage, total - start - perPage))
   return { paged: true, page, pages, start, perPage, covers, books, coverWidth }
 }
+
+/** Largura das laterais do móvel, de cada lado. */
+export const SIDE = 8
+const GRID_COVER = 170
+
+/** A grade da Biblioteca: fileiras só de capas, sem livros nem páginas. */
+export function layoutGrid(width: number): { columns: number; coverWidth: number } {
+  const inner = width - 2 * SIDE
+  const columns = Math.max(2, Math.floor(inner / GRID_COVER))
+  return { columns, coverWidth: Math.min(COVER_MAX, Math.floor(inner / columns)) }
+}

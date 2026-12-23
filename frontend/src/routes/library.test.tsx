@@ -1,0 +1,147 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { ME, mockServer, renderApp } from '../test-app'
+import { parseLibrarySearch } from './library-search'
+
+const title = (id: number, name: string) => ({
+  id,
+  media_type: 'movie',
+  title: name,
+  image: null,
+  status: 'Completed',
+  score: null,
+  progress: 0,
+  finished_at: null,
+  yamtrack_url: `/details/${id}`,
+  colors: null,
+  favorite: false,
+  tags: [],
+})
+
+/** Uma biblioteca de três filmes, com páginas de dois. */
+function server() {
+  return mockServer((path, _method, url) => {
+    if (path.endsWith('/me/')) return [200, ME]
+    if (path.endsWith('/tags/')) return [200, { results: ['rever'] }]
+    const all = [title(1, 'Alien'), title(2, 'Brazil'), title(3, 'Casablanca')]
+    const q = url.searchParams.get('q')?.toLowerCase() ?? ''
+    const found = all.filter((entry) => entry.title.toLowerCase().includes(q))
+    const offset = Number(url.searchParams.get('offset') ?? 0)
+    return [
+      200,
+      {
+        results: found.slice(offset, offset + 2),
+        total: found.length,
+        library_total: all.length,
+        next_offset: offset + 2 < found.length ? offset + 2 : null,
+        media_types: ['movie'],
+      },
+    ]
+  })
+}
+
+const covers = () => screen.queryAllByRole('link', { name: /Alien|Brazil|Casablanca/ })
+
+beforeEach(() => {
+  localStorage.clear()
+  vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1152)
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+describe('library screen', () => {
+  it('shows the count and loads more on request', async () => {
+    server()
+    await renderApp('/biblioteca')
+
+    expect(await screen.findByText('3 títulos')).toBeInTheDocument()
+    expect(covers()).toHaveLength(2)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Carregar mais' }))
+
+    await waitFor(() => expect(covers()).toHaveLength(3))
+    expect(screen.queryByRole('button', { name: 'Carregar mais' })).not.toBeInTheDocument()
+  })
+
+  it('searches after typing and keeps the text in the address', async () => {
+    const calls = server()
+    const { history } = await renderApp('/biblioteca')
+    await screen.findByText('3 títulos')
+
+    await userEvent.type(screen.getByRole('searchbox'), 'bra')
+
+    expect(await screen.findByText('1 de 3 títulos')).toBeInTheDocument()
+    expect(history.location.search).toContain('q=bra')
+    // Uma busca quando a digitação para, não uma por letra.
+    expect(calls.filter((call) => call.includes('q=b'))).toHaveLength(1)
+  })
+
+  it('sends the chosen filters and counts them', async () => {
+    const calls = server()
+    await renderApp('/biblioteca')
+    await userEvent.click(await screen.findByRole('button', { name: 'Filtros' }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Na fila' }))
+    await userEvent.click(screen.getByRole('button', { name: '7 ou mais' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'rever' }))
+
+    const filters = screen.getByRole('button', { name: /Filtros/ })
+    expect(within(filters).getByText('3')).toBeInTheDocument()
+    await waitFor(() => expect(calls.at(-1)).toContain('tag=rever'))
+    expect(calls.at(-1)).toContain('status=Planning')
+    expect(calls.at(-1)).toContain('min_score=7')
+  })
+
+  it('opens with the filters written in the address', async () => {
+    const calls = server()
+    await renderApp('/biblioteca?q=alien&sort=title')
+
+    expect(await screen.findByText('1 de 3 títulos')).toBeInTheDocument()
+    expect(screen.getByRole('searchbox')).toHaveValue('alien')
+    expect(calls.some((call) => call.includes('sort=title') && call.includes('q=alien'))).toBe(true)
+  })
+
+  it('offers to clear the filters when nothing matches', async () => {
+    server()
+    await renderApp('/biblioteca?q=zzz')
+
+    expect(await screen.findByText('Nenhum título com esses filtros.')).toBeInTheDocument()
+    await userEvent.click(screen.getAllByRole('button', { name: 'Limpar filtros' })[0])
+
+    expect(await screen.findByText('3 títulos')).toBeInTheDocument()
+    expect(screen.getByRole('searchbox')).toHaveValue('')
+  })
+
+  it('follows the address when the menu link drops the filters', async () => {
+    server()
+    const { history } = await renderApp('/biblioteca?q=alien')
+    await screen.findByText('1 de 3 títulos')
+
+    await userEvent.click(screen.getAllByRole('link', { name: 'Biblioteca' })[0])
+
+    expect(await screen.findByText('3 títulos')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('searchbox')).toHaveValue(''))
+    // Passado o tempo da digitação, o texto antigo não volta para o endereço.
+    await new Promise((resolve) => setTimeout(resolve, 400))
+    expect(history.location.search).not.toContain('alien')
+  })
+
+  it('is where the search button leads, with the field focused', async () => {
+    server()
+    const { history } = await renderApp('/buscar')
+
+    await waitFor(() => expect(screen.getByRole('searchbox')).toHaveFocus())
+    expect(history.location.pathname).toBe('/app/biblioteca')
+  })
+})
+
+describe('address of the library', () => {
+  it('ignores what makes no sense', () => {
+    expect(parseLibrarySearch({ status: ['Planning', 'nope'], min: 3, sort: 'drop', tags: 'x', q: 5 })).toEqual({
+      status: ['Planning'],
+    })
+  })
+})

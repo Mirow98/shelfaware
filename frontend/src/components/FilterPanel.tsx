@@ -1,0 +1,80 @@
+import { Heart, Star, Tag } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { MIN_SCORES, STATUSES, type LibrarySearch } from '../routes/library-search'
+import { Chip } from './ui/chip'
+
+type Props = {
+  id: string
+  search: LibrarySearch
+  tags: string[]
+  onChange: (change: Partial<LibrarySearch>) => void
+}
+
+export function FilterPanel({ id, search, tags, onChange }: Props) {
+  const { t } = useTranslation()
+
+  const toggle = <T,>(current: T[] | undefined, value: T): T[] | undefined => {
+    const next = current?.includes(value) ? current.filter((item) => item !== value) : [...(current ?? []), value]
+    return next.length ? next : undefined
+  }
+
+  return (
+    <div id={id} className="flex flex-col gap-5 rounded-xl bg-panel p-4 md:p-5">
+      <Group label={t('library.tags')}>
+        {tags.length === 0 && <p className="text-sm text-quiet">{t('library.noTags')}</p>}
+        {tags.map((tag) => (
+          <Chip key={tag} on={!!search.tags?.includes(tag)} onClick={() => onChange({ tags: toggle(search.tags, tag) })}>
+            <Tag size={15} aria-hidden="true" />
+            {tag}
+          </Chip>
+        ))}
+      </Group>
+      <Group label={t('library.status')}>
+        {STATUSES.map((status) => (
+          <Chip
+            key={status}
+            on={!!search.status?.includes(status)}
+            onClick={() => onChange({ status: toggle(search.status, status) })}
+          >
+            {t(`status.${status}`)}
+          </Chip>
+        ))}
+      </Group>
+      <div className="flex flex-wrap gap-x-10 gap-y-5">
+        <Group label={t('library.minScore')}>
+          <Chip on={search.min === undefined} onClick={() => onChange({ min: undefined })}>
+            {t('library.anyScore')}
+          </Chip>
+          {MIN_SCORES.map((score) => (
+            <Chip key={score} on={search.min === score} onClick={() => onChange({ min: score, unrated: undefined })}>
+              <Star size={14} aria-hidden="true" />
+              {t('library.orMore', { score })}
+            </Chip>
+          ))}
+        </Group>
+        <Group label={t('library.only')}>
+          <Chip on={!!search.fav} onClick={() => onChange({ fav: !search.fav || undefined })}>
+            <Heart size={15} aria-hidden="true" />
+            {t('library.favorites')}
+          </Chip>
+          <Chip
+            on={!!search.unrated}
+            onClick={() => onChange({ unrated: !search.unrated || undefined, min: undefined })}
+          >
+            {t('library.unrated')}
+          </Chip>
+        </Group>
+      </div>
+    </div>
+  )
+}
+
+function Group({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div role="group" aria-label={label}>
+      <p className="mb-2 text-sm font-semibold">{label}</p>
+      <div className="flex flex-wrap items-center gap-2">{children}</div>
+    </div>
+  )
+}

@@ -41,7 +41,7 @@ describe('shell', () => {
   })
 
   it('lists only enabled media and remembers the choice', async () => {
-    loggedIn({ ...ME, media_types: ['movie', 'game'] })
+    const calls = loggedIn({ ...ME, media_types: ['movie', 'game'] })
     const user = userEvent.setup()
     const first = await renderApp('/app/')
     await user.click(await screen.findByRole('button', { name: /^Mídia:/ }))
@@ -52,12 +52,9 @@ describe('shell', () => {
 
     first.unmount()
     await renderApp('/app/biblioteca')
-    await screen.findByRole('heading', { name: 'Biblioteca' })
+    await screen.findByRole('searchbox')
     expect(mediaButton()).toHaveTextContent('Jogos')
-    expect(screen.getByRole('link', { name: 'Abrir no Yamtrack' })).toHaveAttribute(
-      'href',
-      expect.stringMatching(/\/ana\/game$/),
-    )
+    expect(calls.some((call) => call.includes('/library/?media=game&sort=touched'))).toBe(true)
   })
 
   it('collapses the sidebar, keeping names, and remembers it', async () => {

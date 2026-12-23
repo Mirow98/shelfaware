@@ -1,8 +1,10 @@
-import { createRootRoute, createRoute, createRouter, Outlet, type RouterHistory } from '@tanstack/react-router'
-import { ALL_SECTIONS, HOME } from './app/sections'
+import { createRootRoute, createRoute, createRouter, Outlet, redirect, type RouterHistory } from '@tanstack/react-router'
+import { ALL_SECTIONS, HOME, LIBRARY, SEARCH } from './app/sections'
 import { SessionGate } from './app/SessionGate'
 import { Shell } from './app/Shell'
 import { Home } from './routes/home'
+import { Library } from './routes/library'
+import { parseLibrarySearch } from './routes/library-search'
 import { Pending } from './routes/pending'
 
 const rootRoute = createRootRoute({
@@ -15,9 +17,26 @@ const rootRoute = createRootRoute({
   ),
 })
 
+// As rotas prontas usam o caminho escrito por extenso: é dele que saem os tipos.
+const BUILT = [HOME, LIBRARY, SEARCH]
+
 const routes = [
   createRoute({ getParentRoute: () => rootRoute, path: HOME.path, component: Home }),
-  ...ALL_SECTIONS.filter((section) => section !== HOME).map((section) =>
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/biblioteca',
+    validateSearch: parseLibrarySearch,
+    component: Library,
+  }),
+  // "Buscar" é a Biblioteca com o campo de busca em foco.
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/buscar',
+    beforeLoad: () => {
+      throw redirect({ to: '/biblioteca', search: { focus: true }, replace: true })
+    },
+  }),
+  ...ALL_SECTIONS.filter((section) => !BUILT.includes(section)).map((section) =>
     createRoute({
       getParentRoute: () => rootRoute,
       path: section.path,
