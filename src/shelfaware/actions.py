@@ -33,6 +33,9 @@ from shelfaware.models import Favorite, Tag, TaggedItem
 from shelfaware.text import fold
 from users.models import QuickWatchDateChoices
 
+# Tells "no date was sent" from "the date is unknown".
+NOT_GIVEN = object()
+
 UNDO_SALT = "shelfaware.undo"
 UNDO_SECONDS = 15 * 60
 # How long an addition can still be taken back.
@@ -475,10 +478,12 @@ def undo(user, entry, token):
 
 
 @transaction.atomic
-def add(user, media_type, source, media_id, status):
+def add(user, media_type, source, media_id, status, *, score=None, date=NOT_GIVEN):
     """Put a title of the catalogue in the library, as Yamtrack's form would.
 
-    Return the item and the new entry, or None when the title was already there.
+    `date` is when it was watched, None for an unknown date; when not given, the
+    dates are those Yamtrack's form would set. Return the item and the new
+    entry, or None when the title was already there.
     """
     metadata = services.get_media_metadata(media_type, media_id, source, [None])
     item, _ = Item.objects.get_or_create(
@@ -492,9 +497,30 @@ def add(user, media_type, source, media_id, status):
     if model.objects.filter(user=user, item=item).exists():
         return item, None
     media = model(item=item, user=user, status=status)
-    _stamp_dates(media)
+    if score is not None:
+        media.score = Decimal(str(score))
+    if date is NOT_GIVEN:
+        _stamp_dates(media)
+        media.save()
+        return item, media
+    series = media_type == MediaTypes.TV.value
+    if not series:
+        media.end_date = date
+    if date and media_type == MediaTypes.ANIME.value:
+        # Otherwise an entry born complete is an import, and counts on no day.
+        media._change_reason = REWATCH
     media.save()
+    if series:
+        _date_episodes(user, media, date)
     return item, media
+
+
+def _date_episodes(user, show, date):
+    """Give the episodes just recorded the date told, not the usual one."""
+    episodes = list(Episode.objects.filter(related_season__related_tv=show))
+    for episode in episodes:
+        episode.end_date = date
+    bulk_update_with_history(episodes, Episode, ["end_date"], default_user=user)
 
 
 @transaction.atomic

@@ -2,6 +2,7 @@ from http import HTTPStatus
 
 import requests
 from django.contrib.auth.decorators import login_not_required
+from django.core.cache import cache
 from django.http import Http404
 from django.urls import reverse
 from django.utils.decorators import method_decorator
@@ -19,6 +20,7 @@ from shelfaware import (
     agenda,
     catalogue,
     details,
+    discover,
     episodes,
     home,
     stats,
@@ -32,6 +34,9 @@ from shelfaware.api.serializers import (
     ContinueSerializer,
     DashboardQuerySerializer,
     DashboardSerializer,
+    DiscoverQuerySerializer,
+    DiscoverSerializer,
+    DismissedSerializer,
     EntryChangeSerializer,
     EpisodeDateSerializer,
     HomeLayoutSerializer,
@@ -45,6 +50,8 @@ from shelfaware.api.serializers import (
     MonthQuerySerializer,
     MonthSerializer,
     ProgressSerializer,
+    RankingQuerySerializer,
+    RankingSerializer,
     RecordedSerializer,
     ReleasesSerializer,
     ScoreQuerySerializer,
@@ -52,6 +59,7 @@ from shelfaware.api.serializers import (
     SearchQuerySerializer,
     SearchSerializer,
     SeasonEpisodesSerializer,
+    SuggestedIdentitySerializer,
     TagListSerializer,
     TitleChangeSerializer,
     TitleDataSerializer,
@@ -61,8 +69,11 @@ from shelfaware.api.serializers import (
     WatchDateSerializer,
 )
 from shelfaware.library import describe, library, types_with_titles
+from shelfaware.tasks import fill_suggestions
 
 PROVIDER_ERRORS = (ProviderAPIError, requests.RequestException)
+# Between two requests to prepare the suggestions out of turn.
+FILL_AGAIN = 10 * 60
 
 
 def _provider_down(error=None):
@@ -580,3 +591,59 @@ class CsrfView(APIView):
     def get(self, request):  # noqa: ARG002
         """Return no content; the cookie is the point."""
         return Response(status=204)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class DiscoverView(APIView):
+    """What Descobrir suggests."""
+
+    @extend_schema(parameters=[DiscoverQuerySerializer], responses=DiscoverSerializer)
+    def get(self, request):
+        """Return the featured titles and the shelves, from what is stored."""
+        query = DiscoverQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        data = discover.screen(request.user, **query.validated_data)
+        # The first time the job runs at once, not at its next turn.
+        if data["preparing"] and cache.add("shelfaware_fill_queued", 1, FILL_AGAIN):
+            fill_suggestions.delay()
+        return Response(DiscoverSerializer(data).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class RankingView(APIView):
+    """The popular titles, "Em alta no mundo"."""
+
+    @extend_schema(parameters=[RankingQuerySerializer], responses=RankingSerializer)
+    def get(self, request):
+        """Return the ten most popular of a media."""
+        query = RankingQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        asked = query.validated_data
+        data = discover.ranking(
+            request.user,
+            asked["media"],
+            asked["mode"],
+            asked.get("genre", ()),
+        )
+        return Response(RankingSerializer(data).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class DismissedView(APIView):
+    """The titles never to be suggested."""
+
+    @extend_schema(request=DismissedSerializer, responses={204: None})
+    def post(self, request):
+        """Never suggest this title again."""
+        body = DismissedSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        discover.dismiss(request.user, **body.validated_data)
+        return Response(status=HTTPStatus.NO_CONTENT)
+
+    @extend_schema(parameters=[SuggestedIdentitySerializer], responses={204: None})
+    def delete(self, request):
+        """Let the title be suggested again."""
+        query = SuggestedIdentitySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        discover.undismiss(request.user, **query.validated_data)
+        return Response(status=HTTPStatus.NO_CONTENT)

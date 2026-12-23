@@ -170,10 +170,10 @@ def pending_items():
     )
 
 
-def compute(item):
-    """Read one cover and store its colours. Return False if it cannot be read."""
+def colors_of(url):
+    """Return the colours of a cover, empty when it cannot be read."""
     try:
-        background, accent, text = spine_colors(download(small_cover_url(item.image)))
+        return spine_colors(download(small_cover_url(url)))
     except (
         CoverError,
         requests.RequestException,
@@ -181,7 +181,12 @@ def compute(item):
         ValueError,
         Image.DecompressionBombError,
     ):
-        background = accent = text = ""
+        return "", "", ""
+
+
+def compute(item):
+    """Read one cover and store its colours. Return False if it cannot be read."""
+    background, accent, text = colors_of(item.image)
     ItemLook.objects.update_or_create(
         item=item,
         defaults={

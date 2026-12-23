@@ -2,7 +2,7 @@ import time
 
 from celery import shared_task
 
-from shelfaware import durations, info
+from shelfaware import discover_fill, durations, info
 from shelfaware.covers import compute_pending
 from shelfaware.streaming import processing
 
@@ -25,6 +25,12 @@ def fetch_durations():
     _, _, down = durations.fetch_pending(seconds=SECONDS_PER_RUN)
     # What is left of the minute; who did not answer is not asked again.
     info.fetch_pending(seconds=max(0, end - time.monotonic()), skip=down)
+
+
+@shared_task(name="Fill suggestions", ignore_result=True, track_started=False)
+def fill_suggestions():
+    """Fetch what Descobrir shows: rankings, recommendations and their titles."""
+    discover_fill.fill(seconds=SECONDS_PER_RUN)
 
 
 # Only the number of the batch goes in the arguments: Celery keeps them for days,

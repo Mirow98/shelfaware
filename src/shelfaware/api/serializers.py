@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from rest_framework import serializers
@@ -5,6 +7,7 @@ from rest_framework import serializers
 from app.models import Status
 from shelfaware.catalogue import default_source
 from shelfaware.details import EXTRAS
+from shelfaware.discover import BASES, MEDIA, MODES
 from shelfaware.library import (
     LIBRARY_TYPES,
     QUICK_ACTIONS,
@@ -13,6 +16,9 @@ from shelfaware.library import (
 )
 
 OLDEST_YEAR = 1900
+# Read by the schema settings too, to name the generated types.
+EXTRA_KINDS = [kind for _, kind in EXTRAS]
+SHELF_BASES = [base for base in BASES if base != "mixed"]
 
 
 class MeSerializer(serializers.ModelSerializer):
@@ -482,6 +488,24 @@ class AddSerializer(serializers.Serializer):
     # The id goes into the provider's address: letters and digits only.
     media_id = serializers.RegexField(r"^[A-Za-z0-9]+\Z", max_length=40)
     status = serializers.ChoiceField(choices=Status.values, default=Status.PLANNING)
+    score = serializers.IntegerField(
+        min_value=1,
+        max_value=10,
+        required=False,
+        allow_null=True,
+    )
+    date = serializers.DateTimeField(
+        required=False,
+        allow_null=True,
+        help_text="When it was watched; null, unknown; absent, as usual.",
+    )
+
+    def validate_date(self, value):
+        """Refuse a viewing that has not happened yet."""
+        if value and value > timezone.now() + timedelta(days=1):
+            msg = "in the future"
+            raise serializers.ValidationError(msg)
+        return value
 
     def validate(self, data):
         """Accept only the provider the search uses."""
@@ -585,7 +609,7 @@ class TitleCardSerializer(serializers.Serializer):
 class ExtraSerializer(TitleCardSerializer):
     """An expansion or another edition of a game."""
 
-    kind = serializers.ChoiceField(choices=[kind for _, kind in EXTRAS])
+    kind = serializers.ChoiceField(choices=EXTRA_KINDS)
 
 
 class SequenceSerializer(serializers.Serializer):
@@ -953,3 +977,135 @@ class LibraryStatusSerializer(serializers.Serializer):
 
     media = MediaStatusSerializer(many=True)
     backlog = BacklogSerializer()
+
+
+class SuggestionReasonSerializer(serializers.Serializer):
+    """Why a title or a shelf is suggested."""
+
+    kind = serializers.ChoiceField(
+        choices=[
+            "seen",
+            "played",
+            "favorite",
+            "score",
+            "popular",
+            "variety",
+            "queue_night",
+            "queue_match",
+            "queue_old",
+        ],
+    )
+    title = serializers.CharField(allow_null=True)
+    score = serializers.FloatField(allow_null=True)
+    genre = serializers.CharField(allow_null=True)
+    media_type = serializers.ChoiceField(choices=MEDIA, allow_null=True)
+
+
+class SuggestionSerializer(serializers.Serializer):
+    """A title suggested: new to the user, or waiting in the queue."""
+
+    media_type = serializers.ChoiceField(choices=MEDIA)
+    source = serializers.CharField()
+    media_id = serializers.CharField()
+    title = serializers.CharField()
+    image = serializers.URLField(allow_null=True)
+    year = serializers.IntegerField(allow_null=True)
+    released = serializers.BooleanField(help_text="It can be said to be watched.")
+    genres = serializers.ListField(child=serializers.CharField())
+    minutes = serializers.IntegerField(
+        allow_null=True,
+        help_text="Of the film or of an episode; a game's time to beat.",
+    )
+    episodes = serializers.IntegerField(allow_null=True)
+    synopsis = serializers.CharField(allow_blank=True)
+    colors = CoverColorsSerializer(allow_null=True)
+    item_id = serializers.IntegerField(allow_null=True)
+    added_at = serializers.DateTimeField(allow_null=True)
+
+
+class FeaturedSerializer(SuggestionSerializer):
+    """One of the titles shown one at a time."""
+
+    reason = SuggestionReasonSerializer()
+
+
+class SuggestionShelfSerializer(serializers.Serializer):
+    """Titles suggested for one reason."""
+
+    base = serializers.ChoiceField(choices=SHELF_BASES)
+    reason = SuggestionReasonSerializer()
+    cards = SuggestionSerializer(many=True)
+
+
+class SuggestedIdentitySerializer(serializers.Serializer):
+    """Which title of a provider."""
+
+    media_type = serializers.ChoiceField(choices=MEDIA)
+    source = serializers.CharField(max_length=20)
+    media_id = serializers.RegexField(r"^[A-Za-z0-9]+\Z", max_length=40)
+
+    def validate(self, data):
+        """Accept only the provider the suggestions come from."""
+        if data["source"] != default_source(data["media_type"]):
+            raise serializers.ValidationError({"source": "not suggested"})
+        return data
+
+
+class DismissedSerializer(SuggestedIdentitySerializer):
+    """A title never to be suggested."""
+
+    title = serializers.CharField(max_length=500)
+
+
+class DiscoverQuerySerializer(serializers.Serializer):
+    """Query string of Descobrir."""
+
+    media = serializers.ChoiceField(choices=LIBRARY_TYPES, required=False)
+    base = serializers.ChoiceField(choices=BASES, default="mixed")
+
+
+class DiscoverSerializer(serializers.Serializer):
+    """The featured suggestions and the shelves of one base."""
+
+    supported = serializers.BooleanField(help_text="False for a media not covered.")
+    preparing = serializers.BooleanField(help_text="Nothing was fetched yet.")
+    featured = FeaturedSerializer(many=True)
+    shelves = SuggestionShelfSerializer(many=True)
+    dismissed = DismissedSerializer(many=True)
+
+
+class RankingQuerySerializer(serializers.Serializer):
+    """Query string of "Em alta no mundo"."""
+
+    media = serializers.ChoiceField(choices=MEDIA)
+    mode = serializers.ChoiceField(choices=MODES, default="all")
+    genre = serializers.ListField(
+        child=serializers.CharField(max_length=80),
+        required=False,
+        max_length=40,
+    )
+
+
+class RankedSerializer(serializers.Serializer):
+    """A popular title, with what the user already has of it."""
+
+    position = serializers.IntegerField()
+    media_type = serializers.ChoiceField(choices=MEDIA)
+    source = serializers.CharField()
+    media_id = serializers.CharField()
+    title = serializers.CharField()
+    image = serializers.URLField(allow_null=True)
+    year = serializers.IntegerField(allow_null=True)
+    genres = serializers.ListField(child=serializers.CharField())
+    item_id = serializers.IntegerField(allow_null=True)
+    status = serializers.ChoiceField(choices=Status.values, allow_null=True)
+    score = serializers.FloatField(allow_null=True)
+
+
+class RankingSerializer(serializers.Serializer):
+    """The ten most popular of a media."""
+
+    preparing = serializers.BooleanField()
+    genres = serializers.ListField(child=serializers.CharField())
+    taste = serializers.ListField(child=serializers.CharField())
+    results = RankedSerializer(many=True)

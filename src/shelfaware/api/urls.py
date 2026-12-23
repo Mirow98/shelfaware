@@ -107,6 +107,17 @@ urlpatterns = [
         views.DashboardLibraryView.as_view(),
         name="shelfaware_api_dashboard_library",
     ),
+    path("discover/", views.DiscoverView.as_view(), name="shelfaware_api_discover"),
+    path(
+        "discover/ranking/",
+        views.RankingView.as_view(),
+        name="shelfaware_api_ranking",
+    ),
+    path(
+        "discover/dismissed/",
+        views.DismissedView.as_view(),
+        name="shelfaware_api_dismissed",
+    ),
     path("search/", views.SearchView.as_view(), name="shelfaware_api_search"),
     path("tags/", views.TagListView.as_view(), name="shelfaware_api_tags"),
     path("csrf/", views.CsrfView.as_view(), name="shelfaware_api_csrf"),

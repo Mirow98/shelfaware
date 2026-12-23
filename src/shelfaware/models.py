@@ -348,3 +348,103 @@ class StreamingViewing(models.Model):
     def __str__(self):
         """Return the title, the day and the state."""
         return f"{self.title.name} on {self.day} ({self.state})"
+
+
+class CatalogTitle(models.Model):
+    """What a provider says of a title nobody has to own, for the suggestions.
+
+    Kept apart from Yamtrack's Item, which belongs to what is tracked and asks
+    for release events. Shared by every user of the instance.
+    """
+
+    source = models.CharField(max_length=20)
+    media_type = models.CharField(max_length=10)
+    media_id = models.CharField(max_length=40)
+    title = models.TextField()
+    image = models.TextField(blank=True)
+    release_date = models.DateField(null=True)
+    genres = models.JSONField(default=list)
+    # A film's length, an episode's, or the time to beat of a game.
+    minutes = models.PositiveIntegerField(null=True)
+    episodes = models.PositiveIntegerField(null=True)
+    synopsis = models.TextField(blank=True)
+    # Never suggested: adult games, and Japanese animation listed as a series.
+    hidden = models.BooleanField(default=False)
+    # Empty colours mean the cover could not be read.
+    background = models.CharField(max_length=7, blank=True)
+    accent = models.CharField(max_length=7, blank=True)
+    text = models.CharField(max_length=7, blank=True)
+    checked_at = models.DateTimeField()
+
+    class Meta:
+        """Meta options for the model."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["source", "media_type", "media_id"],
+                name="shelfaware_catalog_title_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return the title."""
+        return self.title
+
+
+class CatalogList(models.Model):
+    """A list a provider answered: what resembles a title, or what is popular."""
+
+    RECOMMENDATIONS = "recommendations"
+    RANKING = "ranking"
+
+    kind = models.CharField(max_length=20)
+    source = models.CharField(max_length=20)
+    media_type = models.CharField(max_length=10)
+    # The title the list starts from; empty for a ranking.
+    media_id = models.CharField(max_length=40, blank=True)
+    # [{"media_id", "title", "image"}], in the provider's order.
+    entries = models.JSONField(default=list)
+    fetched_at = models.DateTimeField()
+
+    class Meta:
+        """Meta options for the model."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["kind", "source", "media_type", "media_id"],
+                name="shelfaware_catalog_list_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return what the list is of."""
+        return f"{self.kind} {self.source} {self.media_type} {self.media_id}"
+
+
+class Dismissed(models.Model):
+    """A title a user asked never to be suggested."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="shelfaware_dismissed",
+    )
+    source = models.CharField(max_length=20)
+    media_type = models.CharField(max_length=10)
+    media_id = models.CharField(max_length=40)
+    title = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        """Meta options for the model."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "source", "media_type", "media_id"],
+                name="shelfaware_dismissed_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return the title."""
+        return self.title

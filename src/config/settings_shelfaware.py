@@ -34,7 +34,14 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "SCHEMA_PATH_PREFIX": "/api/shelfaware/v[0-9]+",
-    "ENUM_NAME_OVERRIDES": {"DateOrderEnum": "shelfaware.api.sync.DATE_ORDERS"},
+    # Sem nome próprio, escolhas repetidas ganham um sufixo que não diz nada.
+    "ENUM_NAME_OVERRIDES": {
+        "DateOrderEnum": "shelfaware.api.sync.DATE_ORDERS",
+        "MediaTypeEnum": "shelfaware.library.LIBRARY_TYPES",
+        "SuggestedMediaEnum": "shelfaware.discover.MEDIA",
+        "SuggestionBaseEnum": "shelfaware.api.serializers.SHELF_BASES",
+        "ExtraKindEnum": "shelfaware.api.serializers.EXTRA_KINDS",
+    },
 }
 
 # As páginas de login do Yamtrack continuam funcionando ao lado da API headless.
@@ -43,6 +50,7 @@ HEADLESS_ONLY = False
 # Cores das lombadas (shelfaware/covers.py): capas novas ou trocadas.
 # Durações (shelfaware/durations.py): o que foi visto ou jogado e ainda não tem.
 # Importações de streaming (shelfaware/streaming/): retoma as que pararam.
+# Sugestões (shelfaware/discover_fill.py): o que o Descobrir mostra.
 CELERY_BEAT_SCHEDULE = {
     **CELERY_BEAT_SCHEDULE,  # noqa: F405
     "shelfaware_cover_colors": {
@@ -51,6 +59,10 @@ CELERY_BEAT_SCHEDULE = {
     },
     "shelfaware_durations": {
         "task": "Fetch durations",
+        "schedule": 60 * 5,
+    },
+    "shelfaware_suggestions": {
+        "task": "Fill suggestions",
         "schedule": 60 * 5,
     },
     "shelfaware_streaming": {

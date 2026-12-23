@@ -215,6 +215,186 @@ paths:
               schema:
                 $ref: '#/components/schemas/ScoreTitles'
           description: ''
+  /api/shelfaware/v1/discover/:
+    get:
+      operationId: discover_retrieve
+      description: Return the featured titles and the shelves, from what is stored.
+      parameters:
+      - in: query
+        name: base
+        schema:
+          enum:
+          - mixed
+          - recent
+          - favorite
+          - variety
+          - queue
+          type: string
+          default: mixed
+          minLength: 1
+        description: |-
+          * `mixed` - mixed
+          * `recent` - recent
+          * `favorite` - favorite
+          * `variety` - variety
+          * `queue` - queue
+      - in: query
+        name: media
+        schema:
+          enum:
+          - tv
+          - movie
+          - anime
+          - manga
+          - game
+          - book
+          - comic
+          - boardgame
+          type: string
+          minLength: 1
+        description: |-
+          * `tv` - tv
+          * `movie` - movie
+          * `anime` - anime
+          * `manga` - manga
+          * `game` - game
+          * `book` - book
+          * `comic` - comic
+          * `boardgame` - boardgame
+      tags:
+      - discover
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Discover'
+          description: ''
+  /api/shelfaware/v1/discover/dismissed/:
+    post:
+      operationId: discover_dismissed_create
+      description: Never suggest this title again.
+      tags:
+      - discover
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Dismissed'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Dismissed'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Dismissed'
+        required: true
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+    delete:
+      operationId: discover_dismissed_destroy
+      description: Let the title be suggested again.
+      parameters:
+      - in: query
+        name: media_id
+        schema:
+          type: string
+          maxLength: 40
+          pattern: ^[A-Za-z0-9]+$
+          minLength: 1
+        required: true
+      - in: query
+        name: media_type
+        schema:
+          enum:
+          - movie
+          - tv
+          - anime
+          - game
+          type: string
+          minLength: 1
+        description: |-
+          * `movie` - movie
+          * `tv` - tv
+          * `anime` - anime
+          * `game` - game
+        required: true
+      - in: query
+        name: source
+        schema:
+          type: string
+          maxLength: 20
+          minLength: 1
+        required: true
+      tags:
+      - discover
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/shelfaware/v1/discover/ranking/:
+    get:
+      operationId: discover_ranking_retrieve
+      description: Return the ten most popular of a media.
+      parameters:
+      - in: query
+        name: genre
+        schema:
+          type: array
+          items:
+            type: string
+            maxLength: 80
+          maxItems: 40
+      - in: query
+        name: media
+        schema:
+          enum:
+          - movie
+          - tv
+          - anime
+          - game
+          type: string
+          minLength: 1
+        description: |-
+          * `movie` - movie
+          * `tv` - tv
+          * `anime` - anime
+          * `game` - game
+        required: true
+      - in: query
+        name: mode
+        schema:
+          enum:
+          - all
+          - taste
+          - genres
+          type: string
+          default: all
+          minLength: 1
+        description: |-
+          * `all` - all
+          * `taste` - taste
+          * `genres` - genres
+      tags:
+      - discover
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Ranking'
+          description: ''
   /api/shelfaware/v1/entries/{media_type}/{entry_id}/:
     patch:
       operationId: entries_partial_update
@@ -1407,6 +1587,16 @@ components:
           allOf:
           - $ref: '#/components/schemas/StatusEnum'
           default: Planning
+        score:
+          type: integer
+          maximum: 10
+          minimum: 1
+          nullable: true
+        date:
+          type: string
+          format: date-time
+          nullable: true
+          description: When it was watched; null, unknown; absent, as usual.
       required:
       - media_id
       - media_type
@@ -2128,6 +2318,55 @@ components:
       description: |-
         * `dmy` - dmy
         * `mdy` - mdy
+    Discover:
+      type: object
+      description: The featured suggestions and the shelves of one base.
+      properties:
+        supported:
+          type: boolean
+          description: False for a media not covered.
+        preparing:
+          type: boolean
+          description: Nothing was fetched yet.
+        featured:
+          type: array
+          items:
+            $ref: '#/components/schemas/Featured'
+        shelves:
+          type: array
+          items:
+            $ref: '#/components/schemas/SuggestionShelf'
+        dismissed:
+          type: array
+          items:
+            $ref: '#/components/schemas/Dismissed'
+      required:
+      - dismissed
+      - featured
+      - preparing
+      - shelves
+      - supported
+    Dismissed:
+      type: object
+      description: A title never to be suggested.
+      properties:
+        media_type:
+          $ref: '#/components/schemas/SuggestedMediaEnum'
+        source:
+          type: string
+          maxLength: 20
+        media_id:
+          type: string
+          maxLength: 40
+          pattern: ^[A-Za-z0-9]+$
+        title:
+          type: string
+          maxLength: 500
+      required:
+      - media_id
+      - media_type
+      - source
+      - title
     Doubt:
       type: object
       description: A title waiting for the user to say which it is.
@@ -2255,7 +2494,7 @@ components:
           type: string
           nullable: true
         kind:
-          $ref: '#/components/schemas/KindEnum'
+          $ref: '#/components/schemas/ExtraKindEnum'
       required:
       - finished_at
       - image
@@ -2268,6 +2507,88 @@ components:
       - source
       - status
       - title
+    ExtraKindEnum:
+      enum:
+      - parent
+      - remake
+      - remaster
+      - expanded
+      - standalone
+      - expansion
+      - dlc
+      type: string
+      description: |-
+        * `parent` - parent
+        * `remake` - remake
+        * `remaster` - remaster
+        * `expanded` - expanded
+        * `standalone` - standalone
+        * `expansion` - expansion
+        * `dlc` - dlc
+    Featured:
+      type: object
+      description: One of the titles shown one at a time.
+      properties:
+        media_type:
+          $ref: '#/components/schemas/SuggestedMediaEnum'
+        source:
+          type: string
+        media_id:
+          type: string
+        title:
+          type: string
+        image:
+          type: string
+          format: uri
+          nullable: true
+        year:
+          type: integer
+          nullable: true
+        released:
+          type: boolean
+          description: It can be said to be watched.
+        genres:
+          type: array
+          items:
+            type: string
+        minutes:
+          type: integer
+          nullable: true
+          description: Of the film or of an episode; a game's time to beat.
+        episodes:
+          type: integer
+          nullable: true
+        synopsis:
+          type: string
+        colors:
+          allOf:
+          - $ref: '#/components/schemas/CoverColors'
+          nullable: true
+        item_id:
+          type: integer
+          nullable: true
+        added_at:
+          type: string
+          format: date-time
+          nullable: true
+        reason:
+          $ref: '#/components/schemas/SuggestionReason'
+      required:
+      - added_at
+      - colors
+      - episodes
+      - genres
+      - image
+      - item_id
+      - media_id
+      - media_type
+      - minutes
+      - reason
+      - released
+      - source
+      - synopsis
+      - title
+      - year
     GenreCount:
       type: object
       description: How many titles have a genre.
@@ -2345,7 +2666,7 @@ components:
         media_types:
           type: array
           items:
-            $ref: '#/components/schemas/MediaTypesEnum'
+            $ref: '#/components/schemas/MediaTypeEnum'
           description: Enabled types that have at least one title.
       required:
       - available
@@ -2363,24 +2684,6 @@ components:
           maxItems: 100
       required:
       - sections
-    KindEnum:
-      enum:
-      - parent
-      - remake
-      - remaster
-      - expanded
-      - standalone
-      - expansion
-      - dlc
-      type: string
-      description: |-
-        * `parent` - parent
-        * `remake` - remake
-        * `remaster` - remaster
-        * `expanded` - expanded
-        * `standalone` - standalone
-        * `expansion` - expansion
-        * `dlc` - dlc
     KindsEnum:
       enum:
       - subscription
@@ -2425,7 +2728,7 @@ components:
         media_types:
           type: array
           items:
-            $ref: '#/components/schemas/MediaTypesEnum'
+            $ref: '#/components/schemas/MediaTypeEnum'
           description: Enabled types that have at least one title.
       required:
       - library_total
@@ -2549,26 +2852,6 @@ components:
       - media_type
       - statuses
     MediaTypeEnum:
-      enum:
-      - tv
-      - movie
-      - anime
-      - manga
-      - game
-      - book
-      - comic
-      - boardgame
-      type: string
-      description: |-
-        * `tv` - tv
-        * `movie` - movie
-        * `anime` - anime
-        * `manga` - manga
-        * `game` - game
-        * `book` - book
-        * `comic` - comic
-        * `boardgame` - boardgame
-    MediaTypesEnum:
       enum:
       - tv
       - movie
@@ -2929,6 +3212,78 @@ components:
         * `pages` - pages
         * `play` - play
         * `watch` - watch
+    Ranked:
+      type: object
+      description: A popular title, with what the user already has of it.
+      properties:
+        position:
+          type: integer
+        media_type:
+          $ref: '#/components/schemas/SuggestedMediaEnum'
+        source:
+          type: string
+        media_id:
+          type: string
+        title:
+          type: string
+        image:
+          type: string
+          format: uri
+          nullable: true
+        year:
+          type: integer
+          nullable: true
+        genres:
+          type: array
+          items:
+            type: string
+        item_id:
+          type: integer
+          nullable: true
+        status:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        score:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - genres
+      - image
+      - item_id
+      - media_id
+      - media_type
+      - position
+      - score
+      - source
+      - status
+      - title
+      - year
+    Ranking:
+      type: object
+      description: The ten most popular of a media.
+      properties:
+        preparing:
+          type: boolean
+        genres:
+          type: array
+          items:
+            type: string
+        taste:
+          type: array
+          items:
+            type: string
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Ranked'
+      required:
+      - genres
+      - preparing
+      - results
+      - taste
     Ratings:
       type: object
       description: The scores of the period.
@@ -3323,6 +3678,156 @@ components:
         * `Planning` - Planning
         * `Paused` - Paused
         * `Dropped` - Dropped
+    SuggestedMediaEnum:
+      enum:
+      - movie
+      - tv
+      - anime
+      - game
+      type: string
+      description: |-
+        * `movie` - movie
+        * `tv` - tv
+        * `anime` - anime
+        * `game` - game
+    Suggestion:
+      type: object
+      description: 'A title suggested: new to the user, or waiting in the queue.'
+      properties:
+        media_type:
+          $ref: '#/components/schemas/SuggestedMediaEnum'
+        source:
+          type: string
+        media_id:
+          type: string
+        title:
+          type: string
+        image:
+          type: string
+          format: uri
+          nullable: true
+        year:
+          type: integer
+          nullable: true
+        released:
+          type: boolean
+          description: It can be said to be watched.
+        genres:
+          type: array
+          items:
+            type: string
+        minutes:
+          type: integer
+          nullable: true
+          description: Of the film or of an episode; a game's time to beat.
+        episodes:
+          type: integer
+          nullable: true
+        synopsis:
+          type: string
+        colors:
+          allOf:
+          - $ref: '#/components/schemas/CoverColors'
+          nullable: true
+        item_id:
+          type: integer
+          nullable: true
+        added_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - added_at
+      - colors
+      - episodes
+      - genres
+      - image
+      - item_id
+      - media_id
+      - media_type
+      - minutes
+      - released
+      - source
+      - synopsis
+      - title
+      - year
+    SuggestionBaseEnum:
+      enum:
+      - recent
+      - favorite
+      - variety
+      - queue
+      type: string
+      description: |-
+        * `recent` - recent
+        * `favorite` - favorite
+        * `variety` - variety
+        * `queue` - queue
+    SuggestionReason:
+      type: object
+      description: Why a title or a shelf is suggested.
+      properties:
+        kind:
+          $ref: '#/components/schemas/SuggestionReasonKindEnum'
+        title:
+          type: string
+          nullable: true
+        score:
+          type: number
+          format: double
+          nullable: true
+        genre:
+          type: string
+          nullable: true
+        media_type:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/SuggestedMediaEnum'
+          - $ref: '#/components/schemas/NullEnum'
+      required:
+      - genre
+      - kind
+      - media_type
+      - score
+      - title
+    SuggestionReasonKindEnum:
+      enum:
+      - seen
+      - played
+      - favorite
+      - score
+      - popular
+      - variety
+      - queue_night
+      - queue_match
+      - queue_old
+      type: string
+      description: |-
+        * `seen` - seen
+        * `played` - played
+        * `favorite` - favorite
+        * `score` - score
+        * `popular` - popular
+        * `variety` - variety
+        * `queue_night` - queue_night
+        * `queue_match` - queue_match
+        * `queue_old` - queue_old
+    SuggestionShelf:
+      type: object
+      description: Titles suggested for one reason.
+      properties:
+        base:
+          $ref: '#/components/schemas/SuggestionBaseEnum'
+        reason:
+          $ref: '#/components/schemas/SuggestionReason'
+        cards:
+          type: array
+          items:
+            $ref: '#/components/schemas/Suggestion'
+      required:
+      - base
+      - cards
+      - reason
     SyncProgress:
       type: object
       description: How far the job is.
