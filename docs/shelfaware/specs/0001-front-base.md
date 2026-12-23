@@ -305,7 +305,7 @@ No Yamtrack file changes.
 
 One layout route checks the session once and renders the shell; sections are its children. Data goes through TanStack Query and the typed client, as `useMe` already does. The shelf is a single component that receives a list of titles and knows nothing about where they come from, so slices 2 to 6 reuse it and a change of mind costs one file.
 
-**How the shelf decides.** The rule lives in a pure function (width, number of titles, page) → (covers, books, pages), tested without a browser. It starts from the mock's numbers: 150 px minimum cover, 52 px book, 72 px reserved for the arrows. With `usable` as the width left after the arrows, `covers = max(2, floor((usable − 150) / 202))`, plus the display slot and up to that many books. The mock forces at least 4 covers, which breaks into a second row on narrow windows; here the row never wraps.
+**How the shelf decides.** The rule lives in a pure function (width, number of titles, page) → (covers, books, pages), tested without a browser. It starts from the mock's numbers: 150 px minimum cover, 52 px book, 72 px reserved for the arrows. With `usable` as the width left after the arrows, `covers = max(2, floor((usable − 150) / 202))`, plus the display slot and up to that many books. The mock forces at least 4 covers, which breaks into a second row on narrow windows; here the row never wraps. Where even 2 covers would be narrower than 120 px (desktop layout between 768 px and about 900 px, with the media menu), the shelf shows 1 cover, the display slot and 1 book. The cover width depends only on the shelf width, never on the number of titles, so switching media keeps it; for the same reason "everything fits" means fitting at that width.
 
 **Colour tokens** (from the mock):
 

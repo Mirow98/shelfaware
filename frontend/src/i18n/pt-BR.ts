@@ -43,6 +43,7 @@ export default {
     book: 'Livros',
     comic: 'Quadrinhos',
     boardgame: 'Jogos de tabuleiro',
+    boardgameShort: 'Tabuleiro',
   },
   mediaOne: {
     tv: 'Série',

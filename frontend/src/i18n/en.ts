@@ -46,6 +46,7 @@ const en: typeof ptBR = {
     book: 'Books',
     comic: 'Comics',
     boardgame: 'Board games',
+    boardgameShort: 'Board',
   },
   mediaOne: {
     tv: 'TV show',

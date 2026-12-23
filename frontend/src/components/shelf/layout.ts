@@ -1,0 +1,49 @@
+// Quantas capas e quantos livros cabem na estante, sem depender do navegador.
+// Os números vêm do mock (docs/shelfaware/mock).
+
+export const COVER_MIN = 150
+export const COVER_MAX = 200
+export const BOOK = 52
+export const ARROWS = 72
+/** Margem de cada lado da capa dentro da sua vaga. */
+export const COVER_PADDING = 9
+
+// Abaixo disto uma capa não se lê: vale mais mostrar uma só.
+const COVER_FLOOR = 120
+
+export type ShelfLayout = {
+  paged: boolean
+  page: number
+  pages: number
+  /** Primeiro título da página. */
+  start: number
+  /** Títulos que avançam a cada página: os mostrados como capa. */
+  perPage: number
+  covers: number
+  books: number
+  coverWidth: number
+}
+
+/**
+ * `first` é o título que deve continuar à vista: ao mudar a largura, a página
+ * é recalculada a partir dele.
+ */
+export function layoutShelf(width: number, total: number, first: number): ShelfLayout {
+  const usable = width - ARROWS
+
+  // O tamanho da capa depende só da largura, para não mudar ao trocar de mídia.
+  let perPage = Math.floor((usable - COVER_MIN) / (COVER_MIN + BOOK))
+  if (perPage < 2) perPage = (usable - 2 * BOOK) / 3 >= COVER_FLOOR ? 2 : 1
+  const coverWidth = Math.min(COVER_MAX, Math.floor((usable - perPage * BOOK) / (perPage + 1)))
+
+  if (total * coverWidth <= width) {
+    return { paged: false, page: 0, pages: 1, start: 0, perPage: total, covers: total, books: 0, coverWidth }
+  }
+
+  const pages = Math.ceil(total / perPage)
+  const page = Math.min(Math.max(0, Math.floor(first / perPage)), pages - 1)
+  const start = page * perPage
+  const covers = Math.min(perPage, total - start)
+  const books = Math.max(0, Math.min(perPage, total - start - perPage))
+  return { paged: true, page, pages, start, perPage, covers, books, coverWidth }
+}
