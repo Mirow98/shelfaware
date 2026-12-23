@@ -160,6 +160,11 @@ describe('Seu mês', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(trigger).toHaveFocus()
+
+    // E saindo pelo Tab ele também se fecha.
+    await user.click(trigger)
+    screen.getByRole('link', { name: 'Abrir dashboard' }).focus()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
   it('shows other numbers for one media only', async () => {

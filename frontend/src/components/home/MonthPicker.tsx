@@ -43,6 +43,11 @@ export function MonthPicker({ month, current, onPick }: Props) {
       onKeyDown={(event) => {
         if (open && event.key === 'Escape') close()
       }}
+      // Saindo com o Tab o quadro não fica aberto para trás. Sem destino foi um
+      // clique, que o Safari não transforma em foco.
+      onBlur={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+      }}
     >
       <button type="button" aria-label={t('month.previous')} title={t('month.previous')} disabled={month <= OLDEST} onClick={() => onPick(shiftMonth(month, -1))} className={ROUND}>
         <ChevronLeft size={20} aria-hidden="true" />
