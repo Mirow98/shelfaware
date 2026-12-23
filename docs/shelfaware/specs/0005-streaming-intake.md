@@ -1,6 +1,6 @@
 # Spec 0005: Streaming history, from a list of names to the library
 
-- **Status:** Implementation asked by the owner on 2026-12-23; the two open questions follow the recommendation until answered
+- **Status:** Implemented on branch `feat/streaming` (2026-12-23), not yet tried with the owner's file; the two open questions follow the recommendation until answered
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md), [spec 0004](0004-home.md), [spec 0006](0006-netflix-file.md), [spec 0007](0007-sync-api.md), [spec 0008](0008-extension-base.md), [spec 0009](0009-extension-netflix.md), [organizacao-do-codigo.md](../organizacao-do-codigo.md)
@@ -337,12 +337,12 @@ With only a day, midday of that day in the instance's time zone is stored, so no
 
 ## Acceptance criteria
 
-- [ ] Nothing changes in the library before the first confirmation (automated test).
-- [ ] Importing the same thing twice changes nothing the second time (automated test).
-- [ ] Viewings, dates, notes and statuses that existed before are the same after an import, except the changes listed under "Recording" (automated test).
-- [ ] One answer resolves every viewing of a title and is remembered.
-- [ ] Undoing returns the library to what it was, except for later edits (automated test).
-- [ ] Two users cannot see each other's history, answers or imports (automated test).
+- [x] Nothing changes in the library before the first confirmation (automated test).
+- [x] Importing the same thing twice changes nothing the second time (automated test).
+- [x] Viewings, dates, notes and statuses that existed before are the same after an import, except the changes listed under "Recording" (automated test).
+- [x] One answer resolves every viewing of a title and is remembered.
+- [x] Undoing returns the library to what it was, except for later edits (automated test).
+- [x] Two users cannot see each other's history, answers or imports (automated test).
 - [ ] With the owner's file, precision and reach are met.
 - [ ] Tests, type check, build and image pass.
 
@@ -358,6 +358,21 @@ One commit each.
 6. API and the screen with progress, preview, review and undo. **Verify:** component tests; keyboard; screenshots at 390 and 1440 px.
 
 Spec 0006 follows, and both are tried together.
+
+## As implemented
+
+Where the code differs from the design above, or says more than it:
+
+- **Names** are compared ignoring case, accents and punctuation (`streaming/names.py`).
+- **Library first:** the same name and kind among the TMDB titles of the user; when the source gives a year, it must differ by one at most.
+- **Languages** are asked in this order: the service's, the instance's, English. The search stops at the first one with an exact name.
+- **Anime:** the mapping by TMDB numbering (`tmdb_show`) is tried first, then TVDB (`tvdb_show`).
+- **Tables** hold more than listed: the match shown on screen (`matched_title`, `matched_year`, `image`), the language of the batch, and `changes`, the log that undo reads.
+- **API names:** a batch has `stage`, a title has `match` and `named_kind`, so the enums of the other screens keep their names.
+- **One more call:** `GET sync/search/?media=movie|tv&q=&language=`. Yamtrack's search gives no year, and two titles of one name cannot be told apart without it.
+- **Undo** also erases the stored viewings of that import, so the same file can be imported again. The answers about titles are kept.
+- **A title TMDB no longer has** goes to review instead of stopping the import.
+- **The screen** warns about abandoned titles in every file import: a batch does not say which of the two formats it came from.
 
 ## Risks
 

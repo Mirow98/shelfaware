@@ -28,7 +28,8 @@ src/
 │   ├── catalogue.py             # busca no catálogo online (provedores do Yamtrack)
 │   ├── covers.py, durations.py  # cores das lombadas e durações, buscadas em segundo plano
 │   ├── info.py                  # gêneros e número de episódios, também em segundo plano
-│   ├── tasks.py                 # as tarefas do Celery que chamam as três
+│   ├── streaming/               # o que vem dos serviços de streaming (specs 0005 e 0006)
+│   ├── tasks.py                 # as tarefas do Celery: cores, durações, gêneros e importações
 │   ├── management/commands/     # comandos próprios (compute_cover_colors, fetch_durations, fetch_info)
 │   ├── spa.py                   # serve o build do front na rota /app/
 │   ├── static/shelfaware/app/   # build do front (gerado, fora do git)
@@ -179,6 +180,23 @@ Como as peças se encaixam:
 - **Tudo limitado à pessoa logada.** Título, lista ou entrada de outra pessoa respondem 404. Um id que vai para o endereço de um provedor é validado antes (`AddSerializer.media_id`).
 - **Desfazer.** A ação rápida devolve um token assinado com o estado de antes e de depois. Só é aceito por 15 minutos e se nada mudou desde então. Acrescentar um título pode ser desfeito por 5 minutos.
 - **No front**, as gravações passam por `app/changes.ts`, `app/record.ts` e `app/catalogue.ts`: a tela muda na hora quando o resultado é certo (nota, favorito, tags) e espera a resposta quando depende do servidor (status, ação rápida, adicionar).
+
+## Sincronização dos streamings
+
+Specs [0005](specs/0005-streaming-intake.md) e [0006](specs/0006-netflix-file.md). Toda fonte (o arquivo hoje, a extensão depois) entrega a mesma lista a `streaming/intake.py`; dali em diante nada depende da fonte.
+
+| Arquivo em `shelfaware/streaming/` | O que faz |
+| --- | --- |
+| `netflix_file.py` | Lê os dois arquivos da Netflix. O arquivo não é guardado |
+| `intake.py` | Recebe os registros, descarta os repetidos, guarda como chegaram |
+| `matching.py`, `tmdb_data.py`, `names.py` | Que título e que episódio é. Na dúvida, pergunta |
+| `processing.py` | O trabalho em segundo plano: reconhecer, comparar com a biblioteca, gravar |
+| `decisions.py` | O que a pessoa responde: confirmar, escolher, ignorar, desfazer |
+| `summary.py` | O que a tela mostra. Só lê |
+
+A gravação continua em `actions.py` e `episodes.py`. Os endpoints estão em `api/sync.py`, e a tela em `frontend/src/routes/sync.tsx`, `components/sync/` e `app/sync.ts`.
+
+Os testes usam um catálogo inventado no lugar do TMDB (`tests/streaming_base.py`). Arquivo real da Netflix, inteiro ou em parte, nunca vai para o repositório.
 
 ## Cores das lombadas
 

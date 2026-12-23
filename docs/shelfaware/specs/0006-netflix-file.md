@@ -1,6 +1,6 @@
 # Spec 0006: Importing the Netflix file
 
-- **Status:** Implementation asked by the owner on 2026-12-23; the file formats are still to be checked against a real file
+- **Status:** Implemented on branch `feat/streaming` (2026-12-23) from the formats described below, which are still to be checked against a real file (task 1)
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0005](0005-streaming-intake.md) (required; also lists the whole series of specs)
@@ -92,7 +92,7 @@ The user downloads their history from Netflix, drops the file in "Sincronizaçã
 ### Non-functional requirements
 
 - **Limits:** 10 MB and 50,000 rows; the server in front accepts up to 20 MB [Evidence: nginx.conf].
-- **Time:** reading 10,000 rows takes less than 5 s, before recognition starts. `[Confirm]`
+- **Time:** reading 10,000 rows takes less than 5 s, before recognition starts. Measured with invented rows on the development machine: 0.15 s.
 
 ## Affected modules
 
@@ -166,9 +166,9 @@ No migration beyond spec 0005. Removing the feature leaves the imported viewings
 
 ## Acceptance criteria
 
-- [ ] Both formats are read, in Portuguese and English (automated tests).
-- [ ] A file with ambiguous dates asks; one that is clear does not (automated test).
-- [ ] Rows of other profiles and trailers are not stored (automated test).
+- [x] Both formats are read, in Portuguese and English (automated tests, with invented files).
+- [x] A file with ambiguous dates asks; one that is clear does not (automated test).
+- [x] Rows of other profiles and trailers are not stored (automated test).
 - [ ] The file is not on disk, in the database or in the logs after the import.
 - [ ] The owner's file was imported, and precision and reach of spec 0005 were measured and written here.
 - [ ] Tests, type check, build and image pass.
@@ -180,6 +180,14 @@ No migration beyond spec 0005. Removing the feature leaves the imported viewings
 3. Reading the complete file. **Verify:** tests with profiles, trailers and viewings in pieces.
 4. Endpoint and screen. **Verify:** wrong, large and empty files; keyboard and phone.
 5. Trial on a scratch copy of the development database, then by the owner. **Verify:** acceptance criteria; a manual check of 100 titles.
+
+## As implemented
+
+- **"(Episode N)"** at the end of a name is dropped, and not used as the number of the episode until a real file shows what it counts.
+- **A season** is a part between the series and the episode that is a known label with a number, or "Limited Series" / "Minissérie". Without one: the row is an episode when its first part shows a season elsewhere in the file; "Series: X" seen with two or more different endings makes X a season with a name; anything else is left for recognition to decide.
+- **Files saved again** are read in UTF-8, UTF-16 or Windows-1252, with comma, semicolon or tab.
+- **Language** of the names: from the labels in the file; when there is none, the language of the app.
+- **The file** is read inside the request and no part of it is stored but the viewings. This is by design and has no automated test.
 
 ## Risks
 
