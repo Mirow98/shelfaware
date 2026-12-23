@@ -32,7 +32,7 @@ export function ScoreStepper({ value, onSave, button, autoFocus }: Props) {
       <button type="button" aria-label={t('card.lower')} onClick={down} className={button}>
         <Minus size={17} aria-hidden="true" />
       </button>
-      <span aria-live="polite" className="min-w-9 self-center text-center text-[15px] font-bold tabular-nums">
+      <span aria-live="polite" className="min-w-8 flex-none self-center text-center text-[15px] font-bold tabular-nums">
         {formatScore(draft, i18n.language)}
       </span>
       <button ref={first} type="button" aria-label={t('card.raise')} onClick={up} className={button}>

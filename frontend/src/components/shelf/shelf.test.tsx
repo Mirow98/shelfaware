@@ -14,6 +14,7 @@ const titles = (count: number, prefix = 'Título'): Title[] =>
     score: null,
     progress: 0,
     finished_at: null,
+    quick_action: null,
     yamtrack_url: `/details/${index + 1}`,
     colors: null,
     favorite: false,

@@ -12,6 +12,7 @@ const title = (id: number, name: string) => ({
   score: null,
   progress: 0,
   finished_at: null,
+  quick_action: null,
   yamtrack_url: `/details/${id}`,
   colors: null,
   favorite: false,

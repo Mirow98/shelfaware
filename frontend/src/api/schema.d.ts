@@ -73,6 +73,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/items/{item_id}/progress/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record the next step: an episode, hours, pages... */
+        post: operations["items_progress_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/items/{item_id}/progress/undo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Put progress, status and dates back. */
+        post: operations["items_progress_undo_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/library/": {
         parameters: {
             query?: never;
@@ -187,6 +221,8 @@ export interface components {
          * @enum {string}
          */
         MediaTypesEnum: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
+        /** @enum {unknown} */
+        NullEnum: null;
         /** @description What can be changed on a title; only the fields sent are touched. */
         PatchedTitleChange: {
             status?: components["schemas"]["StatusEnum"];
@@ -197,6 +233,33 @@ export interface components {
             score?: number | null;
             favorite?: boolean;
             tags?: string[];
+        };
+        /** @description Body of a quick action. */
+        Progress: {
+            /** @description Minutes for games, pages for books; ignored by the others. */
+            amount?: number;
+        };
+        /**
+         * @description * `chapter` - chapter
+         *     * `episode` - episode
+         *     * `hours` - hours
+         *     * `issue` - issue
+         *     * `pages` - pages
+         *     * `play` - play
+         *     * `watch` - watch
+         * @enum {string}
+         */
+        QuickActionEnum: "chapter" | "episode" | "hours" | "issue" | "pages" | "play" | "watch";
+        /** @description What a quick action did and how to reverse it. */
+        Recorded: {
+            title: components["schemas"]["Title"];
+            season?: number;
+            /** @description Also the chapter, issue or play reached. */
+            episode?: number;
+            /** @description Minutes or pages added. */
+            amount?: number;
+            /** @description Send back to reverse the action. */
+            undo: string;
         };
         /**
          * @description * `Completed` - Completed
@@ -224,10 +287,15 @@ export interface components {
             progress: number;
             /** Format: date-time */
             finished_at: string | null;
+            quick_action: (components["schemas"]["QuickActionEnum"] | components["schemas"]["NullEnum"]) | null;
             yamtrack_url: string;
             colors: components["schemas"]["CoverColors"] | null;
             favorite: boolean;
             tags: string[];
+        };
+        /** @description Body of an undo. */
+        Undo: {
+            token: string;
         };
     };
     responses: never;
@@ -343,6 +411,60 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    items_progress_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Progress"];
+                "application/x-www-form-urlencoded": components["schemas"]["Progress"];
+                "multipart/form-data": components["schemas"]["Progress"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recorded"];
+                };
+            };
+        };
+    };
+    items_progress_undo_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Undo"];
+                "application/x-www-form-urlencoded": components["schemas"]["Undo"];
+                "multipart/form-data": components["schemas"]["Undo"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Title"];
+                };
             };
         };
     };

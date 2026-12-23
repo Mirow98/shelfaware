@@ -116,6 +116,73 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/shelfaware/v1/items/{item_id}/progress/:
+    post:
+      operationId: items_progress_create
+      description: 'Record the next step: an episode, hours, pages...'
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - items
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Progress'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Progress'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Progress'
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recorded'
+          description: ''
+  /api/shelfaware/v1/items/{item_id}/progress/undo/:
+    post:
+      operationId: items_progress_undo_create
+      description: Put progress, status and dates back.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - items
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Undo'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Undo'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Undo'
+        required: true
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Title'
+          description: ''
   /api/shelfaware/v1/library/:
     get:
       operationId: library_retrieve
@@ -398,6 +465,9 @@ components:
         * `book` - book
         * `comic` - comic
         * `boardgame` - boardgame
+    NullEnum:
+      enum:
+      - null
     PatchedTitleChange:
       type: object
       description: What can be changed on a title; only the fields sent are touched.
@@ -419,6 +489,53 @@ components:
             type: string
             maxLength: 40
           maxItems: 20
+    Progress:
+      type: object
+      description: Body of a quick action.
+      properties:
+        amount:
+          type: integer
+          maximum: 100000
+          minimum: 1
+          description: Minutes for games, pages for books; ignored by the others.
+    QuickActionEnum:
+      enum:
+      - chapter
+      - episode
+      - hours
+      - issue
+      - pages
+      - play
+      - watch
+      type: string
+      description: |-
+        * `chapter` - chapter
+        * `episode` - episode
+        * `hours` - hours
+        * `issue` - issue
+        * `pages` - pages
+        * `play` - play
+        * `watch` - watch
+    Recorded:
+      type: object
+      description: What a quick action did and how to reverse it.
+      properties:
+        title:
+          $ref: '#/components/schemas/Title'
+        season:
+          type: integer
+        episode:
+          type: integer
+          description: Also the chapter, issue or play reached.
+        amount:
+          type: integer
+          description: Minutes or pages added.
+        undo:
+          type: string
+          description: Send back to reverse the action.
+      required:
+      - title
+      - undo
     StatusEnum:
       enum:
       - Completed
@@ -469,6 +586,11 @@ components:
           type: string
           format: date-time
           nullable: true
+        quick_action:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/QuickActionEnum'
+          - $ref: '#/components/schemas/NullEnum'
         yamtrack_url:
           type: string
         colors:
@@ -489,11 +611,20 @@ components:
       - image
       - media_type
       - progress
+      - quick_action
       - score
       - status
       - tags
       - title
       - yamtrack_url
+    Undo:
+      type: object
+      description: Body of an undo.
+      properties:
+        token:
+          type: string
+      required:
+      - token
   securitySchemes:
     XSessionTokenAuth:
       type: apiKey

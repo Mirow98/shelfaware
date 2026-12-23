@@ -2,7 +2,12 @@ from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from app.models import Status
-from shelfaware.library import LIBRARY_TYPES, SORTS, enabled_types
+from shelfaware.library import (
+    LIBRARY_TYPES,
+    QUICK_ACTIONS,
+    SORTS,
+    enabled_types,
+)
 
 
 class MeSerializer(serializers.ModelSerializer):
@@ -62,6 +67,10 @@ class TitleSerializer(serializers.Serializer):
     score = serializers.FloatField(allow_null=True)
     progress = serializers.IntegerField()
     finished_at = serializers.DateTimeField(allow_null=True)
+    quick_action = serializers.ChoiceField(
+        choices=sorted(set(QUICK_ACTIONS.values())),
+        allow_null=True,
+    )
     yamtrack_url = serializers.CharField()
     colors = CoverColorsSerializer(allow_null=True)
     favorite = serializers.BooleanField()
@@ -102,6 +111,39 @@ class TitleChangeSerializer(serializers.Serializer):
     def validate_score(self, value):
         """Keep one decimal, what Yamtrack stores."""
         return None if value is None else round(value, 1)
+
+
+class ProgressSerializer(serializers.Serializer):
+    """Body of a quick action."""
+
+    amount = serializers.IntegerField(
+        required=False,
+        min_value=1,
+        max_value=100_000,
+        help_text="Minutes for games, pages for books; ignored by the others.",
+    )
+
+
+class RecordedSerializer(serializers.Serializer):
+    """What a quick action did and how to reverse it."""
+
+    title = TitleSerializer()
+    season = serializers.IntegerField(required=False)
+    episode = serializers.IntegerField(
+        required=False,
+        help_text="Also the chapter, issue or play reached.",
+    )
+    amount = serializers.IntegerField(
+        required=False,
+        help_text="Minutes or pages added.",
+    )
+    undo = serializers.CharField(help_text="Send back to reverse the action.")
+
+
+class UndoSerializer(serializers.Serializer):
+    """Body of an undo."""
+
+    token = serializers.CharField()
 
 
 class ListSerializer(serializers.Serializer):

@@ -14,11 +14,26 @@ from shelfaware.api.serializers import (
     LibrarySerializer,
     ListMembershipSerializer,
     MeSerializer,
+    ProgressSerializer,
+    RecordedSerializer,
     TagListSerializer,
     TitleChangeSerializer,
     TitleSerializer,
+    UndoSerializer,
 )
 from shelfaware.library import describe, library, types_with_titles
+
+PROVIDER_ERRORS = (ProviderAPIError, requests.RequestException)
+
+
+def _provider_down():
+    # Nothing was saved: every change is one transaction.
+    return Response({"detail": "provider_unavailable"}, status=503)
+
+
+def _title(user, item_id):
+    """Return the title as the library shows it now."""
+    return describe(user, [actions.entry_for(user, item_id)])[0]
 
 
 # Yamtrack's LoginRequiredMiddleware would redirect API calls to the login
@@ -61,11 +76,48 @@ class TitleView(APIView):
         change.is_valid(raise_exception=True)
         try:
             actions.change(request.user, entry, change.validated_data)
-        except (ProviderAPIError, requests.RequestException):
-            # Nothing was saved: the change is one transaction.
-            return Response({"detail": "provider unavailable"}, status=503)
-        title = describe(request.user, [actions.entry_for(request.user, item_id)])[0]
-        return Response(TitleSerializer(title).data)
+        except PROVIDER_ERRORS:
+            return _provider_down()
+        return Response(TitleSerializer(_title(request.user, item_id)).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class ProgressView(APIView):
+    """The quick action of a title."""
+
+    @extend_schema(request=ProgressSerializer, responses=RecordedSerializer)
+    def post(self, request, item_id):
+        """Record the next step: an episode, hours, pages..."""
+        entry = actions.entry_for(request.user, item_id)
+        body = ProgressSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        try:
+            done = actions.record(request.user, entry, **body.validated_data)
+        except actions.QuickActionError as error:
+            return Response({"detail": error.reason}, status=409)
+        except PROVIDER_ERRORS:
+            return _provider_down()
+        done["title"] = _title(request.user, item_id)
+        return Response(RecordedSerializer(done).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class UndoView(APIView):
+    """Reverse a quick action."""
+
+    @extend_schema(request=UndoSerializer, responses=TitleSerializer)
+    def post(self, request, item_id):
+        """Put progress, status and dates back."""
+        entry = actions.entry_for(request.user, item_id)
+        body = UndoSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        try:
+            actions.undo(request.user, entry, body.validated_data["token"])
+        except actions.QuickActionError as error:
+            return Response({"detail": error.reason}, status=409)
+        except PROVIDER_ERRORS:
+            return _provider_down()
+        return Response(TitleSerializer(_title(request.user, item_id)).data)
 
 
 @method_decorator(login_not_required, name="dispatch")

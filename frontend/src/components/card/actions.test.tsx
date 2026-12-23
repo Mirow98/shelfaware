@@ -14,6 +14,7 @@ const ALIEN: Title = {
   score: null,
   progress: 1,
   finished_at: null,
+  quick_action: null,
   yamtrack_url: '/details/7',
   colors: null,
   favorite: false,
@@ -269,5 +270,96 @@ describe('lists', () => {
 
     expect(calls).toContain('PUT /api/shelfaware/v1/items/7/lists/3/')
     expect(calls).toContain('DELETE /api/shelfaware/v1/items/7/lists/3/')
+  })
+})
+
+describe('quick action', () => {
+  /** Um título com ação rápida; o servidor de mentira grava e desfaz. */
+  function quickServer(start: Partial<Title>, { fail }: { fail?: [number, string] } = {}) {
+    let title: Title = { ...ALIEN, status: 'In progress', progress: 3, ...start }
+    const before = title
+    const sent: unknown[] = []
+    const calls = mockServer((path, _method, _url, body) => {
+      if (path.endsWith('/me/')) return [200, ME]
+      if (path.endsWith('/progress/undo/')) {
+        sent.push(JSON.parse(body))
+        title = before
+        return [200, title]
+      }
+      if (path.endsWith('/progress/')) {
+        sent.push(JSON.parse(body))
+        if (fail) return [fail[0], { detail: fail[1] }]
+        title = { ...title, progress: title.progress + 1 }
+        return [200, { title, season: 1, episode: 4, undo: 'token' }]
+      }
+      if (path.endsWith('/lists/')) return [200, { results: [] }]
+      if (path.endsWith('/tags/')) return [200, { results: [] }]
+      return [200, { results: [title], total: 1, library_total: 1, next_offset: null, media_types: ['tv'] }]
+    })
+    return { calls, sent }
+  }
+
+  const show = async () => {
+    await renderApp('/biblioteca')
+    await screen.findByText('1 título')
+  }
+
+  it('records from the bar and undoes from the notice', async () => {
+    const { sent } = quickServer({ media_type: 'tv', quick_action: 'episode' })
+    await show()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Próximo episódio: Alien' }))
+
+    expect(await screen.findByText('Alien: T1 E4 visto.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
+
+    expect(await screen.findByText('Alien: desfeito.')).toBeInTheDocument()
+    expect(sent).toEqual([{}, { token: 'token' }])
+  })
+
+  it('undoes with Ctrl+Z too', async () => {
+    const { sent } = quickServer({ media_type: 'anime', quick_action: 'episode' })
+    await show()
+    await userEvent.click(screen.getByRole('button', { name: 'Próximo episódio: Alien' }))
+    await screen.findByText('Alien: episódio 4 visto.')
+
+    await userEvent.keyboard('{Control>}z{/Control}')
+
+    await waitFor(() => expect(sent).toHaveLength(2))
+  })
+
+  it('asks hours and minutes for a game, with the field focused', async () => {
+    const { sent } = quickServer({ media_type: 'game', quick_action: 'hours' })
+    await show()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar horas: Alien' }))
+    const panel = await screen.findByRole('dialog')
+    await waitFor(() => expect(within(panel).getByRole('spinbutton', { name: 'Horas' })).toHaveFocus())
+    await userEvent.keyboard('2')
+    await userEvent.type(within(panel).getByRole('spinbutton', { name: 'Minutos' }), '15{Enter}')
+
+    await waitFor(() => expect(sent).toEqual([{ amount: 135 }]))
+    // Gravou: o painel fecha e o aviso aparece.
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('says there is nothing to watch yet', async () => {
+    quickServer({ media_type: 'tv', quick_action: 'episode' }, { fail: [409, 'nothing_to_watch'] })
+    await show()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Próximo episódio: Alien' }))
+
+    expect(await screen.findByText('Ainda não há episódio lançado para ver em Alien.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).not.toBeInTheDocument()
+  })
+
+  it('offers nothing on a completed title', async () => {
+    quickServer({ status: 'Completed', quick_action: null })
+    await show()
+
+    await userEvent.click(more())
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Marcar como visto|Próximo/ })).not.toBeInTheDocument()
   })
 })

@@ -274,6 +274,27 @@ def _marks(user, item_ids):
     return favorites, tags
 
 
+# What one press on a card records, per media type.
+QUICK_ACTIONS = {
+    "movie": "watch",
+    "tv": "episode",
+    "anime": "episode",
+    "manga": "chapter",
+    "comic": "issue",
+    "boardgame": "play",
+    "game": "hours",
+    "book": "pages",
+}
+
+
+def quick_action(media_type, status):
+    """Return the quick action a title offers, or None."""
+    # Rewatches stay in Yamtrack; a finished game can still be played.
+    if status == Status.COMPLETED.value and media_type != "game":
+        return None
+    return QUICK_ACTIONS.get(media_type)
+
+
 def describe(user, entries):
     """Describe media entries the way the front shows them."""
     favorites, tags = _marks(user, [entry.item_id for entry in entries])
@@ -300,6 +321,7 @@ def _title(media):
         "score": float(media.score) if media.score is not None else None,
         "progress": media.progress,
         "finished_at": media.end_date,
+        "quick_action": quick_action(media.item.media_type, media.status),
         "yamtrack_url": media_url(item),
         "colors": _colors(item),
     }

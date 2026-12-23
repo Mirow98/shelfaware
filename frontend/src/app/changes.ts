@@ -11,7 +11,7 @@ type Change = components['schemas']['PatchedTitleChange']
 type Titles = { results: Title[] }
 
 /** Aplica a mudança ao título em todas as listas guardadas, simples ou em páginas. */
-function patchTitles(client: QueryClient, id: number, change: Partial<Title>) {
+export function patchTitles(client: QueryClient, id: number, change: Partial<Title>) {
   const patch = <T extends Titles>(list: T): T => ({
     ...list,
     results: list.results.map((title) => (title.id === id ? { ...title, ...change } : title)),

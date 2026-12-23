@@ -1,18 +1,49 @@
 """Everything that changes a title, always limited to the user's own library."""
 
+from datetime import datetime
 from decimal import Decimal
 
 from django.apps import apps
+from django.core import signing
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, F, Max, Q
 from django.http import Http404
 from django.utils import timezone
+from django.utils.dateparse import parse_date, parse_datetime
+from simple_history.utils import bulk_update_with_history
 
-from app.models import BasicMedia, Item, MediaTypes, Status
+from app.helpers import is_released_date
+from app.models import (
+    TV,
+    BasicMedia,
+    Episode,
+    Item,
+    MediaTypes,
+    Season,
+    Sources,
+    Status,
+)
+from app.providers import services, tmdb
 from lists.models import CustomList
-from shelfaware.library import LIBRARY_TYPES
+from shelfaware.library import LIBRARY_TYPES, quick_action
 from shelfaware.models import Favorite, Tag, TaggedItem
 from shelfaware.text import fold
+from users.models import QuickWatchDateChoices
+
+UNDO_SALT = "shelfaware.undo"
+UNDO_SECONDS = 15 * 60
+# The fields a quick action may touch on an entry that is not a series.
+STATE_FIELDS = ("status", "progress", "progressed_at", "start_date", "end_date")
+DATE_FIELDS = ("progressed_at", "start_date", "end_date")
+
+
+class QuickActionError(Exception):
+    """A quick action or undo that cannot be done; nothing changed."""
+
+    def __init__(self, reason):
+        """Keep the reason, a short code the front translates."""
+        super().__init__(reason)
+        self.reason = reason
 
 
 def entry_for(user, item_id):
@@ -125,3 +156,200 @@ def tag_names(user):
     """Return the names of the tags in use, in alphabetical order."""
     tags = Tag.objects.filter(user=user, tagged__isnull=False).distinct()
     return [tag.name for tag in tags.order_by("key")]
+
+
+def _now():
+    return timezone.now().replace(second=0, microsecond=0)
+
+
+def _metadata(item, media_type=None, season_numbers=None):
+    return services.get_media_metadata(
+        media_type or item.media_type,
+        item.media_id,
+        item.source,
+        season_numbers,
+    )
+
+
+def _state(media):
+    """Return what a quick action may change, as it is in the database."""
+    if media.item.media_type == MediaTypes.TV.value:
+        seasons = Season.objects.filter(related_tv=media)
+        # Ids only grow, so the count and the newest id tell the new episodes.
+        episodes = Episode.objects.filter(related_season__related_tv=media)
+        total = episodes.aggregate(count=Count("id"), newest=Max("id"))
+        return {
+            "status": TV.objects.values_list("status", flat=True).get(pk=media.pk),
+            "seasons": {
+                str(pk): status for pk, status in seasons.values_list("id", "status")
+            },
+            "episodes": [total["count"], total["newest"] or 0],
+        }
+    row = type(media).objects.values(*STATE_FIELDS).get(pk=media.pk)
+    return {
+        key: value.isoformat() if isinstance(value, datetime) else value
+        for key, value in row.items()
+    }
+
+
+def _advance(media, amount):
+    """Add progress; Yamtrack completes the title when it reaches the end."""
+    idle = (Status.PLANNING.value, Status.PAUSED.value, Status.DROPPED.value)
+    if media.status in idle:
+        media.status = Status.IN_PROGRESS.value
+        _stamp_dates(media)
+    media.progress += amount
+    media.save()
+
+
+def _watch_movie(user, media):
+    """Complete a film, dating it as the user chose for quick marking."""
+    release = None
+    if user.quick_watch_date == QuickWatchDateChoices.RELEASE_DATE:
+        details = _metadata(media.item).get("details", {})
+        day = parse_date(str(details.get("release_date") or ""))
+        if day:
+            release = timezone.make_aware(datetime.combine(day, datetime.min.time()))
+    media.end_date = user.resolve_watch_date(_now(), release)
+    media.status = Status.COMPLETED.value
+    media.save()
+
+
+def _season_in_progress(show):
+    """Return the season being watched, the most recently watched one first."""
+    seasons = Season.objects.filter(
+        related_tv=show,
+        status=Status.IN_PROGRESS.value,
+    ).select_related("item", "related_tv", "user")
+    return (
+        seasons.annotate(watched=Max("episodes__end_date"))
+        .order_by(
+            F("watched").desc(nulls_last=True),
+            "item__season_number",
+        )
+        .first()
+    )
+
+
+def _watch_next_episode(show):
+    """Watch the next released episode, starting a season when needed."""
+    if show.status != Status.IN_PROGRESS.value:
+        show.status = Status.IN_PROGRESS.value
+        show.save()
+    season = _season_in_progress(show)
+    if not season and show._start_next_available_season():
+        season = _season_in_progress(show)
+
+    number = episode = None
+    if season:
+        season_number = season.item.season_number
+        data = _metadata(show.item, MediaTypes.SEASON.value, [season_number])
+        episodes = data["episodes"]
+        current = season.progress
+        if current:
+            number = tmdb.find_next_episode(current, episodes)
+        elif episodes:
+            number = episodes[0]["episode_number"]
+        episode = next(
+            (each for each in episodes if each["episode_number"] == number),
+            None,
+        )
+
+    # Manual series rarely carry air dates; take their episodes as released.
+    released = episode and (
+        is_released_date(episode.get("air_date"))
+        or (show.item.source == Sources.MANUAL.value and not episode.get("air_date"))
+    )
+    if not released:
+        reason = "nothing_to_watch"
+        raise QuickActionError(reason)
+    season.watch(number, _now())
+    return {"season": season.item.season_number, "episode": number}
+
+
+@transaction.atomic
+def record(user, entry, amount=None):
+    """Do the quick action; return what happened and a token to reverse it."""
+    media_type = entry.item.media_type
+    kind = quick_action(media_type, entry.status)
+    if not kind:
+        reason = "not_available"
+        raise QuickActionError(reason)
+    asks = kind in ("hours", "pages")
+    if asks and not amount:
+        reason = "amount_required"
+        raise QuickActionError(reason)
+
+    media = type(entry).objects.select_related("item", "user").get(pk=entry.pk)
+    before = _state(media)
+    done = {}
+    if media_type == MediaTypes.TV.value:
+        done = _watch_next_episode(media)
+    elif kind == "watch":
+        _watch_movie(user, media)
+    else:
+        _advance(media, amount if asks else 1)
+        done = {"amount": amount} if asks else {"episode": media.progress}
+
+    change = {
+        "user": user.id,
+        "entry": [media_type, media.pk],
+        "before": before,
+        "after": _state(media),
+    }
+    done["undo"] = signing.dumps(change, salt=UNDO_SALT, compress=True)
+    return done
+
+
+def _restore_series(user, show, before, after):
+    """Remove what a press created and put the statuses back."""
+    Episode.objects.filter(
+        related_season__related_tv=show,
+        id__gt=before["episodes"][1],
+        id__lte=after["episodes"][1],
+    ).delete()
+    Season.objects.filter(related_tv=show).exclude(id__in=before["seasons"]).delete()
+    seasons = list(Season.objects.filter(related_tv=show))
+    for season in seasons:
+        season.status = before["seasons"][str(season.id)]
+    bulk_update_with_history(seasons, Season, ["status"], default_user=user)
+    show.status = before["status"]
+    bulk_update_with_history([show], TV, ["status"], default_user=user)
+
+
+def _restore_entry(user, media, before):
+    for field in STATE_FIELDS:
+        value = before[field]
+        if field in DATE_FIELDS and value:
+            value = parse_datetime(value)
+        setattr(media, field, value)
+    # A bulk update writes the old values as they are, without recomputing.
+    bulk_update_with_history(
+        [media],
+        type(media),
+        list(STATE_FIELDS),
+        default_user=user,
+    )
+
+
+@transaction.atomic
+def undo(user, entry, token):
+    """Reverse a quick action, only if nothing changed since."""
+    try:
+        change = signing.loads(token, salt=UNDO_SALT, max_age=UNDO_SECONDS)
+    except signing.BadSignature as error:
+        reason = "expired"
+        raise QuickActionError(reason) from error
+
+    media = type(entry).objects.select_related("item", "user").get(pk=entry.pk)
+    same = change["user"] == user.id and change["entry"] == [
+        entry.item.media_type,
+        entry.pk,
+    ]
+    if not same or _state(media) != change["after"]:
+        reason = "changed"
+        raise QuickActionError(reason)
+    if entry.item.media_type == MediaTypes.TV.value:
+        _restore_series(user, media, change["before"], change["after"])
+    else:
+        _restore_entry(user, media, change["before"])

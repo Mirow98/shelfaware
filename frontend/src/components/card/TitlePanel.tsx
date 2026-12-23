@@ -4,6 +4,7 @@ import type { components } from '../../api/schema'
 import { yamtrackUrl } from '../../app/yamtrack'
 import { formatScore, type Title } from '../title'
 import { ListPicker } from './ListPicker'
+import { QuickSection } from './QuickSection'
 import { ScoreStepper } from './ScoreStepper'
 import { StatusPicker } from './StatusPicker'
 import { TagEditor } from './TagEditor'
@@ -13,14 +14,25 @@ type Change = components['schemas']['PatchedTitleChange']
 const ROW = 'flex h-11 flex-none items-center gap-3 rounded-lg bg-control px-4 text-sm font-semibold hover:bg-selected'
 const STEP = 'grid size-11 flex-none place-items-center rounded-lg bg-control hover:bg-selected'
 
-type Props = { title: Title; saving: boolean; onSave: (change: Change, message?: string) => void }
+type Props = {
+  title: Title
+  saving: boolean
+  recording: boolean
+  focusAmount: boolean
+  onRecord: (amount?: number) => void
+  onSave: (change: Change, message?: string) => void
+}
 
-export function TitlePanel({ title, saving, onSave }: Props) {
+export function TitlePanel({ title, saving, recording, focusAmount, onRecord, onSave }: Props) {
   const { t, i18n } = useTranslation()
   const score = title.score === null ? null : formatScore(title.score, i18n.language)
 
   return (
     <>
+      {title.quick_action && (
+        <QuickSection kind={title.quick_action} busy={recording} focus={focusAmount} onRecord={onRecord} />
+      )}
+
       <button type="button" aria-pressed={title.favorite} onClick={() => onSave({ favorite: !title.favorite })} className={ROW}>
         <Heart size={18} aria-hidden="true" fill={title.favorite ? 'currentColor' : 'none'} />
         {t('card.favorite')}

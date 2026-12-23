@@ -11,6 +11,16 @@ urlpatterns = [
         name="shelfaware_api_title",
     ),
     path(
+        "items/<int:item_id>/progress/",
+        views.ProgressView.as_view(),
+        name="shelfaware_api_progress",
+    ),
+    path(
+        "items/<int:item_id>/progress/undo/",
+        views.UndoView.as_view(),
+        name="shelfaware_api_undo",
+    ),
+    path(
         "items/<int:item_id>/lists/",
         views.TitleListsView.as_view(),
         name="shelfaware_api_title_lists",

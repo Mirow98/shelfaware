@@ -15,6 +15,7 @@ const TITLE: Title = {
   score: 8.5,
   progress: 1,
   finished_at: null,
+  quick_action: null,
   yamtrack_url: '/details/tmdb/movie/1/um-filme',
   colors: null,
   favorite: false,

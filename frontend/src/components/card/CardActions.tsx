@@ -4,17 +4,19 @@ import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { useRefreshLibrary, useTitleChange } from '../../app/changes'
 import { useNotify } from '../../app/notify'
+import { useQuickAction } from '../../app/record'
 import type { components } from '../../api/schema'
 import { DialogPanel, DialogRoot, DialogTrigger } from '../ui/dialog'
 import type { Title } from '../title'
+import { asksAmount, QUICK_ICONS } from './quick'
 import { ScoreStepper } from './ScoreStepper'
 import { TitlePanel } from './TitlePanel'
 
 type Change = components['schemas']['PatchedTitleChange']
 
-const ROUND = 'grid size-11 place-items-center rounded-full bg-black/75 text-ink hover:bg-black'
-// Com mouse ou teclado cabem quatro botões sobre a capa.
-const SMALL = 'grid size-9 flex-none place-items-center rounded-full bg-black/75 text-ink hover:bg-black'
+const ROUND = 'grid place-items-center rounded-full bg-black/75 text-ink hover:bg-black aria-disabled:opacity-60'
+// Com mouse ou teclado são quatro botões sobre a capa: encolhem com ela.
+const SMALL = `${ROUND} aspect-square max-w-9 min-w-0 flex-1`
 const HOVER_ONLY = `${SMALL} [@media(hover:none)]:hidden`
 
 /**
@@ -25,11 +27,40 @@ export function CardActions({ title }: { title: Title }) {
   const { t } = useTranslation()
   const notify = useNotify()
   const change = useTitleChange()
+  const quick = useQuickAction()
   const refresh = useRefreshLibrary()
   const [scoring, setScoring] = useState(false)
+  const [open, setOpen] = useState(false)
+  const [focusAmount, setFocusAmount] = useState(false)
   const star = useRef<HTMLButtonElement>(null)
-  const open = useRef(false)
+  const isOpen = useRef(false)
   const changed = useRef(false)
+  const busy = useRef(false)
+  const kind = title.quick_action
+  const QuickIcon = kind && QUICK_ICONS[kind]
+
+  const show = (next: boolean) => {
+    isOpen.current = next
+    setOpen(next)
+    if (!next) {
+      setFocusAmount(false)
+      if (changed.current) refresh()
+    }
+    changed.current = false
+  }
+
+  const record = (amount?: number) => {
+    // A trava segura o segundo toque antes mesmo de a tela redesenhar.
+    if (busy.current) return
+    busy.current = true
+    quick.mutate(
+      { title, amount },
+      {
+        onSuccess: () => isOpen.current && show(false),
+        onSettled: () => (busy.current = false),
+      },
+    )
+  }
 
   /** Gravação feita na barra: a lista se refaz em seguida. */
   const save = (patch: Change) => change.mutate({ title, change: patch }, { onSuccess: refresh })
@@ -44,7 +75,7 @@ export function CardActions({ title }: { title: Title }) {
         onSuccess: () => {
           if (message) notify(message)
           // Resposta que chegou depois de fechar.
-          if (!open.current) refresh()
+          if (!isOpen.current) refresh()
         },
       },
     )
@@ -56,15 +87,9 @@ export function CardActions({ title }: { title: Title }) {
   }
 
   return (
-    <DialogRoot
-      onOpenChange={(next) => {
-        open.current = next
-        if (!next && changed.current) refresh()
-        changed.current = false
-      }}
-    >
+    <DialogRoot open={open} onOpenChange={show}>
       <div
-        className={`absolute inset-x-0 bottom-0 flex justify-end gap-1 p-1.5 [@media(hover:hover)]:justify-center [@media(hover:hover)]:bg-linear-to-t [@media(hover:hover)]:from-black/80 [@media(hover:hover)]:pt-8 [@media(hover:hover)]:pb-2.5 [@media(hover:hover)]:transition-opacity ${
+        className={`absolute inset-x-0 bottom-0 flex justify-end gap-0.5 p-1.5 [@media(hover:hover)]:px-0.5 [@media(hover:hover)]:justify-center [@media(hover:hover)]:bg-linear-to-t [@media(hover:hover)]:from-black/80 [@media(hover:hover)]:pt-8 [@media(hover:hover)]:pb-2.5 [@media(hover:hover)]:transition-opacity ${
           scoring
             ? ''
             : '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-has-[:focus-visible]:opacity-100'
@@ -74,7 +99,7 @@ export function CardActions({ title }: { title: Title }) {
           <div
             role="group"
             aria-label={t('card.scoreOf', { title: title.title })}
-            className="flex gap-1"
+            className="flex w-full min-w-0 justify-center gap-0.5"
             onKeyDown={(event) => event.key === 'Escape' && closeScore()}
             onBlur={(event) => {
               if (!event.currentTarget.contains(event.relatedTarget)) setScoring(false)
@@ -92,6 +117,23 @@ export function CardActions({ title }: { title: Title }) {
           </div>
         ) : (
           <>
+            {kind && QuickIcon && (
+              <button
+                type="button"
+                aria-label={t(`quick.of.${kind}`, { title: title.title })}
+                title={t(`quick.label.${kind}`)}
+                aria-disabled={quick.isPending}
+                aria-busy={quick.isPending}
+                onClick={() => {
+                  if (!asksAmount(kind)) return record()
+                  setFocusAmount(true)
+                  show(true)
+                }}
+                className={HOVER_ONLY}
+              >
+                <QuickIcon size={18} aria-hidden="true" className={quick.isPending ? 'animate-pulse' : ''} />
+              </button>
+            )}
             <button
               ref={star}
               type="button"
@@ -115,7 +157,7 @@ export function CardActions({ title }: { title: Title }) {
             <DialogTrigger
               aria-label={t('card.moreOf', { title: title.title })}
               title={t('card.more')}
-              className={`${ROUND} [@media(hover:hover)]:size-9`}
+              className={`${ROUND} size-11 [@media(hover:hover)]:aspect-square [@media(hover:hover)]:h-auto [@media(hover:hover)]:w-auto [@media(hover:hover)]:max-w-9 [@media(hover:hover)]:min-w-0 [@media(hover:hover)]:flex-1`}
             >
               <Ellipsis size={20} aria-hidden="true" />
             </DialogTrigger>
@@ -126,6 +168,9 @@ export function CardActions({ title }: { title: Title }) {
         <TitlePanel
           title={title}
           saving={change.isPending && change.variables.change.status !== undefined}
+          recording={quick.isPending}
+          focusAmount={focusAmount}
+          onRecord={record}
           onSave={saveFromPanel}
         />
       </DialogPanel>
