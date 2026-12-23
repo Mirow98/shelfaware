@@ -55,6 +55,7 @@ def episode(number, days=10, **more):
         "external_series_id": "800",
         "season": 1,
         "episode": number,
+        "season_size": 3,
         **more,
     }
 

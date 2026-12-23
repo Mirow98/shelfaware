@@ -106,6 +106,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/discover/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the featured titles and the shelves, from what is stored. */
+        get: operations["discover_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/discover/dismissed/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Never suggest this title again. */
+        post: operations["discover_dismissed_create"];
+        /** @description Let the title be suggested again. */
+        delete: operations["discover_dismissed_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/discover/ranking/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the ten most popular of a media. */
+        get: operations["discover_ranking_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/entries/{media_type}/{entry_id}/": {
         parameters: {
             query?: never;
@@ -723,6 +775,12 @@ export interface components {
             media_id: string;
             /** @default Planning */
             status: components["schemas"]["StatusEnum"];
+            score?: number | null;
+            /**
+             * Format: date-time
+             * @description When it was watched; null, unknown; absent, as usual.
+             */
+            date?: string | null;
         };
         /** @description The title added, or the one that was already there. */
         Added: {
@@ -1035,6 +1093,23 @@ export interface components {
          * @enum {string}
          */
         DateOrderEnum: "dmy" | "mdy";
+        /** @description The featured suggestions and the shelves of one base. */
+        Discover: {
+            /** @description False for a media not covered. */
+            supported: boolean;
+            /** @description Nothing was fetched yet. */
+            preparing: boolean;
+            featured: components["schemas"]["Featured"][];
+            shelves: components["schemas"]["SuggestionShelf"][];
+            dismissed: components["schemas"]["Dismissed"][];
+        };
+        /** @description A title never to be suggested. */
+        Dismissed: {
+            media_type: components["schemas"]["SuggestedMediaEnum"];
+            source: string;
+            media_id: string;
+            title: string;
+        };
         /** @description A title waiting for the user to say which it is. */
         Doubt: {
             id: number;
@@ -1083,6 +1158,28 @@ export interface components {
             release_date: string | null;
             kind: components["schemas"]["KindEnum"];
         };
+        /** @description One of the titles shown one at a time. */
+        Featured: {
+            media_type: components["schemas"]["SuggestedMediaEnum"];
+            source: string;
+            media_id: string;
+            title: string;
+            /** Format: uri */
+            image: string | null;
+            year: number | null;
+            /** @description It can be said to be watched. */
+            released: boolean;
+            genres: string[];
+            /** @description Of the film or of an episode; a game's time to beat. */
+            minutes: number | null;
+            episodes: number | null;
+            synopsis: string;
+            colors: components["schemas"]["CoverColors"] | null;
+            item_id: number | null;
+            /** Format: date-time */
+            added_at: string | null;
+            reason: components["schemas"]["SuggestionReason"];
+        };
         /** @description How many titles have a genre. */
         GenreCount: {
             name: string;
@@ -1118,7 +1215,7 @@ export interface components {
             /** @description Those that can be added. */
             available: components["schemas"]["Section"][];
             /** @description Enabled types that have at least one title. */
-            media_types: components["schemas"]["MediaTypesEnum"][];
+            media_types: components["schemas"]["MediaTypeEnum"][];
         };
         /** @description The sections to keep on Início, in order. */
         HomeSections: {
@@ -1164,7 +1261,7 @@ export interface components {
             /** @description With `list`: its entries that are not in the library. */
             outside_list: number | null;
             /** @description Enabled types that have at least one title. */
-            media_types: components["schemas"]["MediaTypesEnum"][];
+            media_types: components["schemas"]["MediaTypeEnum"][];
         };
         /** @description The library as it is today. */
         LibraryStatus: {
@@ -1226,18 +1323,6 @@ export interface components {
          * @enum {string}
          */
         MediaTypeEnum: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
-        /**
-         * @description * `tv` - tv
-         *     * `movie` - movie
-         *     * `anime` - anime
-         *     * `manga` - manga
-         *     * `game` - game
-         *     * `book` - book
-         *     * `comic` - comic
-         *     * `boardgame` - boardgame
-         * @enum {string}
-         */
-        MediaTypesEnum: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
         /** @description The time one media took. */
         MinutesPart: {
             media_type: components["schemas"]["MediaTypeEnum"];
@@ -1391,6 +1476,8 @@ export interface components {
             year?: number;
             season?: number;
             episode?: number;
+            /** @description How many episodes the service says the season has. */
+            season_size?: number;
             season_name?: string;
             episode_name?: string;
             /** @description Percentage. */
@@ -1446,6 +1533,29 @@ export interface components {
          * @enum {string}
          */
         QuickActionEnum: "chapter" | "episode" | "hours" | "issue" | "pages" | "play" | "watch";
+        /** @description A popular title, with what the user already has of it. */
+        Ranked: {
+            position: number;
+            media_type: components["schemas"]["SuggestedMediaEnum"];
+            source: string;
+            media_id: string;
+            title: string;
+            /** Format: uri */
+            image: string | null;
+            year: number | null;
+            genres: string[];
+            item_id: number | null;
+            status: (components["schemas"]["StatusEnum"] | components["schemas"]["NullEnum"]) | null;
+            /** Format: double */
+            score: number | null;
+        };
+        /** @description The ten most popular of a media. */
+        Ranking: {
+            preparing: boolean;
+            genres: string[];
+            taste: string[];
+            results: components["schemas"]["Ranked"][];
+        };
         /** @description The scores of the period. */
         Ratings: {
             /** Format: double */
@@ -1666,6 +1776,71 @@ export interface components {
              * @description Empty means: send everything.
              */
             last_viewing_at: string | null;
+        };
+        /**
+         * @description * `movie` - movie
+         *     * `tv` - tv
+         *     * `anime` - anime
+         *     * `game` - game
+         * @enum {string}
+         */
+        SuggestedMediaEnum: "movie" | "tv" | "anime" | "game";
+        /** @description A title suggested: new to the user, or waiting in the queue. */
+        Suggestion: {
+            media_type: components["schemas"]["SuggestedMediaEnum"];
+            source: string;
+            media_id: string;
+            title: string;
+            /** Format: uri */
+            image: string | null;
+            year: number | null;
+            /** @description It can be said to be watched. */
+            released: boolean;
+            genres: string[];
+            /** @description Of the film or of an episode; a game's time to beat. */
+            minutes: number | null;
+            episodes: number | null;
+            synopsis: string;
+            colors: components["schemas"]["CoverColors"] | null;
+            item_id: number | null;
+            /** Format: date-time */
+            added_at: string | null;
+        };
+        /**
+         * @description * `recent` - recent
+         *     * `favorite` - favorite
+         *     * `variety` - variety
+         *     * `queue` - queue
+         * @enum {string}
+         */
+        SuggestionBaseEnum: "recent" | "favorite" | "variety" | "queue";
+        /** @description Why a title or a shelf is suggested. */
+        SuggestionReason: {
+            kind: components["schemas"]["SuggestionReasonKindEnum"];
+            title: string | null;
+            /** Format: double */
+            score: number | null;
+            genre: string | null;
+            media_type: (components["schemas"]["SuggestedMediaEnum"] | components["schemas"]["NullEnum"]) | null;
+        };
+        /**
+         * @description * `seen` - seen
+         *     * `played` - played
+         *     * `favorite` - favorite
+         *     * `score` - score
+         *     * `popular` - popular
+         *     * `variety` - variety
+         *     * `queue_night` - queue_night
+         *     * `queue_match` - queue_match
+         *     * `queue_old` - queue_old
+         * @enum {string}
+         */
+        SuggestionReasonKindEnum: "seen" | "played" | "favorite" | "score" | "popular" | "variety" | "queue_night" | "queue_match" | "queue_old";
+        /** @description Titles suggested for one reason. */
+        SuggestionShelf: {
+            base: components["schemas"]["SuggestionBaseEnum"];
+            reason: components["schemas"]["SuggestionReason"];
+            cards: components["schemas"]["Suggestion"][];
         };
         /** @description How far the job is. */
         SyncProgress: {
@@ -2079,6 +2254,131 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScoreTitles"];
+                };
+            };
+        };
+    };
+    discover_retrieve: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `mixed` - mixed
+                 *     * `recent` - recent
+                 *     * `favorite` - favorite
+                 *     * `variety` - variety
+                 *     * `queue` - queue
+                 */
+                base?: "mixed" | "recent" | "favorite" | "variety" | "queue";
+                /**
+                 * @description * `tv` - tv
+                 *     * `movie` - movie
+                 *     * `anime` - anime
+                 *     * `manga` - manga
+                 *     * `game` - game
+                 *     * `book` - book
+                 *     * `comic` - comic
+                 *     * `boardgame` - boardgame
+                 */
+                media?: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Discover"];
+                };
+            };
+        };
+    };
+    discover_dismissed_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Dismissed"];
+                "application/x-www-form-urlencoded": components["schemas"]["Dismissed"];
+                "multipart/form-data": components["schemas"]["Dismissed"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    discover_dismissed_destroy: {
+        parameters: {
+            query: {
+                media_id: string;
+                /**
+                 * @description * `movie` - movie
+                 *     * `tv` - tv
+                 *     * `anime` - anime
+                 *     * `game` - game
+                 */
+                media_type: "movie" | "tv" | "anime" | "game";
+                source: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    discover_ranking_retrieve: {
+        parameters: {
+            query: {
+                genre?: string[];
+                /**
+                 * @description * `movie` - movie
+                 *     * `tv` - tv
+                 *     * `anime` - anime
+                 *     * `game` - game
+                 */
+                media: "movie" | "tv" | "anime" | "game";
+                /**
+                 * @description * `all` - all
+                 *     * `taste` - taste
+                 *     * `genres` - genres
+                 */
+                mode?: "all" | "taste" | "genres";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ranking"];
                 };
             };
         };

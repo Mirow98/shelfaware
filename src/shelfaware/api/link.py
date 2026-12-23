@@ -145,6 +145,10 @@ class PartViewingSerializer(serializers.Serializer):
     year = serializers.IntegerField(required=False)
     season = serializers.IntegerField(required=False)
     episode = serializers.IntegerField(required=False)
+    season_size = serializers.IntegerField(
+        required=False,
+        help_text="How many episodes the service says the season has.",
+    )
     season_name = serializers.CharField(required=False)
     episode_name = serializers.CharField(required=False)
     progress = serializers.IntegerField(required=False, help_text="Percentage.")

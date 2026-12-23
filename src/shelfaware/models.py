@@ -332,6 +332,10 @@ class StreamingViewing(models.Model):
     day = models.DateField()
     season = models.PositiveSmallIntegerField(null=True, blank=True)
     episode = models.PositiveIntegerField(null=True, blank=True)
+    # How many episodes the service says the season has.
+    season_size = models.PositiveSmallIntegerField(null=True, blank=True)
+    # The season and number above were said by the user, not by the service.
+    answered = models.BooleanField(default=False)
     season_name = models.CharField(max_length=200, blank=True)
     episode_name = models.CharField(max_length=500, blank=True)
     # How much was watched, as a percentage or as time; empty when not said.

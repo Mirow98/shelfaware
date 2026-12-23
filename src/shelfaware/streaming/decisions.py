@@ -170,7 +170,11 @@ def answer_episodes(viewings, *, season=None, episode=None):
         waiting.update(state=STATE.IGNORED)
         return
     ids = list(waiting.values_list("pk", flat=True))
-    StreamingViewing.objects.filter(pk__in=ids).update(season=season, episode=episode)
+    StreamingViewing.objects.filter(pk__in=ids).update(
+        season=season,
+        episode=episode,
+        answered=True,
+    )
     _again(StreamingViewing.objects.filter(pk__in=ids))
 
 
