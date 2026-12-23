@@ -1,6 +1,6 @@
 # Spec 0003: Title pages (slice 3)
 
-- **Status:** Approved by the owner on 2026-12-22, after a review against the code of spec 0002 (see "What the review changed"). Part A in progress
+- **Status:** Approved by the owner on 2026-12-22, after a review against the code of spec 0002 (see "What the review changed"). Part A implemented on 2026-12-22; part B not started
 - **Date:** 2026-12-22
 - **Owner:** Project owner
 - **Related:** [spec 0001](0001-front-base.md), [spec 0002](0002-library.md), [direcionamento.md](../direcionamento.md), [interface mock](../mock/README.md) (`Filme.dc.html`, `Jogo.dc.html`, `Serie.dc.html`, `Celular-Serie.dc.html`)
@@ -382,7 +382,7 @@ A title is addressed by `media type / source / provider id`, which exists before
 
 ## Acceptance criteria
 
-- [ ] Covers of the four media types open the new page; back returns to the same place.
+- [x] Covers of the four media types open the new page; back returns to the same place.
 - [ ] Each type shows its own tabs and blocks, with empty ones omitted, on desktop and phone.
 - [ ] With the provider down, the user's data still shows; score, favourite, tags, lists, notes and dates can be changed, and nothing is left half saved.
 - [ ] Marking, unmarking, rewatching and "all released" leave the data as Yamtrack would (automated tests, including season finale, last episode, gaps and specials).

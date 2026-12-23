@@ -104,7 +104,7 @@ function Page({ identity, name, data, info, error, retry }: PageProps) {
   // continuar legível sobre qualquer uma.
   const colors = title?.colors
   const background = colors
-    ? `color-mix(in srgb, ${colors.accent} 16%, color-mix(in srgb, ${colors.background} 30%, var(--color-sidebar)))`
+    ? `color-mix(in srgb, ${colors.accent} 14%, color-mix(in srgb, ${colors.background} 22%, var(--color-sidebar)))`
     : 'var(--color-panel)'
   const accent = colors ? `color-mix(in srgb, ${colors.accent} 75%, white)` : 'var(--color-ink)'
   const poster = {
@@ -113,6 +113,8 @@ function Page({ identity, name, data, info, error, retry }: PageProps) {
     image: title?.image ?? info?.image ?? null,
     favorite: title?.favorite,
   }
+  // Mais claro que a linha: uma cor de capa escura não serviria para texto.
+  const lettering = colors ? `color-mix(in srgb, ${colors.accent} 35%, white)` : 'var(--color-soft)'
   const studio = info?.studios[0]
 
   const panel = (
@@ -149,7 +151,7 @@ function Page({ identity, name, data, info, error, retry }: PageProps) {
             <div>
               <h1 className="text-3xl leading-tight font-extrabold break-words [font-stretch:80%] md:text-5xl">{name}</h1>
               {studio && (
-                <p className="mt-1.5" style={{ color: accent }}>
+                <p className="mt-1.5" style={{ color: lettering }}>
                   {studio}
                 </p>
               )}

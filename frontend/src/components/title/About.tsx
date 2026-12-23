@@ -112,7 +112,8 @@ function OwnScore({ title }: { title: Title }) {
   )
 }
 
-const CHIP = 'flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium'
+// No toque, do tamanho dos outros alvos.
+const CHIP = 'flex h-11 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium md:h-8'
 
 export function Chips({ title, info }: { title: Title | null; info?: TitleInfo }) {
   const { t } = useTranslation()
