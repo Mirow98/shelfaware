@@ -1,6 +1,6 @@
 # Spec 0008: The Firefox extension, installed and connected
 
-- **Status:** Approved by the owner on 2026-12-23. Built the same day on branch `feat/sync-api`; signing, installing and the restart check (end of task 6) are left to the owner
+- **Status:** Approved by the owner on 2026-12-23. Built the same day; the owner signed and installed the file, and it was still there and connected after restarting Firefox
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0005](0005-streaming-intake.md) (lists the whole series of specs), [spec 0007](0007-sync-api.md) (required, except for task 1), [spec 0009](0009-extension-netflix.md)
@@ -216,7 +216,7 @@ No message carries the key, a cookie or what was watched. The page gets the resu
 
 ## Acceptance criteria
 
-- [ ] The signed file installs in the owner's Firefox and survives a restart.
+- [x] The signed file installs in the owner's Firefox and survives a restart.
 - [x] Connecting works from the page and by hand, in the development and real addresses.
 - [x] "Sincronizar agora" sends invented data, with progress on the page, and it appears in the preview of spec 0005.
 - [x] Messages from another address or port are ignored (automated test).
@@ -259,13 +259,12 @@ Where the code differs from the design above, or says more than it:
 - **Permission prompt:** the background script waits up to 2 minutes for it, since the window may close meanwhile.
 - **Notices on the page** are on the "Sincronização" screen only; the mark on the icon covers the rest.
 - **Server, outside the scope above:** a title with nothing left to record (import discarded or undone) no longer waits for an answer in the review.
-- **The data consent** (`websiteContent`) is still to be confirmed by Mozilla's validation, at the first signature.
 
 ### How it was checked
 
 Automated tests of the extension (69) and of the page, and a script in a headless Firefox 162 with the extension loaded as temporary, against a throwaway instance: connecting through the icon and by hand, on the built front, on the Vite server and on an `http` address outside the computer; the real permission prompt, denied and allowed; the trial sync up to the preview; a page on another port of the same machine, where the bridge runs and stays silent; disconnecting; and, with the background script stopped by Firefox for being idle, the alarm waking it to call the server and the page still able to ask for a sync.
 
-Not checked, because it needs the signed file in the owner's Firefox: installation, restart, and a newer version over the older one. Long syncs while Firefox may stop the idle background script are for spec 0009.
+Checked by the owner with the signed file: installation and restart. Mozilla accepted the data consent when signing. Not checked yet: a newer version over the older one. Long syncs while Firefox may stop the idle background script are for spec 0009.
 
 ## References
 
