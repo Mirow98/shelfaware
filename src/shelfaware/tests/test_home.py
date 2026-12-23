@@ -79,6 +79,16 @@ class HomeApiTests(LibraryTestCase):
         response = self.client.get(CONTINUE_URL + "?media=nope")
         self.assertEqual(response.status_code, 400)
 
+    def test_one_that_now_belongs_follows_those_on_screen(self, _):
+        shown = self.add(Game, "game", "Shown", status=Status.IN_PROGRESS)
+        self.add(Game, "game", "Started since", status=Status.IN_PROGRESS)
+        self.add(Game, "game", "Done")
+
+        self.assertEqual(
+            self.titles(f"?keep={shown.item_id}"),
+            ["Shown", "Started since"],
+        )
+
     def test_holds_the_first_forty_and_says_how_many(self, _):
         for n in range(42):
             self.add(Game, "game", f"Jogo {n}", status=Status.PAUSED)

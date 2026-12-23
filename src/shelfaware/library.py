@@ -219,13 +219,22 @@ def _load(user, rows):
 
 
 def library(
-    user, *, media=None, sort="touched", offset=0, limit=40, keep=None, **filters
+    user,
+    *,
+    media=None,
+    sort="touched",
+    offset=0,
+    limit=40,
+    keep=None,
+    fill=False,
+    **filters,
 ):
     """Return one page of the library.
 
     `library_total` counts what the media choice alone would list, so the front
     can say "7 of 19". `keep` returns those titles instead, by item id and in
-    that order, whether or not they still pass the filters.
+    that order, whether or not they still pass the filters; with `fill`, others
+    that pass them follow while there is room.
     """
     types = [value for value in enabled_types(user) if media in (None, value)]
     with_touched = sort in ("touched", "continue")
@@ -241,15 +250,20 @@ def library(
         matched = [row for row in matched if row.item_id in listed]
     total = len(matched)
     end = offset + limit
+    if sort == "listed":
+        matched.sort(
+            key=lambda row: (_newest_first(listed.get(row.item_id)), -row.entry_id),
+        )
+    else:
+        matched.sort(key=KEYS[sort])
     if keep:
         by_item = {row.item_id: row for row in rows}
         page = [by_item[item_id] for item_id in keep if item_id in by_item]
+        if fill:
+            others = [row for row in matched if row.item_id not in keep]
+            page += others[: max(0, limit - len(page))]
     else:
-        if sort == "listed":
-            key = lambda row: (_newest_first(listed.get(row.item_id)), -row.entry_id)  # noqa: E731
-        else:
-            key = KEYS[sort]
-        page = sorted(matched, key=key)[offset:end]
+        page = matched[offset:end]
 
     return {
         "results": describe(user, _load(user, page)),

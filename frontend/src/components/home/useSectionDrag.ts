@@ -40,7 +40,10 @@ export function useSectionDrag(ids: string[], onMove: (id: string, to: number) =
         const box = node.getBoundingClientRect()
         return box.top + box.height / 2 < y!
       })
-      setDrag({ id: dragging, to: above.length })
+      const next = { id: dragging, to: above.length }
+      // Já vale para quem soltar antes de a tela redesenhar.
+      latest.current.drag = next
+      setDrag(next)
     }
     let frame = requestAnimationFrame(function scroll() {
       const by = y === null ? 0 : y < EDGE ? -SPEED : y > window.innerHeight - EDGE ? SPEED : 0

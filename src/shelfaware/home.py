@@ -99,7 +99,8 @@ def continuing(user, media=None, keep=None):
 
     What is in progress and then what is paused, last touched first; for films,
     the queue, last added first. `keep` asks for the titles already on screen
-    instead, in the same order, so a card stays put after being recorded.
+    in the same order, so a card stays put after being recorded; one that has
+    just come to belong here follows them.
     """
     queue = media == MediaTypes.MOVIE.value
     page = library(
@@ -109,6 +110,7 @@ def continuing(user, media=None, keep=None):
         status=(Status.PLANNING.value,) if queue else CONTINUE_STATUSES,
         limit=SHELF_LIMIT,
         keep=keep,
+        fill=True,
     )
     titles = page["results"]
     steps = _next_steps(user, titles)
