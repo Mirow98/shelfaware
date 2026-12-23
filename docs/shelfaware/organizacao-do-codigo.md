@@ -20,11 +20,13 @@ src/
 │   ├── locale/                  # traduções das strings próprias
 │   ├── api/                     # endpoints DRF do front novo (/api/shelfaware/v1/)
 │   ├── library.py               # consultas da biblioteca: as leituras do Yamtrack ficam aqui
-│   ├── home.py                  # seções do Início: continuar, lançamentos e a disposição salva
+│   ├── home.py                  # seções do Início: mês, continuar, lançamentos e a disposição salva
+│   ├── activity.py              # o que foi visto, jogado e lido em cada dia (vale para o mês e a página do título)
 │   ├── actions.py               # tudo que grava, pelas regras dos modelos do Yamtrack
 │   ├── catalogue.py             # busca no catálogo online (provedores do Yamtrack)
-│   ├── covers.py, tasks.py      # cores das lombadas, calculadas em segundo plano
-│   ├── management/commands/     # comandos próprios (compute_cover_colors)
+│   ├── covers.py, durations.py  # cores das lombadas e durações, buscadas em segundo plano
+│   ├── tasks.py                 # as tarefas do Celery que chamam as duas
+│   ├── management/commands/     # comandos próprios (compute_cover_colors, fetch_durations)
 │   ├── spa.py                   # serve o build do front na rota /app/
 │   ├── static/shelfaware/app/   # build do front (gerado, fora do git)
 │   └── tests/
@@ -119,6 +121,8 @@ Revalidado em 2026-12-23 com as páginas de título (spec 0003, partes A e B): 8
 
 Revalidado em 2026-12-23 com a parte A do Início (spec 0004): 923 testes passando e 1 falha (`test_hardcover_book`, a mesma); nenhum arquivo do Yamtrack alterado. Imagem ainda não reconstruída.
 
+Revalidado em 2026-12-23 com o Início completo (spec 0004, partes A e B): 953 testes passando e 1 falha (`test_hardcover_book`, a mesma); nenhum arquivo do Yamtrack alterado. Imagem `shelfaware:spec-0004` testada em contêiner descartável.
+
 **Testes que dependem de rede:** alguns testes do Yamtrack (provedores, importações do Goodreads e do Yamtrack) consultam APIs reais. Sem chaves próprias no `.env`, eles usam as chaves padrão do Yamtrack, compartilhadas e com limite baixo. Quando o provedor responde 429, o `api_request` do Yamtrack espera e tenta de novo, sem limite de tentativas, e a suíte parece travada. Para rodar a suíte inteira sem esse risco:
 
 ```bash
@@ -178,6 +182,16 @@ As cores saem da capa e ficam numa tabela própria (`ItemLook`). O Celery Beat p
 ```bash
 uv run python src/manage.py compute_cover_colors          # no dev (com as variáveis do dev.sh)
 docker exec yamtrack python manage.py compute_cover_colors   # na instância
+```
+
+## Durações
+
+O Yamtrack não guarda quanto dura um filme ou um episódio nem quanto um jogo leva. O "Seu mês" e a barra dos jogos em "Continuar" precisam disso, então uma tabela própria (`ItemDuration`) é preenchida pelo Celery Beat a cada 5 minutos, em rodadas de até 60 s. Só o que é contado entra: filmes com data de conclusão, episódios e animes vistos, jogos em andamento ou pausados. Na primeira vez numa instância dá para preencher tudo de uma vez (cerca de 1.040 títulos levaram 7 minutos):
+
+```bash
+docker exec yamtrack python manage.py fetch_durations   # na instância
+REDIS_URL=redis://127.0.0.1:6380 DJANGO_SETTINGS_MODULE=config.settings_shelfaware \
+  uv run python src/manage.py fetch_durations           # no dev, com o dev.sh no ar
 ```
 
 ## Desenvolvimento diário
