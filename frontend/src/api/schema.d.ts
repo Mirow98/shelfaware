@@ -113,7 +113,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Return the featured titles and the shelves, from what is stored. */
+        /** @description Return what Descobrir shows, from what is stored. */
         get: operations["discover_retrieve"];
         put?: never;
         post?: never;
@@ -132,10 +132,27 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Never suggest this title again. */
+        /** @description Stop suggesting this title, ever or for a while. */
         post: operations["discover_dismissed_create"];
         /** @description Let the title be suggested again. */
         delete: operations["discover_dismissed_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/discover/pick/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Draw a title that fits the answers, from what is stored. */
+        get: operations["discover_pick_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -971,6 +988,34 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
         };
+        /** @description What continues something the user finished or liked. */
+        Completion: {
+            media_type: components["schemas"]["SuggestedMediaEnum"];
+            source: string;
+            media_id: string;
+            title: string;
+            /** Format: uri */
+            image: string | null;
+            year: number | null;
+            /** @description It can be said to be watched. */
+            released: boolean;
+            genres: string[];
+            /** @description Of the film or of an episode; a game's time to beat. */
+            minutes: number | null;
+            episodes: number | null;
+            synopsis: string;
+            colors: components["schemas"]["CoverColors"] | null;
+            item_id: number | null;
+            /** Format: date-time */
+            added_at: string | null;
+            /** Format: date */
+            release_date: string | null;
+            relation: components["schemas"]["RelationEnum"];
+            why: components["schemas"]["WhyEnum"];
+            /** Format: double */
+            score: number | null;
+            start: components["schemas"]["Continued"];
+        };
         /** @description A connected browser. */
         Connection: {
             id: number;
@@ -1017,6 +1062,15 @@ export interface components {
             favorite: boolean;
             tags: string[];
             next: components["schemas"]["NextStep"];
+        };
+        /** @description The title of the user that another one continues. */
+        Continued: {
+            media_type: components["schemas"]["SuggestedMediaEnum"];
+            source: string;
+            media_id: string;
+            title: string;
+            /** Format: uri */
+            image: string | null;
         };
         /** @description Viewings of an import by what became of them. */
         Counts: {
@@ -1093,15 +1147,30 @@ export interface components {
          * @enum {string}
          */
         DateOrderEnum: "dmy" | "mdy";
-        /** @description The featured suggestions and the shelves of one base. */
+        /** @description The featured suggestions, the shelves of one base and what to complete. */
         Discover: {
             /** @description False for a media not covered. */
             supported: boolean;
             /** @description Nothing was fetched yet. */
             preparing: boolean;
             featured: components["schemas"]["Featured"][];
+            /** @description There are other titles to feature. */
+            renewable: boolean;
             shelves: components["schemas"]["SuggestionShelf"][];
+            complete: components["schemas"]["Completion"][];
             dismissed: components["schemas"]["Dismissed"][];
+        };
+        /** @description A title to leave out of the suggestions. */
+        Dismiss: {
+            media_type: components["schemas"]["SuggestedMediaEnum"];
+            source: string;
+            media_id: string;
+            title: string;
+            /**
+             * @description Only for a while, not for ever.
+             * @default false
+             */
+            later: boolean;
         };
         /** @description A title never to be suggested. */
         Dismissed: {
@@ -1508,6 +1577,40 @@ export interface components {
             favorite?: boolean;
             tags?: string[];
         };
+        /** @description One title drawn, and what can still be chosen. */
+        Pick: {
+            /** @description Titles that fit the answers. */
+            count: number;
+            /** @description Of this media and origin, at any time. */
+            genres: string[];
+            /** @description All had been drawn. */
+            restarted: boolean;
+            pick: components["schemas"]["Picked"] | null;
+        };
+        /** @description The title "Decidir por mim" drew. */
+        Picked: {
+            media_type: components["schemas"]["SuggestedMediaEnum"];
+            source: string;
+            media_id: string;
+            title: string;
+            /** Format: uri */
+            image: string | null;
+            year: number | null;
+            /** @description It can be said to be watched. */
+            released: boolean;
+            genres: string[];
+            /** @description Of the film or of an episode; a game's time to beat. */
+            minutes: number | null;
+            episodes: number | null;
+            synopsis: string;
+            colors: components["schemas"]["CoverColors"] | null;
+            item_id: number | null;
+            /** Format: date-time */
+            added_at: string | null;
+            /** @description Minutes all of it takes. */
+            total: number | null;
+            reason: components["schemas"]["SuggestionReason"] | null;
+        };
         /** @description Body of a quick action. */
         Progress: {
             /** @description Minutes for games, pages for books; ignored by the others. */
@@ -1579,6 +1682,14 @@ export interface components {
             /** @description Send back to reverse the action. */
             undo: string;
         };
+        /**
+         * @description * `collection` - collection
+         *     * `sequel` - sequel
+         *     * `next` - next
+         *     * `expansion` - expansion
+         * @enum {string}
+         */
+        RelationEnum: "collection" | "sequel" | "next" | "expansion";
         /** @description The next release of one title. */
         Release: {
             title: components["schemas"]["Title"];
@@ -2080,6 +2191,13 @@ export interface components {
          * @enum {string}
          */
         WeekStartEnum: "monday" | "sunday";
+        /**
+         * @description * `favorite` - favorite
+         *     * `score` - score
+         *     * `finished` - finished
+         * @enum {string}
+         */
+        WhyEnum: "favorite" | "score" | "finished";
     };
     responses: never;
     parameters: never;
@@ -2278,6 +2396,7 @@ export interface operations {
                  *     * `boardgame` - boardgame
                  */
                 media?: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
+                page?: number;
             };
             header?: never;
             path?: never;
@@ -2304,9 +2423,9 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Dismissed"];
-                "application/x-www-form-urlencoded": components["schemas"]["Dismissed"];
-                "multipart/form-data": components["schemas"]["Dismissed"];
+                "application/json": components["schemas"]["Dismiss"];
+                "application/x-www-form-urlencoded": components["schemas"]["Dismiss"];
+                "multipart/form-data": components["schemas"]["Dismiss"];
             };
         };
         responses: {
@@ -2344,6 +2463,48 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    discover_pick_retrieve: {
+        parameters: {
+            query?: {
+                genre?: string;
+                /**
+                 * @description * `movie` - movie
+                 *     * `tv` - tv
+                 *     * `anime` - anime
+                 *     * `game` - game
+                 */
+                media?: "movie" | "tv" | "anime" | "game";
+                /**
+                 * @description * `queue` - queue
+                 *     * `new` - new
+                 */
+                origin?: "queue" | "new";
+                /** @description source:media_type:media_id already drawn, the latest last. */
+                seen?: string[];
+                /**
+                 * @description * `any` - any
+                 *     * `night` - night
+                 *     * `weekend` - weekend
+                 *     * `weeks` - weeks
+                 */
+                time?: "any" | "night" | "weekend" | "weeks";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pick"];
+                };
             };
         };
     };

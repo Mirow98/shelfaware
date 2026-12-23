@@ -1,6 +1,6 @@
 # Spec 0011: Descobrir (slice 6)
 
-- **Status:** Approved by the owner on 2026-12-23; part A built (branch `feat/discover`), waiting for the owner to use it
+- **Status:** Approved by the owner on 2026-12-23; part A used and approved; part B built (branch `feat/discover-b`), waiting for the owner to use it
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md), [spec 0004](0004-home.md), [spec 0010](0010-calendar-dashboard.md), [direcionamento.md](../direcionamento.md). Screens: `Descobrir`, `Celular-Descobrir`, `Descobrir-decidir` and the "Descobrir" section of `Main` and `Celular-Inicio` in the design mock, approved on 2026-12-23 and adjusted the same day to the owner's answers. They are newer than the frozen copy in [mock/](../mock/README.md).
@@ -51,7 +51,7 @@ Read from the development database (a copy of the owner's instance), 2026-12-23,
 
 ## Requirements
 
-"In the library" means the user has an entry of the title, in any status. "Dismissed" means the user pressed "Nunca sugerir".
+"In the library" means the user has an entry of the title, in any status. "Dismissed" means the user pressed "Nunca sugerir", or "Agora não" less than a week ago.
 
 ### Requirement: One screen
 
@@ -80,6 +80,15 @@ The system SHALL show one new title at a time, with poster, reason, type, year, 
 #### Scenario: Never
 - **WHEN** "Nunca sugerir" is pressed
 - **THEN** the title is dismissed, the next one appears, and "Desfazer" is offered
+
+#### Scenario: Not now
+- **WHEN** "Agora não" is pressed
+- **THEN** the title leaves every suggestion for 7 days, is not listed under "Fora das sugestões", the next one appears, and "Desfazer" is offered
+
+#### Scenario: Other titles
+- **WHEN** there are more than 20 candidates and "Renovar" is pressed
+- **THEN** the next 20 are featured at once, going round when they run out, without waiting for the next day and without recording anything
+- **AND** the choice is remembered on the device, for the screen and for Início
 
 #### Scenario: Nothing moves
 - **WHEN** a suggestion is answered, or its text is longer or shorter
@@ -129,7 +138,7 @@ The system SHALL show shelves of new titles, each with its reason, in five bases
 - **THEN** only its shelves appear, with covers of the same size as in "Todas"
 
 #### Scenario: A card
-- **THEN** pressing it opens the title page, and its menu offers "Quero ver" and "Nunca sugerir"
+- **THEN** pressing it opens the title page, and its menu offers "Quero ver", "Agora não" and "Nunca sugerir"
 
 ### Requirement: Never suggest
 
@@ -181,6 +190,12 @@ The system SHALL suggest what continues something the user finished, favourited 
 
 #### Scenario: Series
 - **THEN** there are none: new seasons are on Início and Calendário
+
+#### Scenario: A card
+- **THEN** it offers "Quero ver", and a menu with "Agora não" and "Nunca sugerir"
+
+#### Scenario: Several at once
+- **THEN** at most 12, what is already out first, then favourites, high scores and the latest finished
 
 #### Scenario: Nothing to complete
 - **THEN** the section says so
@@ -281,9 +296,9 @@ The providers already say what resembles what; the fork only chooses the startin
 
 - **`CatalogTitle`** (shared by users): source, media type, id (unique together), title, cover, release date, genres, runtime, episodes, synopsis, cover colours, `checked_at`.
 - **`CatalogList`**: kind (recommendations, continuation, ranking), source, media type, id of the starting title (empty for a ranking), the entries, `fetched_at`.
-- **`Dismissed`**: user, source, media type, id, title, `created_at`.
+- **`Dismissed`**: user, source, media type, id, title, `created_at`, `until` (empty: never again).
 - **Job:** every 5 minutes, for at most 60 s, as the other fork jobs: what is missing first, then what is old. Starting titles only: at most 10 recent and 10 favourites or high scores per media and user. A command runs it all at once.
-- **Routes** under `/api/shelfaware/v1/`: `GET discover/?media=` (featured, shelves, completion), `GET discover/ranking/?media=&mode=&genres=`, `GET discover/pick/?time=&type=&genre=&from=&seen=`, `POST`/`DELETE discover/dismissed/`; adding takes the existing route, extended with date and score.
+- **Routes** under `/api/shelfaware/v1/`: `GET discover/?media=&base=&page=` (featured, shelves, completion), `GET discover/ranking/?media=&mode=&genres=`, `GET discover/pick/?time=&media=&genre=&origin=&seen=`, `POST`/`DELETE discover/dismissed/` (`later` for "Agora não"); adding takes the existing route, extended with date and score.
 - **Addresses:** `/app/descobrir?base=`.
 
 ### Errors and edge cases
@@ -303,7 +318,7 @@ Requests to providers carry only title identifiers, to providers already in use.
 
 ## Rollout and compatibility
 
-Three added tables (migration `shelfaware.0009`, after the streaming sync's `0008`); removing the routes and page rolls back. The first fill asks a few hundred titles once, in the background [Confirm: time it on a copy]. Yamtrack's screens are unchanged.
+Three added tables (migration `shelfaware.0009`, after the streaming sync's `0008`) and one column (`0010`); removing the routes and page rolls back. The first fill asks a few hundred titles once, in the background [Confirm: time it on a copy]. Yamtrack's screens are unchanged.
 
 ## Acceptance criteria
 
@@ -352,6 +367,12 @@ Found while building, different from what was written above:
 - "Do meu gosto" says the genres come from what was watched or played, not from scores: they are counted over everything seen.
 - A pale cover colour is darkened on the featured card, so the lettering is always light.
 - "Fora das sugestões" opens as a panel, not as a box under its button.
+
+## Changes asked after part A (2026-12-23)
+
+After using part A the owner asked for a way to skip a suggestion without giving it up for ever, and for a way to renew the twenty without waiting for the next day [Decision]. The name "Agora não", the 7 days and the button "Renovar" were chosen while building [Assumption].
+
+The arrows already passed over a suggestion, but it stayed there; "Agora não" takes it away for a while.
 
 ## Risks
 

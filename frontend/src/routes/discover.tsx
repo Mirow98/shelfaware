@@ -1,14 +1,17 @@
 // Descobrir: uma sugestão em destaque, as estantes "Para você" e o que está em alta.
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useAnswers, useDiscover } from '../app/discover'
+import { useAnswers, useDiscover, useDiscoverPage } from '../app/discover'
 import { useMedia } from '../app/media'
 import { useDelayed } from '../app/useDelayed'
+import { Complete } from '../components/discover/Complete'
+import { Decide } from '../components/discover/Decide'
 import { Dismissed } from '../components/discover/Dismissed'
 import { Featured } from '../components/discover/Featured'
 import { Ranking } from '../components/discover/Ranking'
 import { BasePicker, Shelves } from '../components/discover/Shelves'
+import { useFeaturedKey } from '../components/discover/useFeatured'
 import { Notice } from '../components/states'
 import { parseDiscoverSearch, type Base } from './discover-search'
 
@@ -19,13 +22,11 @@ export function DiscoverPage() {
   const forYou = useId()
   const { base = 'mixed' } = parseDiscoverSearch(useSearch({ strict: false }))
   const answers = useAnswers()
-  const screen = useDiscover(media, base)
+  const { page, renew } = useDiscoverPage()
+  const screen = useDiscover(media, base, page)
   const data = screen.data
   const slow = useDelayed(!data && !screen.isError)
-  // O destaque guarda a ordem e a posição de uma mídia. Ao trocar, só recomeça
-  // quando a lista da outra chega: até lá a tela ainda mostra a anterior.
-  const [featuredOf, setFeaturedOf] = useState(media)
-  if (!screen.isPlaceholderData && featuredOf !== media) setFeaturedOf(media)
+  const featured = useFeaturedKey(media, page, screen.isPlaceholderData)
 
   const pick = (next: Base) =>
     void navigate({
@@ -48,7 +49,21 @@ export function DiscoverPage() {
               </div>
             ) : (
               <>
-                <Featured key={featuredOf} items={data.featured} answers={answers} />
+                <div className="flex min-w-0 flex-wrap gap-6">
+                  <div className="min-w-0 flex-[999_1_560px]">
+                    <Featured
+                      key={featured}
+                      items={data.featured}
+                      answers={answers}
+                      onRenew={data.renewable ? renew : undefined}
+                      renewing={screen.isPlaceholderData}
+                    />
+                  </div>
+                  <div className="min-w-0 flex-[1_0_300px]">
+                    <Decide media={media} />
+                  </div>
+                </div>
+                <Complete cards={data.complete} answers={answers} />
                 <section aria-labelledby={forYou} className="flex min-w-0 flex-col gap-4">
                   <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
                     <h2 id={forYou} className="text-xl leading-[26px] font-bold">

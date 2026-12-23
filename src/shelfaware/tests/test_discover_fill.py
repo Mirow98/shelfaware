@@ -7,7 +7,7 @@ from unittest.mock import patch
 from django.core.management import call_command
 from django.utils import timezone
 
-from app.models import Item, Movie
+from app.models import Anime, Game, Item, Movie, Status
 from shelfaware import discover_fill, sources
 from shelfaware.models import CatalogList, CatalogTitle
 from shelfaware.tests.base import LibraryTestCase
@@ -18,6 +18,8 @@ POPULAR = "shelfaware.discover_fill.sources.popular"
 ANIMATION = "shelfaware.discover_fill.sources.animation_name"
 COLORS = "shelfaware.discover_fill.covers.colors_of"
 REQUEST = "shelfaware.sources.services.api_request"
+SEQUELS = "shelfaware.discover_fill.sources.sequels"
+SERIES = "shelfaware.discover_fill.igdb_series.series_of"
 
 
 def entry(media_id, image="https://image.tmdb.org/t/p/w500/a.jpg"):
@@ -173,10 +175,103 @@ class FillTests(LibraryTestCase):
         with patch(POPULAR, side_effect=popular), patch(METADATA, side_effect=metadata):
             call_command("fill_discover", stdout=out)
 
-        self.assertIn("4 rankings, 0 lists, 4 titles", out.getvalue())
+        self.assertIn("4 rankings, 0 lists, 0 continuations, 4 titles", out.getvalue())
+
+
+def related(media_type, media_id, source, season_numbers=None):  # noqa: ARG001
+    """Answer as `metadata`, with what follows a film and a game."""
+    # Saving an entry asks how many parts it has.
+    data = {"max_progress": 1, **metadata(media_type, media_id, source)}
+    if str(media_id) == "1":
+        data["related"] = {
+            "Coleção Maré": [entry(1), entry(12)],
+            "recommendations": [entry(10)],
+        }
+    if str(media_id) == "2":
+        data = {
+            **data,
+            "related": {
+                "expansions": [entry(43)],
+                "standalone_expansions": [entry(44)],
+            },
+        }
+    return data
+
+
+@patch(ANIMATION, return_value="Animation")
+@patch(COLORS, return_value=("#111111", "#222222", "#eeeeee"))
+@patch(POPULAR, return_value=[])
+@patch(METADATA, side_effect=related)
+class ContinuationFillTests(LibraryTestCase):
+    def finished(self, model, media_type, media_id, source, **fields):
+        entry_ = self.add(model, media_type, f"T{media_id}", **fields)
+        Item.objects.filter(pk=entry_.item_id).update(
+            media_id=str(media_id),
+            source=source,
+        )
+        return entry_
+
+    def kept(self, media_type):
+        row = CatalogList.objects.get(
+            kind=CatalogList.CONTINUATION,
+            media_type=media_type,
+        )
+        return [(one["media_id"], one["relation"]) for one in row.entries]
+
+    def test_what_follows_each_media_and_its_titles(self, *_):
+        self.finished(Movie, "movie", 1, "tmdb")
+        self.finished(Anime, "anime", 3, "mal")
+        self.finished(Game, "game", 2, "igdb")
+        series = {"name": "Farol", "items": [{**entry(2), "media_id": 2}, entry(45)]}
+
+        with (
+            patch(SEQUELS, return_value=[entry(31)]) as sequels,
+            patch(SERIES, return_value=series),
+        ):
+            done, down = discover_fill.fill()
+
+        self.assertEqual((done["continuations"], down), (3, set()))
+        sequels.assert_called_once_with("3")
+        self.assertEqual(
+            self.kept("movie"),
+            [("1", "collection"), ("12", "collection")],
+        )
+        self.assertEqual(self.kept("anime"), [("31", "sequel")])
+        self.assertEqual(
+            self.kept("game"),
+            [("2", "part"), ("45", "part"), ("44", "expansion"), ("43", "expansion")],
+        )
+        # What they brought is asked about in the same run; not what is mine.
+        stored = set(CatalogTitle.objects.values_list("media_id", flat=True))
+        self.assertLessEqual({"12", "31", "43", "44", "45"}, stored)
+
+        self.assertEqual(discover_fill.pending_continuations(), [])
+        CatalogList.objects.update(fetched_at=timezone.now() - timedelta(days=31))
+        self.assertEqual(len(discover_fill.pending_continuations()), 3)
+
+    def test_what_is_planned_is_asked_about(self, *_):
+        self.finished(Movie, "movie", 7, "tmdb", status=Status.PLANNING)
+
+        discover_fill.fill()
+
+        self.assertEqual(CatalogTitle.objects.get(media_id="7").minutes, 108)
 
 
 class SourceTests(LibraryTestCase):
+    def test_only_what_is_called_a_sequel(self):
+        answer = {
+            "related_anime": [
+                {"node": {"id": 1, "title": "Antes"}, "relation_type": "prequel"},
+                {"node": {"id": 2, "title": "Depois"}, "relation_type": "sequel"},
+            ],
+        }
+
+        with patch(REQUEST, return_value=answer):
+            self.assertEqual(
+                sources.sequels("9"),
+                [{"media_id": "2", "title": "Depois", "image": ""}],
+            )
+
     def test_trending_leaves_out_adults_and_japanese_animation(self):
         page = {
             "results": [

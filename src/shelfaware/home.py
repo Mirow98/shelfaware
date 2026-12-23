@@ -23,9 +23,17 @@ from shelfaware.library import (
 from shelfaware.models import HomeLayout, ItemDuration
 
 # The sections that always exist; the user's lists add one each, "list:<id>".
-SECTIONS = ("month", "continue", "releases", "planned", "recent", "favorites")
+SECTIONS = (
+    "month",
+    "continue",
+    "releases",
+    "discover",
+    "planned",
+    "recent",
+    "favorites",
+)
 # Also what a user who never changed anything sees.
-DEFAULT_SECTIONS = ("month", "continue", "releases")
+DEFAULT_SECTIONS = ("month", "continue", "releases", "discover")
 
 # Those whose time can be added up; the rest only counts.
 TIMED_TYPES = (

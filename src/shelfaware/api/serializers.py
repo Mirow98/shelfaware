@@ -7,7 +7,8 @@ from rest_framework import serializers
 from app.models import Status
 from shelfaware.catalogue import default_source
 from shelfaware.details import EXTRAS
-from shelfaware.discover import BASES, MEDIA, MODES
+from shelfaware.completion import COLLECTION, EXPANSION, NEXT, SEQUEL
+from shelfaware.discover import BASES, MEDIA, MODES, ORIGINS, TIMES
 from shelfaware.library import (
     LIBRARY_TYPES,
     QUICK_ACTIONS,
@@ -986,6 +987,9 @@ class LibraryStatusSerializer(serializers.Serializer):
     backlog = BacklogSerializer()
 
 
+RELATIONS = (COLLECTION, SEQUEL, NEXT, EXPANSION)
+
+
 class SuggestionReasonSerializer(serializers.Serializer):
     """Why a title or a shelf is suggested."""
 
@@ -1044,6 +1048,63 @@ class SuggestionShelfSerializer(serializers.Serializer):
     cards = SuggestionSerializer(many=True)
 
 
+class ContinuedSerializer(serializers.Serializer):
+    """The title of the user that another one continues."""
+
+    media_type = serializers.ChoiceField(choices=MEDIA)
+    source = serializers.CharField()
+    media_id = serializers.CharField()
+    title = serializers.CharField()
+    image = serializers.URLField(allow_null=True)
+
+
+class CompletionSerializer(SuggestionSerializer):
+    """What continues something the user finished or liked."""
+
+    release_date = serializers.DateField(allow_null=True)
+    relation = serializers.ChoiceField(choices=RELATIONS)
+    why = serializers.ChoiceField(choices=["favorite", "score", "finished"])
+    score = serializers.FloatField(allow_null=True)
+    start = ContinuedSerializer()
+
+
+class PickedSerializer(SuggestionSerializer):
+    """The title "Decidir por mim" drew."""
+
+    total = serializers.IntegerField(
+        allow_null=True,
+        help_text="Minutes all of it takes.",
+    )
+    reason = SuggestionReasonSerializer(allow_null=True)
+
+
+class PickQuerySerializer(serializers.Serializer):
+    """The answers given to "Decidir por mim"."""
+
+    origin = serializers.ChoiceField(choices=ORIGINS, default="queue")
+    time = serializers.ChoiceField(choices=TIMES, default="any")
+    media = serializers.ChoiceField(choices=MEDIA, required=False)
+    genre = serializers.CharField(max_length=80, required=False)
+    seen = serializers.ListField(
+        child=serializers.CharField(max_length=80),
+        required=False,
+        max_length=500,
+        help_text="source:media_type:media_id already drawn, the latest last.",
+    )
+
+
+class PickSerializer(serializers.Serializer):
+    """One title drawn, and what can still be chosen."""
+
+    count = serializers.IntegerField(help_text="Titles that fit the answers.")
+    genres = serializers.ListField(
+        child=serializers.CharField(),
+        help_text="Of this media and origin, at any time.",
+    )
+    restarted = serializers.BooleanField(help_text="All had been drawn.")
+    pick = PickedSerializer(allow_null=True)
+
+
 class SuggestedIdentitySerializer(serializers.Serializer):
     """Which title of a provider."""
 
@@ -1064,20 +1125,32 @@ class DismissedSerializer(SuggestedIdentitySerializer):
     title = serializers.CharField(max_length=500)
 
 
+class DismissSerializer(DismissedSerializer):
+    """A title to leave out of the suggestions."""
+
+    later = serializers.BooleanField(
+        default=False,
+        help_text="Only for a while, not for ever.",
+    )
+
+
 class DiscoverQuerySerializer(serializers.Serializer):
     """Query string of Descobrir."""
 
     media = serializers.ChoiceField(choices=LIBRARY_TYPES, required=False)
     base = serializers.ChoiceField(choices=BASES, default="mixed")
+    page = serializers.IntegerField(min_value=0, max_value=10000, default=0)
 
 
 class DiscoverSerializer(serializers.Serializer):
-    """The featured suggestions and the shelves of one base."""
+    """The featured suggestions, the shelves of one base and what to complete."""
 
     supported = serializers.BooleanField(help_text="False for a media not covered.")
     preparing = serializers.BooleanField(help_text="Nothing was fetched yet.")
     featured = FeaturedSerializer(many=True)
+    renewable = serializers.BooleanField(help_text="There are other titles to feature.")
     shelves = SuggestionShelfSerializer(many=True)
+    complete = CompletionSerializer(many=True)
     dismissed = DismissedSerializer(many=True)
 
 

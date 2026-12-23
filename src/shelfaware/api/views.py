@@ -36,7 +36,7 @@ from shelfaware.api.serializers import (
     DashboardSerializer,
     DiscoverQuerySerializer,
     DiscoverSerializer,
-    DismissedSerializer,
+    DismissSerializer,
     EntryChangeSerializer,
     EpisodeDateSerializer,
     HomeLayoutSerializer,
@@ -49,6 +49,8 @@ from shelfaware.api.serializers import (
     MeSerializer,
     MonthQuerySerializer,
     MonthSerializer,
+    PickQuerySerializer,
+    PickSerializer,
     ProgressSerializer,
     RankingQuerySerializer,
     RankingSerializer,
@@ -599,7 +601,7 @@ class DiscoverView(APIView):
 
     @extend_schema(parameters=[DiscoverQuerySerializer], responses=DiscoverSerializer)
     def get(self, request):
-        """Return the featured titles and the shelves, from what is stored."""
+        """Return what Descobrir shows, from what is stored."""
         query = DiscoverQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
         data = discover.screen(request.user, **query.validated_data)
@@ -629,13 +631,26 @@ class RankingView(APIView):
 
 
 @method_decorator(login_not_required, name="dispatch")
-class DismissedView(APIView):
-    """The titles never to be suggested."""
+class PickView(APIView):
+    """One title drawn, "Decidir por mim"."""
 
-    @extend_schema(request=DismissedSerializer, responses={204: None})
+    @extend_schema(parameters=[PickQuerySerializer], responses=PickSerializer)
+    def get(self, request):
+        """Draw a title that fits the answers, from what is stored."""
+        query = PickQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        data = discover.draw(request.user, **query.validated_data)
+        return Response(PickSerializer(data).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class DismissedView(APIView):
+    """The titles left out of the suggestions."""
+
+    @extend_schema(request=DismissSerializer, responses={204: None})
     def post(self, request):
-        """Never suggest this title again."""
-        body = DismissedSerializer(data=request.data)
+        """Stop suggesting this title, ever or for a while."""
+        body = DismissSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         discover.dismiss(request.user, **body.validated_data)
         return Response(status=HTTPStatus.NO_CONTENT)

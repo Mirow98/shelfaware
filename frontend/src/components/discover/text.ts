@@ -78,6 +78,17 @@ export function doneText(kind: Reply['kind'], media: string, t: TFunction): stri
   return t(`discover.done.${kind}`)
 }
 
+/** "8 de janeiro", com o ano quando não é o corrente. */
+export function releaseText(day: string, language: string): string {
+  // Ao meio-dia o fuso do aparelho não muda o dia.
+  const date = new Date(`${day}T12:00`)
+  return new Intl.DateTimeFormat(language, {
+    day: 'numeric',
+    month: 'long',
+    year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
+  }).format(date)
+}
+
 /** "há 2 anos": há quanto tempo está na fila. */
 export function agoText(moment: string, language: string): string {
   const days = Math.floor((Date.now() - new Date(moment).getTime()) / 86_400_000)

@@ -7,6 +7,7 @@ import { useMediaQuery } from '../../app/useMediaQuery'
 import { SectionControls } from '../shelf/sectionControls'
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '../ui/menu'
 import { ContinueSection } from './ContinueSection'
+import { DiscoverSection } from './DiscoverSection'
 import { ExtraShelf } from './ExtraShelf'
 import { MonthSection } from './MonthSection'
 import { ReleasesSection } from './ReleasesSection'
@@ -22,6 +23,7 @@ function Content({ section, types }: { section: Section; types: string[] }) {
   if (kind === 'month') return <MonthSection types={types} />
   if (kind === 'continue') return <ContinueSection types={types} />
   if (kind === 'releases') return <ReleasesSection types={types} />
+  if (kind === 'discover') return <DiscoverSection types={types} />
   return kind ? <ExtraShelf section={section} types={types} /> : null
 }
 

@@ -218,7 +218,7 @@ paths:
   /api/shelfaware/v1/discover/:
     get:
       operationId: discover_retrieve
-      description: Return the featured titles and the shelves, from what is stored.
+      description: Return what Descobrir shows, from what is stored.
       parameters:
       - in: query
         name: base
@@ -261,6 +261,13 @@ paths:
           * `book` - book
           * `comic` - comic
           * `boardgame` - boardgame
+      - in: query
+        name: page
+        schema:
+          type: integer
+          maximum: 10000
+          minimum: 0
+          default: 0
       tags:
       - discover
       security:
@@ -276,20 +283,20 @@ paths:
   /api/shelfaware/v1/discover/dismissed/:
     post:
       operationId: discover_dismissed_create
-      description: Never suggest this title again.
+      description: Stop suggesting this title, ever or for a while.
       tags:
       - discover
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/Dismissed'
+              $ref: '#/components/schemas/Dismiss'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/Dismissed'
+              $ref: '#/components/schemas/Dismiss'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/Dismissed'
+              $ref: '#/components/schemas/Dismiss'
         required: true
       security:
       - cookieAuth: []
@@ -340,6 +347,81 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/shelfaware/v1/discover/pick/:
+    get:
+      operationId: discover_pick_retrieve
+      description: Draw a title that fits the answers, from what is stored.
+      parameters:
+      - in: query
+        name: genre
+        schema:
+          type: string
+          maxLength: 80
+          minLength: 1
+      - in: query
+        name: media
+        schema:
+          enum:
+          - movie
+          - tv
+          - anime
+          - game
+          type: string
+          minLength: 1
+        description: |-
+          * `movie` - movie
+          * `tv` - tv
+          * `anime` - anime
+          * `game` - game
+      - in: query
+        name: origin
+        schema:
+          enum:
+          - queue
+          - new
+          type: string
+          default: queue
+          minLength: 1
+        description: |-
+          * `queue` - queue
+          * `new` - new
+      - in: query
+        name: seen
+        schema:
+          type: array
+          items:
+            type: string
+            maxLength: 80
+          maxItems: 500
+        description: source:media_type:media_id already drawn, the latest last.
+      - in: query
+        name: time
+        schema:
+          enum:
+          - any
+          - night
+          - weekend
+          - weeks
+          type: string
+          default: any
+          minLength: 1
+        description: |-
+          * `any` - any
+          * `night` - night
+          * `weekend` - weekend
+          * `weeks` - weeks
+      tags:
+      - discover
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pick'
+          description: ''
   /api/shelfaware/v1/discover/ranking/:
     get:
       operationId: discover_ranking_retrieve
@@ -2218,6 +2300,86 @@ components:
       required:
       - code
       - expires_at
+    Completion:
+      type: object
+      description: What continues something the user finished or liked.
+      properties:
+        media_type:
+          $ref: '#/components/schemas/SuggestedMediaEnum'
+        source:
+          type: string
+        media_id:
+          type: string
+        title:
+          type: string
+        image:
+          type: string
+          format: uri
+          nullable: true
+        year:
+          type: integer
+          nullable: true
+        released:
+          type: boolean
+          description: It can be said to be watched.
+        genres:
+          type: array
+          items:
+            type: string
+        minutes:
+          type: integer
+          nullable: true
+          description: Of the film or of an episode; a game's time to beat.
+        episodes:
+          type: integer
+          nullable: true
+        synopsis:
+          type: string
+        colors:
+          allOf:
+          - $ref: '#/components/schemas/CoverColors'
+          nullable: true
+        item_id:
+          type: integer
+          nullable: true
+        added_at:
+          type: string
+          format: date-time
+          nullable: true
+        release_date:
+          type: string
+          format: date
+          nullable: true
+        relation:
+          $ref: '#/components/schemas/RelationEnum'
+        why:
+          $ref: '#/components/schemas/WhyEnum'
+        score:
+          type: number
+          format: double
+          nullable: true
+        start:
+          $ref: '#/components/schemas/Continued'
+      required:
+      - added_at
+      - colors
+      - episodes
+      - genres
+      - image
+      - item_id
+      - media_id
+      - media_type
+      - minutes
+      - relation
+      - release_date
+      - released
+      - score
+      - source
+      - start
+      - synopsis
+      - title
+      - why
+      - year
     Connection:
       type: object
       description: A connected browser.
@@ -2339,6 +2501,28 @@ components:
       - tags
       - title
       - yamtrack_url
+    Continued:
+      type: object
+      description: The title of the user that another one continues.
+      properties:
+        media_type:
+          $ref: '#/components/schemas/SuggestedMediaEnum'
+        source:
+          type: string
+        media_id:
+          type: string
+        title:
+          type: string
+        image:
+          type: string
+          format: uri
+          nullable: true
+      required:
+      - image
+      - media_id
+      - media_type
+      - source
+      - title
     Counts:
       type: object
       description: Viewings of an import by what became of them.
@@ -2535,7 +2719,7 @@ components:
         * `mdy` - mdy
     Discover:
       type: object
-      description: The featured suggestions and the shelves of one base.
+      description: The featured suggestions, the shelves of one base and what to complete.
       properties:
         supported:
           type: boolean
@@ -2547,20 +2731,54 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Featured'
+        renewable:
+          type: boolean
+          description: There are other titles to feature.
         shelves:
           type: array
           items:
             $ref: '#/components/schemas/SuggestionShelf'
+        complete:
+          type: array
+          items:
+            $ref: '#/components/schemas/Completion'
         dismissed:
           type: array
           items:
             $ref: '#/components/schemas/Dismissed'
       required:
+      - complete
       - dismissed
       - featured
       - preparing
+      - renewable
       - shelves
       - supported
+    Dismiss:
+      type: object
+      description: A title to leave out of the suggestions.
+      properties:
+        media_type:
+          $ref: '#/components/schemas/SuggestedMediaEnum'
+        source:
+          type: string
+          maxLength: 20
+        media_id:
+          type: string
+          maxLength: 40
+          pattern: ^[A-Za-z0-9]+$
+        title:
+          type: string
+          maxLength: 500
+        later:
+          type: boolean
+          default: false
+          description: Only for a while, not for ever.
+      required:
+      - media_id
+      - media_type
+      - source
+      - title
     Dismissed:
       type: object
       description: A title never to be suggested.
@@ -3471,6 +3689,101 @@ components:
             type: string
             maxLength: 40
           maxItems: 20
+    Pick:
+      type: object
+      description: One title drawn, and what can still be chosen.
+      properties:
+        count:
+          type: integer
+          description: Titles that fit the answers.
+        genres:
+          type: array
+          items:
+            type: string
+          description: Of this media and origin, at any time.
+        restarted:
+          type: boolean
+          description: All had been drawn.
+        pick:
+          allOf:
+          - $ref: '#/components/schemas/Picked'
+          nullable: true
+      required:
+      - count
+      - genres
+      - pick
+      - restarted
+    Picked:
+      type: object
+      description: The title "Decidir por mim" drew.
+      properties:
+        media_type:
+          $ref: '#/components/schemas/SuggestedMediaEnum'
+        source:
+          type: string
+        media_id:
+          type: string
+        title:
+          type: string
+        image:
+          type: string
+          format: uri
+          nullable: true
+        year:
+          type: integer
+          nullable: true
+        released:
+          type: boolean
+          description: It can be said to be watched.
+        genres:
+          type: array
+          items:
+            type: string
+        minutes:
+          type: integer
+          nullable: true
+          description: Of the film or of an episode; a game's time to beat.
+        episodes:
+          type: integer
+          nullable: true
+        synopsis:
+          type: string
+        colors:
+          allOf:
+          - $ref: '#/components/schemas/CoverColors'
+          nullable: true
+        item_id:
+          type: integer
+          nullable: true
+        added_at:
+          type: string
+          format: date-time
+          nullable: true
+        total:
+          type: integer
+          nullable: true
+          description: Minutes all of it takes.
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/SuggestionReason'
+          nullable: true
+      required:
+      - added_at
+      - colors
+      - episodes
+      - genres
+      - image
+      - item_id
+      - media_id
+      - media_type
+      - minutes
+      - reason
+      - released
+      - source
+      - synopsis
+      - title
+      - total
+      - year
     Progress:
       type: object
       description: Body of a quick action.
@@ -3644,6 +3957,18 @@ components:
       required:
       - title
       - undo
+    RelationEnum:
+      enum:
+      - collection
+      - sequel
+      - next
+      - expansion
+      type: string
+      description: |-
+        * `collection` - collection
+        * `sequel` - sequel
+        * `next` - next
+        * `expansion` - expansion
     Release:
       type: object
       description: The next release of one title.
@@ -4846,6 +5171,16 @@ components:
       description: |-
         * `monday` - monday
         * `sunday` - sunday
+    WhyEnum:
+      enum:
+      - favorite
+      - score
+      - finished
+      type: string
+      description: |-
+        * `favorite` - favorite
+        * `score` - score
+        * `finished` - finished
   securitySchemes:
     XSessionTokenAuth:
       type: apiKey

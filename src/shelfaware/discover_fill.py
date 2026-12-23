@@ -15,9 +15,9 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 
-from app.models import MediaTypes
+from app.models import MediaTypes, Status
 from app.providers import services
-from shelfaware import covers, discover, sources
+from shelfaware import completion, covers, discover, igdb_series, sources
 from shelfaware.catalogue import default_source
 from shelfaware.durations import (
     _usual_episode,
@@ -30,6 +30,8 @@ from shelfaware.models import CatalogList, CatalogTitle
 RANKING_AGE = timedelta(days=1)
 LIST_AGE = timedelta(days=7)
 TITLE_AGE = timedelta(days=30)
+# What follows a title changes rarely, and there is one list per finished film.
+CONTINUATION_AGE = timedelta(days=30)
 # What is not out yet changes sooner.
 COMING_AGE = timedelta(days=7)
 MOST_GENRES = 12
@@ -121,11 +123,108 @@ def _recommendations(one):
     ]
 
 
+def pending_continuations():
+    """Return the finished or liked titles whose continuation is missing or old."""
+    wanted = {}
+    for user in get_user_model().objects.filter(is_active=True):
+        for media_type in discover.types_of(user):
+            for start in completion.starts(
+                user,
+                media_type,
+                discover.LIKED_SCORE,
+                Status.COMPLETED.value,
+            ):
+                wanted[start.key] = Wanted(*start.key)
+    fetched = {
+        (row["source"], row["media_type"], row["media_id"]): row["fetched_at"]
+        for row in CatalogList.objects.filter(
+            kind=CatalogList.CONTINUATION,
+        ).values("source", "media_type", "media_id", "fetched_at")
+    }
+    old = timezone.now() - CONTINUATION_AGE
+    missing = [one for key, one in wanted.items() if key not in fetched]
+    due = sorted(
+        (key for key in wanted if key in fetched and fetched[key] < old),
+        key=fetched.get,
+    )
+    return missing + [wanted[key] for key in due]
+
+
+def _listed(entry, relation):
+    return {
+        "media_id": str(entry["media_id"]),
+        "title": entry["title"],
+        "image": sources.clean_image(entry.get("image")),
+        "relation": relation,
+    }
+
+
+def _continuation(one):
+    """Return what the provider puts after a title."""
+    if one.media_type == MediaTypes.ANIME.value:
+        return [
+            _listed(entry, completion.SEQUEL) for entry in sources.sequels(one.media_id)
+        ]
+    data = services.get_media_metadata(one.media_type, one.media_id, one.source)
+    related = data.get("related") or {}
+    if one.media_type == MediaTypes.MOVIE.value:
+        # Besides the recommendations, the only list is the collection, under
+        # the collection's own name.
+        parts = next(
+            (found for name, found in related.items() if name != "recommendations"),
+            [],
+        )
+        # A collection of one has nothing to follow.
+        if len(parts) < 2:  # noqa: PLR2004
+            return []
+        return [_listed(entry, completion.COLLECTION) for entry in parts]
+
+    series = igdb_series.series_of(one.media_id) or {"items": []}
+    return [
+        *(_listed(entry, completion.PART) for entry in series["items"]),
+        *(
+            _listed(entry, completion.EXPANSION)
+            for name in ("standalone_expansions", "expansions")
+            for entry in related.get(name) or []
+        ),
+    ]
+
+
+def _on_screen():
+    """Return the titles a user's screen needs that are in no list to fetch.
+
+    What continues something of theirs, and what waits in their queue.
+    """
+    continuing, planned = {}, {}
+    for user in get_user_model().objects.filter(is_active=True):
+        types = discover.types_of(user)
+        for key, _, entry, _ in completion.picks(
+            user,
+            [media_type for media_type in types if media_type in completion.MEDIA],
+            dismissed=set(),
+            liked_score=discover.LIKED_SCORE,
+            seen_statuses=discover.SEEN,
+            seen_status=Status.COMPLETED.value,
+        ):
+            continuing[key] = Wanted(*key, title=entry["title"], image=entry["image"])
+        for one in discover.queue(user, types, set()):
+            # Titles typed by hand have nobody to ask about.
+            if one.source == default_source(one.media_type):
+                key = (one.source, one.media_type, one.media_id)
+                planned[key] = Wanted(*key, title=one.title, image=one.image)
+    return continuing, planned
+
+
 def pending_titles():
-    """Return the titles of the lists to be asked about, the most seen first."""
+    """Return the titles to be asked about, the most seen first."""
     listed = {}
     weight = Counter()
-    for row in CatalogList.objects.all():
+    continuing, planned = _on_screen()
+    for found, worth in ((continuing, 500), (planned, 2)):
+        for key, wanted in found.items():
+            listed[key] = wanted
+            weight[key] += worth
+    for row in CatalogList.objects.exclude(kind=CatalogList.CONTINUATION):
         # What is popular is on screen for everyone: it comes first.
         worth = 1000 if row.kind == CatalogList.RANKING else 1
         for entry in row.entries:
@@ -271,8 +370,18 @@ def fill(seconds=None):
         _store_list(one, CatalogList.RECOMMENDATIONS, entries or [])
         done["lists"] += 1
 
-    for one, known in _ask_all(pending_titles(), _details, down, end):
-        _store_title(one, known)
-        done["titles"] += 1
+    def titles():
+        for one, known in _ask_all(pending_titles(), _details, down, end):
+            _store_title(one, known)
+            done["titles"] += 1
+
+    titles()
+    # After the suggestions, which everyone sees: there is one of these per
+    # finished film. Then the titles they brought.
+    for one, entries in _ask_all(pending_continuations(), _continuation, down, end):
+        _store_list(one, CatalogList.CONTINUATION, entries or [])
+        done["continuations"] += 1
+    if done["continuations"]:
+        titles()
 
     return done, down

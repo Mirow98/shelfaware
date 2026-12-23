@@ -1,5 +1,5 @@
 // "Para você": estantes de sugestões, cada uma com o seu motivo.
-import { Ban, Bookmark, BookmarkPlus, Ellipsis, Heart, History, Shuffle, Sparkles } from 'lucide-react'
+import { Ban, Bookmark, BookmarkPlus, Clock, Ellipsis, Heart, History, Shuffle, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { keyOf, type Answers, type Shelf, type Suggestion } from '../../app/discover'
 import { BASES, type Base } from '../../routes/discover-search'
@@ -38,7 +38,7 @@ export function Shelves({ shelves, answers }: { shelves: Shelf[]; answers: Answe
     // Na fila o título já está: só "Nunca sugerir" o tira de lá.
     const gone = (card: Suggestion) => {
       const kind = answers.replies.get(keyOf(card))
-      return shelf.base === 'queue' ? kind === 'never' : kind !== undefined
+      return shelf.base === 'queue' ? kind === 'never' || kind === 'later' : kind !== undefined
     }
     const cards = shelf.cards.filter((card) => !gone(card))
     return cards.length ? [{ ...shelf, cards }] : []
@@ -83,7 +83,7 @@ function ShelfRow({ shelf, reply }: { shelf: Shelf; reply: Send }) {
 
 const ROUND = 'grid size-11 place-items-center rounded-full bg-black/75 text-ink hover:bg-black md:size-9'
 
-function SuggestionCard({ card, queued, old, reply }: { card: Suggestion; queued: boolean; old: boolean; reply: Send }) {
+export function SuggestionCard({ card, queued, old, reply }: { card: Suggestion; queued: boolean; old: boolean; reply: Send }) {
   const { t, i18n } = useTranslation()
   const game = card.media_type === 'game'
   const want = t(game ? 'discover.wantGame' : 'discover.want')
@@ -93,7 +93,8 @@ function SuggestionCard({ card, queued, old, reply }: { card: Suggestion; queued
     : queued
       ? durationText(card, t, true)
       : card.year
-  const send = (kind: 'planned' | 'never') => void reply(card, { kind })
+  const send = (kind: 'planned' | 'later' | 'never') => void reply(card, { kind })
+  const later = t('discover.later')
 
   return (
     <article className="group relative min-w-0 pt-3">
@@ -108,6 +109,9 @@ function SuggestionCard({ card, queued, old, reply }: { card: Suggestion; queued
               <BookmarkPlus size={18} aria-hidden="true" />
             </button>
           )}
+          <button type="button" aria-label={`${later}: ${card.title}`} title={later} onClick={() => send('later')} className={ROUND}>
+            <Clock size={17} aria-hidden="true" />
+          </button>
           <button type="button" aria-label={`${never}: ${card.title}`} title={never} onClick={() => send('never')} className={ROUND}>
             <Ban size={17} aria-hidden="true" />
           </button>
@@ -124,6 +128,10 @@ function SuggestionCard({ card, queued, old, reply }: { card: Suggestion; queued
                   {want}
                 </MenuItem>
               )}
+              <MenuItem onSelect={() => send('later')}>
+                <Clock size={18} aria-hidden="true" />
+                {later}
+              </MenuItem>
               <MenuItem onSelect={() => send('never')}>
                 <Ban size={18} aria-hidden="true" />
                 {never}

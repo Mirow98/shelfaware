@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { Featured, Ranked, Shelf, Suggestion } from '../app/discover'
+import type { Completion, Featured, Ranked, Shelf, Suggestion } from '../app/discover'
 import { ME, mockServer, renderApp } from '../test-app'
 import { parseDiscoverSearch } from './discover-search'
 
@@ -64,6 +64,9 @@ type Options = {
   preparing?: boolean
   dismissed?: object[]
   refuse?: boolean
+  renewable?: boolean
+  complete?: Completion[]
+  draws?: object[]
 }
 
 function server(options: Options = {}, me: object = ME) {
@@ -83,6 +86,8 @@ function server(options: Options = {}, me: object = ME) {
           preparing: options.preparing ?? false,
           featured: options.featured ?? [featured(1, 'Porto Alto'), featured(2, 'Linha 9'), featured(3, 'Herdeiras')],
           shelves: options.shelves ?? [],
+          renewable: options.renewable ?? false,
+          complete: options.complete ?? [],
           dismissed: options.dismissed ?? [],
         },
       ]
@@ -198,7 +203,7 @@ describe('featured suggestion', () => {
     await user.click(await screen.findByRole('button', { name: 'Nunca sugerir' }))
     const card = await spotlight()
     expect(within(card).getByText(/Sem sugestão nova por agora/)).toBeInTheDocument()
-    expect(sent[0].body).toEqual({ media_type: 'movie', source: 'tmdb', media_id: '1', title: 'Porto Alto' })
+    expect(sent[0].body).toEqual({ media_type: 'movie', source: 'tmdb', media_id: '1', title: 'Porto Alto', later: false })
 
     await user.click(within(card).getByRole('button', { name: 'Desfazer' }))
     await waitFor(() =>
@@ -252,7 +257,15 @@ describe('undo after changing the media', () => {
       const list = url.searchParams.get('media') === 'movie' ? movies : all
       return [
         200,
-        { supported: true, preparing: false, featured: added ? list.slice(1) : list, shelves: [], dismissed: [] },
+        {
+          supported: true,
+          preparing: false,
+          featured: added ? list.slice(1) : list,
+          renewable: false,
+          shelves: [],
+          complete: [],
+          dismissed: [],
+        },
       ]
     })
     const user = userEvent.setup()
@@ -282,7 +295,7 @@ describe('shelves', () => {
 
     await user.click(screen.getByRole('button', { name: 'Pelos favoritos' }))
     await waitFor(() => expect(history.location.search).toBe('?base=favorite'))
-    await waitFor(() => expect(calls).toContain('GET /api/shelfaware/v1/discover/?base=favorite'))
+    await waitFor(() => expect(calls).toContain('GET /api/shelfaware/v1/discover/?base=favorite&page=0'))
   })
 
   it('takes a dismissed card off the shelf, with undo in the notice', async () => {
@@ -368,7 +381,7 @@ describe('ranking', () => {
 
     expect(await screen.findByRole('button', { name: 'Jogos', pressed: true })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Filmes' })).toBeDisabled()
-    expect(calls).toContain('GET /api/shelfaware/v1/discover/?media=game&base=mixed')
+    expect(calls).toContain('GET /api/shelfaware/v1/discover/?media=game&base=mixed&page=0')
   })
 })
 

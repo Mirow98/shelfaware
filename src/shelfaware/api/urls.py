@@ -109,6 +109,11 @@ urlpatterns = [
     ),
     path("discover/", views.DiscoverView.as_view(), name="shelfaware_api_discover"),
     path(
+        "discover/pick/",
+        views.PickView.as_view(),
+        name="shelfaware_api_discover_pick",
+    ),
+    path(
         "discover/ranking/",
         views.RankingView.as_view(),
         name="shelfaware_api_ranking",

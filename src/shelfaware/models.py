@@ -487,13 +487,15 @@ class CatalogList(models.Model):
 
     RECOMMENDATIONS = "recommendations"
     RANKING = "ranking"
+    CONTINUATION = "continuation"
 
     kind = models.CharField(max_length=20)
     source = models.CharField(max_length=20)
     media_type = models.CharField(max_length=10)
     # The title the list starts from; empty for a ranking.
     media_id = models.CharField(max_length=40, blank=True)
-    # [{"media_id", "title", "image"}], in the provider's order.
+    # [{"media_id", "title", "image"}], in the provider's order; a continuation's
+    # entries also say the "relation" to the title it starts from.
     entries = models.JSONField(default=list)
     fetched_at = models.DateTimeField()
 
@@ -513,7 +515,7 @@ class CatalogList(models.Model):
 
 
 class Dismissed(models.Model):
-    """A title a user asked never to be suggested."""
+    """A title a user asked not to be suggested, for a while or ever."""
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -525,6 +527,8 @@ class Dismissed(models.Model):
     media_id = models.CharField(max_length=40)
     title = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
+    # "Agora não": out until then. Empty: never again.
+    until = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         """Meta options for the model."""

@@ -7,14 +7,18 @@ and names the reason.
 """
 
 import hashlib
+import secrets
 from collections import Counter
 from dataclasses import dataclass
+from datetime import timedelta
 
 from django.apps import apps
+from django.db.models import Q
 from django.utils import timezone
 
 from app.models import Item, MediaTypes, Status
 from events.models import Event
+from shelfaware import completion
 from shelfaware.catalogue import default_source, owned
 from shelfaware.library import KEYS, enabled_types, title_rows
 from shelfaware.models import (
@@ -58,8 +62,13 @@ VARIETY_PER_MEDIA = 2
 RARE = 0.05
 MIXED = 3
 NIGHT_MINUTES = 180
+WEEKEND_MINUTES = 720
+TIMES = ("any", "night", "weekend", "weeks")
+ORIGINS = ("queue", "new")
 TASTE = 5
 RANKING = 10
+# How long "Agora não" keeps a title away.
+SKIPPED_FOR = timedelta(days=7)
 
 MODES = ("all", "taste", "genres")
 BASES = ("mixed", "recent", "favorite", "variety", "queue")
@@ -181,7 +190,7 @@ class Pool:
         for row in CatalogList.objects.filter(media_type__in=types):
             if row.kind == CatalogList.RANKING:
                 self.rankings[row.media_type] = row
-            else:
+            elif row.kind == CatalogList.RECOMMENDATIONS:
                 self.lists[(row.source, row.media_type, row.media_id)] = row.entries
 
         self.titles = {
@@ -189,11 +198,10 @@ class Pool:
             for row in CatalogTitle.objects.filter(media_type__in=types)
         }
         self.dismissed = set(
-            Dismissed.objects.filter(user=user).values_list(
-                "source",
-                "media_type",
-                "media_id",
-            ),
+            Dismissed.objects.filter(
+                Q(until__isnull=True) | Q(until__gt=timezone.now()),
+                user=user,
+            ).values_list("source", "media_type", "media_id"),
         )
         self.taken = set(self.dismissed)
         for media_type in types:
@@ -260,8 +268,12 @@ def card(title, *, item_id=None, added_at=None):
     }
 
 
-def featured(pool):
-    """Return the titles shown one at a time, those most titles lead to first."""
+def candidates(pool):
+    """Return (title, reason) for every title that could be featured.
+
+    Those most of the user's titles lead to come first; then what is popular,
+    for who has little history.
+    """
     found = {}
     for seed in [*pool.recent, *pool.liked]:
         for title in pool.similar(seed):
@@ -273,19 +285,28 @@ def featured(pool):
         found.items(),
         key=lambda pair: (-len(pair[1][2]), _order(pool.user.id, *pair[0])),
     )
-    cards = [
-        card(title) | {"reason": seed.reason()}
-        for _, (title, seed, _) in ranked[:FEATURED]
-    ]
+    result = [(title, seed.reason()) for _, (title, seed, _) in ranked]
 
-    # Without enough history, what is popular fills the rest.
     popular = _interleave([pool.popular(media_type) for media_type in pool.types])
-    for title in popular:
-        if len(cards) >= FEATURED:
-            break
-        if (title.source, title.media_type, title.media_id) not in found:
-            cards.append(card(title) | {"reason": _reason("popular")})
-    return cards
+    result += [
+        (title, _reason("popular"))
+        for title in popular
+        if (title.source, title.media_type, title.media_id) not in found
+    ]
+    return result
+
+
+def featured(pool, page=0):
+    """Return the titles shown one at a time, and whether there are others.
+
+    Each `page` is the next twenty, going round when they run out.
+    """
+    found = candidates(pool)
+    renewable = len(found) > FEATURED
+    if renewable:
+        start = page * FEATURED % len(found)
+        found = (found + found)[start : start + FEATURED]
+    return [card(title) | {"reason": reason} for title, reason in found], renewable
 
 
 def _shelf(base, reason, titles):
@@ -372,11 +393,7 @@ class Planned:
     @property
     def total(self):
         """Return the minutes the whole of it takes, None when unknown."""
-        if self.media_type in EPISODIC:
-            if not self.minutes or not self.episodes:
-                return None
-            return self.minutes * self.episodes
-        return self.minutes
+        return _whole(self.media_type, self.minutes, self.episodes)
 
     def card(self):
         """Describe it as the front shows a suggestion."""
@@ -398,8 +415,11 @@ class Planned:
         }
 
 
-def queue(user, types, dismissed):
-    """Return the planned titles that are out and were not dismissed."""
+def queue(user, types, dismissed, known=None):
+    """Return the planned titles that are out and were not dismissed.
+
+    `known` are stored titles, for what nothing else says of a planned one.
+    """
     found = {}
     for media_type in types:
         model = apps.get_model("app", media_type)
@@ -447,11 +467,19 @@ def queue(user, types, dismissed):
     ).values_list("item_id", "genres", "episodes"):
         found[item_id].genres = genres
         found[item_id].episodes = episodes
+    # Yamtrack's fork jobs only ask about what was watched or played: what is
+    # planned is asked for the suggestions.
+    for one in found.values():
+        stored = (known or {}).get((one.source, one.media_type, one.media_id))
+        if stored:
+            one.genres = one.genres or stored.genres
+            one.minutes = one.minutes or stored.minutes
+            one.episodes = one.episodes or stored.episodes
     return list(found.values())
 
 
 def _queue_shelves(pool):
-    planned = queue(pool.user, pool.types, pool.dismissed)
+    planned = queue(pool.user, pool.types, pool.dismissed, pool.titles)
     if not planned:
         return []
     watching = Counter(
@@ -528,26 +556,150 @@ def _shelves(pool, base):
 def dismissed_of(user):
     """Return what the user asked never to be suggested, the latest first."""
     return list(
-        Dismissed.objects.filter(user=user)
+        Dismissed.objects.filter(user=user, until__isnull=True)
         .order_by("-created_at", "-id")
         .values("media_type", "source", "media_id", "title"),
     )
 
 
-def screen(user, media=None, base="mixed"):
-    """Return the featured suggestions and the shelves of one base."""
+def continuations(pool):
+    """Return the cards of what continues something of the user."""
+    found = completion.picks(
+        pool.user,
+        [media_type for media_type in pool.types if media_type in completion.MEDIA],
+        dismissed=pool.dismissed,
+        liked_score=LIKED_SCORE,
+        seen_statuses=SEEN,
+        seen_status=Status.COMPLETED.value,
+    )
+    cards = []
+    for key, start, _, relation in found:
+        # Without what the provider says of it there is no telling if it is out.
+        title = pool.titles.get(key)
+        if not title or title.hidden:
+            continue
+        released = title.release_date
+        cards.append(
+            (
+                not (released and released <= timezone.localdate()),
+                start.strength,
+                card(title)
+                | {
+                    "release_date": released,
+                    "relation": relation,
+                    "why": start.why,
+                    "score": start.score,
+                    "start": {
+                        "media_type": start.media_type,
+                        "source": start.source,
+                        "media_id": start.media_id,
+                        "title": start.title,
+                        "image": start.image or None,
+                    },
+                },
+            ),
+        )
+    # What can be watched now comes first.
+    cards.sort(key=lambda one: one[:2])
+    return [one[2] for one in cards[: completion.MOST]]
+
+
+def screen(user, media=None, base="mixed", page=0):
+    """Return the featured suggestions, the shelves and what to complete."""
     types = types_of(user, media)
     supported = bool(types)
     pool = Pool(user, types)
-    cards = featured(pool)
+    cards, renewable = featured(pool, page)
     shelves = _shelves(pool, base)
     return {
         "supported": supported,
         # Nothing fetched yet for what is asked.
         "preparing": supported and not pool.titles,
         "featured": cards,
+        "renewable": renewable,
         "shelves": shelves,
+        "complete": continuations(pool),
         "dismissed": dismissed_of(user),
+    }
+
+
+def _whole(media_type, minutes, episodes):
+    """Return the minutes all of a title takes, None when unknown."""
+    if media_type in EPISODIC:
+        return minutes * episodes if minutes and episodes else None
+    return minutes
+
+
+def options(user, origin, media=None):
+    """Return everything "Decidir por mim" may draw, each with the time it takes.
+
+    `origin` is "queue", what is planned and out, or "new", what is suggested.
+    """
+    pool = Pool(user, types_of(user, media))
+    if origin == "queue":
+        found = []
+        for one in queue(user, pool.types, pool.dismissed, pool.titles):
+            data = one.card()
+            stored = pool.titles.get((one.source, one.media_type, one.media_id))
+            if stored:
+                said = card(stored)
+                data |= {name: said[name] for name in ("year", "synopsis", "colors")}
+            data |= {"total": one.total, "reason": None}
+            found.append(data)
+        return found
+    return [
+        card(title)
+        | {
+            "total": _whole(title.media_type, title.minutes, title.episodes),
+            "reason": reason,
+        }
+        for title, reason in candidates(pool)
+        # What is not out cannot be started.
+        if title.release_date and title.release_date <= timezone.localdate()
+    ]
+
+
+def _fits(total, time):
+    if time == "any":
+        return True
+    # Unknown time only when any will do.
+    if total is None:
+        return False
+    if time == "night":
+        return total <= NIGHT_MINUTES
+    if time == "weekend":
+        return NIGHT_MINUTES < total <= WEEKEND_MINUTES
+    return total > WEEKEND_MINUTES
+
+
+def key_of(data):
+    """Name a title as the front does."""
+    return f"{data['source']}:{data['media_type']}:{data['media_id']}"
+
+
+def draw(user, *, origin="queue", time="any", media=None, genre="", seen=()):
+    """Draw one title for "Decidir por mim".
+
+    `seen` are the titles already drawn with these answers, the latest last: none
+    comes back before all were shown.
+    """
+    found = options(user, origin, media)
+    fitting = [
+        one
+        for one in found
+        if _fits(one["total"], time) and (not genre or genre in one["genres"])
+    ]
+    shown = set(seen)
+    left = [one for one in fitting if key_of(one) not in shown]
+    restarted = bool(fitting) and not left
+    if restarted:
+        # Going round again, but not with the one on screen.
+        left = [one for one in fitting if key_of(one) != seen[-1]] or fitting
+    return {
+        "count": len(fitting),
+        "genres": sorted({name for one in found for name in one["genres"]}),
+        "restarted": restarted,
+        "pick": secrets.choice(left) if left else None,
     }
 
 
@@ -625,14 +777,17 @@ def ranking(user, media_type, mode="all", genres=()):
     }
 
 
-def dismiss(user, media_type, source, media_id, title):
-    """Never suggest this title to the user again."""
+def dismiss(user, media_type, source, media_id, title, *, later=False):
+    """Stop suggesting this title to the user, ever or for a while."""
     Dismissed.objects.update_or_create(
         user=user,
         media_type=media_type,
         source=source,
         media_id=media_id,
-        defaults={"title": title},
+        defaults={
+            "title": title,
+            "until": timezone.now() + SKIPPED_FOR if later else None,
+        },
     )
 
 

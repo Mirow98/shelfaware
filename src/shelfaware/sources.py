@@ -160,6 +160,29 @@ def popular(media_type):
     return unique(_trending(media_type))
 
 
+def sequels(media_id):
+    """Return the anime MyAnimeList calls sequels of one.
+
+    Yamtrack's metadata lists the related anime without saying how they relate.
+    """
+    response = _request(
+        Sources.MAL.value,
+        "GET",
+        f"{mal.base_url}/anime/{media_id}",
+        params={"fields": "related_anime"},
+        headers={"X-MAL-CLIENT-ID": settings.MAL_API},
+    )
+    return [
+        _entry(
+            one["node"]["id"],
+            one["node"]["title"],
+            mal.get_image_url(one["node"]),
+        )
+        for one in response.get("related_anime") or []
+        if one.get("relation_type") == "sequel"
+    ]
+
+
 def animation_name():
     """Return TMDB's name for animation, in the language of the instance."""
     key = f"shelfaware_tmdb_animation_{settings.TMDB_LANG}"

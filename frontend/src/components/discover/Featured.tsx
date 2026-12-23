@@ -1,9 +1,8 @@
 // O destaque: uma sugestão por vez. Respondida, sai e a próxima toma o lugar.
-import { Ban, BookmarkPlus, Check, ChevronLeft, ChevronRight, Sparkles, type LucideIcon } from 'lucide-react'
-import { useRef, useState, type CSSProperties, type Ref } from 'react'
-import { flushSync } from 'react-dom'
+import { Ban, BookmarkPlus, Check, ChevronLeft, ChevronRight, Clock, RefreshCw, Sparkles, type LucideIcon } from 'lucide-react'
+import type { CSSProperties, Ref } from 'react'
 import { useTranslation } from 'react-i18next'
-import { keyOf, type Answers, type Featured as Item, type Reply, type Target, type Undo } from '../../app/discover'
+import { keyOf, type Answers, type Featured as Item } from '../../app/discover'
 import { useFittingLines } from '../../app/useFittingLines'
 import { CoverLink } from '../CoverLink'
 import { coverColors } from '../media'
@@ -11,74 +10,42 @@ import { Poster } from '../Poster'
 import { deepColor } from './colors'
 import { SeenForm } from './SeenForm'
 import { doneText, metaText, reasonText } from './text'
+import { useFeatured, type Last } from './useFeatured'
 
-/** A última resposta, para dizer o que foi feito e desfazer. */
-type Last = { title: Target; kind: Reply['kind']; undo: Promise<Undo | null> }
+type Props = {
+  items: Item[]
+  answers: Answers
+  /** Há outras sugestões além destas vinte: traz a próxima leva. */
+  onRenew?: () => void
+  renewing?: boolean
+}
 
-export function Featured({ items, answers }: { items: Item[]; answers: Answers }) {
+export function Featured({ items, answers, onRenew, renewing }: Props) {
   const { t, i18n } = useTranslation()
-  const [position, setPosition] = useState(0)
-  const [asking, setAsking] = useState<string | null>(null)
-  const [last, setLast] = useState<Last | null>(null)
+  const { item, index, total, step, asking, ask, close, reply, last, undo, wantButton, seenButton } = useFeatured(
+    items,
+    answers,
+  )
   const [synopsis, lines] = useFittingLines(3)
-  const wantButton = useRef<HTMLButtonElement>(null)
-  const seenButton = useRef<HTMLButtonElement>(null)
-
-  /** Fecha o "Já vi" e devolve o foco, que o formulário levaria junto. */
-  const close = () => {
-    flushSync(() => setAsking(null))
-    ;(seenButton.current ?? wantButton.current)?.focus()
-  }
-
-  // A ordem em que os títulos chegaram se mantém: uma releitura, depois de uma
-  // resposta, não troca o card que já está na tela.
-  const keys = items.map(keyOf)
-  const [order, setOrder] = useState(keys)
-  const unseen = keys.filter((key) => !order.includes(key))
-  if (unseen.length) setOrder([...order, ...unseen])
-
-  const byKey = new Map(items.map((item) => [keyOf(item), item]))
-  const shown = (answered?: string) =>
-    order.flatMap((key) => (key !== answered && !answers.replies.has(key) ? (byKey.get(key) ?? []) : []))
-  const pool = shown()
-  const index = pool.length ? ((position % pool.length) + pool.length) % pool.length : 0
-  const item = pool[index]
-
-  const reply = (title: Item, sent: Reply) => {
-    setPosition(index)
-    const done: Last = { title, kind: sent.kind, undo: answers.answer(title, sent) }
-    setLast(done)
-    // Recusada pelo servidor: o aviso não fica dizendo que foi feito.
-    void done.undo.then((undo) => undo || setLast((now) => (now === done ? null : now)))
-  }
-
-  const undo = async () => {
-    if (!last) return
-    setLast(null)
-    const run = await last.undo
-    if (!run) return
-    await run()
-    // Volta ao título que a resposta tirou da tela.
-    // Na posição conta só o que está na lista: o título desfeito ainda pode
-    // não ter voltado do servidor.
-    const back = keyOf(last.title)
-    const at = order.filter((key) => key === back || (byKey.has(key) && !answers.replies.has(key))).indexOf(back)
-    setPosition(Math.max(0, at))
-  }
 
   const notice = (
-    <p aria-live="polite" className="flex min-h-8 min-w-0 items-center justify-center gap-1 text-[13px] @2xl:justify-start @2xl:text-sm">
-      {/* Desfeita por outro caminho, como a lista do que foi dispensado, some. */}
-      {last && answers.replies.has(keyOf(last.title)) && (
-        <>
-          <span className="min-w-0 truncate">{last.title.title}</span>
-          <span className="flex-none whitespace-nowrap">{doneText(last.kind, last.title.media_type, t)}</span>
-          <button type="button" onClick={() => void undo()} className="h-9 flex-none rounded-full px-3 font-bold underline">
-            {t('common.undo')}
-          </button>
-        </>
-      )}
-    </p>
+    <DoneNotice
+      last={last}
+      onUndo={() => void undo()}
+      className="min-h-8 justify-center text-[13px] @2xl:justify-start @2xl:text-sm"
+    />
+  )
+  const renew = onRenew && (
+    <button
+      type="button"
+      title={t('discover.renewHelp')}
+      disabled={renewing}
+      onClick={onRenew}
+      className="flex h-11 flex-none items-center gap-1.5 rounded-full bg-current/15 pr-3.5 pl-3 text-[13px] font-semibold hover:bg-current/25 disabled:opacity-40 @2xl:h-10"
+    >
+      <RefreshCw size={16} aria-hidden="true" />
+      {t('discover.renew')}
+    </button>
   )
 
   if (!item) {
@@ -86,6 +53,7 @@ export function Featured({ items, answers }: { items: Item[]; answers: Answers }
       <section aria-label={t('discover.featured')} className="@container min-w-0">
         <div className="flex min-h-40 flex-col items-center justify-center gap-3.5 rounded-2xl border-2 border-dashed border-selected p-6 text-center text-soft @2xl:h-[364px]">
           <p>{t('discover.nothingNew')}</p>
+          {renew}
           {notice}
         </div>
       </section>
@@ -127,7 +95,7 @@ export function Featured({ items, answers }: { items: Item[]; answers: Answers }
           </div>
         </div>
         <div className="col-span-2 mt-3 flex h-[152px] min-w-0 flex-col justify-between @2xl:col-span-1 @2xl:col-start-2 @2xl:mt-2 @2xl:h-auto @2xl:justify-end">
-          {asking === key ? (
+          {asking ? (
             <SeenForm
               game={game}
               onCancel={close}
@@ -144,30 +112,61 @@ export function Featured({ items, answers }: { items: Item[]; answers: Answers }
               </Answer>
               {/* O que ainda não saiu não pode ter sido visto. */}
               {item.released && (
-                <Answer ref={seenButton} icon={Check} onClick={() => setAsking(key)}>
+                <Answer ref={seenButton} icon={Check} onClick={ask}>
                   {t(game ? 'discover.seenGame' : 'discover.seen')}
                 </Answer>
               )}
+              <Answer icon={Clock} onClick={() => reply(item, { kind: 'later' })}>
+                {t('discover.later')}
+              </Answer>
               <Answer icon={Ban} onClick={() => reply(item, { kind: 'never' })}>
                 {t('discover.never')}
               </Answer>
             </div>
           )}
           <div
-            className={`min-w-0 flex-col gap-1 @2xl:mt-2.5 @2xl:h-10 @2xl:flex-row @2xl:items-center @2xl:justify-between @2xl:gap-3 ${asking === key ? 'hidden @2xl:flex' : 'flex'}`}
+            className={`min-w-0 flex-col gap-1 @2xl:mt-2.5 @2xl:h-10 @2xl:flex-row @2xl:items-center @2xl:justify-between @2xl:gap-3 ${asking ? 'hidden @2xl:flex' : 'flex'}`}
           >
             <div className="min-w-0 @2xl:flex-1">{notice}</div>
             <div className="flex flex-none items-center justify-center gap-3 @2xl:gap-1">
-              <Arrow label={t('discover.previous')} icon={ChevronLeft} off={pool.length < 2} onClick={() => setPosition(index - 1)} />
-              <span className="min-w-[58px] text-center text-[13px] tabular-nums">
-                {t('discover.position', { n: index + 1, total: pool.length })}
-              </span>
-              <Arrow label={t('discover.next')} icon={ChevronRight} off={pool.length < 2} onClick={() => setPosition(index + 1)} />
+              <Arrows index={index} total={total} onStep={step} />
+              {renew}
             </div>
           </div>
         </div>
       </div>
     </section>
+  )
+}
+
+/** O que foi feito com a última sugestão, e o "Desfazer". */
+export function DoneNotice({ last, onUndo, className }: { last: Last | null; onUndo: () => void; className: string }) {
+  const { t } = useTranslation()
+  return (
+    <p aria-live="polite" className={`flex min-w-0 items-center gap-1 ${className}`}>
+      {last && (
+        <>
+          <span className="min-w-0 truncate">{last.title.title}</span>
+          <span className="flex-none whitespace-nowrap">{doneText(last.kind, last.title.media_type, t)}</span>
+          <button type="button" onClick={onUndo} className="h-9 flex-none rounded-full px-3 font-bold underline">
+            {t('common.undo')}
+          </button>
+        </>
+      )}
+    </p>
+  )
+}
+
+export function Arrows({ index, total, onStep }: { index: number; total: number; onStep: (by: number) => void }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <Arrow label={t('discover.previous')} icon={ChevronLeft} off={total < 2} onClick={() => onStep(-1)} />
+      <span className="min-w-[52px] text-center text-[13px] tabular-nums">
+        {t('discover.position', { n: index + 1, total })}
+      </span>
+      <Arrow label={t('discover.next')} icon={ChevronRight} off={total < 2} onClick={() => onStep(1)} />
+    </>
   )
 }
 
@@ -179,7 +178,7 @@ function Answer({ ref, icon: Icon, primary, onClick, children }: AnswerProps) {
       ref={ref}
       type="button"
       onClick={onClick}
-      className={`flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[13px] font-semibold @2xl:h-11 @2xl:flex-none @2xl:flex-row @2xl:gap-2 @2xl:rounded-full @2xl:pr-[18px] @2xl:pl-[15px] @2xl:text-sm ${primary ? 'bg-(--ink) text-(--paper) hover:opacity-90' : 'bg-current/15 hover:bg-current/25'}`}
+      className={`flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-0.5 text-center text-xs leading-[14px] font-semibold @2xl:h-11 @2xl:flex-none @2xl:flex-row @2xl:gap-2 @2xl:rounded-full @2xl:pr-4 @2xl:pl-3.5 @2xl:text-sm ${primary ? 'bg-(--ink) text-(--paper) hover:opacity-90' : 'bg-current/15 hover:bg-current/25'}`}
     >
       <Icon size={18} aria-hidden="true" className="flex-none" />
       {children}
