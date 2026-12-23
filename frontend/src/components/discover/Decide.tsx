@@ -35,7 +35,7 @@ export function Decide({ media }: { media: string }) {
   }
 
   return (
-    <section aria-labelledby={heading} className="@container flex h-full min-w-0 flex-col rounded-2xl bg-control p-4 md:p-[22px]">
+    <section aria-labelledby={heading} className="@container flex h-full min-w-0 flex-col rounded-2xl bg-control p-4 md:p-5">
       <div className="flex items-center gap-3.5">
         <span className="grid size-[52px] flex-none place-items-center rounded-[14px] bg-ink text-sidebar">
           <Dices size={28} aria-hidden="true" />
@@ -52,7 +52,7 @@ export function Decide({ media }: { media: string }) {
             key={span}
             type="button"
             onClick={(event) => show(span, event.currentTarget)}
-            className="flex min-h-[52px] min-w-0 flex-col items-center justify-center rounded-xl bg-selected px-2 py-1.5 text-center text-[13px] leading-4 font-bold hover:brightness-125 md:flex-row md:justify-between md:gap-2 md:px-4 md:text-left md:text-[15px]"
+            className="flex min-h-12 min-w-0 flex-col items-center justify-center rounded-xl bg-selected px-2 py-1.5 text-center text-[13px] leading-4 font-bold hover:brightness-125 md:flex-row md:justify-between md:gap-2 md:px-4 md:text-left md:text-[15px]"
           >
             {t(`discover.decide.time.${span}`)}
             <span className="text-xs font-normal text-soft">{t(`discover.decide.range.${span}`)}</span>

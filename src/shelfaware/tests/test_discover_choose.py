@@ -179,6 +179,19 @@ class CompleteTests(DiscoverTestCase):
         self.assertEqual(cards[1]["release_date"], coming.isoformat())
         self.assertFalse(cards[1]["released"])
 
+    def test_the_media_take_turns(self):
+        for name, one in (("Um", "101"), ("Dois", "102")):
+            film = self.mine(Movie, "movie", name, days=1, score=10)
+            self.known(one)
+            self.follows(film, [film, one])
+        anime = self.mine(Anime, "anime", "Anime", days=9)
+        self.known("201", "anime")
+        self.follows(anime, ["201"], relation="sequel")
+
+        media = [card["media_type"] for card in self.complete()]
+
+        self.assertEqual(media, ["movie", "anime", "movie"])
+
     def test_left_out(self):
         seed = self.mine(Movie, "movie", "Um", days=1)
         owned = self.mine(Movie, "movie", "Na fila", status=Status.PLANNING)

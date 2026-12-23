@@ -1052,6 +1052,7 @@ export default {
       watched: 'Você já viu.',
       played: 'Você já jogou.',
     },
+    noDate: 'Ainda sem data.',
     coming: 'Estreia em {{date}}.',
     comingGame: 'Sai em {{date}}.',
     decide: {

@@ -1,6 +1,6 @@
 # Spec 0011: Descobrir (slice 6)
 
-- **Status:** Approved by the owner on 2026-12-23; part A used and approved; part B built (branch `feat/discover-b`), waiting for the owner to use it
+- **Status:** Approved by the owner on 2026-12-23; part A used and approved; part B built, waiting for the owner to use it
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md), [spec 0004](0004-home.md), [spec 0010](0010-calendar-dashboard.md), [direcionamento.md](../direcionamento.md). Screens: `Descobrir`, `Celular-Descobrir`, `Descobrir-decidir` and the "Descobrir" section of `Main` and `Celular-Inicio` in the design mock, approved on 2026-12-23 and adjusted the same day to the owner's answers. They are newer than the frozen copy in [mock/](../mock/README.md).
@@ -195,7 +195,8 @@ The system SHALL suggest what continues something the user finished, favourited 
 - **THEN** it offers "Quero ver", and a menu with "Agora não" and "Nunca sugerir"
 
 #### Scenario: Several at once
-- **THEN** at most 12, what is already out first, then favourites, high scores and the latest finished
+- **THEN** at most 12, what is already out first; the media take turns, each in the order favourites, high scores, latest finished
+- **AND** a date the provider knows only to the month or year is said that way
 
 #### Scenario: Nothing to complete
 - **THEN** the section says so
@@ -373,6 +374,25 @@ Found while building, different from what was written above:
 After using part A the owner asked for a way to skip a suggestion without giving it up for ever, and for a way to renew the twenty without waiting for the next day [Decision]. The name "Agora não", the 7 days and the button "Renovar" were chosen while building [Assumption].
 
 The arrows already passed over a suggestion, but it stayed there; "Agora não" takes it away for a while.
+
+## Part B: what was checked (2026-12-23)
+
+On a new scratch copy of the development database, with the real providers.
+
+| Check | Result |
+|---|---|
+| Fill after part A, `manage.py fill_discover` | 1168 s: 719 continuation lists, 869 titles, no failure |
+| Answering the screen | 10 to 62 ms; a draw 29 to 57 ms |
+| "Complete" | The film cards are parts of the named collection and the anime cards sequels in MyAnimeList; 12 films, 6 anime, no series, no game |
+| "Decidir por mim" from the queue | 191 titles: 30 for an evening, 44 for a weekend, 28 for weeks, the rest with unknown time |
+| Widths 360, 390, 768, 1024, 1440 px | No horizontal page scroll; no button cut; the Início card is 280 px with any title, also while "Já vi" is open |
+
+Found while building, different from what was written above:
+
+- No game card is right for the owner: among the finished or liked games the only series and expansion are already in the library. Ordinary DLCs do not count.
+- MyAnimeList often knows only the month of a sequel, so the card says "outubro de 2027" and never invents a day.
+- With many more films finished than anything else, one order for all media left the others out: they take turns.
+- A personalised Início does not get the section by itself, as written; the owner adds it under "Personalizar".
 
 ## Risks
 

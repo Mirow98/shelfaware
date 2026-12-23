@@ -599,9 +599,16 @@ def continuations(pool):
                 },
             ),
         )
-    # What can be watched now comes first.
+    # What can be watched now comes first. The media take turns: there are far
+    # more films finished than anything else.
     cards.sort(key=lambda one: one[:2])
-    return [one[2] for one in cards[: completion.MOST]]
+    turns = Counter()
+    ordered = []
+    for place, (coming, _, data) in enumerate(cards):
+        ordered.append((coming, turns[coming, data["media_type"]], place, data))
+        turns[coming, data["media_type"]] += 1
+    ordered.sort(key=lambda one: one[:3])
+    return [one[3] for one in ordered[: completion.MOST]]
 
 
 def screen(user, media=None, base="mixed", page=0):

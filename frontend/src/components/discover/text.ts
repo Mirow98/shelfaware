@@ -78,10 +78,19 @@ export function doneText(kind: Reply['kind'], media: string, t: TFunction): stri
   return t(`discover.done.${kind}`)
 }
 
-/** "8 de janeiro", com o ano quando não é o corrente. */
+/**
+ * "8 de janeiro", com o ano quando não é o corrente. A fonte que só sabe o mês,
+ * ou o ano, chega como o dia 1: aí só se diz o que ela sabe.
+ */
 export function releaseText(day: string, language: string): string {
   // Ao meio-dia o fuso do aparelho não muda o dia.
   const date = new Date(`${day}T12:00`)
+  if (date.getDate() === 1) {
+    return new Intl.DateTimeFormat(language, {
+      month: date.getMonth() === 0 ? undefined : 'long',
+      year: 'numeric',
+    }).format(date)
+  }
   return new Intl.DateTimeFormat(language, {
     day: 'numeric',
     month: 'long',

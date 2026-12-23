@@ -1055,8 +1055,9 @@ const en: typeof ptBR = {
       watched: 'You have watched it.',
       played: 'You have played it.',
     },
-    coming: 'Out on {{date}}.',
-    comingGame: 'Out on {{date}}.',
+    noDate: 'No date yet.',
+    coming: 'Out: {{date}}.',
+    comingGame: 'Out: {{date}}.',
     decide: {
       title: 'Choose for me',
       intro: 'Picks a title from your queue. How much time do you have?',

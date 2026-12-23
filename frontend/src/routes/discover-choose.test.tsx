@@ -149,6 +149,23 @@ describe('not now and refresh', () => {
 })
 
 describe('finish what you started', () => {
+  it('says only what is known of when it comes out', async () => {
+    const coming = { released: false, why: 'finished' as const, score: null }
+    server({
+      complete: [
+        completion(41, 'Só o mês', { ...coming, release_date: '2099-10-01' }),
+        completion(42, 'Só o ano', { ...coming, release_date: '2098-01-01' }),
+        completion(43, 'Sem data', { ...coming, release_date: null }),
+      ],
+    })
+    await renderApp('/app/descobrir')
+
+    const section = await screen.findByRole('region', { name: 'Complete o que você começou' })
+    expect(within(section).getByText('Estreia em outubro de 2099.')).toBeInTheDocument()
+    expect(within(section).getByText('Estreia em 2098.')).toBeInTheDocument()
+    expect(within(section).getByText('Ainda sem data.')).toBeInTheDocument()
+  })
+
   it('says what continues what, and why', async () => {
     const { sent } = server({
       complete: [
