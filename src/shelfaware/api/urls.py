@@ -45,6 +45,31 @@ urlpatterns = [
         views.TitleInfoView.as_view(),
         name="shelfaware_api_title_info",
     ),
+    path(
+        "titles/<str:media_type>/<str:source>/<str:media_id>/seasons/<int:number>/",
+        views.SeasonView.as_view(),
+        name="shelfaware_api_season",
+    ),
+    path(
+        "items/<int:item_id>/seasons/<int:season>/episodes/<int:episode>/",
+        views.EpisodeView.as_view(),
+        name="shelfaware_api_episode",
+    ),
+    path(
+        "items/<int:item_id>/seasons/<int:season>/watch-released/",
+        views.WatchReleasedView.as_view(),
+        name="shelfaware_api_watch_released",
+    ),
+    path(
+        "items/<int:item_id>/viewings/",
+        views.ViewingsView.as_view(),
+        name="shelfaware_api_viewings",
+    ),
+    path(
+        "episodes/<int:episode_id>/",
+        views.EpisodeDateView.as_view(),
+        name="shelfaware_api_episode_date",
+    ),
     path("search/", views.SearchView.as_view(), name="shelfaware_api_search"),
     path("tags/", views.TagListView.as_view(), name="shelfaware_api_tags"),
     path("csrf/", views.CsrfView.as_view(), name="shelfaware_api_csrf"),

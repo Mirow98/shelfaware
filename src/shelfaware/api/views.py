@@ -2,6 +2,7 @@ from http import HTTPStatus
 
 import requests
 from django.contrib.auth.decorators import login_not_required
+from django.http import Http404
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
 from drf_spectacular.utils import extend_schema
@@ -9,12 +10,14 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from app.models import Sources
+from app.models import MediaTypes, Sources
 from app.providers.services import ProviderAPIError
-from shelfaware import actions, catalogue, details
+from shelfaware import actions, catalogue, details, episodes
 from shelfaware.api.serializers import (
     AddedSerializer,
     AddSerializer,
+    EntryChangeSerializer,
+    EpisodeDateSerializer,
     LibraryQuerySerializer,
     LibrarySerializer,
     ListMembershipSerializer,
@@ -23,6 +26,7 @@ from shelfaware.api.serializers import (
     RecordedSerializer,
     SearchQuerySerializer,
     SearchSerializer,
+    SeasonEpisodesSerializer,
     TagListSerializer,
     TitleChangeSerializer,
     TitleDataSerializer,
@@ -47,6 +51,31 @@ def _provider_down(error=None):
 def _title(user, item_id):
     """Return the title as the library shows it now."""
     return describe(user, [actions.entry_for(user, item_id)])[0]
+
+
+def _series_of(user, item_id):
+    """Return the user's series of this title, or raise Http404."""
+    entry = actions.entry_for(user, item_id)
+    if entry.item.media_type != MediaTypes.TV.value:
+        msg = "series not found"
+        raise Http404(msg)
+    return entry
+
+
+def _refused(error):
+    return Response({"detail": error.reason}, status=409)
+
+
+def _recorded(user, item_id, act):
+    """Answer a change that can be undone: what happened and the title now."""
+    try:
+        done = act()
+    except actions.QuickActionError as error:
+        return _refused(error)
+    except PROVIDER_ERRORS as error:
+        return _provider_down(error)
+    done["title"] = _title(user, item_id)
+    return Response(RecordedSerializer(done).data)
 
 
 # Yamtrack's LoginRequiredMiddleware would redirect API calls to the login
@@ -94,11 +123,27 @@ class LibraryView(APIView):
 
 @method_decorator(login_not_required, name="dispatch")
 class EntryView(APIView):
-    """An entry just added."""
+    """One viewing of a title."""
+
+    @extend_schema(request=EntryChangeSerializer, responses={204: None})
+    def patch(self, request, media_type, entry_id):
+        """Change dates, note or hours."""
+        body = EntryChangeSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        try:
+            actions.edit_entry(
+                request.user,
+                media_type,
+                entry_id,
+                body.validated_data,
+            )
+        except actions.QuickActionError as error:
+            return _refused(error)
+        return Response(status=204)
 
     @extend_schema(responses={204: None})
     def delete(self, request, media_type, entry_id):
-        """Undo an addition."""
+        """Undo an addition or a new viewing."""
         actions.remove_addition(request.user, media_type, entry_id)
         return Response(status=204)
 
@@ -152,14 +197,17 @@ class ProgressView(APIView):
         entry = actions.entry_for(request.user, item_id)
         body = ProgressSerializer(data=request.data)
         body.is_valid(raise_exception=True)
-        try:
-            done = actions.record(request.user, entry, **body.validated_data)
-        except actions.QuickActionError as error:
-            return Response({"detail": error.reason}, status=409)
-        except PROVIDER_ERRORS:
-            return _provider_down()
-        done["title"] = _title(request.user, item_id)
-        return Response(RecordedSerializer(done).data)
+        amount = body.validated_data.get("amount")
+        number = body.validated_data.get("to")
+        return _recorded(
+            request.user,
+            item_id,
+            lambda: (
+                actions.record(request.user, entry, amount)
+                if number is None
+                else actions.set_progress(request.user, entry, number)
+            ),
+        )
 
 
 @method_decorator(login_not_required, name="dispatch")
@@ -206,6 +254,95 @@ class TitleInfoView(APIView):
                 return Response({"detail": "not_found"}, status=HTTPStatus.NOT_FOUND)
             return _provider_down(error)
         return Response(TitleInfoSerializer(data).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class SeasonView(APIView):
+    """The episodes of one season of a series."""
+
+    @extend_schema(responses=SeasonEpisodesSerializer)
+    def get(self, request, media_type, source, media_id, number):
+        """Return the episodes and when the user watched each."""
+        try:
+            data = details.season(request.user, media_type, source, media_id, number)
+        except PROVIDER_ERRORS as error:
+            return _provider_down(error)
+        return Response(SeasonEpisodesSerializer(data).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class ViewingsView(APIView):
+    """Watching or playing a title again."""
+
+    @extend_schema(request=None, responses=AddedSerializer)
+    def post(self, request, item_id):
+        """Add a new viewing of a completed title."""
+        entry = actions.entry_for(request.user, item_id)
+        try:
+            media = actions.watch_again(request.user, entry)
+        except actions.QuickActionError as error:
+            return _refused(error)
+        except PROVIDER_ERRORS as error:
+            return _provider_down(error)
+        data = {"title": _title(request.user, item_id), "entry_id": media.id}
+        return Response(AddedSerializer(data).data, status=201)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class EpisodeView(APIView):
+    """One episode of a series in the library."""
+
+    @extend_schema(request=None, responses=RecordedSerializer)
+    def post(self, request, item_id, season, episode):
+        """Record one viewing."""
+        show = _series_of(request.user, item_id)
+        return _recorded(
+            request.user,
+            item_id,
+            lambda: episodes.watch(request.user, show, season, episode),
+        )
+
+    @extend_schema(responses={200: TitleSerializer})
+    def delete(self, request, item_id, season, episode):
+        """Remove the latest viewing."""
+        show = _series_of(request.user, item_id)
+        try:
+            episodes.unwatch(request.user, show, season, episode)
+        except PROVIDER_ERRORS as error:
+            return _provider_down(error)
+        return Response(TitleSerializer(_title(request.user, item_id)).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class WatchReleasedView(APIView):
+    """Every released episode of a season at once."""
+
+    @extend_schema(request=None, responses=RecordedSerializer)
+    def post(self, request, item_id, season):
+        """Record the ones not seen yet."""
+        show = _series_of(request.user, item_id)
+        return _recorded(
+            request.user,
+            item_id,
+            lambda: episodes.watch_released(request.user, show, season),
+        )
+
+
+@method_decorator(login_not_required, name="dispatch")
+class EpisodeDateView(APIView):
+    """One viewing of an episode."""
+
+    @extend_schema(request=EpisodeDateSerializer, responses={204: None})
+    def patch(self, request, episode_id):
+        """Correct the date it was watched."""
+        body = EpisodeDateSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        episodes.change_date(
+            request.user,
+            episode_id,
+            body.validated_data["end_date"],
+        )
+        return Response(status=204)
 
 
 @method_decorator(login_not_required, name="dispatch")

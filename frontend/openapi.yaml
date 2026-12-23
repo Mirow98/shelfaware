@@ -17,9 +17,9 @@ paths:
         '204':
           description: No response body
   /api/shelfaware/v1/entries/{media_type}/{entry_id}/:
-    delete:
-      operationId: entries_destroy
-      description: Undo an addition.
+    patch:
+      operationId: entries_partial_update
+      description: Change dates, note or hours.
       parameters:
       - in: path
         name: entry_id
@@ -33,6 +33,68 @@ paths:
         required: true
       tags:
       - entries
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEntryChange'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEntryChange'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEntryChange'
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+    delete:
+      operationId: entries_destroy
+      description: Undo an addition or a new viewing.
+      parameters:
+      - in: path
+        name: entry_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: media_type
+        schema:
+          type: string
+        required: true
+      tags:
+      - entries
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/shelfaware/v1/episodes/{episode_id}/:
+    patch:
+      operationId: episodes_partial_update
+      description: Correct the date it was watched.
+      parameters:
+      - in: path
+        name: episode_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - episodes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEpisodeDate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEpisodeDate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEpisodeDate'
       security:
       - cookieAuth: []
       - XSessionTokenAuth: []
@@ -205,6 +267,118 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Title'
+          description: ''
+  /api/shelfaware/v1/items/{item_id}/seasons/{season}/episodes/{episode}/:
+    post:
+      operationId: items_seasons_episodes_create
+      description: Record one viewing.
+      parameters:
+      - in: path
+        name: episode
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: season
+        schema:
+          type: integer
+        required: true
+      tags:
+      - items
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recorded'
+          description: ''
+    delete:
+      operationId: items_seasons_episodes_destroy
+      description: Remove the latest viewing.
+      parameters:
+      - in: path
+        name: episode
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: season
+        schema:
+          type: integer
+        required: true
+      tags:
+      - items
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Title'
+          description: ''
+  /api/shelfaware/v1/items/{item_id}/seasons/{season}/watch-released/:
+    post:
+      operationId: items_seasons_watch_released_create
+      description: Record the ones not seen yet.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: season
+        schema:
+          type: integer
+        required: true
+      tags:
+      - items
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recorded'
+          description: ''
+  /api/shelfaware/v1/items/{item_id}/viewings/:
+    post:
+      operationId: items_viewings_create
+      description: Add a new viewing of a completed title.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - items
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Added'
           description: ''
   /api/shelfaware/v1/library/:
     get:
@@ -503,6 +677,43 @@ paths:
               schema:
                 $ref: '#/components/schemas/TitleInfo'
           description: ''
+  /api/shelfaware/v1/titles/{media_type}/{source}/{media_id}/seasons/{number}/:
+    get:
+      operationId: titles_seasons_retrieve
+      description: Return the episodes and when the user watched each.
+      parameters:
+      - in: path
+        name: media_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: media_type
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: source
+        schema:
+          type: string
+        required: true
+      tags:
+      - titles
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeasonEpisodes'
+          description: ''
 components:
   schemas:
     Add:
@@ -569,6 +780,54 @@ components:
       - accent
       - background
       - text
+    Episode:
+      type: object
+      description: An episode and the user's viewings of it, the latest first.
+      properties:
+        number:
+          type: integer
+        title:
+          type: string
+        overview:
+          type: string
+        air_date:
+          type: string
+          nullable: true
+        released:
+          type: boolean
+        runtime_minutes:
+          type: integer
+          nullable: true
+        image:
+          type: string
+          format: uri
+          nullable: true
+        viewings:
+          type: array
+          items:
+            $ref: '#/components/schemas/EpisodeViewing'
+      required:
+      - air_date
+      - image
+      - number
+      - overview
+      - released
+      - runtime_minutes
+      - title
+      - viewings
+    EpisodeViewing:
+      type: object
+      description: One time an episode was watched.
+      properties:
+        id:
+          type: integer
+        end_date:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - end_date
+      - id
     Extra:
       type: object
       description: An expansion or another edition of a game.
@@ -880,6 +1139,47 @@ components:
       - this_week
       - times
       - watched
+    Orphan:
+      type: object
+      description: Viewings of an episode the provider no longer lists.
+      properties:
+        number:
+          type: integer
+        viewings:
+          type: array
+          items:
+            $ref: '#/components/schemas/EpisodeViewing'
+      required:
+      - number
+      - viewings
+    PatchedEntryChange:
+      type: object
+      description: What can be changed on one viewing; only the fields sent are touched.
+      properties:
+        start_date:
+          type: string
+          format: date-time
+          nullable: true
+        end_date:
+          type: string
+          format: date-time
+          nullable: true
+        notes:
+          type: string
+          maxLength: 20000
+        progress:
+          type: integer
+          maximum: 10000000
+          minimum: 0
+          description: 'Games only: minutes played.'
+    PatchedEpisodeDate:
+      type: object
+      description: A corrected viewing date.
+      properties:
+        end_date:
+          type: string
+          format: date-time
+          nullable: true
     PatchedTitleChange:
       type: object
       description: What can be changed on a title; only the fields sent are touched.
@@ -910,6 +1210,11 @@ components:
           maximum: 100000
           minimum: 1
           description: Minutes for games, pages for books; ignored by the others.
+        to:
+          type: integer
+          maximum: 100000
+          minimum: 0
+          description: 'Anime only: the episode watched up to.'
     Providers:
       type: object
       description: Where to watch; a null region means the user has not chosen one.
@@ -1043,6 +1348,24 @@ components:
       - name
       - number
       - watched
+    SeasonEpisodes:
+      type: object
+      description: The episodes of one season.
+      properties:
+        number:
+          type: integer
+        episodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Episode'
+        orphans:
+          type: array
+          items:
+            $ref: '#/components/schemas/Orphan'
+      required:
+      - episodes
+      - number
+      - orphans
     Sequence:
       type: object
       description: A collection or series of titles, in release order.

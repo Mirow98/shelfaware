@@ -31,11 +31,29 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** @description Undo an addition. */
+        /** @description Undo an addition or a new viewing. */
         delete: operations["entries_destroy"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** @description Change dates, note or hours. */
+        patch: operations["entries_partial_update"];
+        trace?: never;
+    };
+    "/api/shelfaware/v1/episodes/{episode_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Correct the date it was watched. */
+        patch: operations["episodes_partial_update"];
         trace?: never;
     };
     "/api/shelfaware/v1/items/{item_id}/": {
@@ -118,6 +136,58 @@ export interface paths {
         put?: never;
         /** @description Put progress, status and dates back. */
         post: operations["items_progress_undo_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/items/{item_id}/seasons/{season}/episodes/{episode}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record one viewing. */
+        post: operations["items_seasons_episodes_create"];
+        /** @description Remove the latest viewing. */
+        delete: operations["items_seasons_episodes_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/items/{item_id}/seasons/{season}/watch-released/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record the ones not seen yet. */
+        post: operations["items_seasons_watch_released_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/items/{item_id}/viewings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Add a new viewing of a completed title. */
+        post: operations["items_viewings_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -227,6 +297,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/titles/{media_type}/{source}/{media_id}/seasons/{number}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the episodes and when the user watched each. */
+        get: operations["titles_seasons_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -257,6 +344,24 @@ export interface components {
             background: string;
             accent: string;
             text: string;
+        };
+        /** @description An episode and the user's viewings of it, the latest first. */
+        Episode: {
+            number: number;
+            title: string;
+            overview: string;
+            air_date: string | null;
+            released: boolean;
+            runtime_minutes: number | null;
+            /** Format: uri */
+            image: string | null;
+            viewings: components["schemas"]["EpisodeViewing"][];
+        };
+        /** @description One time an episode was watched. */
+        EpisodeViewing: {
+            id: number;
+            /** Format: date-time */
+            end_date: string | null;
         };
         /** @description An expansion or another edition of a game. */
         Extra: {
@@ -392,6 +497,26 @@ export interface components {
             this_week: number | null;
             last_session: components["schemas"]["Session"] | null;
         };
+        /** @description Viewings of an episode the provider no longer lists. */
+        Orphan: {
+            number: number;
+            viewings: components["schemas"]["EpisodeViewing"][];
+        };
+        /** @description What can be changed on one viewing; only the fields sent are touched. */
+        PatchedEntryChange: {
+            /** Format: date-time */
+            start_date?: string | null;
+            /** Format: date-time */
+            end_date?: string | null;
+            notes?: string;
+            /** @description Games only: minutes played. */
+            progress?: number;
+        };
+        /** @description A corrected viewing date. */
+        PatchedEpisodeDate: {
+            /** Format: date-time */
+            end_date?: string | null;
+        };
         /** @description What can be changed on a title; only the fields sent are touched. */
         PatchedTitleChange: {
             status?: components["schemas"]["StatusEnum"];
@@ -407,6 +532,8 @@ export interface components {
         Progress: {
             /** @description Minutes for games, pages for books; ignored by the others. */
             amount?: number;
+            /** @description Anime only: the episode watched up to. */
+            to?: number;
         };
         /** @description Where to watch; a null region means the user has not chosen one. */
         Providers: {
@@ -470,6 +597,12 @@ export interface components {
             episodes: number;
             watched: number;
             first_air_date: string | null;
+        };
+        /** @description The episodes of one season. */
+        SeasonEpisodes: {
+            number: number;
+            episodes: components["schemas"]["Episode"][];
+            orphans: components["schemas"]["Orphan"][];
         };
         /** @description A collection or series of titles, in release order. */
         Sequence: {
@@ -663,6 +796,59 @@ export interface operations {
             };
         };
     };
+    entries_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: number;
+                media_type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedEntryChange"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedEntryChange"];
+                "multipart/form-data": components["schemas"]["PatchedEntryChange"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    episodes_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                episode_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedEpisodeDate"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedEpisodeDate"];
+                "multipart/form-data": components["schemas"]["PatchedEpisodeDate"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     items_partial_update: {
         parameters: {
             query?: never;
@@ -803,6 +989,95 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Title"];
+                };
+            };
+        };
+    };
+    items_seasons_episodes_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                episode: number;
+                item_id: number;
+                season: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recorded"];
+                };
+            };
+        };
+    };
+    items_seasons_episodes_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                episode: number;
+                item_id: number;
+                season: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Title"];
+                };
+            };
+        };
+    };
+    items_seasons_watch_released_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+                season: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recorded"];
+                };
+            };
+        };
+    };
+    items_viewings_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Added"];
                 };
             };
         };
@@ -994,6 +1269,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TitleInfo"];
+                };
+            };
+        };
+    };
+    titles_seasons_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+                media_type: string;
+                number: number;
+                source: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonEpisodes"];
                 };
             };
         };

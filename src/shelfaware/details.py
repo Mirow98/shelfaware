@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 
 from django.apps import apps
 from django.conf import settings
-from django.db.models import Count, Max, Min
+from django.db.models import Count, F, Max, Min
 from django.http import Http404
 from django.utils import timezone
 
@@ -346,7 +346,7 @@ def _season(source, media_id, number):
     )
 
 
-def _aired(source, air_date):
+def episode_aired(source, air_date):
     """Manual series rarely carry air dates; take their episodes as released."""
     return is_released_date(air_date) or (
         source == Sources.MANUAL.value and not air_date
@@ -420,7 +420,7 @@ def _up_next(show, number, season_data):
         # TMDB calls it "name"; manual episodes, "title".
         "title": episode.get("name") or episode.get("title") or "",
         "air_date": _day(episode.get("air_date")),
-        "released": _aired(show.item.source, episode.get("air_date")),
+        "released": episode_aired(show.item.source, episode.get("air_date")),
         "seen": wanted in {row[0] for row in seen},
     }
 
@@ -496,6 +496,72 @@ def _series(user, source, media_id, data):
         "runtime_minutes": _minutes((data.get("details") or {}).get("runtime"))
         or _minutes((season_data.get("details") or {}).get("runtime")),
     }
+
+
+def _still(episode):
+    path = episode.get("still_path")
+    # Manual episodes carry an address of their own.
+    return _image(tmdb.get_image_url(path) if path else episode.get("image"))
+
+
+def season(user, media_type, source, media_id, number):
+    """Return the episodes of one season and when the user watched each."""
+    check_identity(user, media_type, source, media_id)
+    if media_type != MediaTypes.TV.value:
+        msg = "title not found"
+        raise Http404(msg)
+    listed = season_numbers(source, media_id)
+    if number not in listed:
+        msg = "season not found"
+        raise Http404(msg)
+    data = _season(source, media_id, number)
+
+    seen = {}
+    rows = (
+        Episode.objects.filter(
+            related_season__user=user,
+            related_season__item__source=source,
+            related_season__item__media_id=media_id,
+            related_season__item__season_number=number,
+        )
+        .order_by(F("end_date").desc(nulls_last=True), "-created_at", "-id")
+        .values_list("id", "item__episode_number", "end_date")
+    )
+    for episode_id, episode_number, end_date in rows:
+        seen.setdefault(episode_number, []).append(
+            {"id": episode_id, "end_date": end_date},
+        )
+
+    episodes = [
+        {
+            "number": one["episode_number"],
+            # TMDB calls it "name"; manual episodes, "title".
+            "title": one.get("name") or one.get("title") or "",
+            "overview": one.get("overview") or "",
+            "air_date": _day(one.get("air_date")),
+            "released": episode_aired(source, one.get("air_date")),
+            "runtime_minutes": one.get("runtime") or None,
+            "image": _still(one),
+            "viewings": seen.pop(one["episode_number"], []),
+        }
+        for one in data.get("episodes") or []
+    ]
+    return {
+        "number": number,
+        "episodes": episodes,
+        # Gone or renumbered at the provider: the record stays visible.
+        "orphans": [
+            {"number": episode_number, "viewings": viewings}
+            for episode_number, viewings in sorted(seen.items())
+        ],
+    }
+
+
+def season_numbers(source, media_id):
+    """Return the season numbers the provider lists for a series."""
+    data = services.get_media_metadata(MediaTypes.TV.value, media_id, source)
+    listed = (data.get("related") or {}).get("seasons") or []
+    return [one["season_number"] for one in listed]
 
 
 def _next_part(sequence, media_id):

@@ -127,6 +127,12 @@ class ProgressSerializer(serializers.Serializer):
         max_value=100_000,
         help_text="Minutes for games, pages for books; ignored by the others.",
     )
+    to = serializers.IntegerField(
+        required=False,
+        min_value=0,
+        max_value=100_000,
+        help_text="Anime only: the episode watched up to.",
+    )
 
 
 class RecordedSerializer(serializers.Serializer):
@@ -409,3 +415,63 @@ class TitleInfoSerializer(serializers.Serializer):
     up_next = UpNextSerializer(allow_null=True)
     next_airing = NextAiringSerializer(allow_null=True)
     next_part = NextPartSerializer(allow_null=True)
+
+
+class EpisodeViewingSerializer(serializers.Serializer):
+    """One time an episode was watched."""
+
+    id = serializers.IntegerField()
+    end_date = serializers.DateTimeField(allow_null=True)
+
+
+class EpisodeSerializer(serializers.Serializer):
+    """An episode and the user's viewings of it, the latest first."""
+
+    number = serializers.IntegerField()
+    title = serializers.CharField(allow_blank=True)
+    overview = serializers.CharField(allow_blank=True)
+    air_date = serializers.CharField(allow_null=True)
+    released = serializers.BooleanField()
+    runtime_minutes = serializers.IntegerField(allow_null=True)
+    image = serializers.URLField(allow_null=True)
+    viewings = EpisodeViewingSerializer(many=True)
+
+
+class OrphanSerializer(serializers.Serializer):
+    """Viewings of an episode the provider no longer lists."""
+
+    number = serializers.IntegerField()
+    viewings = EpisodeViewingSerializer(many=True)
+
+
+class SeasonEpisodesSerializer(serializers.Serializer):
+    """The episodes of one season."""
+
+    number = serializers.IntegerField()
+    episodes = EpisodeSerializer(many=True)
+    orphans = OrphanSerializer(many=True)
+
+
+class EpisodeDateSerializer(serializers.Serializer):
+    """A corrected viewing date."""
+
+    end_date = serializers.DateTimeField(allow_null=True)
+
+
+class EntryChangeSerializer(serializers.Serializer):
+    """What can be changed on one viewing; only the fields sent are touched."""
+
+    start_date = serializers.DateTimeField(required=False, allow_null=True)
+    end_date = serializers.DateTimeField(required=False, allow_null=True)
+    notes = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=20_000,
+        trim_whitespace=False,
+    )
+    progress = serializers.IntegerField(
+        required=False,
+        min_value=0,
+        max_value=10_000_000,
+        help_text="Games only: minutes played.",
+    )

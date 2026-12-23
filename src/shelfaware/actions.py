@@ -36,6 +36,15 @@ UNDO_SECONDS = 15 * 60
 UNDO_ADD_SECONDS = 5 * 60
 # The fields a quick action may touch on an entry that is not a series.
 STATE_FIELDS = ("status", "progress", "progressed_at", "start_date", "end_date")
+# What a completed title starts as when it is watched or played again. A series
+# is watched again episode by episode.
+AGAIN_STATUS = {
+    MediaTypes.MOVIE.value: Status.COMPLETED.value,
+    MediaTypes.ANIME.value: Status.COMPLETED.value,
+    MediaTypes.GAME.value: Status.IN_PROGRESS.value,
+}
+# The media types whose viewings can be edited here.
+EDITABLE_TYPES = (MediaTypes.TV.value, *AGAIN_STATUS)
 DATE_FIELDS = ("progressed_at", "start_date", "end_date")
 
 
@@ -283,24 +292,115 @@ def record(user, entry, amount=None):
         raise QuickActionError(reason)
 
     media = type(entry).objects.select_related("item", "user").get(pk=entry.pk)
-    before = _state(media)
-    done = {}
-    if media_type == MediaTypes.TV.value:
-        done = _watch_next_episode(media)
-    elif kind == "watch":
-        _watch_movie(user, media)
-    else:
-        _advance(media, amount if asks else 1)
-        done = {"amount": amount} if asks else {"episode": media.progress}
 
+    def act():
+        if media_type == MediaTypes.TV.value:
+            return _watch_next_episode(media)
+        if kind == "watch":
+            _watch_movie(user, media)
+            return {}
+        _advance(media, amount if asks else 1)
+        return {"amount": amount} if asks else {"episode": media.progress}
+
+    return undoable(user, media, act)
+
+
+def undoable(user, media, act):
+    """Run a change and add the token that reverses it to what it returns."""
+    before = _state(media)
+    done = act()
     change = {
         "user": user.id,
-        "entry": [media_type, media.pk],
+        "entry": [media.item.media_type, media.pk],
         "before": before,
         "after": _state(media),
     }
     done["undo"] = signing.dumps(change, salt=UNDO_SALT, compress=True)
     return done
+
+
+@transaction.atomic
+def set_progress(user, entry, number):
+    """Say up to which episode of an anime was watched.
+
+    Lowering keeps a completed anime completed.
+    """
+    if entry.item.media_type != MediaTypes.ANIME.value:
+        reason = "not_available"
+        raise QuickActionError(reason)
+    media = type(entry).objects.select_related("item", "user").get(pk=entry.pk)
+
+    def act():
+        if number > media.progress:
+            _advance(media, number - media.progress)
+        else:
+            media.progress = number
+            media.save()
+        return {"episode": media.progress}
+
+    return undoable(user, media, act)
+
+
+@transaction.atomic
+def watch_again(user, entry):
+    """Start another viewing of a completed title; earlier ones stay as they are."""
+    media_type = entry.item.media_type
+    if media_type not in AGAIN_STATUS or entry.status != Status.COMPLETED.value:
+        reason = "not_available"
+        raise QuickActionError(reason)
+    media = type(entry)(
+        item=entry.item,
+        user=user,
+        # The library shows the latest viewing: the score would vanish from it.
+        score=entry.score,
+        status=AGAIN_STATUS[media_type],
+    )
+    _stamp_dates(media)
+    media.save()
+    return media
+
+
+def _editable_fields(media_type):
+    fields = {"notes"}
+    # A series takes its dates from the episodes.
+    if media_type != MediaTypes.TV.value:
+        fields |= {"start_date", "end_date"}
+    if media_type == MediaTypes.GAME.value:
+        fields.add("progress")
+    return fields
+
+
+@transaction.atomic
+def edit_entry(user, media_type, entry_id, data):
+    """Change dates, note or hours of one viewing. No status changes by itself."""
+    if media_type not in EDITABLE_TYPES:
+        msg = "entry not found"
+        raise Http404(msg)
+    model = apps.get_model("app", media_type)
+    media = model.objects.filter(pk=entry_id, user=user).select_related("item").first()
+    if not media:
+        msg = "entry not found"
+        raise Http404(msg)
+
+    if not set(data) <= _editable_fields(media_type):
+        reason = "not_available"
+        raise QuickActionError(reason)
+
+    for field, value in data.items():
+        if field == "progress" and value != media.progress:
+            media.progressed_at = timezone.now()
+        setattr(media, field, value)
+    start, end = (getattr(media, name, None) for name in ("start_date", "end_date"))
+    if {"start_date", "end_date"} & set(data) and start and end and end < start:
+        reason = "end_before_start"
+        raise QuickActionError(reason)
+
+    fields = list(data)
+    if "progress" in data:
+        fields.append("progressed_at")
+    if fields:
+        # Writes the values as typed: no provider call, nothing recomputed.
+        bulk_update_with_history([media], model, fields, default_user=user)
 
 
 def _restore_series(user, show, before, after):
