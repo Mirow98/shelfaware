@@ -73,7 +73,7 @@ class Migration(migrations.Migration):
                 ('episode_name', models.CharField(blank=True, max_length=500)),
                 ('progress', models.PositiveSmallIntegerField(blank=True, null=True)),
                 ('seconds_watched', models.PositiveIntegerField(blank=True, null=True)),
-                ('state', models.CharField(choices=[('pending', 'Pending'), ('ready', 'Ready'), ('recorded', 'Recorded'), ('present', 'Present'), ('rewatch', 'Rewatch'), ('again', 'Again'), ('review', 'Review'), ('unfinished', 'Unfinished'), ('ignored', 'Ignored'), ('disabled', 'Disabled')], default='pending', max_length=10)),
+                ('state', models.CharField(choices=[('pending', 'Pending'), ('ready', 'Ready'), ('recorded', 'Recorded'), ('present', 'Present'), ('again', 'Again'), ('review', 'Review'), ('unfinished', 'Unfinished'), ('ignored', 'Ignored'), ('disabled', 'Disabled')], default='pending', max_length=10)),
                 ('media_type', models.CharField(blank=True, max_length=10)),
                 ('media_id', models.CharField(blank=True, max_length=20)),
                 ('season_number', models.PositiveSmallIntegerField(blank=True, null=True)),

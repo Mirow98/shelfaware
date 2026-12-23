@@ -156,6 +156,16 @@ class ConfirmAndUndoTests(ApiTestCase):
 
         self.assertEqual(batch["titles"][0]["status_change"], "Planning")
 
+    def test_the_preview_announces_no_status_for_what_is_seen_again(self):
+        self.imported(("Escuro: Temporada 1: Um", day(300)))
+        batch = StreamingViewing.objects.get().batch
+        self.post(f"batches/{batch.pk}/confirm/")
+
+        later = self.imported(("Escuro: Temporada 1: Um", day(1)))
+
+        self.assertEqual(later["counts"]["rewatch"], 1)
+        self.assertIsNone(later["titles"][0]["status_change"])
+
 
 class ReviewTests(ApiTestCase):
     def test_choosing_resolves_every_viewing_of_the_name(self):
@@ -172,14 +182,8 @@ class ReviewTests(ApiTestCase):
 
         self.assertEqual(answer.json()["matched_year"], 2020)
         counts = self.batch(batch["id"])["counts"]
-        self.assertEqual((counts["ready"], counts["rewatch"]), (1, 1))
-        rewatches = self.client.get(f"{API}/review/").json()["rewatches"]
-        self.assertEqual(len(rewatches[0]["viewings"]), 1)
-
-        self.assertEqual(
-            self.post("viewings/", {"action": "count"}).status_code,
-            204,
-        )
+        # The second one is part of what is ready, and counted apart too.
+        self.assertEqual((counts["ready"], counts["rewatch"]), (2, 1))
         self.post(f"batches/{batch['id']}/confirm/")
         self.assertEqual(Movie.objects.count(), 2)
 

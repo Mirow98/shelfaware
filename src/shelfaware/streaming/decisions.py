@@ -161,17 +161,6 @@ def bring_back(title):
 
 
 @transaction.atomic
-def answer_rewatches(viewings, *, count):
-    """Say whether viewings of what was seen before count as seen once more."""
-    waiting = viewings.filter(state=STATE.REWATCH)
-    batches = list(_batches_of(waiting).filter(confirmed_at__isnull=False))
-    waiting.update(state=STATE.AGAIN if count else STATE.PRESENT)
-    # Before the confirmation, they are recorded together with the rest.
-    if count:
-        _wake(batches, SyncBatch.State.RECORDING)
-
-
-@transaction.atomic
 def answer_episodes(viewings, *, season=None, episode=None):
     """Say which episode viewings in doubt are, or leave them out."""
     waiting = viewings.filter(state=STATE.REVIEW)

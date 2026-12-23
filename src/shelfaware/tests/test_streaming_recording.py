@@ -226,32 +226,22 @@ class MovieTests(RecordingTestCase):
 
             self.assertEqual(self.states(batch), [STATE.PRESENT], ended)
 
-    def test_seen_long_before_goes_to_review_and_counts_when_accepted(self):
+    def test_seen_long_before_counts_once_more_without_asking(self):
         self.own_movie(ended=ago(300))
-        batch = self.imported(movie())
-        self.assertEqual(self.states(batch), [STATE.REWATCH])
+
+        batch = self.receive(movie())
+
+        self.assertEqual(self.states(batch), [STATE.AGAIN])
         self.assertEqual(self.movies().count(), 1)
-
-        with self.captureOnCommitCallbacks(execute=True):
-            decisions.answer_rewatches(batch.viewings.all(), count=True)
-
-        self.assertEqual(self.movies().count(), 2)
+        self.confirm(batch)
         self.assertEqual(self.states(batch), [STATE.RECORDED])
+        self.assertEqual(self.movies().count(), 2)
 
-    def test_a_rewatch_refused_records_nothing(self):
-        self.own_movie(ended=ago(300))
-        batch = self.imported(movie())
-
-        with self.captureOnCommitCallbacks(execute=True):
-            decisions.answer_rewatches(batch.viewings.all(), count=False)
-
-        self.assertEqual(self.states(batch), [STATE.PRESENT])
-        self.assertEqual(self.movies().count(), 1)
-
-    def test_twice_in_one_import_is_one_viewing_and_a_question(self):
+    def test_twice_in_one_import_is_two_viewings(self):
         batch = self.imported(movie(day=ago(30)), movie(day=ago(10)))
 
-        self.assertEqual(self.states(batch), [STATE.RECORDED, STATE.REWATCH])
+        self.assertEqual(self.states(batch), [STATE.RECORDED, STATE.RECORDED])
+        self.assertEqual(self.movies().count(), 2)
 
     def test_one_waiting_to_be_watched_is_completed(self):
         self.own_movie(Status.PLANNING)
@@ -357,14 +347,12 @@ class SeriesTests(RecordingTestCase):
 
         self.assertEqual(self.show().status, Status.IN_PROGRESS.value)
 
-    def test_an_episode_seen_long_before_asks_and_moves_no_status(self):
+    def test_an_episode_seen_long_before_counts_and_moves_no_status(self):
         self.imported(episode(1, 1, ago(300)))
 
         later = self.imported(episode(1, 1, ago(1)), origin="extension")
 
-        self.assertEqual(self.states(later), [STATE.REWATCH])
-        with self.captureOnCommitCallbacks(execute=True):
-            decisions.answer_rewatches(later.viewings.all(), count=True)
+        self.assertEqual(self.states(later), [STATE.RECORDED])
         self.assertEqual(len(self.seen()), 2)
         self.assertEqual(self.show().status, Status.PAUSED.value)
 
@@ -412,6 +400,24 @@ class AnimeTests(RecordingTestCase):
         self.assertEqual(
             sorted((one.day.isoformat(), one.amount) for one in days),
             [(ago(12), 1), (ago(11), 1)],
+        )
+
+    def test_one_episode_seen_again_alone_claims_no_other(self):
+        self.imported(*[episode(1, n, ago(400)) for n in (1, 2, 3)])
+
+        batch = self.imported(episode(1, 3, ago(10)))
+
+        self.assertEqual(self.states(batch), [STATE.PRESENT])
+        self.assertEqual(Anime.objects.count(), 1)
+
+    def test_seen_again_from_the_first_episode_is_another_time_through(self):
+        self.imported(*[episode(1, n, ago(400)) for n in (1, 2, 3)])
+
+        self.imported(episode(1, 1, ago(10)), episode(1, 2, ago(9)))
+
+        self.assertEqual(
+            sorted(Anime.objects.values_list("progress", flat=True)),
+            [2, 3],
         )
 
     def test_the_last_episode_completes_it_on_that_day(self):
@@ -513,6 +519,44 @@ class JobTests(RecordingTestCase):
         )
 
 
+class TwoImportsTests(RecordingTestCase):
+    """What the files of one history must not do when more than one is sent."""
+
+    def test_the_same_viewing_a_day_apart_counts_once(self):
+        self.imported(movie(day=ago(10)), episode(1, 1, ago(10)))
+
+        later = self.imported(movie(day=ago(9)), episode(1, 1, ago(11)))
+
+        self.assertEqual(self.states(later), [STATE.PRESENT, STATE.PRESENT])
+        self.assertEqual(self.movies().count(), 1)
+        self.assertEqual(len(self.seen()), 1)
+
+    def test_two_previews_confirmed_one_after_the_other_count_once(self):
+        self.imported(movie(day=ago(300)))
+        first = self.receive(movie(day=ago(10)))
+        second = self.receive(movie(day=ago(9)))
+        self.assertEqual(self.states(second), [STATE.AGAIN])
+
+        self.confirm(first)
+        self.confirm(second)
+
+        self.assertEqual(self.states(second), [STATE.PRESENT])
+        self.assertEqual(self.movies().count(), 2)
+
+    def test_an_earlier_viewing_that_arrives_later_is_counted_too(self):
+        self.imported(movie(day=ago(10)), episode(1, 1, ago(10)))
+
+        later = self.imported(movie(day=ago(300)), episode(1, 1, ago(300)))
+
+        self.assertEqual(self.states(later), [STATE.RECORDED, STATE.RECORDED])
+        self.assertEqual(self.movies().count(), 2)
+        self.assertEqual(len(self.seen()), 2)
+
+        again = self.imported(movie(day=ago(299)), episode(1, 1, ago(10)))
+        self.assertEqual(again.viewings.exclude(state=STATE.PRESENT).count(), 0)
+        self.assertEqual(self.movies().count(), 2)
+
+
 class UndoTests(RecordingTestCase):
     def test_undo_returns_the_library_to_what_it_was(self):
         batch = self.imported(movie(), episode(1, 1), episode(1, 2))
@@ -560,8 +604,6 @@ class UndoTests(RecordingTestCase):
         self.imported(movie(day=ago(300)))
         Favorite.objects.create(user=self.user, item=self.movies().get().item)
         batch = self.imported(movie(day=ago(1)))
-        with self.captureOnCommitCallbacks(execute=True):
-            decisions.answer_rewatches(batch.viewings.all(), count=True)
         self.assertEqual(self.movies().count(), 2)
 
         self.assertEqual(decisions.undo(batch), 0)
@@ -614,7 +656,7 @@ class AnswerTests(RecordingTestCase):
         with self.captureOnCommitCallbacks(execute=True):
             decisions.choose(title, chosen(4))
 
-        self.assertEqual(self.states(batch), [STATE.RECORDED, STATE.REWATCH])
+        self.assertEqual(self.states(batch), [STATE.RECORDED, STATE.RECORDED])
         later = self.receive(movie("Retorno", ago(39)), origin="extension")
         self.assertEqual(self.states(later), [STATE.PRESENT])
 

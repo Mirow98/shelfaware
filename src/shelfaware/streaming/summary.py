@@ -15,7 +15,7 @@ COUNTED = {
     "ready": Q(state__in=(STATE.READY, STATE.AGAIN)),
     "recorded": Q(state=STATE.RECORDED),
     "present": Q(state=STATE.PRESENT),
-    "rewatch": Q(state=STATE.REWATCH),
+    "rewatch": Q(state=STATE.AGAIN),
     "review": Q(state=STATE.REVIEW) | WAITING,
     "unfinished": Q(state=STATE.UNFINISHED),
     "ignored": Q(state=STATE.IGNORED),
@@ -112,13 +112,15 @@ def batch_titles(batch):
     counts = {row.pop("title_id"): row for row in rows.order_by("title_id")}
     # What the latest viewing to be recorded of each title points at.
     latest = {}
-    ready = batch.viewings.filter(COUNTED["ready"]).values("title_id")
+    # A viewing of what was seen before moves no status.
+    moving = batch.viewings.filter(state=STATE.READY)
+    ready = moving.values("title_id")
     newest = dict(
         ready.annotate(newest=Max("watched_at"))
         .order_by("title_id")
         .values_list("title_id", "newest"),
     )
-    for viewing in batch.viewings.filter(COUNTED["ready"]).values(
+    for viewing in moving.values(
         "title_id",
         "media_type",
         "media_id",
@@ -180,7 +182,6 @@ def review(user):
             for title in doubts
         ],
         "episodes": _with_viewings(mine.filter(state=STATE.REVIEW)),
-        "rewatches": _with_viewings(mine.filter(state=STATE.REWATCH)),
         "ignored": [
             title_data(title)
             for title in StreamingTitle.objects.filter(

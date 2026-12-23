@@ -9,7 +9,7 @@ import { Thumb } from './parts'
 import { CARD, HEADING, matchOf, SECONDARY } from './shared'
 import { useSlice } from './useSlice'
 
-const GROUPS = ['ready', 'recorded', 'present', 'rewatch', 'review', 'unfinished', 'ignored', 'disabled'] as const
+const GROUPS = ['ready', 'rewatch', 'recorded', 'present', 'review', 'unfinished', 'ignored', 'disabled'] as const
 
 /** A partir de quantos títulos vale um campo para achar um deles. */
 const FILTERED_FROM = 20

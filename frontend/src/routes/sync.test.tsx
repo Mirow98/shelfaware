@@ -68,7 +68,7 @@ const viewing = (id: number, more: object = {}) => ({
   ...more,
 })
 
-const NOTHING = { titles: [], episodes: [], rewatches: [], ignored: [] }
+const NOTHING = { titles: [], episodes: [], ignored: [] }
 
 type Setup = { batches?: object[]; titles?: object[]; review?: object; upload?: [number, object][] }
 
@@ -194,7 +194,7 @@ describe('sync', () => {
 
   it('shows what will be recorded and records only when asked', async () => {
     const { sent } = server({
-      batches: [batch()],
+      batches: [batch({ counts: counts({ total: 4, ready: 3, movies: 1, present: 1, rewatch: 2 }) })],
       titles: [
         row({ id: 7, name: 'Aurora', matched_title: 'Aurora' }),
         row({ status_change: 'Paused' }),
@@ -204,6 +204,9 @@ describe('sync', () => {
 
     expect(await screen.findByText('1 filme · 2 episódios')).toBeInTheDocument()
     expect(screen.getByText(/não diz quanto foi assistido/)).toBeInTheDocument()
+    // O que se viu de novo entra sem perguntar: só é contado à parte.
+    expect(screen.getByText('Destes, vistos de novo').nextSibling).toHaveTextContent('2')
+    expect(screen.queryByText(/O que está em dúvida/)).not.toBeInTheDocument()
     expect(screen.getByText('Hoje está “Pausado”, e o status vai mudar.')).toBeInTheDocument()
     // O que muda de status vem primeiro.
     expect(screen.getAllByRole('button', { name: /^Corrigir:/ }).map((one) => one.getAttribute('aria-label'))).toEqual([
@@ -272,9 +275,6 @@ describe('sync', () => {
           },
         ],
         episodes: [{ ...title({ id: 2 }), viewings: [viewing(21, { season: 1, episode_name: 'Nome Trocado' })] }],
-        rewatches: [
-          { ...title({ id: 4, name: 'Aurora', matched_title: 'Aurora' }), viewings: [viewing(41), viewing(42)] },
-        ],
         ignored: [title({ id: 5, name: 'Deserto', match: 'ignored' })],
       },
     })
@@ -282,16 +282,12 @@ describe('sync', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'É este: Retorno (2020)' }))
     await userEvent.type(screen.getByLabelText('Número do episódio de Nome Trocado'), '2{Enter}')
-    await userEvent.click(screen.getByRole('button', { name: 'Contar: Aurora' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Não contar nenhum' }))
     await userEvent.click(screen.getByRole('button', { name: 'Restaurar: Deserto' }))
 
     await waitFor(() =>
       expect(sent).toEqual([
         ['POST', '/titles/1/', { action: 'choose', media_type: 'movie', media_id: '3' }],
         ['POST', '/viewings/', { action: 'episode', ids: [21], season: 1, episode: 2 }],
-        ['POST', '/viewings/', { action: 'count', ids: [41, 42] }],
-        ['POST', '/viewings/', { action: 'discard' }],
         ['POST', '/titles/5/', { action: 'restore' }],
       ]),
     )

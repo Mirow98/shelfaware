@@ -163,7 +163,6 @@ class ReviewSerializer(serializers.Serializer):
 
     titles = DoubtSerializer(many=True)
     episodes = TitleViewingsSerializer(many=True)
-    rewatches = TitleViewingsSerializer(many=True)
     ignored = SyncTitleSerializer(many=True)
 
 
@@ -203,8 +202,8 @@ class ViewingsAnswerSerializer(serializers.Serializer):
     """What to do with viewings in doubt."""
 
     action = serializers.ChoiceField(
-        choices=["count", "discard", "episode", "skip"],
-        help_text="count and discard answer rewatches; episode and skip, episodes.",
+        choices=["episode", "skip"],
+        help_text="episode says which one it was; skip leaves it out.",
     )
     ids = serializers.ListField(
         child=serializers.IntegerField(),
@@ -423,16 +422,14 @@ class ViewingsAnswerView(APIView):
 
     @extend_schema(request=ViewingsAnswerSerializer, responses={204: None})
     def post(self, request):
-        """Say what to do with rewatches and episodes not found."""
+        """Say what to do with episodes not found."""
         body = ViewingsAnswerSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         asked = body.validated_data
         viewings = StreamingViewing.objects.filter(title__user=request.user)
         if "ids" in asked:
             viewings = viewings.filter(pk__in=asked["ids"])
-        if asked["action"] in ("count", "discard"):
-            decisions.answer_rewatches(viewings, count=asked["action"] == "count")
-        elif asked["action"] == "episode":
+        if asked["action"] == "episode":
             decisions.answer_episodes(
                 viewings,
                 season=asked["season"],

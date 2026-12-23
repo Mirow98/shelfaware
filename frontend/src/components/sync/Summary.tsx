@@ -6,7 +6,8 @@ import { useConfirm, useUndo, working, type Batch } from '../../app/sync'
 import { ConfirmDialog } from '../ui/confirm'
 import { CARD, PRIMARY, SECONDARY } from './shared'
 
-const GROUPS = ['present', 'review', 'rewatch', 'unfinished', 'ignored', 'disabled'] as const
+// 'rewatch' é parte do que vai ser gravado, por isso vem logo depois.
+const GROUPS = ['rewatch', 'present', 'review', 'unfinished', 'ignored', 'disabled'] as const
 
 /** "3 filmes · 10 episódios". */
 function useAmount() {
@@ -90,7 +91,7 @@ export function Summary({ batch, changing }: { batch: Batch; changing: number })
         <>
           {changing > 0 && <p className="text-sm">{t('sync.statusChanges', { count: changing })}</p>}
           {batch.origin === 'file' && <p className="text-sm text-soft">{t('sync.quickWarning')}</p>}
-          {batch.counts.review + batch.counts.rewatch > 0 && (
+          {batch.counts.review > 0 && (
             <p className="text-sm text-soft">
               {t('sync.doubtsWait')}{' '}
               <Link to="/sincronizacao" search={{}} className="font-semibold text-ink underline">

@@ -1250,7 +1250,7 @@ paths:
   /api/shelfaware/v1/sync/viewings/:
     post:
       operationId: sync_viewings_create
-      description: Say what to do with rewatches and episodes not found.
+      description: Say what to do with episodes not found.
       tags:
       - sync
       requestBody:
@@ -3024,10 +3024,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/TitleViewings'
-        rewatches:
-          type: array
-          items:
-            $ref: '#/components/schemas/TitleViewings'
         ignored:
           type: array
           items:
@@ -3035,7 +3031,6 @@ components:
       required:
       - episodes
       - ignored
-      - rewatches
       - titles
     Run:
       type: object
@@ -3907,10 +3902,8 @@ components:
           allOf:
           - $ref: '#/components/schemas/ViewingsAnswerActionEnum'
           description: |-
-            count and discard answer rewatches; episode and skip, episodes.
+            episode says which one it was; skip leaves it out.
 
-            * `count` - count
-            * `discard` - discard
             * `episode` - episode
             * `skip` - skip
         ids:
@@ -3931,14 +3924,10 @@ components:
       - action
     ViewingsAnswerActionEnum:
       enum:
-      - count
-      - discard
       - episode
       - skip
       type: string
       description: |-
-        * `count` - count
-        * `discard` - discard
         * `episode` - episode
         * `skip` - skip
     WatchDate:

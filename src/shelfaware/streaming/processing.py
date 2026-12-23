@@ -129,8 +129,20 @@ def resolve(user, viewing, title, language):
 # --- Comparing with the library --------------------------------------------
 
 
-def _movie_dates(user, viewing):
-    """Return when the movie was seen; None when this viewing changes nothing."""
+def _by_hand(user, entry_type, records):
+    """Turn (id, date) of records into (date, not created by an import)."""
+    imported = set(
+        StreamingViewing.objects.filter(
+            title__user=user,
+            entry_type=entry_type,
+            entry_id__in=[pk for pk, _ in records],
+        ).values_list("entry_id", flat=True),
+    )
+    return [(date, pk not in imported) for pk, date in records]
+
+
+def _movie_records(user, viewing):
+    """Return the viewings of a movie; None when this one changes nothing."""
     entries = list(
         Movie.objects.filter(
             user=user,
@@ -147,23 +159,24 @@ def _movie_dates(user, viewing):
         viewing.watched_at,
     ):
         return None
-    return [e.end_date for e in entries if e.status == Status.COMPLETED.value]
+    done = Status.COMPLETED.value
+    seen = [(e.pk, e.end_date) for e in entries if e.status == done]
+    return _by_hand(user, "movie", seen)
 
 
-def _library_dates(user, viewing):
-    """Return the dates the library has for the same movie or episode."""
+def _library_records(user, viewing):
+    """Return (date, by hand) for what the library has of a movie or episode."""
     if viewing.media_type == MediaTypes.MOVIE.value:
-        return _movie_dates(user, viewing)
+        return _movie_records(user, viewing)
     if viewing.media_type == MediaTypes.TV.value:
-        return list(
-            Episode.objects.filter(
-                related_season__user=user,
-                item__media_id=viewing.media_id,
-                item__source=Sources.TMDB.value,
-                item__season_number=viewing.season_number,
-                item__episode_number=viewing.episode_number,
-            ).values_list("end_date", flat=True),
-        )
+        episodes_seen = Episode.objects.filter(
+            related_season__user=user,
+            item__media_id=viewing.media_id,
+            item__source=Sources.TMDB.value,
+            item__season_number=viewing.season_number,
+            item__episode_number=viewing.episode_number,
+        ).values_list("pk", "end_date")
+        return _by_hand(user, "episode", list(episodes_seen))
     entry = (
         Anime.objects.filter(
             user=user,
@@ -175,8 +188,25 @@ def _library_dates(user, viewing):
     )
     if not entry or viewing.episode_number > entry.progress:
         return []
-    # An anime keeps one date, of when it was completed.
-    return [entry.end_date if entry.status == Status.COMPLETED.value else None]
+    # An anime keeps one date and one counter, so whatever is later covers it.
+    completed = entry.status == Status.COMPLETED.value
+    return [(entry.end_date if completed else None, True)]
+
+
+def _seen_already(viewing, records):
+    """Tell whether the library has this very viewing.
+
+    It does with a record within a day of it or with no date. A later record
+    made by hand is taken as this viewing noted afterwards; a later one that
+    came from a service is another viewing.
+    """
+    for date, by_hand in records:
+        if date is None:
+            return True
+        days = (timezone.localdate(date) - viewing.day).days
+        if abs(days) <= 1 or (by_hand and days > 0):
+            return True
+    return False
 
 
 def _target(viewing):
@@ -189,23 +219,22 @@ def _target(viewing):
 
 
 def classify(user, viewings):
-    """Set each resolved viewing as new, already there or seen again."""
+    """Set each resolved viewing as new, already there or seen again.
+
+    The service is taken at its word: what the library does not have on that
+    date is recorded, one more time when it was seen before.
+    """
     groups = {}
     for viewing in sorted(viewings, key=lambda one: one.watched_at):
         groups.setdefault(_target(viewing), []).append(viewing)
     for group in groups.values():
-        dates = _library_dates(user, group[0])
+        records = _library_records(user, group[0])
         for viewing in group:
-            day_before = viewing.day - timedelta(days=1)
-            if dates is None or any(
-                date is None or timezone.localdate(date) >= day_before for date in dates
-            ):
+            if records is None or _seen_already(viewing, records):
                 viewing.state = STATE.PRESENT
-            elif dates:
-                viewing.state = STATE.REWATCH
             else:
-                viewing.state = STATE.READY
-                dates.append(viewing.watched_at)
+                viewing.state = STATE.AGAIN if records else STATE.READY
+                records.append((viewing.watched_at, False))
 
 
 # --- The two steps of a batch ----------------------------------------------
@@ -301,8 +330,8 @@ def _record_title(batch, title):
     waiting = list(
         batch.viewings.filter(title=title, state__in=(STATE.READY, STATE.AGAIN)),
     )
-    # The library may have changed since the preview.
-    classify(user, [one for one in waiting if one.state == STATE.READY])
+    # The library may have changed since the preview, by another import too.
+    classify(user, waiting)
     groups = {}
     for viewing in waiting:
         if viewing.state in (STATE.READY, STATE.AGAIN):

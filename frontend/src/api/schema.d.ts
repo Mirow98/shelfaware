@@ -548,7 +548,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Say what to do with rewatches and episodes not found. */
+        /** @description Say what to do with episodes not found. */
         post: operations["sync_viewings_create"];
         delete?: never;
         options?: never;
@@ -1340,7 +1340,6 @@ export interface components {
         Review: {
             titles: components["schemas"]["Doubt"][];
             episodes: components["schemas"]["TitleViewings"][];
-            rewatches: components["schemas"]["TitleViewings"][];
             ignored: components["schemas"]["SyncTitle"][];
         };
         /** @description Days in a row with consumption. */
@@ -1680,10 +1679,8 @@ export interface components {
         /** @description What to do with viewings in doubt. */
         ViewingsAnswer: {
             /**
-             * @description count and discard answer rewatches; episode and skip, episodes.
+             * @description episode says which one it was; skip leaves it out.
              *
-             *     * `count` - count
-             *     * `discard` - discard
              *     * `episode` - episode
              *     * `skip` - skip
              */
@@ -1694,13 +1691,11 @@ export interface components {
             episode?: number;
         };
         /**
-         * @description * `count` - count
-         *     * `discard` - discard
-         *     * `episode` - episode
+         * @description * `episode` - episode
          *     * `skip` - skip
          * @enum {string}
          */
-        ViewingsAnswerActionEnum: "count" | "discard" | "episode" | "skip";
+        ViewingsAnswerActionEnum: "episode" | "skip";
         /** @description When something was watched. Absent means now; null, an unknown date. */
         WatchDate: {
             /** Format: date-time */

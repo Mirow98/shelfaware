@@ -1,4 +1,4 @@
-// O que espera uma resposta: que título é, que episódio foi, se conta de novo.
+// O que espera uma resposta: que título é e que episódio foi.
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatDay } from '../../app/format'
@@ -218,84 +218,6 @@ function Episodes({ titles }: { titles: TitleViewings[] }) {
   )
 }
 
-function Rewatches({ titles }: { titles: TitleViewings[] }) {
-  const { t } = useTranslation()
-  const describe = useDescribe()
-  const answer = useViewingsAnswer()
-  const { visible, more } = useSlice(titles, 10)
-  const ids = (title: TitleViewings) => title.viewings.map((one) => one.id)
-
-  return (
-    <div className="flex flex-col gap-2">
-      <h3 className={SUBHEADING}>{t('sync.review.rewatches')}</h3>
-      <p className="text-sm text-soft">{t('sync.review.rewatchesHint')}</p>
-      <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => answer.mutate({ action: 'count' })} className={SECONDARY}>
-          {t('sync.review.countAll')}
-        </button>
-        <button type="button" onClick={() => answer.mutate({ action: 'discard' })} className={SECONDARY}>
-          {t('sync.review.discardAll')}
-        </button>
-      </div>
-      <ul className="flex flex-col divide-y divide-board">
-        {visible.map((title) => (
-          <Group key={title.id} title={title}>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                aria-label={t('sync.review.countOf', { title: title.name })}
-                onClick={() => answer.mutate({ action: 'count', ids: ids(title) })}
-                className={SECONDARY}
-              >
-                {t('sync.review.count')}
-              </button>
-              <button
-                type="button"
-                aria-label={t('sync.review.discardOf', { title: title.name })}
-                onClick={() => answer.mutate({ action: 'discard', ids: ids(title) })}
-                className={SECONDARY}
-              >
-                {t('sync.review.discard')}
-              </button>
-            </div>
-            {title.viewings.length > 1 && (
-              <details>
-                <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">
-                  {t('sync.review.oneByOne')}
-                </summary>
-                <ul className="flex flex-col gap-2">
-                  {title.viewings.map((viewing) => (
-                    <li key={viewing.id} className="flex flex-wrap items-center gap-2 text-sm">
-                      <span className="min-w-0 flex-1 break-words">{describe(viewing)}</span>
-                      <button
-                        type="button"
-                        aria-label={t('sync.review.countOf', { title: describe(viewing) })}
-                        onClick={() => answer.mutate({ action: 'count', ids: [viewing.id] })}
-                        className={SECONDARY}
-                      >
-                        {t('sync.review.count')}
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={t('sync.review.discardOf', { title: describe(viewing) })}
-                        onClick={() => answer.mutate({ action: 'discard', ids: [viewing.id] })}
-                        className={SECONDARY}
-                      >
-                        {t('sync.review.discard')}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </Group>
-        ))}
-      </ul>
-      {more}
-    </div>
-  )
-}
-
 function Ignored({ titles }: { titles: SyncTitle[] }) {
   const { t } = useTranslation()
   const answer = useTitleAnswer()
@@ -328,8 +250,8 @@ export function Review() {
   const { t } = useTranslation()
   const review = useReview()
   if (!review.data) return null
-  const { titles, episodes, rewatches, ignored } = review.data
-  if (!titles.length && !episodes.length && !rewatches.length && !ignored.length) return null
+  const { titles, episodes, ignored } = review.data
+  if (!titles.length && !episodes.length && !ignored.length) return null
 
   return (
     <section aria-labelledby="sync-review" className={`${CARD} flex flex-col gap-4`}>
@@ -338,7 +260,6 @@ export function Review() {
       </h2>
       {titles.length > 0 && <Doubts titles={titles} />}
       {episodes.length > 0 && <Episodes titles={episodes} />}
-      {rewatches.length > 0 && <Rewatches titles={rewatches} />}
       {ignored.length > 0 && <Ignored titles={ignored} />}
     </section>
   )

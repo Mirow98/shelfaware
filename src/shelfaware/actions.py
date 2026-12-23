@@ -683,9 +683,13 @@ def record_anime(user, media_id, viewings, changes, *, again=False):
     )
     ordered = sorted(viewings, key=lambda viewing: (viewing[1], viewing[0]))
     first, last = ordered[0][1], ordered[-1][1]
+    from_start = any(number == 1 for number, _ in ordered)
     media = _latest(Anime, user, item)
-    # One more time through starts its own entry, then advances it.
-    new = not media or (again and media.status == Status.COMPLETED.value)
+    # One more time through starts its own entry, then advances it. It starts
+    # at the first episode: a later one alone would claim all those before it.
+    new = not media or (
+        again and media.status == Status.COMPLETED.value and from_start
+    )
 
     if new:
         rewatch = bool(media)

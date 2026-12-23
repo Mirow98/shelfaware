@@ -366,8 +366,7 @@ def record_dated(user, media_id, viewings, changes, *, again=False):
 
     `viewings` are (season, episode, moment); the ids of the episodes created
     come back in the same order. The series is added when the library has not
-    got it. `again` are viewings the user confirmed as seen once more, which
-    move no status.
+    got it. `again` are viewings of what was seen before, which move no status.
     """
     source = Sources.TMDB.value
     data = services.get_media_metadata(MediaTypes.TV.value, media_id, source)
