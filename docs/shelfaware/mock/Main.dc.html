@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Início</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#1C1E24}
+a{color:#EEEFF1}a:hover{color:#FFFFFF}
+.tq{transition:box-shadow .18s ease,transform .18s ease,background-color .18s ease,color .18s ease;cursor:pointer}
+.tq:hover{box-shadow:inset 0 0 0 99px rgba(255,255,255,.08)}
+.tq:active{transform:scale(.97)}
+button:disabled{opacity:.3;cursor:default!important}
+button:disabled:hover{box-shadow:none!important}
+.insere{display:flex;align-items:center;gap:12px;width:100%;height:32px;border:0;padding:0;background:transparent;font:inherit;font-size:14px;font-weight:600;color:#A9AEBA;cursor:pointer;opacity:.45;transition:opacity .15s ease,color .15s ease}
+.insere:hover,.insere:focus-visible,.insere[aria-expanded="true"],.insere[data-alvo="true"]{opacity:1;color:#EEEFF1}
+.insere i{flex:1;border-top:1px dashed currentColor;opacity:.5}
+.insere[data-alvo="true"] i{border-top:3px solid currentColor;opacity:1}
+[data-prat] h2{cursor:grab;user-select:none;touch-action:none}
+[data-prat] section>:first-child{padding-right:84px}
+.canto{width:36px;height:36px;padding:0;border:0;border-radius:8px;background:transparent;color:#A9AEBA;display:grid;place-items:center;cursor:pointer}
+.canto:hover{background:#30343D;color:#EEEFF1}
+.livro[data-fav="true"]{position:relative;background-image:linear-gradient(160deg,transparent 30%,rgba(255,255,255,.4) 47%,rgba(150,230,255,.22) 53%,transparent 68%)!important;background-size:100% 320%!important;animation:reluz 4.2s ease-in-out infinite}
+.livro[data-fav="true"]::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px rgba(255,226,140,.9),inset 0 0 12px rgba(255,214,110,.4);pointer-events:none}
+@keyframes reluz{0%,35%{background-position:0 100%}75%,100%{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.livro[data-fav="true"]{animation:none}}
+.vaga{border:0;padding:0;background:transparent;font:inherit;cursor:pointer;display:block}
+.livro{width:100%;height:100%;box-sizing:border-box;border-radius:4px 4px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;transition:transform .18s ease,filter .18s ease}
+.vaga:hover .livro{transform:translateY(-4px);filter:brightness(1.15)}
+.vaga[aria-pressed="true"] .livro{transform:translateY(-10px);outline:2px solid #EEEFF1;outline-offset:-2px}
+:focus-visible{outline:2px solid #EEEFF1;outline-offset:2px}
+input::placeholder{color:#A9AEBA}
+@keyframes viraA{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@keyframes viraB{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@keyframes surge{from{opacity:.35}to{opacity:1}}
+@keyframes abre{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+@keyframes desce{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; align-items: stretch; min-height: 100vh; background: #1C1E24; color: #EEEFF1; font-family: Archivo, 'Helvetica Neue', Arial, sans-serif">
+<div style="flex: 0 0 auto; background: #17191E"><dc-import name="Sidebar" ativo="inicio" hint-size="232px,560px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; padding-bottom: 64px"><div data-medida aria-hidden="true" style="margin: 0 28px; height: 0"></div>
+<div style="position: sticky; top: 0; z-index: 20; background: #1C1E24"><dc-import name="Topbar" titulo="Início" media="{{ media }}" on-media="{{ trocaMidia }}" on-personalizar="{{ abrePainel }}" hint-size="100%,68px"></dc-import></div>
+<sc-if value="{{ cheio }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{ secoes }}" as="sec" hint-placeholder-count="5">
+<div data-prat="{{ sec.id }}" onPointerDown="{{ sec.pega }}" style="min-width: 0; border-radius: 16px; opacity: {{ sec.op }}">
+<div style="position: relative; display: flex; align-items: center; height: {{ sec.vaoH }}; padding: 0 28px"><button class="insere" data-alvo="{{ sec.alvo }}" aria-haspopup="menu" aria-expanded="{{ sec.aberto }}" aria-label="Adicionar seção aqui" onClick="{{ sec.abre }}"><i></i><span style="display: flex; align-items: center; gap: 6px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 5v14M5 12h14"></path></svg>{{ sec.rotulo }}</span><i></i></button><sc-if value="{{ sec.aberto }}" hint-placeholder-val="{{ false }}"><button aria-label="Fechar menu" onClick="{{ fechaMenu }}" style="position: fixed; inset: 0; z-index: 21; border: 0; background: transparent"></button><div role="menu" aria-label="Escolher seção" onKeyDown="{{ teclaMenu }}" style="position: absolute; z-index: 22; left: 50%; top: calc(100% - 4px); margin-left: -160px; width: 320px; max-height: 360px; overflow-y: auto; box-sizing: border-box; background: #30343D; border-radius: 14px; padding: 8px; box-shadow: 0 18px 40px rgba(0,0,0,.55); animation: desce .16s ease"><sc-for list="{{ sec.opcoes }}" as="o" hint-placeholder-count="4"><button class="tq" role="menuitem" onClick="{{ o.poe }}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 12px; border: 0; border-radius: 8px; background: transparent; color: #EEEFF1; font: inherit; text-align: left"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ o.ic }}"></path></svg><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px; line-height: 20px; font-weight: 600">{{ o.t }}</span><span style="display: block; font-size: 13px; line-height: 18px; color: #A9AEBA">{{ o.sub }}</span></span></button></sc-for><sc-if value="{{ semExtras }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 10px 12px; font-size: 14px; line-height: 20px; color: #C3C7D0">Todas as seções já estão no início.</p></sc-if></div></sc-if></div>
+<div style="position: relative">
+<sc-if value="{{ sec.eMes }}" hint-placeholder-val="{{ true }}">
+<section style="padding: 4px 28px 0">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 44px; margin-bottom: 6px">
+<h2 style="display: flex; align-items: center; gap: 10px; margin: 0; font-size: 20px; line-height: 26px; font-weight: 700; flex: 1 1 auto"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 20V10M11 20V4M17 20v-7M22 20H2"></path></svg>Seu mês</h2>
+<sc-if value="{{ mes.temVolta }}" hint-placeholder-val="{{ false }}"><button class="tq" onClick="{{ mes.volta }}" style="display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 12px 0 10px; border: 0; border-radius: 8px; background: transparent; color: #C3C7D0; font: inherit; font-size: 14px; font-weight: 600"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l4 2"></path></svg>Mês atual</button></sc-if><div style="position: relative; display: flex; align-items: center; gap: 2px"><button class="tq" aria-label="Mês anterior" title="Mês anterior" onClick="{{ mes.antes }}" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: transparent; color: #EEEFF1; display: grid; place-items: center; padding: 0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M15 18l-6-6 6-6"></path></svg></button><button class="tq" aria-haspopup="dialog" aria-expanded="{{ mes.menu }}" onClick="{{ mes.abre }}" style="display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-width: 206px; height: 44px; padding: 0 14px; border: 0; border-radius: 22px; background: #30343D; color: #EEEFF1; font: inherit; font-size: 15px; font-weight: 600"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM16 3v4M8 3v4M3 10h18"></path></svg>{{ mes.rot }}<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 9l6 6 6-6"></path></svg></button><button class="tq" aria-label="Próximo mês" title="Próximo mês" disabled="{{ mes.fimLinha }}" onClick="{{ mes.depois }}" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: transparent; color: #EEEFF1; display: grid; place-items: center; padding: 0; opacity: {{ mes.opDepois }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 18l6-6-6-6"></path></svg></button><sc-if value="{{ mes.menu }}" hint-placeholder-val="{{ false }}">
+<button aria-label="Fechar seletor de mês" onClick="{{ mes.fecha }}" style="position: fixed; inset: 0; border: 0; background: transparent; z-index: 9"></button>
+<div role="dialog" aria-label="Escolher mês" style="position: absolute; right: 0; top: 52px; z-index: 10; width: 264px; box-sizing: border-box; padding: 8px 10px 12px; background: #30343D; border-radius: 14px; box-shadow: 0 18px 40px rgba(0,0,0,.5); animation: desce .16s ease">
+<div style="display: flex; align-items: center; justify-content: space-between"><button class="tq" aria-label="Ano anterior" title="Ano anterior" onClick="{{ mes.anoAntes }}" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: transparent; color: #EEEFF1; display: grid; place-items: center; padding: 0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M15 18l-6-6 6-6"></path></svg></button><span aria-live="polite" style="font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums">{{ mes.ano }}</span><button class="tq" aria-label="Próximo ano" title="Próximo ano" disabled="{{ mes.anoFim }}" onClick="{{ mes.anoDepois }}" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: transparent; color: #EEEFF1; display: grid; place-items: center; padding: 0; opacity: {{ mes.opAno }}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 18l6-6-6-6"></path></svg></button></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px"><sc-for list="{{ mes.meses }}" as="x" hint-placeholder-count="12"><button class="tq" aria-label="{{ x.rot }}" aria-pressed="{{ x.on }}" onClick="{{ x.pick }}" style="height: 42px; border: 0; border-radius: 8px; background-color: {{ x.bg }}; color: {{ x.cor }}; font: inherit; font-size: 15px; font-weight: 600">{{ x.t }}</button></sc-for></div>
+</div></sc-if></div><button class="tq" style="display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px 0 14px; border: 0; border-radius: 8px; background: transparent; color: #C3C7D0; font: inherit; font-size: 14px; font-weight: 600">Abrir dashboard<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 18l6-6-6-6"></path></svg></button>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px 48px; align-items: center; padding: 22px 24px 14px; background: #25282F; border-radius: 6px 6px 0 0"><div style="flex: 1 1 340px; min-width: 0">
+<sc-if value="{{ mes.porMidia }}" hint-placeholder-val="{{ true }}">
+<div role="group" aria-label="Destacar uma mídia no gráfico" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(184px, 1fr)); gap: 8px">
+<sc-for list="{{ mes.midias }}" as="n" hint-placeholder-count="4"><button data-peca class="tq" aria-pressed="{{ n.on }}" aria-label="{{ n.rot }}" onClick="{{ n.pick }}" style="display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 8px 10px 8px 8px; border: 0; border-radius: 8px; background-color: {{ n.bg }}; box-shadow: {{ n.anel }}; color: #EEEFF1; font: inherit; text-align: left"><span style="flex: none; width: 32px; height: 32px; border-radius: 6px; background: {{ n.cor }}; color: #17191E; display: grid; place-items: center"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ n.ic }}"></path></svg></span><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 16px; line-height: 22px; font-weight: 700; white-space: nowrap">{{ n.t }}</span><span style="display: block; font-size: 13px; line-height: 18px; font-weight: 600; color: #C3C7D0; font-variant-numeric: tabular-nums">{{ n.pct }} do tempo</span><span style="display: block; font-size: 13px; line-height: 18px; color: #A9AEBA">{{ n.ant }}</span></span></button></sc-for>
+</div>
+<p style="margin: 12px 0 0; display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; color: #A9AEBA"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z"></path></svg><span><strong style="color: #EEEFF1">{{ mes.notaT }}</strong> · {{ mes.notaAnt }}</span></p>
+</sc-if>
+<sc-if value="{{ mes.umaSo }}" hint-placeholder-val="{{ false }}"><ul style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 20px"><sc-for list="{{ mes.nums }}" as="n" hint-placeholder-count="4"><li data-peca style="display: flex; gap: 12px"><span style="padding-top: 2px; color: #A9AEBA"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ n.ic }}"></path></svg></span><div style="min-width: 0"><p style="margin: 0; font-size: 18px; line-height: 24px; font-weight: 700">{{ n.t }}</p><p style="margin: 1px 0 0; font-size: 14px; line-height: 20px; color: #A9AEBA">{{ n.ant }}</p></div></li></sc-for></ul></sc-if>
+</div><div style="flex: 2 1 400px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin-bottom: 10px; font-size: 13px; line-height: 18px"><span aria-live="polite" style="font-weight: 600">{{ mes.titulo }}</span><span style="color: #A9AEBA">{{ mes.legenda }}</span></div>
+<div role="img" aria-label="{{ mes.alt }}" style="display: flex; align-items: flex-end; gap: 3px"><sc-for list="{{ mes.dias }}" as="b" hint-placeholder-count="31"><div data-barra title="{{ b.dica }}" style="flex: 1; min-width: 0; opacity: {{ b.op }}"><div style="height: 96px; display: flex; flex-direction: column-reverse; justify-content: flex-start; gap: 2px"><sc-for list="{{ b.seg }}" as="g" hint-placeholder-count="2"><div style="flex: none; width: 100%; height: {{ g.h }}; border-radius: {{ g.raio }}; background: {{ g.cor }}; transition: height .3s ease, background-color .18s ease"></div></sc-for></div><div style="height: 18px; margin-top: 6px; font-size: 13px; line-height: 18px; color: #A9AEBA; white-space: nowrap; overflow: visible">{{ b.l }}</div></div></sc-for></div></div></div><div style="height: 8px; background: #3B404B"></div>
+</section>
+</sc-if>
+<sc-if value="{{ sec.eFila }}" hint-placeholder-val="{{ true }}">
+<section aria-label="{{ tituloFila }}" style="padding: 0 28px">
+<h2 style="display: flex; align-items: center; gap: 10px; margin: 0 0 12px; min-height: 32px; font-size: 20px; line-height: 26px; font-weight: 700"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 4l14 8-14 8z"></path></svg>{{ tituloFila }}</h2>
+<div style="display: flex; gap: 12px; align-items: flex-start"><sc-if value="{{ todas }}" hint-placeholder-val="{{ true }}"><div role="group" aria-label="Mídia em Continuar" style="flex: 0 0 104px; display: flex; flex-direction: column; gap: 4px; padding-top: 14px"><sc-for list="{{ abas.fila }}" as="t" hint-placeholder-count="5"><button class="tq" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}" style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background-color: {{ t.bg }}; color: {{ t.cor }}; font: inherit; font-size: 14px; font-weight: 600"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ t.ic }}"></path></svg>{{ t.t }}</button></sc-for></div></sc-if><div style="flex: 1; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; background: linear-gradient(#3B404B, #3B404B) left bottom 51px / 100% 6px no-repeat">
+<sc-if value="{{ fila.paginada }}" hint-placeholder-val="{{ true }}"><button class="tq" aria-label="Página anterior" title="Página anterior" disabled="{{ fila.semAnt }}" onClick="{{ fila.ant }}" style="flex: none; align-self: flex-end; width: 30px; height: 168px; padding: 0; border: 0; border-radius: 8px; background: #25282F; color: #EEEFF1; display: grid; place-items: center; margin: 0 6px 57px 0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M15 6l-6 6 6 6"></path></svg></button></sc-if>
+<sc-for list="{{ fila.capas }}" as="f" hint-placeholder-count="4"><article data-livro="{{ f.id }}" style="flex: 1 1 96px; max-width: 200px; min-width: 0; animation: {{ fila.anim }} .25s ease"><a href="{{ f.href }}" aria-label="{{ f.abrirT }}" style="display: block; padding: 14px 9px 0"><dc-import name="Poster" pid="{{ f.id }}" hint-size="100%,220px"></dc-import></a><div style="height: 6px; background: #3B404B; padding: 0 9px"><div role="img" aria-label="{{ f.prog }}" style="height: 6px; background: #565D6B"><div style="width: {{ f.pct }}; height: 6px; background: {{ f.cor }}; transition: width .3s ease"></div></div></div><div style="height: 51px; box-sizing: border-box; display: flex; align-items: flex-start; gap: 4px; padding: 8px 4px 0 9px"><div style="flex: 1; min-width: 0"><p style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ f.t }}</p><p style="margin: 2px 0 0; font-size: 13px; line-height: 18px; color: #A9AEBA; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ f.linha }}</p></div><button class="tq" aria-label="{{ f.acaoT }}" title="{{ f.acao }}" onClick="{{ f.marca }}" style="flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 17px; background-color: {{ f.bgB }}; color: {{ f.corB }}; display: grid; place-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ f.icAcao }}"></path></svg></button></div></article></sc-for>
+<sc-for list="{{ fila.resto }}" as="f" hint-placeholder-count="1"><sc-if value="{{ f.on }}" hint-placeholder-val="{{ true }}"><article data-livro="{{ f.id }}" data-vitrine style="flex: 1 1 96px; max-width: 200px; min-width: 0; background: #25282F; border-radius: 6px 6px 0 0; animation: surge .18s ease"><a href="{{ f.href }}" aria-label="{{ f.abrirT }}" style="display: block; padding: 14px 9px 0"><dc-import name="Poster" pid="{{ f.id }}" hint-size="100%,220px"></dc-import></a><div style="height: 6px; background: #3B404B; padding: 0 9px"><div role="img" aria-label="{{ f.prog }}" style="height: 6px; background: #565D6B"><div style="width: {{ f.pct }}; height: 6px; background: {{ f.cor }}; transition: width .3s ease"></div></div></div><div style="height: 51px; box-sizing: border-box; display: flex; align-items: flex-start; gap: 4px; padding: 8px 4px 0 9px"><div style="flex: 1; min-width: 0"><p style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ f.t }}</p><p style="margin: 2px 0 0; font-size: 13px; line-height: 18px; color: #A9AEBA; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ f.linha }}</p></div><button class="tq" aria-label="{{ f.acaoT }}" title="{{ f.acao }}" onClick="{{ f.marca }}" style="flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 17px; background-color: {{ f.bgB }}; color: {{ f.corB }}; display: grid; place-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ f.icAcao }}"></path></svg></button></div></article></sc-if></sc-for>
+<sc-if value="{{ fila.temResto }}" hint-placeholder-val="{{ true }}"><div style="flex: 3 1 160px; min-width: 0; max-width: {{ fila.larg }}; display: flex; align-items: flex-end">
+<sc-for list="{{ fila.resto }}" as="f" hint-placeholder-count="4"><div data-lombada="{{ f.id }}" style="flex: 1 1 0; min-width: 0; max-width: 52px; display: flex; flex-direction: column; justify-content: flex-end"><button class="vaga" aria-label="{{ f.abrir }}" aria-pressed="{{ f.on }}" onMouseEnter="{{ f.mira }}" onMouseMove="{{ f.mira }}" onMouseLeave="{{ f.solta }}" onFocus="{{ f.abre }}" onClick="{{ f.abre }}" style="flex: none; width: 100%; margin-top: 14px; padding: 0 1px; height: {{ f.alt }}"><span class="livro" data-fav="{{ f.fav }}" style="padding: 12px 0; background-color: {{ f.fundo }}; color: {{ f.claro }}; box-shadow: inset 5px 0 0 {{ f.cor }}"><span style="writing-mode: vertical-rl; padding-left: 5px; font-size: 17px; font-weight: 800; font-stretch: 76%; white-space: nowrap">{{ f.t }}</span><span style="padding-left: 5px; display: grid; place-items: center"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ f.ic }}"></path></svg></span></span></button><div style="width: 100%; height: 6px; background: #3B404B"></div><p style="margin: 0; height: 51px; box-sizing: border-box; padding-top: 10px; text-align: center; font-size: 13px; line-height: 20px; font-weight: 600; color: #A9AEBA">{{ f.pe }}</p></div></sc-for>
+</div></sc-if>
+<sc-for list="{{ fila.vazios }}" as="v" hint-placeholder-count="0"><div aria-hidden="true" style="flex: 1 1 96px; max-width: 200px; min-width: 0"></div></sc-for>
+<sc-if value="{{ fila.paginada }}" hint-placeholder-val="{{ true }}"><div style="flex: none; align-self: flex-end; width: 30px; margin-left: 6px; display: flex; flex-direction: column"><button class="tq" aria-label="{{ fila.rotProx }}" title="{{ fila.rotProx }}" disabled="{{ fila.semProx }}" onClick="{{ fila.prox }}" style="flex: none; align-self: flex-end; width: 30px; height: 168px; padding: 0; border: 0; border-radius: 8px; background: #25282F; color: #EEEFF1; display: grid; place-items: center; margin-bottom: 6px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg></button><p aria-live="polite" style="margin: 0; height: 51px; box-sizing: border-box; padding-top: 10px; text-align: center; font-size: 12px; line-height: 20px; font-weight: 600; color: #A9AEBA">{{ fila.pag }}</p></div></sc-if>
+<div aria-hidden="true" style="flex: 0.01 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end"><div style="height: 6px; background: #3B404B; margin-bottom: 51px"></div></div>
+</div>
+</div></div>
+</section>
+</sc-if>
+<sc-if value="{{ sec.eRecs }}" hint-placeholder-val="{{ true }}">
+<section style="padding: 0 28px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 44px; margin-bottom: 6px">
+<h2 style="display: flex; align-items: center; gap: 10px; margin: 0; font-size: 20px; line-height: 26px; font-weight: 700; flex: 1 1 auto"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 3l1.9 5.6a2 2 0 0 0 1.5 1.5L21 12l-5.6 1.9a2 2 0 0 0-1.5 1.5L12 21l-1.9-5.6a2 2 0 0 0-1.5-1.5L3 12l5.6-1.9a2 2 0 0 0 1.5-1.5z"></path></svg>Recomendações</h2>
+<div role="group" aria-label="Base da recomendação" style="display: flex; flex-wrap: wrap; gap: 6px">
+<sc-for list="{{ bases }}" as="b" hint-placeholder-count="4"><button class="tq" aria-pressed="{{ b.on }}" onClick="{{ b.pick }}" style="display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 14px 0 11px; border: 0; border-radius: 20px; background-color: {{ b.bg }}; color: {{ b.cor }}; font: inherit; font-size: 14px; font-weight: 600"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ b.ic }}"></path></svg>{{ b.t }}</button></sc-for>
+</div>
+</div>
+<div style="display: flex; gap: 12px; align-items: flex-start"><sc-if value="{{ todas }}" hint-placeholder-val="{{ true }}"><div role="group" aria-label="Mídia em Recomendações" style="flex: 0 0 104px; display: flex; flex-direction: column; gap: 4px; padding-top: 14px"><sc-for list="{{ abas.recs }}" as="t" hint-placeholder-count="5"><button class="tq" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}" style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background-color: {{ t.bg }}; color: {{ t.cor }}; font: inherit; font-size: 14px; font-weight: 600"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ t.ic }}"></path></svg>{{ t.t }}</button></sc-for></div></sc-if><div style="flex: 1; min-width: 0">
+<sc-if value="{{ recs.vazia }}" hint-placeholder-val="{{ false }}"><p style="margin: 14px 0; font-size: 15px; line-height: 22px; color: #C3C7D0">Nada por aqui com essa combinação. Troque a mídia ou a base da recomendação.</p></sc-if>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; background: linear-gradient(#3B404B, #3B404B) left bottom 51px / 100% 6px no-repeat">
+<sc-if value="{{ recs.paginada }}" hint-placeholder-val="{{ true }}"><button class="tq" aria-label="Página anterior" title="Página anterior" disabled="{{ recs.semAnt }}" onClick="{{ recs.ant }}" style="flex: none; align-self: flex-end; width: 30px; height: 168px; padding: 0; border: 0; border-radius: 8px; background: #25282F; color: #EEEFF1; display: grid; place-items: center; margin: 0 6px 57px 0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M15 6l-6 6 6 6"></path></svg></button></sc-if>
+<sc-for list="{{ recs.capas }}" as="m" hint-placeholder-count="4"><div data-livro="{{ m.item.id }}" style="flex: 1 1 96px; max-width: 200px; min-width: 0; animation: {{ recs.anim }} .25s ease"><dc-import name="Card" item="{{ m.item }}" hint-size="100%,320px"></dc-import></div></sc-for>
+<sc-for list="{{ recs.resto }}" as="m" hint-placeholder-count="1"><sc-if value="{{ m.on }}" hint-placeholder-val="{{ true }}"><div data-livro="{{ m.item.id }}" data-vitrine style="flex: 1 1 96px; max-width: 200px; min-width: 0; background: #25282F; border-radius: 6px 6px 0 0; animation: surge .18s ease"><dc-import name="Card" item="{{ m.item }}" hint-size="100%,320px"></dc-import></div></sc-if></sc-for>
+<sc-if value="{{ recs.temResto }}" hint-placeholder-val="{{ true }}"><div style="flex: 3 1 160px; min-width: 0; max-width: {{ recs.larg }}; display: flex; align-items: flex-end">
+<sc-for list="{{ recs.resto }}" as="m" hint-placeholder-count="5"><div data-lombada="{{ m.item.id }}" style="flex: 1 1 0; min-width: 0; max-width: 52px; display: flex; flex-direction: column; justify-content: flex-end"><button class="vaga" aria-label="{{ m.abrir }}" aria-pressed="{{ m.on }}" onMouseEnter="{{ m.mira }}" onMouseMove="{{ m.mira }}" onMouseLeave="{{ m.solta }}" onFocus="{{ m.abre }}" onClick="{{ m.abre }}" style="flex: none; width: 100%; margin-top: 14px; padding: 0 1px; height: {{ m.alt }}"><span class="livro" data-fav="{{ m.fav }}" style="padding: 12px 0; background-color: {{ m.fundo }}; color: {{ m.claro }}; box-shadow: inset 5px 0 0 {{ m.cor }}"><span style="writing-mode: vertical-rl; padding-left: 5px; font-size: 17px; font-weight: 800; font-stretch: 76%; white-space: nowrap">{{ m.t }}</span><span style="padding-left: 5px; display: grid; place-items: center"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ m.ic }}"></path></svg></span></span></button><div style="width: 100%; height: 6px; background: #3B404B"></div><p style="margin: 0; height: 51px; box-sizing: border-box; padding-top: 10px; text-align: center; font-size: 14px; line-height: 20px; font-weight: 600; color: #A9AEBA">{{ m.pe }}</p></div></sc-for>
+</div></sc-if>
+<sc-for list="{{ recs.vazios }}" as="v" hint-placeholder-count="0"><div aria-hidden="true" style="flex: 1 1 96px; max-width: 200px; min-width: 0"></div></sc-for>
+<sc-if value="{{ recs.paginada }}" hint-placeholder-val="{{ true }}"><div style="flex: none; align-self: flex-end; width: 30px; margin-left: 6px; display: flex; flex-direction: column"><button class="tq" aria-label="{{ recs.rotProx }}" title="{{ recs.rotProx }}" disabled="{{ recs.semProx }}" onClick="{{ recs.prox }}" style="flex: none; align-self: flex-end; width: 30px; height: 168px; padding: 0; border: 0; border-radius: 8px; background: #25282F; color: #EEEFF1; display: grid; place-items: center; margin-bottom: 6px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg></button><p aria-live="polite" style="margin: 0; height: 51px; box-sizing: border-box; padding-top: 10px; text-align: center; font-size: 12px; line-height: 20px; font-weight: 600; color: #A9AEBA">{{ recs.pag }}</p></div></sc-if>
+<div aria-hidden="true" style="flex: 0.01 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end"><div style="height: 6px; background: #3B404B; margin-bottom: 51px"></div></div>
+</div>
+</div></div>
+</section>
+</sc-if>
+<sc-if value="{{ sec.eAlta }}" hint-placeholder-val="{{ true }}">
+<section style="padding: 0 28px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 44px; margin-bottom: 6px">
+<h2 style="display: flex; align-items: center; gap: 10px; margin: 0; font-size: 20px; line-height: 26px; font-weight: 700; flex: 1 1 auto"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M22 7l-8.5 8.5-5-5L2 17M16 7h6v6"></path></svg>Em alta</h2>
+<button class="tq" style="display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px 0 14px; border: 0; border-radius: 8px; background: transparent; color: #C3C7D0; font: inherit; font-size: 14px; font-weight: 600">Ver tudo em alta<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 18l6-6-6-6"></path></svg></button>
+</div>
+<div style="display: flex; gap: 12px; align-items: flex-start"><sc-if value="{{ todas }}" hint-placeholder-val="{{ true }}"><div role="group" aria-label="Mídia em Em alta" style="flex: 0 0 104px; display: flex; flex-direction: column; gap: 4px; padding-top: 14px"><sc-for list="{{ abas.alta }}" as="t" hint-placeholder-count="5"><button class="tq" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}" style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background-color: {{ t.bg }}; color: {{ t.cor }}; font: inherit; font-size: 14px; font-weight: 600"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ t.ic }}"></path></svg>{{ t.t }}</button></sc-for></div></sc-if><div style="flex: 1; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; background: linear-gradient(#3B404B, #3B404B) left bottom 51px / 100% 6px no-repeat">
+<sc-if value="{{ alta.paginada }}" hint-placeholder-val="{{ true }}"><button class="tq" aria-label="Página anterior" title="Página anterior" disabled="{{ alta.semAnt }}" onClick="{{ alta.ant }}" style="flex: none; align-self: flex-end; width: 30px; height: 168px; padding: 0; border: 0; border-radius: 8px; background: #25282F; color: #EEEFF1; display: grid; place-items: center; margin: 0 6px 57px 0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M15 6l-6 6 6 6"></path></svg></button></sc-if>
+<sc-for list="{{ alta.capas }}" as="m" hint-placeholder-count="4"><div data-livro="{{ m.item.id }}" style="flex: 1 1 96px; max-width: 200px; min-width: 0; animation: {{ alta.anim }} .25s ease"><dc-import name="Card" item="{{ m.item }}" hint-size="100%,320px"></dc-import></div></sc-for>
+<sc-for list="{{ alta.resto }}" as="m" hint-placeholder-count="1"><sc-if value="{{ m.on }}" hint-placeholder-val="{{ true }}"><div data-livro="{{ m.item.id }}" data-vitrine style="flex: 1 1 96px; max-width: 200px; min-width: 0; background: #25282F; border-radius: 6px 6px 0 0; animation: surge .18s ease"><dc-import name="Card" item="{{ m.item }}" hint-size="100%,320px"></dc-import></div></sc-if></sc-for>
+<sc-if value="{{ alta.temResto }}" hint-placeholder-val="{{ true }}"><div style="flex: 3 1 160px; min-width: 0; max-width: {{ alta.larg }}; display: flex; align-items: flex-end">
+<sc-for list="{{ alta.resto }}" as="m" hint-placeholder-count="5"><div data-lombada="{{ m.item.id }}" style="flex: 1 1 0; min-width: 0; max-width: 52px; display: flex; flex-direction: column; justify-content: flex-end"><button class="vaga" aria-label="{{ m.abrir }}" aria-pressed="{{ m.on }}" onMouseEnter="{{ m.mira }}" onMouseMove="{{ m.mira }}" onMouseLeave="{{ m.solta }}" onFocus="{{ m.abre }}" onClick="{{ m.abre }}" style="flex: none; width: 100%; margin-top: 14px; padding: 0 1px; height: {{ m.alt }}"><span class="livro" data-fav="{{ m.fav }}" style="padding: 12px 0; background-color: {{ m.fundo }}; color: {{ m.claro }}; box-shadow: inset 5px 0 0 {{ m.cor }}"><span style="writing-mode: vertical-rl; padding-left: 5px; font-size: 17px; font-weight: 800; font-stretch: 76%; white-space: nowrap">{{ m.t }}</span><span style="padding-left: 5px; display: grid; place-items: center"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ m.ic }}"></path></svg></span></span></button><div style="width: 100%; height: 6px; background: #3B404B"></div><p style="margin: 0; height: 51px; box-sizing: border-box; padding-top: 10px; text-align: center; font-size: 14px; line-height: 20px; font-weight: 600; color: #A9AEBA">{{ m.pe }}</p></div></sc-for>
+</div></sc-if>
+<sc-for list="{{ alta.vazios }}" as="v" hint-placeholder-count="0"><div aria-hidden="true" style="flex: 1 1 96px; max-width: 200px; min-width: 0"></div></sc-for>
+<sc-if value="{{ alta.paginada }}" hint-placeholder-val="{{ true }}"><div style="flex: none; align-self: flex-end; width: 30px; margin-left: 6px; display: flex; flex-direction: column"><button class="tq" aria-label="{{ alta.rotProx }}" title="{{ alta.rotProx }}" disabled="{{ alta.semProx }}" onClick="{{ alta.prox }}" style="flex: none; align-self: flex-end; width: 30px; height: 168px; padding: 0; border: 0; border-radius: 8px; background: #25282F; color: #EEEFF1; display: grid; place-items: center; margin-bottom: 6px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg></button><p aria-live="polite" style="margin: 0; height: 51px; box-sizing: border-box; padding-top: 10px; text-align: center; font-size: 12px; line-height: 20px; font-weight: 600; color: #A9AEBA">{{ alta.pag }}</p></div></sc-if>
+<div aria-hidden="true" style="flex: 0.01 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end"><div style="height: 6px; background: #3B404B; margin-bottom: 51px"></div></div>
+</div>
+</div></div>
+</section>
+</sc-if>
+<sc-if value="{{ sec.eLanc }}" hint-placeholder-val="{{ true }}">
+<section style="padding: 0 28px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 44px; margin-bottom: 6px">
+<h2 style="display: flex; align-items: center; gap: 10px; margin: 0; font-size: 20px; line-height: 26px; font-weight: 700; flex: 1 1 auto"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM16 3v4M8 3v4M3 10h18"></path></svg>Próximos lançamentos</h2>
+<button class="tq" style="display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px 0 14px; border: 0; border-radius: 8px; background: transparent; color: #C3C7D0; font: inherit; font-size: 14px; font-weight: 600">Abrir calendário<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 18l6-6-6-6"></path></svg></button>
+</div>
+<div style="display: flex; gap: 12px; align-items: flex-start"><sc-if value="{{ todas }}" hint-placeholder-val="{{ true }}"><div role="group" aria-label="Mídia em Próximos lançamentos" style="flex: 0 0 104px; display: flex; flex-direction: column; gap: 4px; padding-top: 14px"><sc-for list="{{ abas.lanc }}" as="t" hint-placeholder-count="5"><button class="tq" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}" style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background-color: {{ t.bg }}; color: {{ t.cor }}; font: inherit; font-size: 14px; font-weight: 600"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ t.ic }}"></path></svg>{{ t.t }}</button></sc-for></div></sc-if><div style="flex: 1; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; gap: 28px 20px; align-items: flex-end">
+<div style="flex: 1 1 320px; max-width: 430px; min-width: 0">
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px">
+<sc-for list="{{ sem }}" as="d" hint-placeholder-count="7"><span style="text-align: center; font-size: 13px; line-height: 24px; color: #A9AEBA">{{ d }}</span></sc-for>
+<sc-for list="{{ dias }}" as="d" hint-placeholder-count="28"><button data-dia title="{{ d.dica }}" aria-label="{{ d.rot }}" disabled="{{ d.vazio }}" onClick="{{ d.abre }}" style="border: 0; padding: 0; font: inherit; cursor: {{ d.mao }}; height: 56px; width: 100%; border-radius: 6px; display: grid; place-items: center; background: {{ d.bg }}; color: {{ d.cor }}; box-shadow: {{ d.anel }}; font-size: 15px; font-weight: {{ d.peso }}; font-variant-numeric: tabular-nums; transition: box-shadow .18s ease">{{ d.n }}</button></sc-for>
+</div>
+</div>
+<div style="flex: 2 1 460px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: flex-end">
+<sc-for list="{{ lancs }}" as="l" hint-placeholder-count="4">
+<sc-if value="{{ l.on }}" hint-placeholder-val="{{ true }}"><article data-peca style="flex: 1 1 290px; max-width: 420px; min-width: 0; min-height: 252px; box-sizing: border-box; display: flex; gap: 18px; padding: 18px; background: {{ l.fundo }}; border-radius: 6px 6px 0 0; animation: surge .18s ease">
+<a href="{{ l.href }}" aria-label="{{ l.t }}" style="flex: 0 0 128px; display: block"><dc-import name="Poster" pid="{{ l.id }}" raio="4px" hint-size="128px,192px"></dc-import></a>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column"><p style="margin: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; font-weight: 600; color: {{ l.claro }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ l.ic }}"></path></svg>{{ l.o }}</p><h3 style="margin: 6px 0 0; font-size: 28px; line-height: 30px; font-weight: 800; font-stretch: 82%; letter-spacing: -.01em; text-wrap: balance">{{ l.t }}</h3><div style="flex: 1; min-height: 12px"></div><p style="margin: 0; font-size: 20px; line-height: 26px; font-weight: 700">{{ l.data }}</p><p style="margin: 0; font-size: 15px; line-height: 22px; color: {{ l.claro }}">{{ l.em }}</p>
+<button class="tq" aria-pressed="{{ l.aviso }}" onClick="{{ l.toca }}" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 9px; min-height: 44px; margin-top: 14px; padding: 0 16px 0 13px; border: 0; border-radius: 8px; background-color: {{ l.bgB }}; color: {{ l.corB }}; font: inherit; font-size: 15px; font-weight: 700"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ l.icB }}"></path></svg>{{ l.avisoT }}</button></div>
+</article></sc-if>
+</sc-for>
+<div style="flex: 1 1 200px; min-width: 0; display: flex; align-items: flex-end; gap: 4px">
+<sc-for list="{{ lancs }}" as="l" hint-placeholder-count="4"><button class="vaga" data-lombada="{{ l.id }}" aria-label="{{ l.abrir }}" aria-pressed="{{ l.on }}" onMouseEnter="{{ l.mira }}" onMouseMove="{{ l.mira }}" onMouseLeave="{{ l.solta }}" onFocus="{{ l.abre }}" onClick="{{ l.abre }}" style="flex: 1 1 0; min-width: 36px; max-width: 56px; height: {{ l.alt }}"><span class="livro" data-fav="{{ l.fav }}" style="padding: 12px 0; background-color: {{ l.fundo }}; color: {{ l.claro }}; box-shadow: inset 5px 0 0 {{ l.cor }}"><span style="writing-mode: vertical-rl; padding-left: 5px; font-size: 18px; font-weight: 800; font-stretch: 76%; white-space: nowrap">{{ l.t }}</span><span style="padding-left: 5px; display: grid; place-items: center"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ l.ic }}"></path></svg></span></span></button></sc-for>
+</div>
+</div>
+<div style="height: 8px; background: #3B404B"></div>
+</div>
+</div>
+</div></div>
+</section>
+</sc-if>
+<sc-if value="{{ sec.extra }}" hint-placeholder-val="{{ false }}">
+<section style="padding: 0 28px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 44px; margin-bottom: 6px">
+<h2 style="display: flex; align-items: center; gap: 10px; margin: 0; font-size: 20px; line-height: 26px; font-weight: 700; flex: 1 1 auto"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ sec.ic }}"></path></svg>{{ sec.t }}</h2>
+<a class="tq" href="Biblioteca.dc.html" style="display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px 0 14px; border: 0; border-radius: 8px; background: transparent; color: #C3C7D0; font-family: inherit; text-decoration: none; font-size: 14px; font-weight: 600">Ver tudo<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 18l6-6-6-6"></path></svg></a>
+</div>
+<div style="display: flex; gap: 12px; align-items: flex-start"><sc-if value="{{ todas }}" hint-placeholder-val="{{ true }}"><div role="group" aria-label="Mídia em {{ sec.t }}" style="flex: 0 0 104px; display: flex; flex-direction: column; gap: 4px; padding-top: 14px"><sc-for list="{{ sec.abas }}" as="t" hint-placeholder-count="5"><button class="tq" aria-pressed="{{ t.on }}" onClick="{{ t.pick }}" style="display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background-color: {{ t.bg }}; color: {{ t.cor }}; font: inherit; font-size: 14px; font-weight: 600"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ t.ic }}"></path></svg>{{ t.t }}</button></sc-for></div></sc-if><div style="flex: 1; min-width: 0">
+<sc-if value="{{ sec.prat.vazia }}" hint-placeholder-val="{{ false }}"><p style="margin: 14px 0; font-size: 15px; line-height: 22px; color: #C3C7D0">Nada desta mídia aqui ainda.</p></sc-if>
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; background: linear-gradient(#3B404B, #3B404B) left bottom 51px / 100% 6px no-repeat">
+<sc-if value="{{ sec.prat.paginada }}" hint-placeholder-val="{{ true }}"><button class="tq" aria-label="Página anterior" title="Página anterior" disabled="{{ sec.prat.semAnt }}" onClick="{{ sec.prat.ant }}" style="flex: none; align-self: flex-end; width: 30px; height: 168px; padding: 0; border: 0; border-radius: 8px; background: #25282F; color: #EEEFF1; display: grid; place-items: center; margin: 0 6px 57px 0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M15 6l-6 6 6 6"></path></svg></button></sc-if>
+<sc-for list="{{ sec.prat.capas }}" as="m" hint-placeholder-count="4"><div data-livro="{{ m.item.id }}" style="flex: 1 1 96px; max-width: 200px; min-width: 0; animation: {{ sec.prat.anim }} .25s ease"><dc-import name="Card" item="{{ m.item }}" hint-size="100%,320px"></dc-import></div></sc-for>
+<sc-for list="{{ sec.prat.resto }}" as="m" hint-placeholder-count="1"><sc-if value="{{ m.on }}" hint-placeholder-val="{{ true }}"><div data-livro="{{ m.item.id }}" data-vitrine style="flex: 1 1 96px; max-width: 200px; min-width: 0; background: #25282F; border-radius: 6px 6px 0 0; animation: surge .18s ease"><dc-import name="Card" item="{{ m.item }}" hint-size="100%,320px"></dc-import></div></sc-if></sc-for>
+<sc-if value="{{ sec.prat.temResto }}" hint-placeholder-val="{{ true }}"><div style="flex: 3 1 160px; min-width: 0; max-width: {{ sec.prat.larg }}; display: flex; align-items: flex-end">
+<sc-for list="{{ sec.prat.resto }}" as="m" hint-placeholder-count="5"><div data-lombada="{{ m.item.id }}" style="flex: 1 1 0; min-width: 0; max-width: 52px; display: flex; flex-direction: column; justify-content: flex-end"><button class="vaga" aria-label="{{ m.abrir }}" aria-pressed="{{ m.on }}" onMouseEnter="{{ m.mira }}" onMouseMove="{{ m.mira }}" onMouseLeave="{{ m.solta }}" onFocus="{{ m.abre }}" onClick="{{ m.abre }}" style="flex: none; width: 100%; margin-top: 14px; padding: 0 1px; height: {{ m.alt }}"><span class="livro" data-fav="{{ m.fav }}" style="padding: 12px 0; background-color: {{ m.fundo }}; color: {{ m.claro }}; box-shadow: inset 5px 0 0 {{ m.cor }}"><span style="writing-mode: vertical-rl; padding-left: 5px; font-size: 17px; font-weight: 800; font-stretch: 76%; white-space: nowrap">{{ m.t }}</span><span style="padding-left: 5px; display: grid; place-items: center"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ m.ic }}"></path></svg></span></span></button><div style="width: 100%; height: 6px; background: #3B404B"></div><p style="margin: 0; height: 51px; box-sizing: border-box; padding-top: 10px; text-align: center; font-size: 14px; line-height: 20px; font-weight: 600; color: #A9AEBA">{{ m.pe }}</p></div></sc-for>
+</div></sc-if>
+<sc-for list="{{ sec.prat.vazios }}" as="v" hint-placeholder-count="0"><div aria-hidden="true" style="flex: 1 1 96px; max-width: 200px; min-width: 0"></div></sc-for>
+<sc-if value="{{ sec.prat.paginada }}" hint-placeholder-val="{{ true }}"><div style="flex: none; align-self: flex-end; width: 30px; margin-left: 6px; display: flex; flex-direction: column"><button class="tq" aria-label="{{ sec.prat.rotProx }}" title="{{ sec.prat.rotProx }}" disabled="{{ sec.prat.semProx }}" onClick="{{ sec.prat.prox }}" style="flex: none; align-self: flex-end; width: 30px; height: 168px; padding: 0; border: 0; border-radius: 8px; background: #25282F; color: #EEEFF1; display: grid; place-items: center; margin-bottom: 6px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg></button><p aria-live="polite" style="margin: 0; height: 51px; box-sizing: border-box; padding-top: 10px; text-align: center; font-size: 12px; line-height: 20px; font-weight: 600; color: #A9AEBA">{{ sec.prat.pag }}</p></div></sc-if>
+<div aria-hidden="true" style="flex: 0.01 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end"><div style="height: 6px; background: #3B404B; margin-bottom: 51px"></div></div>
+</div>
+</div></div>
+</section>
+</sc-if>
+<div style="position: absolute; right: 28px; top: {{ sec.cantoT }}; display: flex; gap: 2px"><button class="canto" data-alca aria-label="{{ sec.rotArrasta }}" title="Arraste para mover" onKeyDown="{{ sec.tecla }}" style="cursor: grab; touch-action: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"></path></svg></button><button class="canto" aria-label="{{ sec.rotTira }}" title="Remover do início" onClick="{{ sec.tira }}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+</div>
+</div>
+</sc-for>
+<sc-if value="{{ semPrateleiras }}" hint-placeholder-val="{{ false }}"><div style="margin: 48px auto 0; max-width: 420px; padding: 0 28px; text-align: center"><h2 style="margin: 0; font-size: 24px; line-height: 30px">Seu início está sem prateleiras</h2><p style="margin: 10px 0 22px; font-size: 16px; line-height: 24px; color: #C3C7D0">Escolha o que você quer ver aqui.</p><button class="tq" onClick="{{ abreFim }}" style="min-height: 46px; padding: 0 20px; border: 0; border-radius: 8px; background: #EEEFF1; color: #17191E; font: inherit; font-size: 15px; font-weight: 700">Adicionar seção</button></div></sc-if>
+<div style="position: relative; display: flex; align-items: center; height: 44px; padding: 0 28px"><button class="insere" data-alvo="{{ fim.alvo }}" aria-haspopup="menu" aria-expanded="{{ fim.aberto }}" aria-label="Adicionar seção aqui" onClick="{{ fim.abre }}"><i></i><span style="display: flex; align-items: center; gap: 6px"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 5v14M5 12h14"></path></svg>{{ fim.rotulo }}</span><i></i></button><sc-if value="{{ fim.aberto }}" hint-placeholder-val="{{ false }}"><button aria-label="Fechar menu" onClick="{{ fechaMenu }}" style="position: fixed; inset: 0; z-index: 21; border: 0; background: transparent"></button><div role="menu" aria-label="Escolher seção" onKeyDown="{{ teclaMenu }}" style="position: absolute; z-index: 22; left: 50%; bottom: calc(100% - 4px); margin-left: -160px; width: 320px; max-height: 360px; overflow-y: auto; box-sizing: border-box; background: #30343D; border-radius: 14px; padding: 8px; box-shadow: 0 18px 40px rgba(0,0,0,.55); animation: desce .16s ease"><sc-for list="{{ fim.opcoes }}" as="o" hint-placeholder-count="4"><button class="tq" role="menuitem" onClick="{{ o.poe }}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 12px; border: 0; border-radius: 8px; background: transparent; color: #EEEFF1; font: inherit; text-align: left"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ o.ic }}"></path></svg><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 15px; line-height: 20px; font-weight: 600">{{ o.t }}</span><span style="display: block; font-size: 13px; line-height: 18px; color: #A9AEBA">{{ o.sub }}</span></span></button></sc-for><sc-if value="{{ semExtras }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 10px 12px; font-size: 14px; line-height: 20px; color: #C3C7D0">Todas as seções já estão no início.</p></sc-if></div></sc-if></div>
+
+</div>
+</sc-if>
+<sc-if value="{{ vazio }}" hint-placeholder-val="{{ false }}">
+<div style="margin: 72px auto 0; max-width: 420px; padding: 0 28px; text-align: center"><h2 style="margin: 0; font-size: 24px; line-height: 30px">Esta prateleira está vazia</h2><p style="margin: 10px 0 22px; font-size: 16px; line-height: 24px; color: #C3C7D0">Busque um título no catálogo e adicione à sua biblioteca para a home ganhar conteúdo.</p><a class="tq" href="Biblioteca.dc.html" style="display: inline-flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 20px 0 16px; border-radius: 8px; background: #EEEFF1; color: #17191E; font-size: 15px; font-weight: 700; text-decoration: none"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"></path></svg>Buscar no catálogo</a></div>
+</sc-if>
+<sc-if value="{{ painel }}" hint-placeholder-val="{{ false }}"><button aria-label="Fechar personalização" onClick="{{ fechaPainel }}" style="position: fixed; inset: 0; z-index: 30; border: 0; background: rgba(8,9,12,.25)"></button><aside role="dialog" aria-label="Personalizar início" style="position: fixed; top: 0; right: 0; bottom: 0; z-index: 31; width: 400px; max-width: 100%; box-sizing: border-box; overflow-y: auto; padding: 18px 16px 24px; background: #25282F; box-shadow: -18px 0 40px rgba(0,0,0,.45); animation: abre .2s ease"><div style="display: flex; align-items: center; gap: 8px"><h2 style="flex: 1; margin: 0; font-size: 20px; line-height: 26px; font-weight: 700">Personalizar início</h2><button class="tq" aria-label="Fechar" onClick="{{ fechaPainel }}" style="width: 40px; height: 40px; border: 0; border-radius: 20px; background: transparent; color: #EEEFF1; display: grid; place-items: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div><p style="margin: 4px 0 0; font-size: 14px; line-height: 20px; color: #C3C7D0">Arraste ou use as setas para ordenar. As mudanças aparecem na hora.</p><h3 style="margin: 22px 0 8px; font-size: 13px; line-height: 18px; font-weight: 700; color: #A9AEBA">No seu início</h3><ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px"><sc-for list="{{ ativas }}" as="a" hint-placeholder-count="5"><li draggable="true" onDragStart="{{ a.pega }}" onDragOver="{{ a.sobre }}" onDrop="{{ a.larga }}" onDragEnd="{{ a.larga }}" style="display: flex; align-items: center; gap: 8px; height: 52px; box-sizing: border-box; padding: 0 6px 0 8px; border-radius: 10px; background: {{ a.bg }}; outline: {{ a.borda }}; cursor: grab"><span style="color: #7E8494; display: flex"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"></path></svg></span><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ a.ic }}"></path></svg><span style="flex: 1; min-width: 0; font-size: 14px; line-height: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ a.t }}</span><button class="tq" aria-label="{{ a.rotSobe }}" title="{{ a.rotSobe }}" disabled="{{ a.primeira }}" onClick="{{ a.sobe }}" style="flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #C3C7D0; display: grid; place-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 15l6-6 6 6"></path></svg></button><button class="tq" aria-label="{{ a.rotDesce }}" title="{{ a.rotDesce }}" disabled="{{ a.ultima }}" onClick="{{ a.desce }}" style="flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #C3C7D0; display: grid; place-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 9l6 6 6-6"></path></svg></button><button class="tq" aria-label="{{ a.rotTira }}" title="{{ a.rotTira }}" onClick="{{ a.tira }}" style="flex: none; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: #C3C7D0; display: grid; place-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12h14"></path></svg></button></li></sc-for></ul><h3 style="margin: 22px 0 8px; font-size: 13px; line-height: 18px; font-weight: 700; color: #A9AEBA">Para adicionar</h3><sc-if value="{{ semExtras }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 14px; line-height: 20px; color: #C3C7D0">Todas as prateleiras já estão no início.</p></sc-if><ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px"><sc-for list="{{ disponiveis }}" as="d" hint-placeholder-count="4"><li style="display: flex; align-items: center; gap: 12px; min-height: 58px; box-sizing: border-box; padding: 8px 8px 8px 14px; border: 1px dashed #4A505D; border-radius: 10px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ d.ic }}"></path></svg><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 14px; line-height: 20px; font-weight: 600">{{ d.t }}</span><span style="display: block; font-size: 13px; line-height: 18px; color: #A9AEBA">{{ d.sub }}</span></span><button class="tq" aria-label="{{ d.rot }}" onClick="{{ d.poe }}" style="flex: none; display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 9px; border: 0; border-radius: 8px; background: #3B404B; color: #EEEFF1; font: inherit; font-size: 14px; font-weight: 600"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 5v14M5 12h14"></path></svg>Adicionar</button></li></sc-for></ul><div style="display: flex; justify-content: space-between; gap: 10px; margin-top: 24px"><button class="tq" onClick="{{ restaura }}" style="height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #C3C7D0; font: inherit; font-size: 14px; font-weight: 600">Restaurar padrão</button><button class="tq" onClick="{{ fechaPainel }}" style="height: 44px; padding: 0 24px; border: 0; border-radius: 8px; background: #EEEFF1; color: #17191E; font: inherit; font-size: 15px; font-weight: 700">Concluir</button></div></aside></sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 2060}}'>
+class Component extends DCLogic {
+  // so abre quando o ponteiro para sobre a lombada: passar por cima nao troca nada
+  mirar(chave, abrir) { return (e) => { const x = e.clientX, y = e.clientY; if (this.alvo === chave && Math.hypot(x - this.x0, y - this.y0) < 6) return; this.alvo = chave; this.x0 = x; this.y0 = y; clearTimeout(this.espera); this.espera = setTimeout(abrir, 220); }; }
+  soltar() { clearTimeout(this.espera); this.alvo = null; }
+  mover(id, para) {
+    this.setState((p) => { const o = p.ordem.filter((x) => x !== id); o.splice(Math.max(0, Math.min(o.length, para)), 0, id); return { ordem: o }; });
+  }
+  semMovimento() { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  achar(id) { return typeof document === 'undefined' ? null : document.querySelector('[data-prat="' + id + '"]'); }
+  // traz a prateleira para a tela antes de animar; devolve quanto esperar
+  aVista(el) {
+    const r = el.getBoundingClientRect();
+    if (r.top >= 70 && (r.bottom <= window.innerHeight || r.top <= window.innerHeight * 0.35)) return 0;
+    window.scrollBy({ top: r.top - 90, behavior: 'smooth' });
+    return 420;
+  }
+  // saida: a prateleira se agacha, pula e joga tudo para cima
+  remover(id) {
+    const tira = () => this.setState((p) => ({ ordem: p.ordem.filter((x) => x !== id) }));
+    this.soltar();
+    const el = this.achar(id);
+    if (!el || !el.animate || this.semMovimento()) { tira(); return; }
+    if (this.saindo) return;
+    this.saindo = true;
+    const espera = this.aVista(el), feitas = [];
+    const mexe = (no, quadros, op) => feitas.push(no.animate(quadros, { fill: 'forwards', ...op }));
+    mexe(el, [{ transform: 'translateY(0) scale(1, 1)' }, { transform: 'translateY(18px) scale(1.015, .93)', offset: 0.26 }, { transform: 'translateY(-38px) scale(.99, 1.05)', offset: 0.56 }, { transform: 'translateY(8px) scale(1, .99)', offset: 0.82 }, { transform: 'translateY(0) scale(1, 1)' }], { delay: espera, duration: 600, easing: 'ease-out' });
+    el.querySelectorAll('[data-livro],[data-lombada],[data-peca],[data-barra],[data-dia]').forEach((no, i) => {
+      const lado = ((i * 7) % 11) - 5;
+      mexe(no, [{ transform: 'translate(0, 0) rotate(0deg)' }, { transform: 'translate(' + lado * 9 + 'px, ' + (-110 - (i % 4) * 34) + 'px) rotate(' + lado * 5 + 'deg)', opacity: 0.95, offset: 0.45 }, { transform: 'translate(' + lado * 20 + 'px, ' + (-230 - (i % 5) * 40) + 'px) rotate(' + lado * 13 + 'deg)', opacity: 0 }], { delay: espera + 190 + (i % 8) * 24, duration: 680, easing: 'cubic-bezier(.2, .6, .5, 1)' });
+    });
+    mexe(el, [{ opacity: 1 }, { opacity: 0 }], { delay: espera + 680, duration: 300 });
+    setTimeout(() => {
+      const h = el.offsetHeight;
+      el.style.overflow = 'hidden';
+      mexe(el, [{ height: h + 'px' }, { height: '0px' }], { duration: 280, easing: 'ease-in-out' });
+    }, espera + 980);
+    setTimeout(() => {
+      tira();
+      requestAnimationFrame(() => { feitas.forEach((a) => a.cancel()); el.style.overflow = ''; this.saindo = false; });
+    }, espera + 1280);
+  }
+  // entrada: a prateleira chega vazia e e preenchida
+  adicionar(id, em) {
+    this.soltar();
+    const anima = typeof document !== 'undefined' && !this.semMovimento();
+    this.setState((p) => { if (p.ordem.includes(id)) return { menuEm: null }; const o = p.ordem.slice(); o.splice(em ?? o.length, 0, id); return { ordem: o, entrando: anima ? id : null, menuEm: null }; });
+    if (anima) setTimeout(() => this.encher(id, 0), 80);
+  }
+  encher(id, vez) {
+    const el = this.achar(id), pronto = el && el.animate && el.querySelector('[data-livro],[data-peca],[data-dia]');
+    if (!pronto) { if (vez < 12) setTimeout(() => this.encher(id, vez + 1), 60); else this.setState({ entrando: null }); return; }
+    const espera = this.aVista(el), tudo = (sel) => Array.from(el.querySelectorAll(sel));
+    const surge = (no, de, delay, duration) => no.animate([de, { opacity: 1, transform: 'none' }], { delay, duration, easing: 'cubic-bezier(.2, .8, .3, 1.2)', fill: 'backwards' });
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { delay: espera, duration: 220, fill: 'backwards' });
+    const dias = tudo('[data-dia]'), barras = tudo('[data-barra]');
+    if (dias.length) {
+      // calendario: os dias viram um a um, depois o destaque e os livros
+      dias.forEach((no, i) => surge(no, { opacity: 0, transform: 'perspective(300px) rotateX(-90deg)' }, espera + 200 + i * 22, 260));
+      const t = espera + 200 + dias.length * 22;
+      tudo('[data-peca]').forEach((no) => surge(no, { opacity: 0, transform: 'translateX(-28px)' }, t, 320));
+      tudo('[data-lombada]').forEach((no, i) => surge(no, { opacity: 0, transform: 'translateY(-46px)' }, t + 260 + i * 110, 300));
+    } else if (barras.length || el.querySelector('[data-peca]')) {
+      // painel do mes: os cartoes saltam e as barras crescem dia a dia
+      tudo('[data-peca]').forEach((no, i) => surge(no, { opacity: 0, transform: 'scale(.6)' }, espera + 180 + i * 130, 320));
+      barras.forEach((no, i) => { const pilha = no.firstElementChild; if (!pilha) return; pilha.style.transformOrigin = 'bottom'; surge(pilha, { opacity: 1, transform: 'scaleY(0)' }, espera + 420 + i * 34, 360); });
+    } else {
+      this.enfileirar(tudo('[data-livro],[data-lombada]'), espera);
+    }
+    this.setState({ entrando: null });
+  }
+  // livros fechados entram um a um e depois abrem em capas
+  enfileirar(todos, espera) {
+    const itens = todos.filter((no) => !no.hasAttribute('data-vitrine'));
+    if (!itens.length) return;
+    const x0 = itens[0].getBoundingClientRect().left + window.scrollX + 9;
+    const T = espera + 200 + itens.length * 100 + 300;
+    itens.forEach((no, i) => {
+      const lombada = no.hasAttribute('data-lombada'), c = this.C[no.getAttribute(lombada ? 'data-lombada' : 'data-livro')];
+      if (!c) return;
+      const r = no.getBoundingClientRect(), alt = [206, 194, 214, 200, 188, 210][i % 6];
+      const de = { left: x0 + i * 50 + 'px', top: r.bottom + window.scrollY - 57 - alt + 'px', width: '46px', height: alt + 'px' };
+      const b = lombada ? no.querySelector('button').getBoundingClientRect() : { left: r.left + 9, top: r.top + 14, width: r.width - 18, height: r.height - 71 };
+      const para = { left: b.left + window.scrollX + 'px', top: b.top + window.scrollY + 'px', width: b.width + 'px', height: b.height + 'px' };
+      const livro = document.createElement('div');
+      livro.setAttribute('aria-hidden', 'true');
+      livro.textContent = c.t;
+      livro.style.cssText = 'position:absolute;z-index:19;box-sizing:border-box;padding:12px 0;border-radius:4px 4px 0 0;overflow:hidden;pointer-events:none;display:flex;justify-content:center;writing-mode:vertical-rl;text-align:start;white-space:nowrap;line-height:46px;font:800 17px/46px Archivo,sans-serif;font-stretch:76%;background:' + c.fundo + ';color:' + c.claro + ';box-shadow:inset 5px 0 0 ' + c.cor;
+      Object.assign(livro.style, de);
+      document.body.appendChild(livro);
+      const abre = T + i * 60;
+      livro.animate([{ transform: 'translateY(-60px) rotate(-7deg)', opacity: 0 }, { transform: 'translateY(5px) rotate(1deg)', opacity: 1, offset: 0.75 }, { transform: 'none', opacity: 1 }], { delay: espera + 200 + i * 100, duration: 300, fill: 'backwards' });
+      livro.animate([de, para], { delay: abre, duration: 380, easing: 'cubic-bezier(.3, .7, .2, 1)', fill: 'forwards' });
+      livro.animate([{ opacity: 1 }, { opacity: 0 }], { delay: abre + 280, duration: 240, fill: 'forwards' });
+      no.animate([{ opacity: 0 }, { opacity: 1 }], { delay: abre + 280, duration: 240, fill: 'backwards' });
+      setTimeout(() => livro.remove(), abre + 560);
+    });
+    todos.filter((no) => no.hasAttribute('data-vitrine')).forEach((no) => no.animate([{ opacity: 0 }, { opacity: 1 }], { delay: T + itens.length * 60 + 200, duration: 260, fill: 'backwards' }));
+  }
+  blocos() { return Array.from(document.querySelectorAll('[data-prat]')); }
+  // muda a ordem e faz as secoes deslizarem ate o novo lugar
+  reordenar(id, k, limpa) {
+    const tela = typeof document !== 'undefined', antes = {};
+    if (tela) this.blocos().forEach((b) => { antes[b.getAttribute('data-prat')] = b.getBoundingClientRect().top; });
+    if (limpa) limpa();
+    this.setState((p) => { const o = p.ordem.filter((x) => x !== id); o.splice(Math.max(0, Math.min(o.length, k)), 0, id); return { ordem: o, arrasto: null }; });
+    if (!tela || this.semMovimento() || typeof requestAnimationFrame !== 'function') return;
+    requestAnimationFrame(() => this.blocos().forEach((b) => {
+      const t = antes[b.getAttribute('data-prat')];
+      if (t === undefined || !b.animate) return;
+      const d = t - b.getBoundingClientRect().top;
+      if (Math.abs(d) > 2) b.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2, .7, .3, 1)' });
+    }));
+  }
+  // clicar e arrastar pelo titulo ou pela alca
+  arrastar(id, y0) {
+    if (this.arr || typeof window === 'undefined') return;
+    const a = (this.arr = { y: y0, ativo: false, k: null });
+    let el = null, s0 = 0;
+    const passo = () => {
+      if (this.arr !== a) return;
+      if (a.y < 100) window.scrollBy(0, -14); else if (a.y > window.innerHeight - 70) window.scrollBy(0, 14);
+      el.style.transform = 'translateY(' + (a.y - y0 + window.scrollY - s0) + 'px) scale(.6)';
+      const k = this.blocos().filter((b) => { if (b === el) return false; const r = b.getBoundingClientRect(); return r.top + r.height / 2 < a.y; }).length;
+      if (k !== a.k) { a.k = k; this.setState({ arrasto: { id, k } }); }
+      a.quadro = requestAnimationFrame(passo);
+    };
+    const limpa = () => { if (el) ['transform', 'transformOrigin', 'position', 'zIndex', 'boxShadow', 'background', 'outline'].forEach((p) => { el.style[p] = ''; }); };
+    const move = (e) => {
+      a.y = e.clientY;
+      if (a.ativo || Math.abs(a.y - y0) <= 6) return;
+      el = this.achar(id);
+      if (!el) return;
+      a.ativo = true; s0 = window.scrollY; this.soltar();
+      Object.assign(el.style, { transformOrigin: '50% ' + (y0 - el.getBoundingClientRect().top) + 'px', position: 'relative', zIndex: '19', background: '#23262E', outline: '2px solid #5A606E', boxShadow: '0 24px 50px rgba(0,0,0,.55)' });
+      passo();
+    };
+    const fim = (e) => {
+      if (e.type === 'keydown' && e.key !== 'Escape') return;
+      this.desarmar();
+      if (!a.ativo) return;
+      cancelAnimationFrame(a.quadro);
+      if (e.type !== 'pointerup') { limpa(); this.setState({ arrasto: null }); return; }
+      this.reordenar(id, a.k, limpa);
+    };
+    const eventos = [['pointermove', move], ['pointerup', fim], ['pointercancel', fim], ['keydown', fim]];
+    eventos.forEach((x) => window.addEventListener(x[0], x[1]));
+    this.desarmar = () => { eventos.forEach((x) => window.removeEventListener(x[0], x[1])); this.arr = null; };
+  }
+  componentDidMount() { this.medir(0); }
+  medir(vez) {
+    if (typeof document === 'undefined' || typeof ResizeObserver === 'undefined') return;
+    const el = document.querySelector('[data-medida]');
+    if (!el) { if (vez < 30) this.tenta = setTimeout(() => this.medir(vez + 1), 100); return; }
+    this.regua = new ResizeObserver((es) => { const w = Math.round(es[0].contentRect.width); if (w && Math.abs(w - this.state.larg) > 4) this.setState({ larg: w }); });
+    this.regua.observe(el);
+  }
+  componentWillUnmount() { this.soltar(); clearTimeout(this.tenta); if (this.desarmar) this.desarmar(); if (this.regua) this.regua.disconnect(); }
+  state = { media: 'todas', aberto: 'farol', base: 'tudo', extra: {}, avisos: { orbita2: true }, abertoL: 'titas', vit: {}, sec: {}, a: 2026, mm: 11, anoM: 2026, menuMes: false, foco: null, larg: 1152, pg: {}, ordem: ['mes', 'fila', 'recs', 'alta', 'lanc'], painel: null, pux: null, entrando: null, menuEm: null, arrasto: null };
+  renderVals() {
+    const C = {"mare":{"t":"Maré Baixa","tipo":"filme","ano":2024,"cor":"#F2A65A","fundo":"#0C333D","claro":"#F7C08A"},"sal":{"t":"Sal e Cinza","tipo":"filme","ano":2023,"cor":"#C9C2B5","fundo":"#34363C","claro":"#DAD4C8"},"ultimo":{"t":"Último Trem para Lume","tipo":"filme","ano":2025,"cor":"#F0A6CA","fundo":"#3B1C32","claro":"#F6C3DB"},"orbita":{"t":"Órbita Morta","tipo":"filme","ano":2022,"cor":"#E4572E","fundo":"#1F2140","claro":"#FFA084"},"orbita2":{"t":"Órbita Morta II","tipo":"filme","ano":2027,"cor":"#4FA3D9","fundo":"#3A1B1B","claro":"#9FD0F0"},"quieto":{"t":"O Quarto Quieto","tipo":"filme","ano":2025,"cor":"#D8C04A","fundo":"#38341A","claro":"#EBD979"},"vidro":{"t":"Casa de Vidro","tipo":"serie","ano":2025,"cor":"#A8C5C9","fundo":"#27393C","claro":"#C6DDE0"},"farol":{"t":"O Farol Sete","tipo":"serie","ano":2025,"cor":"#FFD76A","fundo":"#1B2A5E","claro":"#FFE08A"},"distrito":{"t":"Distrito Norte","tipo":"serie","ano":2024,"cor":"#9CC03C","fundo":"#26331F","claro":"#BCDD66"},"inverno":{"t":"Inverno Longo","tipo":"serie","ano":2026,"cor":"#8FB8E8","fundo":"#20344D","claro":"#B4D2F4"},"kaze":{"t":"Vento de Aço","tipo":"anime","ano":2026,"cor":"#E8603F","fundo":"#4A1D14","claro":"#FFAB94"},"lamina":{"t":"A Lâmina Muda","tipo":"anime","ano":2023,"cor":"#D8D8D8","fundo":"#3A2426","claro":"#EDEDED"},"cha":{"t":"Chá das Onze","tipo":"anime","ano":2025,"cor":"#E6B89C","fundo":"#4A2A22","claro":"#F3CDB6"},"titas":{"t":"Colosso Azul","tipo":"anime","ano":2026,"cor":"#5E97F0","fundo":"#15305F","claro":"#A9C9FF"},"sino":{"t":"Sino de Papel","tipo":"anime","ano":2024,"cor":"#F08BA0","fundo":"#4A2230","claro":"#FFB5C4"},"ferrugem":{"t":"Ferrugem","tipo":"jogo","ano":2021,"cor":"#D9822B","fundo":"#43200C","claro":"#F5AE68"},"abissal0":{"t":"Abissal: Prólogo","tipo":"jogo","ano":2020,"cor":"#7FA6B5","fundo":"#1A2E36","claro":"#A9CBD8"},"abissal":{"t":"Abissal","tipo":"jogo","ano":2022,"cor":"#37A6A6","fundo":"#0A3340","claro":"#7FDADA"},"abissal2":{"t":"Abissal II","tipo":"jogo","ano":2027,"cor":"#B06FE0","fundo":"#2B1840","claro":"#D5AEF5"},"cartografa":{"t":"A Cartógrafa","tipo":"jogo","ano":2024,"cor":"#D9BC78","fundo":"#3A3422","claro":"#EBD5A0"},"neon":{"t":"Rota Neon","tipo":"jogo","ano":2025,"cor":"#FF4F9A","fundo":"#341758","claro":"#FF9CC7"},"colheita":{"t":"Colheita","tipo":"jogo","ano":2023,"cor":"#F0C14B","fundo":"#2F3D18","claro":"#F6D683"},"ilha":{"t":"Ilha Oca","tipo":"jogo","ano":2026,"cor":"#5FC48D","fundo":"#173B2B","claro":"#97E2B8"},"feira":{"t":"Feira da Lua","tipo":"filme","ano":2024,"cor":"#F2A541","fundo":"#1B2C47","claro":"#FFD9A0"},"cinco":{"t":"Cinco Minutos","tipo":"filme","ano":2023,"cor":"#E0442E","fundo":"#33302A","claro":"#F0A99D"},"vizinhos":{"t":"Os Vizinhos","tipo":"serie","ano":2024,"cor":"#F3B39B","fundo":"#43211A","claro":"#F8CFBF"},"raposa":{"t":"Raposa Branca","tipo":"anime","ano":2022,"cor":"#D98E73","fundo":"#243A31","claro":"#EDBBA8"}};
+    const IC = {"all":"M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z","film":"M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7 3v18M17 3v18M3 12h18M3 7.5h4M3 16.5h4M17 7.5h4M17 16.5h4","tv":"M4 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM17 2l-5 5-5-5","torii":"M3 5c6 1.5 12 1.5 18 0M5 11h14M7 6v15M17 6v15M12 6.2V11","game":"M6 11h4M8 9v4M15 12h.01M18 10h.01M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.4 2 14.5 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.4-1.4A2 2 0 0 1 9.8 16h4.4a2 2 0 0 1 1.4.6L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.5-.6-6.6-.7-7.4A4 4 0 0 0 17.32 5z","check":"M20 6L9 17l-5-5","plus":"M12 5v14M5 12h14","clock":"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2","spark":"M12 3l1.9 5.6a2 2 0 0 0 1.5 1.5L21 12l-5.6 1.9a2 2 0 0 0-1.5 1.5L12 21l-1.9-5.6a2 2 0 0 0-1.5-1.5L3 12l5.6-1.9a2 2 0 0 0 1.5-1.5z","hist":"M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l4 2","heart":"M20.8 5.6a5.4 5.4 0 0 0-7.7 0L12 6.7l-1.1-1.1a5.4 5.4 0 0 0-7.7 7.7L12 22l8.8-8.7a5.4 5.4 0 0 0 0-7.7z","shuffle":"M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5","star":"M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z","bell":"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0","cal":"M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM16 3v4M8 3v4M3 10h18"};
+    const TI = { filme: ['Filme', IC.film], serie: ['Série', IC.tv], anime: ['Anime', IC.torii], jogo: ['Jogo', IC.game] };
+    const s = this.state, m = s.media, midiaMes = m;
+    // resumo do mes: numeros e barras saem dos mesmos registros diarios
+    const NM = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    const DEZ = { filme: { 5: 1, 12: 1 }, serie: { 2: 1, 3: 1, 6: 2, 9: 1, 13: 1, 16: 1, 20: 1 }, anime: { 4: 2, 6: 1, 7: 1, 8: 1, 10: 2, 11: 1, 13: 1, 14: 1, 17: 1, 18: 2, 20: 1 }, jogo: { 1: 2, 4: 1, 5: 3, 6: 3, 8: 1, 11: 1, 12: 3, 15: 2, 17: 1, 19: 2 } };
+    const acaso = (a, m, d, k) => { const x = Math.sin((a * 12 + m) * 12.9898 + d * 78.233 + k * 37.719) * 43758.5453; return x - Math.floor(x); };
+    const faixa = { filme: [0.88, 2, 2], serie: [0.62, 0.9, 2], anime: [0.6, 0.88, 2], jogo: [0.6, 0.75, 0.9] };
+    const agora = (a, m) => a === 2026 && m === 11;
+    const noDia = (t, a, m, d) => { if (agora(a, m)) return DEZ[t][d] ?? 0; const r = acaso(a, m, d, t.length + t.charCodeAt(0)); return faixa[t].filter((l) => r > l).length; };
+    const nDias = (a, m) => new Date(a, m + 1, 0).getDate(), dois = (x) => (x < 10 ? '0' : '') + x;
+    const tipos = midiaMes === 'todas' ? ['filme', 'serie', 'anime', 'jogo'] : DEZ[midiaMes] ? [midiaMes] : [];
+    const conta = (a, m) => { const q = { filme: 0, serie: 0, anime: 0, jogo: 0, dias: 0, maior: 0 }; for (let d = 1; d <= nDias(a, m); d++) { let t = 0; tipos.forEach((k) => { const n = noDia(k, a, m, d); q[k] += n; t += n; }); if (t) q.dias++; q.maior = Math.max(q.maior, t); } q.nota = agora(a, m) ? { todas: 8.1, filme: 8.2, serie: 8, anime: 8.3, jogo: 8 }[midiaMes] : 7.1 + acaso(a, m, 0, midiaMes.length) * 1.6; return q; };
+    const pl = (n, um, varios) => n + ' ' + (n === 1 ? um : varios), tempo = (min) => (min < 60 ? min + ' min' : Math.floor(min / 60) + ' h' + (min % 60 ? ' ' + dois(min % 60) + ' min' : '')), nt = (x) => x.toFixed(1).replace('.', ',');
+    const quadro = (q) => { const eps = q.serie + q.anime; return {
+      todas: [[pl(q.filme, 'filme', 'filmes'), q.filme, IC.film], [pl(eps, 'episódio', 'episódios'), eps, IC.tv], [q.jogo + ' h jogadas', q.jogo + ' h', IC.game]],
+      filme: [[pl(q.filme, 'filme', 'filmes'), q.filme, IC.film], [tempo(q.filme * 112), tempo(q.filme * 112), IC.clock], [pl(q.dias, 'dia com filme', 'dias com filme'), q.dias, IC.cal]],
+      serie: [[pl(eps, 'episódio', 'episódios'), eps, IC.tv], [tempo(eps * 48), tempo(eps * 48), IC.clock], [pl(q.dias, 'dia com série', 'dias com série'), q.dias, IC.cal]],
+      anime: [[pl(eps, 'episódio', 'episódios'), eps, IC.torii], [tempo(eps * 24), tempo(eps * 24), IC.clock], [pl(q.dias, 'dia com anime', 'dias com anime'), q.dias, IC.cal]],
+      jogo: [[q.jogo + ' h jogadas', q.jogo + ' h', IC.game], [pl(q.dias, 'dia jogando', 'dias jogando'), q.dias, IC.cal], [q.maior + ' h no maior dia', q.maior + ' h', IC.clock]] }[midiaMes].concat([['Nota média ' + nt(q.nota), nt(q.nota), IC.star]]); };
+    const anda = (n) => { const t = s.a * 12 + s.mm + n; return { a: Math.floor(t / 12), mm: t % 12, menuMes: false }; };
+    const resumoMes = () => { if (!tipos.length) return { nums: [], midias: [], dias: [], meses: [] };
+      const ant = anda(-1), q = quadro(conta(s.a, s.mm)), qa = quadro(conta(ant.a, ant.mm)), hoje = agora(s.a, s.mm), curto = NM[s.mm].slice(0, 3);
+      // barras em tempo, para somar midias diferentes; cores fixas por midia (validadas no fundo do painel)
+      const COR = { filme: '#338CED', serie: '#E76624', anime: '#00A888', jogo: '#D28E05' }, MIN = { filme: 112, serie: 48, anime: 24, jogo: 60 }, NOME = { filme: 'Filmes', serie: 'Séries', anime: 'Anime', jogo: 'Jogos' };
+      const porMidia = midiaMes === 'todas', foco = porMidia ? s.foco : null;
+      const fim = nDias(s.a, s.mm), cru = Array.from({ length: fim }, (_, i) => tipos.map((k) => [k, noDia(k, s.a, s.mm, i + 1)]));
+      const mins = cru.map((x) => x.map((y) => [y[0], y[1] * MIN[y[0]]])), tot = mins.map((x) => x.reduce((y, z) => y + z[1], 0)), maior = Math.max(0, ...tot), topo = Math.max(240, maior);
+      const doMes = tipos.map((k, i) => mins.reduce((y, x) => y + x[i][1], 0)), soma = doMes.reduce((y, z) => y + z, 0);
+      // porcentagens que fecham 100
+      const bruto = doMes.map((v) => (soma ? (v / soma) * 100 : 0)), pct = bruto.map(Math.floor);
+      if (soma) bruto.map((v, i) => [v - pct[i], i]).sort((x, y) => y[0] - x[0]).slice(0, 100 - pct.reduce((y, z) => y + z, 0)).forEach((x) => pct[x[1]]++);
+      const atual = conta(s.a, s.mm), antes = conta(ant.a, ant.mm);
+      const rotulo = { filme: (n) => pl(n, 'filme', 'filmes'), serie: (n) => n + ' ep. de série', anime: (n) => n + ' ep. de anime', jogo: (n) => n + ' h jogadas' };
+      const midias = porMidia ? tipos.map((k, i) => { const on = foco === k; return { t: rotulo[k](atual[k]), pct: pct[i] + '%', ant: (k === 'jogo' ? antes[k] + ' h' : antes[k]) + ' em ' + NM[ant.mm], ic: TI[k][1], cor: COR[k], on, bg: on ? '#3B404B' : '#2E323B', anel: on ? 'inset 0 0 0 2px ' + COR[k] : 'none', rot: rotulo[k](atual[k]) + ', ' + pct[i] + '% do tempo do mês. ' + (on ? 'Destacado no gráfico' : 'Destacar no gráfico'), pick: () => this.setState({ foco: on ? null : k }) }; }) : [];
+      const dias = tot.map((v, i) => { const d = i + 1, h = hoje && d === 22, fut = hoje && d > 22;
+        const partes = mins[i].filter((x) => x[1]);
+        const ordem = foco ? [...partes].sort((x, y) => (y[0] === foco) - (x[0] === foco)) : partes;
+        const seg = v ? ordem.map((x, n) => ({ h: Math.max(3, Math.round((x[1] / topo) * 96) - 2) + 'px', cor: !foco || x[0] === foco ? COR[x[0]] : '#4A505D', raio: n === ordem.length - 1 ? '2px 2px 0 0' : '0' })) : [{ h: '3px', cor: h ? '#EEEFF1' : '#3B404B', raio: '0' }];
+        const txt = partes.map((x) => NOME[x[0]] + ' ' + tempo(x[1]) + (partes.length > 1 ? ' (' + Math.round((x[1] / v) * 100) + '%)' : '')).join(', ');
+        return { seg, op: fut ? 0.4 : 1, dica: d + ' ' + curto + ': ' + (fut ? 'ainda não chegou' : txt || 'nada registrado'), l: h ? 'hoje' : [1, 8, 15, 22, 29].includes(d) ? String(d) : '' }; });
+      const iF = tipos.indexOf(foco);
+      return { rot: NM[s.mm][0].toUpperCase() + NM[s.mm].slice(1) + ' de ' + s.a, menu: s.menuMes, abre: () => this.setState({ menuMes: !s.menuMes, anoM: s.a }), fecha: () => this.setState({ menuMes: false }), antes: () => this.setState(anda(-1)), depois: () => { if (!hoje) this.setState(anda(1)); }, fimLinha: hoje, opDepois: hoje ? 0.4 : 1, temVolta: !hoje, volta: () => this.setState({ a: 2026, mm: 11, menuMes: false }),
+        porMidia, umaSo: !porMidia, midias, notaT: 'Nota média ' + nt(atual.nota), notaAnt: nt(antes.nota) + ' em ' + NM[ant.mm],
+        titulo: foco ? 'Tempo por dia: ' + NOME[foco].toLowerCase() + ' em destaque' : porMidia ? 'Tempo por dia, por mídia' : 'Tempo por dia',
+        legenda: foco ? tempo(doMes[iF]) + ' no mês' : 'maior dia: ' + tempo(maior),
+        nums: q.map((n, i) => ({ t: n[0], ic: n[2], ant: qa[i][1] + ' em ' + NM[ant.mm] })), alt: 'Tempo por dia em ' + NM[s.mm] + ' de ' + s.a + ': ' + tot.filter((x) => x > 0).length + ' dias com registro, ' + tempo(soma) + ' no total',
+        dias,
+        ano: s.anoM, anoAntes: () => this.setState({ anoM: s.anoM - 1 }), anoDepois: () => { if (s.anoM < 2026) this.setState({ anoM: s.anoM + 1 }); }, anoFim: s.anoM >= 2026, opAno: s.anoM >= 2026 ? 0.4 : 1,
+        meses: NM.map((n, i) => { const on = s.anoM === s.a && i === s.mm; return { t: n.slice(0, 3), rot: n + ' de ' + s.anoM, on, bg: on ? '#EEEFF1' : 'transparent', cor: on ? '#17191E' : '#EEEFF1', pick: () => this.setState({ a: s.anoM, mm: i, menuMes: false }) }; }) }; };
+    const caber = (total) => {
+      const cheia = s.larg - (m === 'todas' ? 116 : 0);
+      if (total <= 5 || total * 150 <= cheia) return total;
+      const util = cheia - 72;
+      const k = Math.max(4, Math.floor((util - 150) / (150 + 52)));
+      return total <= k + 1 ? total : k;
+    };
+    const fatia = (nome, total, n) => {
+      const pags = Math.max(1, Math.ceil(total / Math.max(1, n))), p = Math.min(s.pg[nome] || 0, pags - 1), ini = p * n;
+      const ir = (d) => () => { this.soltar(); this.setState((st) => ({ pg: { ...st.pg, [nome]: p + d } })); };
+      return { ini, meio: ini + n, fim: ini + 2 * n, paginada: pags > 1, semAnt: p === 0, semProx: p === pags - 1, ant: ir(-1), prox: ir(1), pag: (p + 1) + '/' + pags,
+        rotProx: 'Próxima página, ' + (p + 2) + ' de ' + pags, anim: p % 2 ? 'viraB' : 'viraA' };
+    };
+    // lugares vazios seguram a largura das capas quando a pagina vem incompleta
+    const sobras = (f, n, capas, resto) => (f.paginada && !resto ? Array(Math.max(0, n + 1 - capas)).fill(0) : []);
+    const FAVS = ['orbita','abissal','farol','kaze','abissal0','sino','mare','titas'];
+    const serve = (id) => m === 'todas' || C[id].tipo === m;
+    const href = (id) => ({ jogo: 'Jogo.dc.html', filme: 'Filme.dc.html' }[C[id].tipo] ?? 'Serie.dc.html');
+    const card = (id, info, nota) => ({ id, t: C[id].t, tipo: C[id].tipo, cor: C[id].cor, info, nota, href: href(id) });
+    const emAndamento = [
+      ['farol', 'Temporada 2, episódio %: disponível desde hoje', 3, 10, 'T2 E', 4, 'Em dia. O episódio 5 sai na terça, 29 de dezembro'],
+      ['kaze', 'Temporada 1, episódio % de 24', 8, 24, 'E'],
+      ['abissal', 'Última sessão no sábado, 2 h 10 min', 14, 32, ''],
+      ['titas', '', 5, 12, 'E', 5, 'Em dia. O episódio 6 sai no domingo, 27 de dezembro'],
+      ['distrito', 'Temporada 1, episódio %: o último da temporada', 7, 8, 'T1 E'],
+      ['neon', 'Última sessão em 11 de dezembro, 45 min', 6, 11, ''],
+      ['sino', 'Temporada 1, episódio % de 13', 4, 13, 'E'],
+      ['colheita', 'Pausado em 30 de novembro', 22, 60, ''],
+    ];
+    const deFilme = [['ultimo', '2025, 1 h 52 min. Na fila desde 3 de dezembro'], ['sal', '2023, 2 h 11 min. Na fila desde 14 de novembro'], ['mare', '2024, 1 h 44 min. Na fila desde 2 de outubro']];
+    // no "Todas as midias" cada secao escolhe a propria estante; com o filtro do topo, vale o filtro
+    const aba = (k) => (m === 'todas' ? s.sec[k] ?? 'todas' : m), vale = (mm, id) => mm === 'todas' || C[id].tipo === mm;
+    const mF = aba('fila'), mR = aba('recs'), mA = aba('alta'), mL = aba('lanc');
+    let bruta = mF === 'filme' ? deFilme.map((f) => [f[0], f[1], 0, 0, '']) : emAndamento.filter((f) => vale(mF, f[0]));
+    const ids = bruta.map((f) => f[0]);
+    const ab = ids.includes(s.aberto) ? s.aberto : ids[0];
+    const todos = bruta.map((f, i) => {
+      const c = C[f[0]], jogo = c.tipo === 'jogo', filme = c.tipo === 'filme';
+      const x = s.extra[f[0]] ?? 0, feito = Math.min(f[5] ?? f[3], f[2] + x), fim = !filme && feito >= f[3], espera = !fim && !!f[5] && feito >= f[5], av = !!s.avisos[f[0]];
+      const falta = f[3] - feito, acao = espera ? (av ? 'Aviso ligado' : 'Avisar quando sair') : filme ? (x ? 'Visto hoje' : 'Marcar como visto') : fim ? 'Marcar como concluído' : jogo ? 'Registrar 1 hora' : 'Marcar ' + f[4] + (feito + 1) + ' como visto';
+      const marcado = (espera && av) || (filme && x > 0), detalhe = fim ? 'Você viu tudo o que existe' : espera ? f[6] : f[1].replace('%', feito + 1);
+      return { id: f[0], ...c, ic: TI[c.tipo][1], href: href(f[0]), abrir: 'Mostrar ' + c.t, abrirT: c.t + ', ' + TI[c.tipo][0] + '. ' + detalhe,
+        linha: fim ? 'Completo' : espera ? 'Em dia' : filme ? (x ? 'Visto hoje' : 'Na fila') : jogo ? 'faltam ' + falta + ' h' : f[4] + (feito + 1) + ' a seguir',
+        pct: (filme ? 0 : (feito / f[3]) * 100) + '%', pe: filme ? '' : Math.round((feito / f[3]) * 100) + '%',
+        prog: filme ? 'Filme, sem progresso' : jogo ? feito + ' de cerca de ' + f[3] + ' horas' : feito + ' de ' + f[3] + ' episódios',
+        acao, acaoT: acao + ': ' + c.t, icAcao: espera ? IC.bell : jogo && !fim ? IC.clock : IC.check, bgB: marcado ? '#EEEFF1' : '#30343D', corB: marcado ? '#17191E' : '#EEEFF1',
+        marca: () => espera ? this.setState((p) => ({ avisos: { ...p.avisos, [f[0]]: !av } })) : this.setState((p) => ({ extra: { ...p.extra, [f[0]]: (p.extra[f[0]] ?? 0) + 1 } })) };
+    });
+    // como nas outras prateleiras: a maioria de capa, as ultimas de lombada, com a escolhida numa vitrine fixa
+    const nF = caber(todos.length), pf = fatia('fila', todos.length, nF), capasF = todos.slice(pf.ini, pf.meio), sobra = todos.slice(pf.meio, pf.fim), vF = sobra.some((f) => f.id === s.aberto) ? s.aberto : sobra.length ? sobra[0].id : '';
+    const fila = { ...pf, vazios: sobras(pf, nF, capasF.length, sobra.length), capas: capasF, temResto: sobra.length > 0 || pf.paginada, larg: (pf.paginada ? nF : sobra.length) * 52 + 'px', resto: sobra.map((f, i) => { const poe = () => this.setState({ aberto: f.id }); return { ...f, fav: FAVS.includes(f.id), on: f.id === vF, alt: [206, 194, 214, 200, 188, 210][i % 6] + 'px', mira: this.mirar('fila-' + f.id, poe), solta: () => this.soltar(), abre: () => { this.soltar(); poe(); } }; }) };
+    // um titulo pode servir a mais de uma base; em "Misturado" entra uma vez so
+    const R = [['vidro', 'visto', 'Parecido com O Farol Sete'], ['quieto', 'fav', 'Você favoritou Órbita Morta'], ['cartografa', 'variar', 'Quebra-cabeça, para variar'], ['cha', 'visto', 'Parecido com Sino de Papel'], ['ilha', 'fav', 'Você favoritou Abissal'], ['feira', 'variar', 'Uma comédia, para variar'], ['raposa', 'fav', 'Você favoritou Colosso Azul'], ['inverno', 'fav', 'Você favoritou O Farol Sete'], ['vizinhos', 'variar', 'Uma comédia, para variar'],
+      ['quieto', 'visto', 'Parecido com Cinco Minutos'], ['ilha', 'visto', 'Parecido com Abissal'], ['cha', 'variar', 'Cotidiano, para variar'], ['raposa', 'visto', 'Parecido com Vento de Aço']];
+    const usados = {};
+    const recs = R.filter((r) => vale(mR, r[0]) && (s.base === 'tudo' || r[1] === s.base) && !usados[r[0]] && (usados[r[0]] = true)).slice(0, 9).map((r) => [card(r[0], r[2]), '']);
+    const A = [['kaze', '8,7'], ['inverno', '8,4'], ['neon', '8,1'], ['ultimo', '7,9'], ['titas', '8,8'], ['ilha', '8,3'], ['vidro', '8,0'], ['quieto', '7,6'], ['cha', '8,2'], ['cartografa', '8,5'], ['farol', '8,3'], ['mare', '7,8'], ['colheita', '8,0'], ['sino', '7,9'], ['distrito', '7,7'], ['sal', '7,4']];
+    const alta = A.filter((a) => vale(mA, a[0])).slice(0, 10).map((a, i) => [card(a[0], (i + 1) + 'º em alta', a[1]), (i + 1) + 'º']);
+    // as capas e as lombadas nao saem do lugar; a lombada escolhida aparece na vitrine
+    const estante = (nome, l) => { const n = caber(l.length), f = fatia(nome, l.length, n), capas = l.slice(f.ini, f.meio), resto = l.slice(f.meio, f.fim), ids = resto.map((x) => x[0].id), sel = ids.includes(s.vit[nome]) ? s.vit[nome] : ids[0];
+      return { ...f, vazios: sobras(f, n, capas.length, resto.length), vazia: l.length === 0, temResto: resto.length > 0 || f.paginada, larg: (f.paginada ? n : resto.length) * 52 + 'px', capas: capas.map((x) => ({ item: x[0] })), resto: resto.map((x, i) => { const it = x[0], c = C[it.id], poe = () => this.setState((p) => ({ vit: { ...p.vit, [nome]: it.id } })); return { item: it, fav: FAVS.includes(it.id), on: it.id === sel, pe: x[1], t: c.t, cor: c.cor, claro: c.claro, fundo: c.fundo, ic: TI[c.tipo][1], alt: [206, 194, 214, 200, 188, 210][i % 6] + 'px', abrir: 'Mostrar ' + c.t, mira: this.mirar(nome + '-' + it.id, poe), solta: () => this.soltar(), abre: () => { this.soltar(); poe(); } }; }) }; };
+    const L = [['titas', 7, 'Episódio 6', 'Domingo, 27 de dezembro', 'em 5 dias'], ['farol', 9, 'Temporada 2, episódio 5', 'Terça, 29 de dezembro', 'em 7 dias'], ['orbita2', 19, 'Estreia nos cinemas', 'Sexta, 8 de janeiro', 'em 17 dias'], ['abissal2', 25, 'Lançamento do jogo', 'Quinta, 14 de janeiro', 'em 23 dias']].filter((l) => vale(mL, l[0]));
+    const abL = L.some((l) => l[0] === s.abertoL) ? s.abertoL : L.length ? L[0][0] : '', abreL = (id) => () => { this.soltar(); this.setState({ abertoL: id }); };
+    const lancs = L.map((l, i) => { const c = C[l[0]], av = !!s.avisos[l[0]]; return { id: l[0], fav: FAVS.includes(l[0]), t: c.t, cor: c.cor, claro: c.claro, fundo: c.fundo, ic: TI[c.tipo][1], o: l[2], data: l[3], em: l[4], href: href(l[0]), on: l[0] === abL, alt: [232, 222, 240, 226][i] + 'px', mira: this.mirar('lanc-' + l[0], () => this.setState({ abertoL: l[0] })), solta: () => this.soltar(), abrir: 'Abrir ' + c.t, dica: c.t + ', ' + l[4], abre: abreL(l[0]), aviso: av, avisoT: av ? 'Aviso ligado' : 'Avisar quando sair', icB: av ? IC.check : IC.bell, bgB: av ? 'rgba(0,0,0,.3)' : '#EEEFF1', corB: av ? '#EEEFF1' : '#17191E',
+      toca: () => this.setState((p) => ({ avisos: { ...p.avisos, [l[0]]: !av } })) }; });
+    const dias = Array.from({ length: 28 }, (_, i) => { const l = L.find((x) => x[1] === i), hoje = i === 2, c = l && C[l[0]], n = i < 12 ? 20 + i : i - 11; return { n, vazio: !l, mao: l ? 'pointer' : 'default', abre: l ? abreL(l[0]) : () => {}, rot: l ? n + ', ' + c.t : hoje ? n + ', hoje' : String(n), dica: l ? c.t + ', ' + l[2] : hoje ? 'Hoje' : '', bg: l ? c.fundo : 'transparent', cor: l ? c.claro : i < 2 ? '#8D93A1' : '#EEEFF1', peso: l || hoje ? 700 : 500,
+      anel: l ? (l[0] === abL ? 'inset 0 0 0 3px ' : 'inset 0 -4px 0 ') + c.cor : hoje ? 'inset 0 0 0 2px #EEEFF1' : 'none' }; });
+    const vazio = m !== 'filme' && !emAndamento.some((f) => serve(f[0]));
+    const ABAS = [['todas', 'Todas', IC.all], ['filme', 'Filmes', IC.film], ['serie', 'Séries', IC.tv], ['anime', 'Anime', IC.torii], ['jogo', 'Jogos', IC.game]];
+    const menu = (k) => ABAS.map((x) => { const on = aba(k) === x[0]; return { t: x[1], ic: x[2], on, bg: on ? '#EEEFF1' : 'transparent', cor: on ? '#17191E' : '#C3C7D0', pick: () => { this.soltar(); this.setState((p) => ({ sec: { ...p.sec, [k]: x[0] }, pg: { ...p.pg, [k]: 0 } })); } }; });
+    // prateleiras do inicio: as cinco padrao mais as que vem de outras areas do app
+    this.C = C;
+    const PADRAO = ['mes', 'fila', 'recs', 'alta', 'lanc'];
+    const PRAT = {
+      mes: ['Seu mês', 'Resumo do que você consumiu', 'M4 20V10M10 20V4M16 20v-7M3 20h18'],
+      fila: ['Continuar', 'O que você está acompanhando', 'M6 4l14 8-14 8z'],
+      recs: ['Recomendações', 'Sugestões a partir do seu gosto', 'M12 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2z'],
+      alta: ['Em alta', 'Tendências para acompanhar', 'M3 17l6-6 4 4 8-8M15 7h6v6'],
+      lanc: ['Próximos lançamentos', 'O que ainda vai sair', 'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3 10h18M8 3v4M16 3v4'],
+      quero: ['Quero ver', 'Da sua Biblioteca', 'M6 3h12v18l-6-4-6 4z'],
+      vistos: ['Vistos recentemente', 'Do seu Diário', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2'],
+      favs: ['Favoritos', 'Suas maiores notas', 'M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z'],
+      lista: ['Lista: fim de semana', 'Uma das suas Listas', 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01'],
+    };
+    const EXTRAS = {
+      quero: [['ultimo', 'Desde 3 dez'], ['sal', 'Desde 14 nov'], ['lamina', 'Desde 8 nov'], ['ferrugem', 'Desde 30 out'], ['mare', 'Desde 2 out'], ['cinco', 'Desde 19 set'], ['feira', 'Desde 7 set'], ['vizinhos', 'Desde 21 ago'], ['raposa', 'Desde 5 ago']],
+      vistos: [['orbita', 'Ontem'], ['farol', 'Sábado'], ['kaze', 'Sexta'], ['abissal', 'Sexta'], ['titas', '16 dez'], ['distrito', '14 dez'], ['abissal0', '11 dez'], ['inverno', '6 dez']],
+      favs: [['orbita', 'Filme', '9,6'], ['abissal', 'Jogo', '9,4'], ['farol', 'Série', '9,2'], ['kaze', 'Anime', '9,0'], ['abissal0', 'Jogo', '8,8'], ['sino', 'Anime', '8,7'], ['titas', 'Anime', '8,8'], ['mare', 'Filme', '8,5']],
+      lista: [['cinco', 'Curto'], ['vidro', 'Maratona'], ['ilha', 'Para relaxar'], ['ultimo', 'Sábado à noite'], ['cha', 'Leve'], ['ferrugem', 'Domingo']],
+    };
+    const poeOrdem = (ordem) => () => { this.soltar(); this.setState({ ordem }); };
+    const de = s.arrasto ? s.ordem.indexOf(s.arrasto.id) : -1;
+    const alvo = de < 0 || s.arrasto.k === de ? -1 : s.arrasto.k < de ? s.arrasto.k : s.arrasto.k + 1;
+    const vaga = (i) => ({ alvo: alvo === i, aberto: s.menuEm === i, rotulo: alvo === i ? 'Soltar aqui' : 'Adicionar seção',
+      abre: () => { this.soltar(); this.setState({ menuEm: s.menuEm === i ? null : i }); if (s.menuEm !== i && typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(() => { const m = document.querySelector('[role="menu"] [role="menuitem"]'); if (m) m.focus(); })); },
+      opcoes: s.menuEm === i ? Object.keys(PRAT).filter((id) => !s.ordem.includes(id)).map((id) => ({ t: PRAT[id][0], sub: PRAT[id][1], ic: PRAT[id][2], poe: () => this.adicionar(id, i) })) : [] });
+    const secoes = s.ordem.map((id, i) => {
+      const o = { ...vaga(i), vaoH: i === 0 ? '32px' : '44px', cantoT: id === 'mes' ? '8px' : id === 'fila' ? '-2px' : '4px',
+        rotTira: 'Remover ' + PRAT[id][0] + ' do início', rotArrasta: 'Mover ' + PRAT[id][0] + ': arraste ou use as setas',
+        tira: () => this.remover(id),
+        pega: (e) => { if (e.button > 0 || !e.target.closest || !e.target.closest('h2, [data-alca]')) return; e.preventDefault(); this.arrastar(id, e.clientY); },
+        tecla: (e) => { const d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0; if (!d) return; e.preventDefault(); this.reordenar(id, i + d);
+          if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { const b = document.querySelector('[data-prat="' + id + '"] [data-alca]'); if (b) b.focus(); }); },
+        id, eMes: id === 'mes', eFila: id === 'fila', eRecs: id === 'recs', eAlta: id === 'alta', eLanc: id === 'lanc', extra: !!EXTRAS[id], op: s.entrando === id ? 0 : 1 };
+      if (!o.extra) return o;
+      const l = EXTRAS[id].filter((x) => vale(aba(id), x[0])).map((x) => [card(x[0], x[1], x[2]), '']);
+      return { ...o, t: PRAT[id][0], ic: PRAT[id][2], abas: menu(id), prat: estante(id, l) };
+    });
+    const ativas = s.ordem.map((id, i) => { const t = PRAT[id][0]; return { t, ic: PRAT[id][2], primeira: i === 0, ultima: i === s.ordem.length - 1,
+      bg: s.pux === id ? '#454A56' : '#30343D', borda: s.pux === id ? '1px solid #EEEFF1' : 'none',
+      rotSobe: 'Subir ' + t, rotDesce: 'Descer ' + t, rotTira: 'Ocultar ' + t,
+      sobe: () => this.mover(id, i - 1), desce: () => this.mover(id, i + 1), tira: () => this.remover(id),
+      pega: (e) => { this.puxando = id; if (e && e.dataTransfer) { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; } this.setState({ pux: id }); },
+      sobre: (e) => { if (!this.puxando) return; e.preventDefault(); if (this.puxando !== id) this.mover(this.puxando, i); },
+      larga: (e) => { if (e && e.preventDefault) e.preventDefault(); this.puxando = null; this.setState({ pux: null }); } }; });
+    const disponiveis = Object.keys(PRAT).filter((id) => !s.ordem.includes(id)).map((id) => ({ t: PRAT[id][0], sub: PRAT[id][1], ic: PRAT[id][2], rot: 'Adicionar ' + PRAT[id][0], poe: () => this.adicionar(id) }));
+    return { secoes, fim: vaga(s.ordem.length), fechaMenu: () => this.setState({ menuEm: null }), teclaMenu: (e) => { if (e.key === 'Escape') this.setState({ menuEm: null }); },
+      abreFim: () => this.setState({ menuEm: s.ordem.length }), ativas, disponiveis, semExtras: disponiveis.length === 0, semPrateleiras: s.ordem.length === 0 && !vazio, painel: s.painel ?? !!this.props.painel,
+      abrePainel: () => { this.soltar(); this.setState({ painel: true }); }, fechaPainel: () => this.setState({ painel: false }), restaura: poeOrdem(PADRAO), todas: m === 'todas', abas: { fila: menu('fila'), recs: menu('recs'), alta: menu('alta'), lanc: menu('lanc') }, media: m, trocaMidia: (x) => this.setState({ media: x }), cheio: !vazio, vazio, tituloFila: mF === 'filme' ? 'Próximos da fila' : 'Continuar', fila, recs: estante('recs', recs), alta: estante('alta', alta), lancs, dias, mes: resumoMes(),
+      sem: ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'],
+      bases: [['tudo', 'Misturado', IC.spark], ['visto', 'Pelo último visto', IC.hist], ['fav', 'Pelos favoritos', IC.heart], ['variar', 'Para variar', IC.shuffle]].map((b) => ({ t: b[1], ic: b[2], on: s.base === b[0], bg: s.base === b[0] ? '#EEEFF1' : '#30343D', cor: s.base === b[0] ? '#17191E' : '#EEEFF1', pick: () => this.setState({ base: b[0] }) })) };
+  }
+}
+</script>
+</body>
+</html>

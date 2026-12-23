@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Peça: menu lateral</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<nav aria-label="Menu principal" style="width: {{ w }}; box-sizing: border-box; padding: 16px 12px 24px; background: #17191E; color: #EEEFF1; transition: width .26s cubic-bezier(.2,.8,.3,1); display: flex; flex-direction: column; gap: 4px; overflow: hidden; font-family: Archivo, 'Helvetica Neue', Arial, sans-serif">
+<div style="display: flex; align-items: center; height: 44px; margin-bottom: 14px; padding: 0 2px; gap: 6px">
+<button class="tq" aria-label="{{ rot }}" title="{{ rot }}" aria-expanded="{{ aberta }}" onClick="{{ alterna }}" style="width: 44px; height: 44px; flex: none; border: 0; border-radius: 8px; background: transparent; color: #EEEFF1; display: grid; place-items: center; padding: 0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ icF }}"></path></svg></button>
+<span style="font-size: 19px; font-weight: 800; font-stretch: 112%; letter-spacing: -.01em; opacity: {{ op }}; transition: opacity .18s ease; white-space: nowrap">Shelfaware</span>
+</div>
+<a href="Main.dc.html" class="tq" title="Início" style="display: flex; align-items: center; gap: 14px; height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background-color: {{ b.inicio }}; color: {{ c.inicio }}; font: inherit; font-size: 15px; font-weight: 500; text-decoration: none; text-align: left; white-space: nowrap; overflow: hidden; box-sizing: border-box; width: 100%"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5"></path></svg><span style="opacity: {{ op }}; transition: opacity .18s ease">Início</span></a>
+<a href="Biblioteca.dc.html" class="tq" title="Biblioteca" style="display: flex; align-items: center; gap: 14px; height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background-color: {{ b.biblioteca }}; color: {{ c.biblioteca }}; font: inherit; font-size: 15px; font-weight: 500; text-decoration: none; text-align: left; white-space: nowrap; overflow: hidden; box-sizing: border-box; width: 100%"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M16 6l4 14M12 6v14M8 8v12M4 4v16"></path></svg><span style="opacity: {{ op }}; transition: opacity .18s ease">Biblioteca</span></a>
+<button class="tq" title="Recomendações" style="display: flex; align-items: center; gap: 14px; height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background-color: {{ b.rec }}; color: {{ c.rec }}; font: inherit; font-size: 15px; font-weight: 500; text-decoration: none; text-align: left; white-space: nowrap; overflow: hidden; box-sizing: border-box; width: 100%"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 3l1.9 5.6a2 2 0 0 0 1.5 1.5L21 12l-5.6 1.9a2 2 0 0 0-1.5 1.5L12 21l-1.9-5.6a2 2 0 0 0-1.5-1.5L3 12l5.6-1.9a2 2 0 0 0 1.5-1.5z"></path></svg><span style="opacity: {{ op }}; transition: opacity .18s ease">Recomendações</span></button>
+<button class="tq" title="Calendário" style="display: flex; align-items: center; gap: 14px; height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background-color: {{ b.cal }}; color: {{ c.cal }}; font: inherit; font-size: 15px; font-weight: 500; text-decoration: none; text-align: left; white-space: nowrap; overflow: hidden; box-sizing: border-box; width: 100%"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM16 3v4M8 3v4M3 10h18"></path></svg><span style="opacity: {{ op }}; transition: opacity .18s ease">Calendário</span></button>
+<button class="tq" title="Em alta" style="display: flex; align-items: center; gap: 14px; height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background-color: {{ b.alta }}; color: {{ c.alta }}; font: inherit; font-size: 15px; font-weight: 500; text-decoration: none; text-align: left; white-space: nowrap; overflow: hidden; box-sizing: border-box; width: 100%"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M22 7l-8.5 8.5-5-5L2 17M16 7h6v6"></path></svg><span style="opacity: {{ op }}; transition: opacity .18s ease">Em alta</span></button>
+<button class="tq" title="Dashboard" style="display: flex; align-items: center; gap: 14px; height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background-color: {{ b.dash }}; color: {{ c.dash }}; font: inherit; font-size: 15px; font-weight: 500; text-decoration: none; text-align: left; white-space: nowrap; overflow: hidden; box-sizing: border-box; width: 100%"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 20V10M11 20V4M17 20v-7M22 20H2"></path></svg><span style="opacity: {{ op }}; transition: opacity .18s ease">Dashboard</span></button>
+<div style="height: 1px; background: #3B404B; margin: 12px 14px"></div>
+<button class="tq" title="Listas" style="display: flex; align-items: center; gap: 14px; height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background-color: {{ b.listas }}; color: {{ c.listas }}; font: inherit; font-size: 15px; font-weight: 500; text-decoration: none; text-align: left; white-space: nowrap; overflow: hidden; box-sizing: border-box; width: 100%"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path></svg><span style="opacity: {{ op }}; transition: opacity .18s ease">Listas</span></button>
+<button class="tq" title="Diário" style="display: flex; align-items: center; gap: 14px; height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background-color: {{ b.diario }}; color: {{ c.diario }}; font: inherit; font-size: 15px; font-weight: 500; text-decoration: none; text-align: left; white-space: nowrap; overflow: hidden; box-sizing: border-box; width: 100%"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H20v20H7.5A2.5 2.5 0 0 1 5 19.5zM5 19.5A2.5 2.5 0 0 1 7.5 17H20M9 7h7"></path></svg><span style="opacity: {{ op }}; transition: opacity .18s ease">Diário</span></button>
+<button class="tq" title="Cadastrar título" style="display: flex; align-items: center; gap: 14px; height: 44px; padding: 0 14px; border: 0; border-radius: 8px; background-color: {{ b.criar }}; color: {{ c.criar }}; font: inherit; font-size: 15px; font-weight: 500; text-decoration: none; text-align: left; white-space: nowrap; overflow: hidden; box-sizing: border-box; width: 100%"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 5v14M5 12h14"></path></svg><span style="opacity: {{ op }}; transition: opacity .18s ease">Cadastrar título</span></button>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"ativo": {"editor": "enum", "default": "inicio", "options": ["inicio", "biblioteca"]}, "recolhida": {"editor": "boolean", "default": false}, "$preview": {"width": 232, "height": 560}}'>
+class Component extends DCLogic {
+  state = { aberta: null };
+  renderVals() {
+    const aberta = this.state.aberta ?? !(this.props.recolhida ?? false);
+    const at = this.props.ativo ?? 'inicio';
+    const b = {}, c = {};
+    ['inicio', 'biblioteca', 'rec', 'cal', 'alta', 'dash', 'listas', 'diario', 'criar'].forEach((k) => { b[k] = k === at ? '#30343D' : 'transparent'; c[k] = k === at ? '#FFFFFF' : '#C3C7D0'; });
+    return { b, c, aberta, w: aberta ? '232px' : '72px', op: aberta ? 1 : 0, rot: aberta ? 'Recolher menu' : 'Expandir menu',
+      icF: aberta ? "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18M16.5 9l-3 3 3 3" : "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM9 3v18M13.5 9l3 3-3 3",
+      alterna: () => this.setState({ aberta: !aberta }) };
+  }
+}
+</script>
+</body>
+</html>

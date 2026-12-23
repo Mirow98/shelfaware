@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Peça: pôster</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.folha{position:absolute;inset:0;overflow:hidden;pointer-events:none;box-shadow:inset 0 0 0 2px rgba(255,226,140,.9),inset 0 0 14px rgba(255,214,110,.45)}
+.folha i,.folha b{position:absolute;inset:0}
+.folha i{background:linear-gradient(125deg,rgba(255,110,196,.55),rgba(255,230,120,.35) 25%,rgba(110,255,220,.45) 50%,rgba(130,160,255,.5) 75%,rgba(255,110,196,.55));background-size:220% 220%;mix-blend-mode:overlay;opacity:.8;animation:irisa 6s ease-in-out infinite alternate}
+.folha b{background:linear-gradient(115deg,transparent 38%,rgba(150,230,255,.25) 45%,rgba(255,255,255,.5) 50%,rgba(255,170,230,.25) 55%,transparent 62%);background-size:300% 100%;background-position:120% 0;mix-blend-mode:screen;animation:varre 4.2s ease-in-out infinite}
+.faisca{position:absolute;aspect-ratio:1;opacity:0;animation:pisca 2.8s ease-in-out infinite}
+@keyframes irisa{from{background-position:0% 0%}to{background-position:100% 100%}}
+@keyframes varre{0%,35%{background-position:120% 0}75%,100%{background-position:-20% 0}}
+@keyframes pisca{0%,100%{opacity:0;transform:scale(.3) rotate(0deg)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
+@media (prefers-reduced-motion:reduce){.folha i,.folha b,.faisca{animation:none}.faisca{opacity:.9}}
+</style>
+</helmet>
+<div style="position: relative">
+<svg viewBox="0 0 200 300" aria-hidden="true" style="display: block; width: 100%; height: auto; aspect-ratio: 2 / 3; border-radius: {{ r }}">
+<rect width="200" height="300" fill="{{ a.bg }}"></rect>
+<path d="{{ a.d1 }}" fill="{{ a.f1 }}" fill-rule="evenodd"></path>
+<path d="{{ a.d2 }}" fill="{{ a.f2 }}" fill-rule="evenodd"></path>
+<path d="{{ a.d3 }}" fill="{{ a.f3 }}" fill-rule="evenodd"></path>
+<path d="{{ a.d4 }}" fill="{{ a.f4 }}" fill-rule="evenodd"></path>
+<text x="14" y="{{ a.y1 }}" fill="{{ a.ink }}" style="font-family: Archivo, sans-serif; font-weight: 800; font-stretch: 68%; font-size: {{ a.fs }}">{{ a.t1 }}</text>
+<text x="14" y="{{ a.y2 }}" fill="{{ a.ink }}" style="font-family: Archivo, sans-serif; font-weight: 800; font-stretch: 68%; font-size: {{ a.fs }}">{{ a.t2 }}</text>
+<text x="14" y="{{ a.y3 }}" fill="{{ a.ink }}" style="font-family: Archivo, sans-serif; font-weight: 800; font-stretch: 68%; font-size: {{ a.fs }}">{{ a.t3 }}</text>
+</svg>
+<sc-if value="{{ brilha }}" hint-placeholder-val="{{ false }}"><div class="folha" data-brilho aria-hidden="true" style="border-radius: {{ r }}"><i></i><b></b><svg class="faisca" viewBox="0 0 20 20" style="right: 9%; top: 7%; width: 13%; animation-delay: 0s"><path d="M10 0c1 6 4 9 10 10-6 1-9 4-10 10-1-6-4-9-10-10 6-1 9-4 10-10z" fill="#FFF8DC"></path></svg><svg class="faisca" viewBox="0 0 20 20" style="left: 8%; top: 46%; width: 8%; animation-delay: .9s"><path d="M10 0c1 6 4 9 10 10-6 1-9 4-10 10-1-6-4-9-10-10 6-1 9-4 10-10z" fill="#FFF8DC"></path></svg><svg class="faisca" viewBox="0 0 20 20" style="right: 16%; bottom: 17%; width: 10%; animation-delay: 1.7s"><path d="M10 0c1 6 4 9 10 10-6 1-9 4-10 10-1-6-4-9-10-10 6-1 9-4 10-10z" fill="#FFF8DC"></path></svg></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"pid": {"editor": "enum", "default": "farol", "options": ["mare", "sal", "ultimo", "orbita", "orbita2", "quieto", "vidro", "farol", "distrito", "inverno", "kaze", "lamina", "cha", "titas", "sino", "ferrugem", "abissal0", "abissal", "abissal2", "cartografa", "neon", "colheita", "ilha", "feira", "cinco", "vizinhos", "raposa"]}, "$preview": {"width": 200, "height": 300}}'>
+class Component extends DCLogic {
+  arte(id) {
+    const c = (x, y, r) => 'M' + (x - r) + ' ' + y + 'a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0z';
+    // [fundo, tinta do titulo, tamanho, y da 1a linha, linhas, camadas d/cor]
+    const A = {
+      mare: ['#0F4C5C', '#FBEBD3', 46, 50, ['Maré', 'Baixa'], c(118, 158, 44), '#F2A65A', 'M0 186c30-14 52-14 82 0s66 14 118-6v120H0z', '#1B6B7D', 'M0 220c40-16 70-10 104 2s60 8 96-6v84H0z', '#0A3641', 'M0 272c50-14 120-10 200 4v24H0z', '#E9D8A6'],
+      sal: ['#C9C2B5', '#25262A', 46, 50, ['Sal e', 'Cinza'], c(150, 128, 17), '#B3261E', 'M0 230l62-84 44 58 34-40 60 66v70H0z', '#7C7F87', 'M0 262l48-46 52 40 46-34 54 44v34H0z', '#3B3D43', '', 'none'],
+      ultimo: ['#3B1C32', '#FFE3F0', 40, 46, ['Último', 'Trem para', 'Lume'], c(100, 186, 34), '#F0A6CA', 'M0 186h200v114H0z', '#241020', 'M96 186h2L58 300H30zM102 186h2l66 114h-28z', '#F0A6CA', 'M84 206h32l3 5H81zM76 226h48l5 7H71zM62 254h76l8 10H54z', '#8E4B73'],
+      orbita: ['#16182B', '#F3E9D2', 46, 246, ['Órbita', 'Morta'], c(100, 112, 78) + c(100, 112, 64), '#E4572E', c(100, 112, 30), '#F3E9D2', c(164, 66, 9), '#F3E9D2', '', 'none'],
+      orbita2: ['#2B1616', '#EAF5FD', 42, 236, ['Órbita', 'Morta II'], c(100, 104, 82) + c(100, 104, 70), '#4FA3D9', c(100, 104, 52) + c(100, 104, 44), '#4FA3D9', c(78, 92, 24), '#EAF5FD', c(128, 126, 13), '#E4572E'],
+      quieto: ['#D8C04A', '#1F1D12', 42, 46, ['O Quarto', 'Quieto'], 'M44 300V128h112v172z', '#1F1D12', 'M56 300V140h52v160z', '#F6EFC9', 'M108 140l34 18v142h-34z', '#8A7A22', c(134, 226, 4), '#F6EFC9'],
+      vidro: ['#A8C5C9', '#17282B', 46, 48, ['Casa de', 'Vidro'], 'M30 190l70-62 70 62v84H30z', '#DCEBED', 'M100 128l70 62v84h-70z', '#6F979D', 'M52 206h34v34H52zM114 206h34v34h-34z', '#17282B', 'M0 274h200v26H0z', '#3C5C61'],
+      farol: ['#1D2F6F', '#FFF4D1', 46, 246, ['O Farol', 'Sete'], 'M96 74L200 22v90z', '#FFD76A', 'M84 90h24l10 126H74z', '#F4F1E8', 'M81 124h30l2 26H79zM76 178h40l2 24H74z', '#D9482F', 'M82 66h28v22H82zM78 88h36v7H78zM96 50l18 16H78z', '#0F1A44'],
+      distrito: ['#2F3B2F', '#EAF4CF', 42, 46, ['Distrito', 'Norte'], 'M0 300V176h38v-40h34v72h28v-92h42v60h26v-30h32v154z', '#141B14', 'M46 150h8v8h-8zM58 150h8v8h-8zM108 130h8v8h-8zM122 130h8v8h-8zM108 150h8v8h-8zM122 170h8v8h-8zM12 192h8v8h-8zM176 164h8v8h-8zM60 180h8v8h-8z', '#C4E860', 'M0 268h200v32H0z', '#9CC03C', '', 'none'],
+      inverno: ['#DCE9F7', '#1B2C44', 42, 46, ['Inverno', 'Longo'], 'M0 300V196l200-34v138z', '#FFFFFF', 'M60 210l22-66 22 62zM122 200l16-48 18 44z', '#2F5D8C', c(160, 112, 20), '#8FB8E8', 'M0 262l200-26v64H0z', '#B9D2EC'],
+      kaze: ['#D94F30', '#FFF1DE', 46, 246, ['Vento', 'de Aço'], 'M-10 150L210 20v26L-10 190z', '#1F1A1A', 'M-10 96L210-30v12L-10 116z', '#F7E7CE', 'M20 196L200 92v10L20 210z', '#F7E7CE', c(150, 134, 20), '#F7E7CE'],
+      lamina: ['#E9E9E9', '#1A1A1A', 42, 46, ['A Lâmina', 'Muda'], c(100, 176, 54), '#C5283D', 'M94 92l12-14 6 14v158H94z', '#1A1A1A', 'M80 250h46v8H80zM96 258h14v34H96z', '#1A1A1A', 'M98 98h3v148h-3z', '#8C8C8C'],
+      cha: ['#E6B89C', '#4A2018', 46, 50, ['Chá das', 'Onze'], 'M44 176h100v34a44 44 0 0 1-44 44H88a44 44 0 0 1-44-44z', '#7A3B2E', 'M144 184h14a18 18 0 0 1 0 44h-18v-10h16a9 9 0 0 0 0-24h-12z', '#7A3B2E', 'M74 160c-10-14 10-20 0-36h8c10 16-10 22 0 36zM104 160c-10-14 10-20 0-36h8c10 16-10 22 0 36z', '#FFF3E8', 'M26 264h142v9H26z', '#4A2018'],
+      titas: ['#1E4FA3', '#EAF2FF', 42, 246, ['Colosso', 'Azul'], c(146, 66, 28), '#CFE3FF', 'M58 218V132l14-20V84h34v28l16 20v86h-20v-54H80v54z', '#0B2450', 'M80 94h6v6h-6zM94 94h6v6h-6z', '#CFE3FF', 'M0 204h200v14H0z', '#16407F'],
+      sino: ['#F6D9DE', '#5A1E30', 42, 46, ['Sino de', 'Papel'], 'M58 212c8-10 10-24 10-52a32 32 0 0 1 64 0c0 28 2 42 10 52z', '#F08BA0', 'M100 128c18 0 32 14 32 32 0 28 2 42 10 52h-42z', '#C95A74', c(100, 224, 9), '#5A1E30', 'M97 106h6v22h-6z', '#5A1E30'],
+      ferrugem: ['#8A3B12', '#FFE6CC', 42, 262, ['Ferrugem'], 'M100 40l66 38v76l-66 38-66-38V78z', '#D9822B', 'M100 70l40 23v46l-40 23-40-23V93z', '#3A1A0A', c(100, 116, 16), '#F5AE68', 'M0 204h200v10H0zM0 222h200v5H0z', '#3A1A0A'],
+      abissal0: ['#20383F', '#DCEBF0', 38, 240, ['Abissal', 'Prólogo'], 'M0 0h200v70c-50 18-100-14-200 6z', '#7FA6B5', c(100, 140, 40), '#16282E', c(100, 140, 20), '#7FA6B5', '', 'none'],
+      abissal: ['#0F5A6E', '#E8FBFB', 44, 272, ['Abissal'], c(100, 124, 92), '#0B4657', c(100, 124, 64), '#073341', c(100, 124, 36), '#031C25', 'M97 24h2v88h-2z' + c(98, 118, 6), '#FFE9A8'],
+      abissal2: ['#46206B', '#F4E8FF', 42, 268, ['Abissal II'], c(100, 118, 94), '#351653', c(100, 118, 66), '#240C3B', c(100, 118, 38), '#12041F', 'M78 24h2v88h-2zM120 24h2v70h-2z' + c(79, 118, 6) + c(121, 100, 6), '#B8F2E6'],
+      cartografa: ['#E3D2A4', '#3A2E14', 42, 46, ['A Cartó-', 'grafa'], 'M20 190c10-46 60-70 104-50s70 60 44 98-150 20-148-48z', '#B5894E', 'M54 194c8-26 38-36 62-24s34 34 18 52-88 10-80-28z', '#5C7A5C', 'M84 196c6-10 18-12 28-6s10 16 0 20-32 0-28-14z', '#E3D2A4', 'M150 268l6-14 6 14-6 14z', '#A33A2A'],
+      neon: ['#241047', '#FFE3F0', 42, 46, ['Rota', 'Neon'], c(100, 170, 48), '#FF4F9A', 'M0 178h200v122H0z', '#160730', 'M97 178h6l10 122H87z', '#35E0E6', 'M0 178h200v3H0zM88 181h2L28 300h-8zM110 181h2l68 119h-8z', '#FF4F9A'],
+      colheita: ['#F0C14B', '#2F3D18', 46, 52, ['Colheita'], c(146, 122, 26), '#FBF6E4', 'M0 190c60-24 130-24 200 0v110H0z', '#6B8E23', 'M96 178h8l-44 122H18zM104 178h6l28 122h-34zM118 180h8l74 92v28h-14z', '#3F5F1A', '', 'none'],
+      feira: ['#23395B', '#FFE9B8', 46, 50, ['Feira', 'da Lua'], c(146, 128, 30), '#FFE9B8', 'M22 270l50-78 50 78z', '#D64545', 'M104 270l40-58 40 58z', '#F2A541', 'M0 268h200v32H0zM68 192h8v78h-8z', '#14233B'],
+      cinco: ['#E8E2D0', '#20211F', 46, 50, ['Cinco', 'Minutos'], c(100, 196, 66), '#20211F', 'M100 196V140a56 56 0 0 1 48 28z', '#E0442E', c(100, 196, 6) + 'M98 136h4v12h-4zM98 244h4v12h-4zM40 194h12v4H40zM148 194h12v4h-12z', '#E8E2D0', '', 'none'],
+      vizinhos: ['#F3B39B', '#43211A', 44, 48, ['Os', 'Vizinhos'], 'M30 300V136h140v164zM20 124h160v12H20z', '#9C4A3A', 'M46 154h28v34H46zM126 154h28v34h-28zM86 206h28v34H86zM46 256h28v34H46z', '#FFE7B0', 'M86 154h28v34H86zM46 206h28v34H46zM126 206h28v34h-28zM86 256h28v44H86zM126 256h28v34h-28z', '#43211A', c(140, 176, 7) + 'M130 188a10 10 0 0 1 20 0z' + c(100, 228, 6), '#9C4A3A'],
+      raposa: ['#2E4A3F', '#F4EFE4', 44, 246, ['Raposa', 'Branca'], 'M52 62l28 28h40l28-28v66l-48 58-48-58z', '#F4EFE4', 'M60 80l16 16-16 14zM140 80l-16 16 16 14z', '#D98E73', 'M74 122l18 8-15 5zM126 122l-18 8 15 5zM92 172h16l-8 13z', '#1C2D26', 'M0 268h200v32H0z', '#243A31'],
+      ilha: ['#BFE8D2', '#0F3324', 46, 50, ['Ilha', 'Oca'], 'M40 214c10-60 40-92 66-92s46 34 56 92z', '#5FC48D', 'M82 214c0-26 10-40 22-40s22 14 22 40z', '#0F3324', 'M0 214h200v86H0z', '#2C8A7A', 'M20 240h60v5H20zM110 258h70v5h-70zM40 276h50v5H40z', '#BFE8D2'],
+    };
+    const v = A[id] || A.mare;
+    const g = v[2] * 0.92;
+    return { bg: v[0], ink: v[1], fs: v[2] + 'px', y1: v[3], y2: v[3] + g, y3: v[3] + 2 * g, t1: v[4][0] || '', t2: v[4][1] || '', t3: v[4][2] || '',
+      d1: v[5], f1: v[6], d2: v[7], f2: v[8], d3: v[9], f3: v[10], d4: v[11], f4: v[12] };
+  }
+  renderVals() {
+    const id = this.props.pid ?? 'farol';
+    // favoritos brilham; a prop 'brilho' permite ligar e desligar na hora
+    return { brilha: this.props.brilho ?? ['orbita','abissal','farol','kaze','abissal0','sino','mare','titas'].includes(id), a: this.arte(id), r: this.props.raio ?? '4px 4px 0 0' };
+  }
+}
+</script>
+</body>
+</html>

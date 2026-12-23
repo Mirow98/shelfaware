@@ -1,0 +1,183 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Biblioteca.dc.html": {
+      "expand": "fill",
+      "h": 1340,
+      "is_interactive": true,
+      "page": "telas",
+      "title": "Biblioteca",
+      "w": 1440,
+      "x": 1520,
+      "y": 0
+    },
+    "Card.dc.html": {
+      "h": 330,
+      "is_interactive": true,
+      "page": "pecas",
+      "title": "Card de mídia",
+      "w": 170,
+      "x": 940,
+      "y": 148
+    },
+    "Celular-Inicio.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "telas",
+      "title": "Início no celular",
+      "w": 390,
+      "x": 3040,
+      "y": 0
+    },
+    "Celular-Serie.dc.html": {
+      "h": 844,
+      "is_interactive": true,
+      "page": "telas",
+      "title": "Série no celular",
+      "w": 390,
+      "x": 3510,
+      "y": 0
+    },
+    "Estados.dc.html": {
+      "h": 460,
+      "is_interactive": true,
+      "page": "pecas",
+      "title": "Card: estados",
+      "w": 860,
+      "x": 0,
+      "y": 0
+    },
+    "Filme.dc.html": {
+      "expand": "fill",
+      "h": 1190,
+      "is_interactive": true,
+      "page": "telas",
+      "title": "Detalhes: filme",
+      "w": 1440,
+      "x": 1520,
+      "y": 2180
+    },
+    "Jogo.dc.html": {
+      "expand": "fill",
+      "h": 1300,
+      "is_interactive": true,
+      "page": "telas",
+      "title": "Detalhes: jogo",
+      "w": 1440,
+      "x": 3040,
+      "y": 2180
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 2060,
+      "is_interactive": true,
+      "page": "telas",
+      "title": "Início",
+      "w": 1440,
+      "x": 0,
+      "y": 0
+    },
+    "Personalizar.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "page": "telas",
+      "title": "Início: personalizando",
+      "w": 1440,
+      "x": 3980,
+      "y": 0
+    },
+    "Poster.dc.html": {
+      "h": 300,
+      "page": "pecas",
+      "title": "Pôster",
+      "w": 200,
+      "x": 1190,
+      "y": 148
+    },
+    "Serie.dc.html": {
+      "expand": "fill",
+      "h": 1500,
+      "is_interactive": true,
+      "page": "telas",
+      "title": "Detalhes: série",
+      "w": 1440,
+      "x": 0,
+      "y": 2180
+    },
+    "Sidebar.dc.html": {
+      "h": 560,
+      "is_interactive": true,
+      "page": "pecas",
+      "title": "Menu lateral",
+      "w": 232,
+      "x": 1470,
+      "y": 148
+    },
+    "Topbar.dc.html": {
+      "h": 68,
+      "is_interactive": true,
+      "page": "pecas",
+      "title": "Barra do topo",
+      "w": 1160,
+      "x": 940,
+      "y": 0
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-22T20:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "page": "telas",
+    "view": "canvas"
+  },
+  "notes": {
+    "note-os8ync": {
+      "bold": false,
+      "kind": "title1",
+      "size": 28,
+      "text": "pode sugerir algo como o pensado",
+      "w": 240,
+      "x": 1725,
+      "y": -175
+    },
+    "note-w8q3xk": {
+      "bold": false,
+      "kind": "title1",
+      "size": 28,
+      "text": "pode sugerir algo como o pensado",
+      "w": 240,
+      "x": 1039,
+      "y": -127
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Personalizar.dc.html",
+    "Biblioteca.dc.html",
+    "Celular-Inicio.dc.html",
+    "Celular-Serie.dc.html",
+    "Serie.dc.html",
+    "Filme.dc.html",
+    "Jogo.dc.html",
+    "Estados.dc.html",
+    "Topbar.dc.html",
+    "Card.dc.html",
+    "Poster.dc.html",
+    "Sidebar.dc.html"
+  ],
+  "pages": [
+    {
+      "id": "telas",
+      "name": "Telas"
+    },
+    {
+      "id": "pecas",
+      "name": "Peças"
+    }
+  ],
+  "title": "Shelfaware — mockup da interface"
+}

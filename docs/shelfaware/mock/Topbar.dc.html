@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Peça: barra do topo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px; min-height: 68px; box-sizing: border-box; padding: 12px 28px; color: #EEEFF1; font-family: Archivo, 'Helvetica Neue', Arial, sans-serif">
+<div style="flex: 1 1 160px; min-width: 0">
+<sc-if value="{{ inicio }}" hint-placeholder-val="{{ true }}"><h1 style="margin: 0; font-size: 26px; line-height: 32px; font-weight: 700; font-stretch: 108%; letter-spacing: -.015em">{{ titulo }}</h1></sc-if>
+<sc-if value="{{ volta }}" hint-placeholder-val="{{ false }}"><a class="tq" href="Biblioteca.dc.html" style="display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 12px 0 6px; border-radius: 8px; font-size: 15px; font-weight: 600; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M15 18l-6-6 6-6"></path></svg>Biblioteca</a></sc-if>
+</div>
+<sc-if value="{{ podePersonalizar }}" hint-placeholder-val="{{ false }}"><button class="tq" onClick="{{ personaliza }}" style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px 0 14px; border: 0; border-radius: 22px; background: transparent; color: #EEEFF1; font: inherit; font-size: 15px; font-weight: 600"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 6h9M19 6h1M4 12h3M13 12h7M4 18h11M15 3v6M9 9v6M17 15v6"></path></svg>Personalizar</button></sc-if>
+<a class="tq" href="Biblioteca.dc.html" aria-label="Buscar" title="Buscar" style="width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"></path></svg></a>
+<div style="position: relative">
+<button class="tq" aria-haspopup="menu" aria-expanded="{{ mMidia }}" onClick="{{ abreMidia }}" style="display: flex; align-items: center; gap: 9px; height: 44px; padding: 0 14px 0 16px; border: 0; border-radius: 22px; background: #30343D; color: #EEEFF1; font: inherit; font-size: 15px; font-weight: 600"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ atual.ic }}"></path></svg>{{ atual.t }}<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 9l6 6 6-6"></path></svg></button>
+<sc-if value="{{ mMidia }}" hint-placeholder-val="{{ false }}">
+<button aria-label="Fechar menu" onClick="{{ fecha }}" style="position: fixed; inset: 0; border: 0; background: transparent; z-index: 1"></button>
+<div role="menu" style="position: absolute; right: 0; top: 52px; z-index: 2; width: 244px; background: #30343D; border-radius: 14px; padding: 8px; box-shadow: 0 18px 40px rgba(0,0,0,.5); animation: desce .16s ease">
+<sc-for list="{{ midias }}" as="m" hint-placeholder-count="6">
+<button class="tq" role="menuitemradio" aria-checked="{{ m.sel }}" disabled="{{ m.off }}" onClick="{{ m.pick }}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 0 12px; border: 0; border-radius: 8px; background-color: {{ m.bg }}; color: {{ m.cor }}; font: inherit; font-size: 15px; text-align: left"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ m.ic }}"></path></svg><span style="flex: 1">{{ m.t }}</span><span style="font-size: 13px">{{ m.x }}</span></button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+<div style="position: relative">
+<button class="tq" aria-haspopup="menu" aria-expanded="{{ mPerfil }}" aria-label="Menu do perfil" onClick="{{ abrePerfil }}" style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 10px 0 4px; border: 0; border-radius: 22px; background: #30343D; color: #EEEFF1; font: inherit"><span style="width: 36px; height: 36px; border-radius: 18px; background: #EEEFF1; color: #17191E; display: grid; place-items: center; font-weight: 700; font-size: 16px">W</span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M6 9l6 6 6-6"></path></svg></button>
+<sc-if value="{{ mPerfil }}" hint-placeholder-val="{{ false }}">
+<button aria-label="Fechar menu" onClick="{{ fecha }}" style="position: fixed; inset: 0; border: 0; background: transparent; z-index: 1"></button>
+<div role="menu" style="position: absolute; right: 0; top: 52px; z-index: 2; width: 224px; background: #30343D; border-radius: 14px; padding: 8px; box-shadow: 0 18px 40px rgba(0,0,0,.5); animation: desce .16s ease">
+<sc-for list="{{ perfil }}" as="p" hint-placeholder-count="5">
+<button class="tq" role="menuitem" onClick="{{ fecha }}" style="display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: #EEEFF1; font: inherit; font-size: 15px; text-align: left"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ p.ic }}"></path></svg>{{ p.t }}</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</header>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"titulo": {"editor": "text", "default": "Início"}, "media": {"editor": null}, "onMedia": {"editor": null}, "onPersonalizar": {"editor": null}, "volta": {"editor": "boolean", "default": false}, "$preview": {"width": 1160, "height": 68}}'>
+class Component extends DCLogic {
+  state = { aberto: '', media: null };
+  renderVals() {
+    const IC = {"all":"M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z","film":"M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7 3v18M17 3v18M3 12h18M3 7.5h4M3 16.5h4M17 7.5h4M17 16.5h4","tv":"M4 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM17 2l-5 5-5-5","torii":"M3 5c6 1.5 12 1.5 18 0M5 11h14M7 6v15M17 6v15M12 6.2V11","game":"M6 11h4M8 9v4M15 12h.01M18 10h.01M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.4 2 14.5 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.4-1.4A2 2 0 0 1 9.8 16h4.4a2 2 0 0 1 1.4.6L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.5-.6-6.6-.7-7.4A4 4 0 0 0 17.32 5z","music":"M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z","open":"M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z","dice":"M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01","user":"M19 21a7 7 0 0 0-14 0M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9z","gear":"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z","bell":"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0","link":"M15 3h6v6M10 14L21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6","swap":"M8 3L4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4","out":"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9","book":"M5 4.5A2.5 2.5 0 0 1 7.5 2H20v20H7.5A2.5 2.5 0 0 1 5 19.5zM5 19.5A2.5 2.5 0 0 1 7.5 17H20M9 7h7"};
+    const media = this.props.media ?? this.state.media ?? 'todas';
+    const L = [['todas', 'Todas as mídias', IC.all], ['filme', 'Filmes', IC.film], ['serie', 'Séries', IC.tv], ['anime', 'Animes', IC.torii], ['jogo', 'Jogos', IC.game], ['livro', 'Livros', IC.open], ['manga', 'Mangás e quadrinhos', IC.book], ['tabuleiro', 'Jogos de tabuleiro', IC.dice], ['musica', 'Músicas', IC.music, true]];
+    const midias = L.map((m) => ({ id: m[0], t: m[1], ic: m[2], off: !!m[3], x: m[3] ? 'em breve' : '', sel: m[0] === media, bg: m[0] === media ? '#454A56' : 'transparent', cor: m[3] ? '#A9AEBA' : '#EEEFF1',
+      pick: () => { this.setState({ aberto: '', media: m[0] }); if (this.props.onMedia) this.props.onMedia(m[0]); } }));
+    const a = this.state.aberto;
+    return { podePersonalizar: !!this.props.onPersonalizar, personaliza: () => { this.setState({ aberto: '' }); this.props.onPersonalizar && this.props.onPersonalizar(); }, titulo: this.props.titulo ?? 'Início', volta: !!this.props.volta, inicio: !this.props.volta, midias, atual: midias.find((m) => m.sel) ?? midias[0], mMidia: a === 'midia', mPerfil: a === 'perfil',
+      perfil: [['Meu perfil', IC.user], ['Preferências', IC.gear], ['Notificações', IC.bell], ['Integrações', IC.link], ['Importar e exportar', IC.swap], ['Sair', IC.out]].map((p) => ({ t: p[0], ic: p[1] })),
+      abreMidia: () => this.setState({ aberto: a === 'midia' ? '' : 'midia' }), abrePerfil: () => this.setState({ aberto: a === 'perfil' ? '' : 'perfil' }), fecha: () => this.setState({ aberto: '' }) };
+  }
+}
+</script>
+</body>
+</html>

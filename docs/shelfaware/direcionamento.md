@@ -96,12 +96,19 @@ Baseada na entrevista de produto de 2026-12-22 ([visao.md](visao.md#ideias-de-ev
 
 Começar pelas sugestões dos próprios provedores (TMDB, IGDB, Last.fm/MusicBrainz para artistas parecidos), filtradas pelo que já foi consumido e ponderadas pelas suas notas. Um algoritmo próprio só depois, quando houver dados.
 
-### Ordem de execução (decidida em 2026-12-22)
+### Ordem de execução (revisada em 2026-12-22)
 
-1. **Setup:** Vite + React servido pelo Django em `/app/`, login pelo allauth headless, um endpoint DRF com cliente tipado gerado, HMR no desenvolvimento junto do `dev.sh` e a imagem Docker incluindo o build do front. É o "hello world" que valida a stack de ponta a ponta.
-2. **Casca do app:** layout, navegação e tema (a identidade visual).
-3. **Primeira tela replicada: Estatísticas** (`statistics.html` do Yamtrack). Só leitura, e semente de "Perfil e retrospectiva".
-4. **Demais telas do Yamtrack**, uma por tarefa, refeitas do jeito desejado. As funcionalidades novas (música, recomendações) entram quando fizer sentido.
+Depois do mock da interface, a implementação passou a ser por fatias. Cada fatia tem uma spec curta em [specs/](specs/), é implementada, usada com dados reais e ajustada antes da próxima.
+
+0. **Setup** (concluído): Vite + React servido pelo Django em `/app/`, login pelo allauth headless, um endpoint DRF com cliente tipado, HMR e a imagem Docker.
+1. **Base:** identidade visual, navegação, login, peças comuns e estante ([spec 0001](specs/0001-front-base.md)).
+2. **Biblioteca:** busca, filtros, tags e ações nos cards.
+3. **Detalhes:** filme e jogo, depois série e anime.
+4. **Início:** Seu mês, Continuar, lançamentos e Personalizar.
+5. **Dashboard e Calendário.**
+6. **Recomendações e Em alta.**
+
+As telas do Yamtrack continuam funcionando enquanto a tela nova não existe. Música entra depois.
 
 A modelagem de música (contagem de escutas por mês em vez de uma linha por escuta, por exemplo) e a necessidade do PostgreSQL se decidem na spec da música.
 
@@ -112,3 +119,4 @@ A modelagem de música (contagem de escutas por mês em vez de uma linha por esc
 | 2026-12-22 | Documento criado: decisões 1 a 6 e itens em aberto da 7 |
 | 2026-12-22 | Proposta de stack (7) a partir da entrevista de produto |
 | 2026-12-22 | Stack aprovada; ordem: setup, casca, Estatísticas, demais telas |
+| 2026-12-22 | Mock da interface aprovado como referência; a ordem passou a ser por fatias, com a Biblioteca antes das Estatísticas |

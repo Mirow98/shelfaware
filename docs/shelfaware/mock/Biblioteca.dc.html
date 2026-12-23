@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Biblioteca</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#1C1E24}
+a{color:#EEEFF1}a:hover{color:#FFFFFF}
+.tq{transition:box-shadow .18s ease,transform .18s ease,background-color .18s ease,color .18s ease;cursor:pointer}
+.tq:hover{box-shadow:inset 0 0 0 99px rgba(255,255,255,.08)}
+.tq:active{transform:scale(.97)}
+.lomb{transition:transform .22s cubic-bezier(.2,.8,.3,1),margin .22s ease;cursor:pointer}
+.lomb:hover{transform:translateY(-8px)}
+:focus-visible{outline:2px solid #EEEFF1;outline-offset:2px}
+input::placeholder{color:#A9AEBA}
+@keyframes abre{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+@keyframes desce{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.livro[data-fav="true"]{position:relative;background-image:linear-gradient(160deg,transparent 30%,rgba(255,255,255,.4) 47%,rgba(150,230,255,.22) 53%,transparent 68%)!important;background-size:100% 320%!important;animation:reluz 4.2s ease-in-out infinite}
+.livro[data-fav="true"]::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px rgba(255,226,140,.9),inset 0 0 12px rgba(255,214,110,.4);pointer-events:none}
+@keyframes reluz{0%,35%{background-position:0 100%}75%,100%{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){.livro[data-fav="true"]{animation:none}}
+.vaga{border:0;padding:0;background:transparent;font:inherit;cursor:pointer;display:block}
+.livro{width:100%;height:100%;box-sizing:border-box;border-radius:4px 4px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;transition:transform .18s ease,filter .18s ease}
+.vaga:hover .livro{transform:translateY(-4px);filter:brightness(1.15)}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; align-items: stretch; min-height: 100vh; background: #1C1E24; color: #EEEFF1; font-family: Archivo, 'Helvetica Neue', Arial, sans-serif">
+<div style="flex: 0 0 auto; background: #17191E"><dc-import name="Sidebar" ativo="biblioteca" hint-size="232px,560px"></dc-import></div>
+<main style="flex: 999 1 560px; min-width: 0; padding-bottom: 64px">
+<div style="position: sticky; top: 0; z-index: 20; background: #1C1E24"><dc-import name="Topbar" titulo="Biblioteca" media="{{ media }}" on-media="{{ trocaMidia }}" hint-size="100%,68px"></dc-import></div>
+<div style="padding: 8px 28px 0">
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch">
+<div style="flex: 999 1 420px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 5px 5px 5px 16px; border-radius: 12px; background: #25282F">
+<label for="busca" style="display: grid; place-items: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3"></path></svg></label>
+<input id="busca" aria-label="{{ dica }}" value="{{ q }}" onChange="{{ digita }}" placeholder="{{ dica }}" autocomplete="off" style="flex: 1 1 200px; min-width: 0; height: 44px; border: 0; background: transparent; color: #EEEFF1; font: inherit; font-size: 17px; outline-offset: -2px; border-radius: 6px">
+<div role="group" aria-label="Onde buscar" style="display: flex; flex-wrap: wrap; padding: 4px; gap: 4px; border-radius: 9px; background: #17191E">
+<button class="tq" aria-pressed="{{ naLib }}" onClick="{{ usaLib }}" style="display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px 0 11px; border-radius: 6px; background-color: {{ bgLib }}; border: 0; font: inherit; color: #EEEFF1; color: {{ corLib }}; font-size: 14px; font-weight: 600"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M16 6l4 14M12 6v14M8 8v12M4 4v16"></path></svg>Na biblioteca</button>
+<button class="tq" aria-pressed="{{ online }}" onClick="{{ usaCat }}" style="display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px 0 11px; border-radius: 6px; background-color: {{ bgCat }}; border: 0; font: inherit; color: #EEEFF1; color: {{ corCat }}; font-size: 14px; font-weight: 600"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20z"></path></svg>Catálogo online</button>
+</div>
+</div>
+<button class="tq" aria-expanded="{{ painel }}" aria-label="{{ rotFiltro }}" title="{{ rotFiltro }}" disabled="{{ online }}" onClick="{{ abrePainel }}" style="opacity: {{ opFiltro }}; display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 0 18px 0 15px; border-radius: 12px; background: #30343D; border: 0; font: inherit; color: #EEEFF1; font-size: 15px; font-weight: 600"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h8M18 18h2M15 8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM15 20.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"></path></svg>Filtros<sc-if value="{{ temN }}" hint-placeholder-val="{{ true }}"><span style="min-width: 24px; height: 24px; box-sizing: border-box; padding: 0 7px; border-radius: 12px; background: #EEEFF1; color: #17191E; display: grid; place-items: center; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums">{{ n }}</span></sc-if></button>
+</div>
+<sc-if value="{{ mostraPainel }}" hint-placeholder-val="{{ true }}">
+<div style="margin-top: 10px; padding: 20px 22px 22px; border-radius: 12px; background: #25282F; display: flex; flex-direction: column; gap: 22px; animation: desce .2s ease">
+<div>
+<label for="tags" style="display: block; margin-bottom: 8px; font-size: 14px; line-height: 20px; font-weight: 600">Tags</label>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 12px; min-height: 48px; box-sizing: border-box; border-radius: 8px; background: #17191E">
+<sc-for list="{{ tags }}" as="g" hint-placeholder-count="1"><span style="display: inline-flex; align-items: center; gap: 7px; height: 36px; padding-left: 10px; border-radius: 6px; background: #EEEFF1; color: #17191E; font-size: 14px; font-weight: 600"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ g.ic }}"></path></svg>{{ g.t }}<button class="tq" aria-label="{{ g.tira }}" onClick="{{ g.pick }}" style="border: 0; background: transparent; color: #17191E; width: 32px; height: 36px; display: grid; place-items: center; padding: 0"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M18 6L6 18M6 6l12 12"></path></svg></button></span></sc-for>
+<input id="tags" value="{{ tq }}" onChange="{{ digitaTag }}" onKeyDown="{{ teclaTag }}" placeholder="Digite um gênero, ano, plataforma ou tag sua" autocomplete="off" style="flex: 1 1 260px; min-width: 0; height: 36px; border: 0; background: transparent; color: #EEEFF1; font: inherit; font-size: 15px; border-radius: 6px">
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px">
+<sc-if value="{{ temObra }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span style="font-size: 14px; color: #A9AEBA; margin-right: 4px">Da obra</span><sc-for list="{{ sObra }}" as="g" hint-placeholder-count="6"><button class="tq" onClick="{{ g.pick }}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px 0 8px; border: 0; border-radius: 6px; background: transparent; color: #C3C7D0; font: inherit; font-size: 14px; box-shadow: inset 0 0 0 1px #4A505D"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ g.ic }}"></path></svg>{{ g.t }}</button></sc-for></div></sc-if>
+<sc-if value="{{ temMinhas }}" hint-placeholder-val="{{ true }}"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px"><span style="font-size: 14px; color: #A9AEBA; margin-right: 4px">Suas tags</span><sc-for list="{{ sMinhas }}" as="g" hint-placeholder-count="6"><button class="tq" onClick="{{ g.pick }}" style="display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px 0 8px; border: 0; border-radius: 6px; background: transparent; color: #C3C7D0; font: inherit; font-size: 14px; box-shadow: inset 0 0 0 1px #4A505D"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ g.ic }}"></path></svg>{{ g.t }}</button></sc-for></div></sc-if>
+<sc-if value="{{ semSug }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 14px; line-height: 20px; color: #A9AEBA">Nenhuma tag com esse nome combina com os filtros atuais.</p></sc-if>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 22px 40px">
+<div><p style="margin: 0 0 8px; font-size: 14px; line-height: 20px; font-weight: 600">Status</p><div role="group" aria-label="Status" style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ status }}" as="c" hint-placeholder-count="5"><button class="tq" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}" style="display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 13px 0 10px; border: 0; border-radius: 19px; background-color: {{ c.bg }}; color: {{ c.cor }}; font: inherit; font-size: 14px; font-weight: 600"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ c.ic }}"></path></svg>{{ c.t }}</button></sc-for></div></div>
+<div><p style="margin: 0 0 8px; font-size: 14px; line-height: 20px; font-weight: 600">Nota mínima</p><div role="group" aria-label="Nota mínima" style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ notas }}" as="c" hint-placeholder-count="5"><button class="tq" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}" style="display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 13px 0 10px; border: 0; border-radius: 19px; background-color: {{ c.bg }}; color: {{ c.cor }}; font: inherit; font-size: 14px; font-weight: 600"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ c.ic }}"></path></svg>{{ c.t }}</button></sc-for></div></div>
+<div><p style="margin: 0 0 8px; font-size: 14px; line-height: 20px; font-weight: 600">Mostrar só</p><div role="group" aria-label="Mostrar só" style="display: flex; flex-wrap: wrap; gap: 6px"><sc-for list="{{ so }}" as="c" hint-placeholder-count="5"><button class="tq" aria-pressed="{{ c.on }}" onClick="{{ c.pick }}" style="display: inline-flex; align-items: center; gap: 7px; min-height: 38px; padding: 0 13px 0 10px; border: 0; border-radius: 19px; background-color: {{ c.bg }}; color: {{ c.cor }}; font: inherit; font-size: 14px; font-weight: 600"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ c.ic }}"></path></svg>{{ c.t }}</button></sc-for></div></div>
+</div>
+</div>
+</sc-if>
+<div data-medida aria-hidden="true" style="height: 0"></div>
+<sc-if value="{{ naLib }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 44px; margin: 18px 0 4px">
+<p aria-live="polite" style="margin: 0; flex: 1 1 auto; font-size: 16px; line-height: 24px; font-weight: 600">{{ conta }}</p>
+<sc-if value="{{ temN }}" hint-placeholder-val="{{ true }}"><button class="tq" onClick="{{ limpa }}" style="display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 12px 0 9px; border-radius: 8px; background: transparent; border: 0; font: inherit; color: #EEEFF1; color: #C3C7D0; font-size: 14px; font-weight: 600"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M18 6L6 18M6 6l12 12"></path></svg>Limpar filtros</button></sc-if>
+<button class="tq" onClick="{{ giraOrdem }}" aria-label="{{ rotOrdem }}" title="Trocar a ordem" style="display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px 0 11px; border-radius: 8px; background: transparent; border: 0; font: inherit; color: #EEEFF1; color: #C3C7D0; font-size: 14px; font-weight: 600"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M7 4v16M3 16l4 4 4-4M13 6h8M13 12h6M13 18h4"></path></svg>{{ ordemT }}</button>
+</div>
+<sc-if value="{{ temRes }}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); row-gap: 22px">
+<sc-for list="{{ itens }}" as="m" hint-placeholder-count="8"><dc-import name="Card" item="{{ m }}" hint-size="100%,320px"></dc-import></sc-for>
+<sc-if value="{{ temMais }}" hint-placeholder-val="{{ false }}"><div style="grid-column: span 2; min-width: 0; align-self: end; display: flex; align-items: flex-end; padding-left: 9px"><sc-for list="{{ previa }}" as="b" hint-placeholder-count="6"><div style="flex: 1 1 0; min-width: 0; max-width: 52px; display: flex; flex-direction: column; justify-content: flex-end"><button class="vaga" aria-label="{{ b.rot }}" title="{{ b.t }}" onClick="{{ abreMais }}" style="width: 100%; padding: 0 1px; height: {{ b.alt }}"><span class="livro" data-fav="{{ b.fav }}" style="padding: 12px 0; background-color: {{ b.fundo }}; color: {{ b.claro }}; box-shadow: inset 5px 0 0 {{ b.cor }}"><span style="writing-mode: vertical-rl; padding-left: 5px; font-size: 17px; font-weight: 800; font-stretch: 76%; white-space: nowrap">{{ b.t }}</span><span style="padding-left: 5px; display: grid; place-items: center"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ b.ic }}"></path></svg></span></span></button><div style="width: 100%; height: 6px; background: #3B404B"></div><div style="height: 51px"></div></div></sc-for><div style="flex: none; margin-left: 8px; display: flex; flex-direction: column; align-items: stretch"><button class="tq" aria-label="{{ rotMais }}" title="{{ rotMais }}" onClick="{{ abreMais }}" style="width: 40px; height: 168px; margin-bottom: 6px; padding: 0; border: 0; border-radius: 8px; background: #25282F; color: #EEEFF1; display: grid; place-items: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M9 6l6 6-6 6"></path></svg></button><p style="margin: 0; height: 51px; box-sizing: border-box; padding-top: 10px; text-align: center; font-size: 13px; line-height: 20px; font-weight: 600; color: #A9AEBA">{{ maisN }}</p></div></div></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ semRes }}" hint-placeholder-val="{{ false }}">
+<div style="margin: 56px auto 0; max-width: 400px; text-align: center"><h2 style="margin: 0; font-size: 22px; line-height: 28px">Nada na biblioteca com essa combinação</h2><p style="margin: 10px 0 20px; font-size: 16px; line-height: 24px; color: #C3C7D0">Tire um filtro ou procure o título no catálogo online.</p><button class="tq" onClick="{{ usaCat }}" style="display: inline-flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 20px 0 16px; border: 0; border-radius: 8px; background: #EEEFF1; color: #17191E; font: inherit; font-size: 15px; font-weight: 700"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM2 12h20M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20z"></path></svg>Buscar no catálogo online</button></div>
+</sc-if>
+</sc-if>
+<sc-if value="{{ online }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 18px 0 12px; display: flex; align-items: center; gap: 9px; font-size: 15px; line-height: 22px; color: #C3C7D0"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-5M12 8h.01"></path></svg>{{ avisoCat }}</p>
+<ul style="margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 6px 20px">
+<sc-for list="{{ achados }}" as="a" hint-placeholder-count="4">
+<li style="display: flex; align-items: center; gap: 16px; padding: 10px 0">
+<div style="flex: 0 0 68px"><dc-import name="Poster" pid="{{ a.id }}" raio="4px" hint-size="68px,102px"></dc-import></div>
+<div style="flex: 1; min-width: 0"><p style="margin: 0; font-size: 17px; line-height: 24px; font-weight: 600">{{ a.t }}</p><p style="margin: 3px 0 0; display: flex; align-items: center; gap: 7px; font-size: 14px; line-height: 20px; color: #A9AEBA"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ a.ic }}"></path></svg>{{ a.linha }}</p></div>
+<button class="tq" onClick="{{ a.poe }}" aria-pressed="{{ a.tem }}" style="display: inline-flex; align-items: center; gap: 7px; height: 42px; padding: 0 14px 0 11px; border: 0; border-radius: 8px; background-color: {{ a.bg }}; color: {{ a.cor }}; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ a.icB }}"></path></svg>{{ a.txt }}</button>
+</li>
+</sc-for>
+</ul>
+</sc-if>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1340}}'>
+class Component extends DCLogic {
+  state = { media: 'todas', online: false, q: '', painel: true, tags: ['Suspense'], tq: '', st: [], min: 7, fav: false, sem: false, ordem: 0, add: {}, larg: 1152, pg: { k: '', n: 1 } };
+  componentDidMount() { this.medir(0); }
+  medir(vez) {
+    if (typeof document === 'undefined' || typeof ResizeObserver === 'undefined') return;
+    const el = document.querySelector('[data-medida]');
+    if (!el) { if (vez < 30) this.tenta = setTimeout(() => this.medir(vez + 1), 100); return; }
+    this.regua = new ResizeObserver((es) => { const w = Math.round(es[0].contentRect.width); if (w && Math.abs(w - this.state.larg) > 4) this.setState({ larg: w }); });
+    this.regua.observe(el);
+  }
+  componentWillUnmount() { clearTimeout(this.tenta); if (this.regua) this.regua.disconnect(); }
+  renderVals() {
+    const C = {"mare":{"t":"Maré Baixa","tipo":"filme","ano":2024,"cor":"#F2A65A","fundo":"#0C333D","claro":"#F7C08A"},"sal":{"t":"Sal e Cinza","tipo":"filme","ano":2023,"cor":"#C9C2B5","fundo":"#34363C","claro":"#DAD4C8"},"ultimo":{"t":"Último Trem para Lume","tipo":"filme","ano":2025,"cor":"#F0A6CA","fundo":"#3B1C32","claro":"#F6C3DB"},"orbita":{"t":"Órbita Morta","tipo":"filme","ano":2022,"cor":"#E4572E","fundo":"#1F2140","claro":"#FFA084"},"orbita2":{"t":"Órbita Morta II","tipo":"filme","ano":2027,"cor":"#4FA3D9","fundo":"#3A1B1B","claro":"#9FD0F0"},"quieto":{"t":"O Quarto Quieto","tipo":"filme","ano":2025,"cor":"#D8C04A","fundo":"#38341A","claro":"#EBD979"},"vidro":{"t":"Casa de Vidro","tipo":"serie","ano":2025,"cor":"#A8C5C9","fundo":"#27393C","claro":"#C6DDE0"},"farol":{"t":"O Farol Sete","tipo":"serie","ano":2025,"cor":"#FFD76A","fundo":"#1B2A5E","claro":"#FFE08A"},"distrito":{"t":"Distrito Norte","tipo":"serie","ano":2024,"cor":"#9CC03C","fundo":"#26331F","claro":"#BCDD66"},"inverno":{"t":"Inverno Longo","tipo":"serie","ano":2026,"cor":"#8FB8E8","fundo":"#20344D","claro":"#B4D2F4"},"kaze":{"t":"Vento de Aço","tipo":"anime","ano":2026,"cor":"#E8603F","fundo":"#4A1D14","claro":"#FFAB94"},"lamina":{"t":"A Lâmina Muda","tipo":"anime","ano":2023,"cor":"#D8D8D8","fundo":"#3A2426","claro":"#EDEDED"},"cha":{"t":"Chá das Onze","tipo":"anime","ano":2025,"cor":"#E6B89C","fundo":"#4A2A22","claro":"#F3CDB6"},"titas":{"t":"Colosso Azul","tipo":"anime","ano":2026,"cor":"#5E97F0","fundo":"#15305F","claro":"#A9C9FF"},"sino":{"t":"Sino de Papel","tipo":"anime","ano":2024,"cor":"#F08BA0","fundo":"#4A2230","claro":"#FFB5C4"},"ferrugem":{"t":"Ferrugem","tipo":"jogo","ano":2021,"cor":"#D9822B","fundo":"#43200C","claro":"#F5AE68"},"abissal0":{"t":"Abissal: Prólogo","tipo":"jogo","ano":2020,"cor":"#7FA6B5","fundo":"#1A2E36","claro":"#A9CBD8"},"abissal":{"t":"Abissal","tipo":"jogo","ano":2022,"cor":"#37A6A6","fundo":"#0A3340","claro":"#7FDADA"},"abissal2":{"t":"Abissal II","tipo":"jogo","ano":2027,"cor":"#B06FE0","fundo":"#2B1840","claro":"#D5AEF5"},"cartografa":{"t":"A Cartógrafa","tipo":"jogo","ano":2024,"cor":"#D9BC78","fundo":"#3A3422","claro":"#EBD5A0"},"neon":{"t":"Rota Neon","tipo":"jogo","ano":2025,"cor":"#FF4F9A","fundo":"#341758","claro":"#FF9CC7"},"colheita":{"t":"Colheita","tipo":"jogo","ano":2023,"cor":"#F0C14B","fundo":"#2F3D18","claro":"#F6D683"},"ilha":{"t":"Ilha Oca","tipo":"jogo","ano":2026,"cor":"#5FC48D","fundo":"#173B2B","claro":"#97E2B8"},"feira":{"t":"Feira da Lua","tipo":"filme","ano":2024,"cor":"#F2A541","fundo":"#1B2C47","claro":"#FFD9A0"},"cinco":{"t":"Cinco Minutos","tipo":"filme","ano":2023,"cor":"#E0442E","fundo":"#33302A","claro":"#F0A99D"},"vizinhos":{"t":"Os Vizinhos","tipo":"serie","ano":2024,"cor":"#F3B39B","fundo":"#43211A","claro":"#F8CFBF"},"raposa":{"t":"Raposa Branca","tipo":"anime","ano":2022,"cor":"#D98E73","fundo":"#243A31","claro":"#EDBBA8"}};
+    const IC = {"film":"M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7 3v18M17 3v18M3 12h18M3 7.5h4M3 16.5h4M17 7.5h4M17 16.5h4","tv":"M4 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM17 2l-5 5-5-5","torii":"M3 5c6 1.5 12 1.5 18 0M5 11h14M7 6v15M17 6v15M12 6.2V11","game":"M6 11h4M8 9v4M15 12h.01M18 10h.01M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.4 2 14.5 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.4-1.4A2 2 0 0 1 9.8 16h4.4a2 2 0 0 1 1.4.6L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.5-.6-6.6-.7-7.4A4 4 0 0 0 17.32 5z","check":"M20 6L9 17l-5-5","plus":"M12 5v14M5 12h14","play":"M6 4l14 8-14 8z","mark":"M19 21l-7-4.5L5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z","pause":"M8 5v14M16 5v14","ban":"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM5 5l14 14","star":"M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z","heart":"M20.8 5.6a5.4 5.4 0 0 0-7.7 0L12 6.7l-1.1-1.1a5.4 5.4 0 0 0-7.7 7.7L12 22l8.8-8.7a5.4 5.4 0 0 0 0-7.7z","tag":"M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4zM7.5 7.5h.01","mask":"M4 4h16v7a8 8 0 0 1-16 0zM9 9h.01M15 9h.01M9 14c1.8-1.5 4.2-1.5 6 0","cal":"M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM16 3v4M8 3v4M3 10h18","monitor":"M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 21h8M12 17v4","all":"M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"};
+    const s = this.state, liga = (o) => () => this.setState(o);
+    const TI = { filme: ['Filme', IC.film, 'TMDB'], serie: ['Série', IC.tv, 'TMDB'], anime: ['Anime', IC.torii, 'MyAnimeList'], jogo: ['Jogo', IC.game, 'IGDB'] };
+    // id, status, info, nota, favorito, generos, tags pessoais, plataformas (so jogos)
+    const L = [
+      ['farol', 'and', 'T2, 3 de 10', 8.5, 1, ['Suspense', 'Mistério'], ['ver a dois']],
+      ['kaze', 'and', '8 de 24', 8, 0, ['Ação', 'Drama'], []],
+      ['abissal', 'and', '14 h', 9, 1, ['Exploração', 'Suspense'], ['rejogar'], ['PC', 'Switch']],
+      ['titas', 'and', '5 de 12', 8.5, 1, ['Ação', 'Ficção científica'], []],
+      ['distrito', 'and', '7 de 8', 7.5, 0, ['Suspense', 'Policial'], ['ver a dois']],
+      ['neon', 'and', '6 h', 7, 0, ['Ação', 'Corrida'], ['sessão curta'], ['PC']],
+      ['orbita', 'con', 'Visto em 12 dez', 9, 1, ['Ficção científica', 'Suspense'], ['rever']],
+      ['cinco', 'con', 'Visto em 5 dez', 7.5, 0, ['Suspense'], []],
+      ['sino', 'and', '4 de 13', 0, 0, ['Drama', 'Cotidiano'], []],
+      ['lamina', 'con', '12 episódios', 8, 0, ['Ação', 'Suspense'], ['rever']],
+      ['ferrugem', 'con', '31 h', 8.5, 0, ['Exploração', 'Ação'], ['rejogar'], ['PC', 'Switch']],
+      ['abissal0', 'con', '3 h', 7.5, 0, ['Exploração', 'Suspense'], ['sessão curta'], ['PC']],
+      ['colheita', 'pau', '22 h, pausado', 8, 0, ['Simulação'], ['sessão curta'], ['Switch']],
+      ['ultimo', 'fila', 'Na fila', 0, 0, ['Romance', 'Drama'], ['ver a dois']],
+      ['sal', 'fila', 'Na fila', 0, 0, ['Drama', 'Suspense'], []],
+      ['mare', 'fila', 'Na fila', 0, 0, ['Drama'], ['ver a dois']],
+      ['orbita2', 'fila', 'Estreia em 8 jan', 0, 0, ['Ficção científica', 'Suspense'], []],
+      ['abissal2', 'fila', 'Sai em 14 jan', 0, 0, ['Exploração', 'Suspense'], [], ['PC', 'Switch']],
+      ['vizinhos', 'lar', 'Largado na T1', 5.5, 0, ['Comédia', 'Cotidiano'], []],
+    ].map((x) => ({ id: x[0], ...C[x[0]], st: x[1], info: x[2], nota: x[3], fav: !!x[4], gen: x[5], minhas: x[6], plat: x[7] ?? [], todas: [...x[5], ...x[6], ...(x[7] ?? []), String(C[x[0]].ano)] }));
+    const lim = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const naMidia = L.filter((x) => s.media === 'todas' || x.tipo === s.media);
+    let r = naMidia.filter((x) => (!s.q || lim(x.t).includes(lim(s.q))) && s.tags.every((g) => x.todas.includes(g)) && (!s.st.length || s.st.includes(x.st)) && (!s.min || x.nota >= s.min) && (!s.fav || x.fav) && (!s.sem || !x.nota));
+    const O = [['Mexidos por último', null], ['Maior nota', (a, b) => b.nota - a.nota], ['Título, A a Z', (a, b) => a.t.localeCompare(b.t, 'pt')], ['Lançamento mais novo', (a, b) => b.ano - a.ano]];
+    if (O[s.ordem][1]) r = [...r].sort(O[s.ordem][1]);
+    const n = s.tags.length + s.st.length + (s.min ? 1 : 0) + (s.fav ? 1 : 0) + (s.sem ? 1 : 0);
+    // sugestoes: so tags que ainda existem no resultado atual
+    const conj = (f) => [...new Set(r.flatMap(f))].filter((g) => !s.tags.includes(g) && (!s.tq || lim(g).includes(lim(s.tq))));
+    const icTag = (g) => (/^\d{4}$/.test(g) ? IC.cal : L.some((x) => x.plat.includes(g)) ? IC.monitor : L.some((x) => x.minhas.includes(g)) ? IC.tag : IC.mask);
+    const poeTag = (g) => this.setState({ tags: [...s.tags, g], tq: '' });
+    const chip = (g) => ({ t: g, ic: icTag(g), pick: () => poeTag(g) });
+    const obra = conj((x) => x.gen).concat(conj((x) => x.plat), conj((x) => [String(x.ano)]).sort().reverse()).slice(0, 9), minhas = conj((x) => x.minhas);
+    const pil = (t, ic, on, o) => ({ t, ic, on, pick: liga(o), bg: on ? '#EEEFF1' : '#30343D', cor: on ? '#17191E' : '#EEEFF1' });
+    const troca = (k) => (s.st.includes(k) ? s.st.filter((x) => x !== k) : [...s.st, k]);
+    const temLib = (id) => L.some((x) => x.id === id) || !!s.add[id];
+    const achados = !s.q ? [] : Object.keys(C).filter((id) => (s.media === 'todas' || C[id].tipo === s.media) && lim(C[id].t).includes(lim(s.q))).slice(0, 10).map((id) => { const tem = temLib(id); return { id, t: C[id].t, ic: TI[C[id].tipo][1], linha: TI[C[id].tipo][0] + ' de ' + C[id].ano + ', ' + TI[C[id].tipo][2], tem, txt: tem ? 'Na biblioteca' : 'Adicionar', icB: tem ? IC.check : IC.plus, bg: tem ? 'transparent' : '#EEEFF1', cor: tem ? '#A9AEBA' : '#17191E', poe: () => this.setState({ add: { ...s.add, [id]: !s.add[id] } }) }; });
+    // duas fileiras por vez; o que vem depois aparece como livros fechados no fim da prateleira
+    const cols = Math.max(2, Math.floor(s.larg / 168)), filtro = JSON.stringify([s.media, s.q, s.tags, s.st, s.min, s.fav, s.sem, s.ordem]);
+    const paginas = s.pg.k === filtro ? s.pg.n : 1, teto = (n) => (r.length <= cols * 2 * n ? r.length : cols * 2 * n - 2);
+    const vis = teto(paginas), temMais = vis < r.length, novos = teto(paginas + 1) - vis;
+    const abreMais = () => this.setState({ pg: { k: filtro, n: paginas + 1 } });
+    const previa = r.slice(vis, vis + Math.min(6, novos)).map((x, i) => ({ fav: ['orbita','abissal','farol','kaze','abissal0','sino','mare','titas'].includes(x.id), t: C[x.id].t, cor: C[x.id].cor, claro: C[x.id].claro, fundo: C[x.id].fundo, ic: TI[x.tipo][1], alt: [206, 194, 214, 200, 188, 210][i % 6] + 'px', rot: 'Abrir mais títulos, incluindo ' + C[x.id].t }));
+    return { media: s.media, trocaMidia: (m) => this.setState({ media: m }), q: s.q, digita: (e) => this.setState({ q: e.target.value }), online: s.online, naLib: !s.online,
+      dica: s.online ? 'Buscar em todos os títulos' : 'Buscar na sua biblioteca', usaLib: liga({ online: false }), usaCat: liga({ online: true }),
+      bgLib: s.online ? 'transparent' : '#EEEFF1', corLib: s.online ? '#C3C7D0' : '#17191E', bgCat: s.online ? '#EEEFF1' : 'transparent', corCat: s.online ? '#17191E' : '#C3C7D0',
+      painel: s.painel && !s.online, mostraPainel: s.painel && !s.online, abrePainel: liga({ painel: !s.painel }), n, temN: n > 0, opFiltro: s.online ? 0.5 : 1, rotFiltro: s.online ? 'Filtros valem só para a biblioteca' : 'Filtros, ' + n + (n === 1 ? ' aplicado' : ' aplicados'),
+      tags: s.tags.map((g) => ({ t: g, ic: icTag(g), tira: 'Remover ' + g, pick: liga({ tags: s.tags.filter((x) => x !== g) }) })), tq: s.tq, digitaTag: (e) => this.setState({ tq: e.target.value }),
+      teclaTag: (e) => { const p = [...obra, ...minhas][0]; if (e.key === 'Enter' && s.tq && p) { e.preventDefault(); poeTag(p); } if (e.key === 'Backspace' && !s.tq && s.tags.length) this.setState({ tags: s.tags.slice(0, -1) }); },
+      sObra: obra.map(chip), sMinhas: minhas.map(chip), temObra: obra.length > 0, temMinhas: minhas.length > 0, semSug: !obra.length && !minhas.length,
+      status: [['and', 'Em andamento', IC.play], ['fila', 'Na fila', IC.mark], ['con', 'Concluído', IC.check], ['pau', 'Pausado', IC.pause], ['lar', 'Largado', IC.ban]].map((x) => pil(x[1], x[2], s.st.includes(x[0]), { st: troca(x[0]) })),
+      notas: [0, 6, 7, 8, 9].map((v) => pil(v ? v + ' ou mais' : 'Qualquer', v ? IC.star : IC.all, s.min === v, { min: v, sem: v ? false : s.sem })),
+      so: [pil('Favoritos', IC.heart, s.fav, { fav: !s.fav }), pil('Sem nota', IC.star, s.sem, { sem: !s.sem, min: s.sem ? s.min : 0 })],
+      conta: n || s.q ? r.length + ' de ' + naMidia.length + ' títulos' : naMidia.length + (naMidia.length === 1 ? ' título' : ' títulos'), limpa: liga({ tags: [], st: [], min: 0, fav: false, sem: false, tq: '' }),
+      giraOrdem: liga({ ordem: (s.ordem + 1) % O.length }), ordemT: O[s.ordem][0], rotOrdem: 'Ordem: ' + O[s.ordem][0], temRes: r.length > 0, semRes: r.length === 0,
+      temMais, previa, abreMais, rotMais: 'Abrir mais ' + novos + ' títulos', maisN: '+' + novos,
+      itens: r.slice(0, vis).map((x) => ({ id: x.id, t: x.t, tipo: x.tipo, cor: x.cor, info: x.info, nota: x.nota ? x.nota.toFixed(1).replace('.', ',') : '', href: { jogo: 'Jogo.dc.html', filme: 'Filme.dc.html' }[x.tipo] ?? 'Serie.dc.html' })),
+      achados, avisoCat: !s.q ? 'Digite um título para buscar no TMDB, no MyAnimeList e no IGDB. Os filtros valem só para a sua biblioteca.' : achados.length ? 'Os filtros valem só para a sua biblioteca, por isso não entram nesta busca.' : 'Nenhum título com esse nome. Confira a grafia ou cadastre o título à mão.' };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Peça: card de mídia</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div onMouseEnter="{{ entra }}" onMouseLeave="{{ sai }}" onFocus="{{ entra }}" onBlur="{{ borra }}" style="position: relative; z-index: {{ z }}; min-width: 0; color: #EEEFF1; font-family: Archivo, 'Helvetica Neue', Arial, sans-serif">
+<div style="position: relative; padding: 14px 9px 0">
+<div style="position: relative; transform: {{ sobe }}; transition: transform .22s cubic-bezier(.2,.8,.3,1)">
+<a href="{{ it.href }}" aria-label="{{ it.t }}" style="display: block">
+<dc-import name="Poster" pid="{{ it.id }}" brilho="{{ fav }}" hint-size="100%,220px"></dc-import>
+</a>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 42px; background: #17191E; opacity: {{ op }}; visibility: {{ vis }}; transform: {{ barra }}; transition: opacity .18s ease, transform .22s ease">
+<sc-if value="{{ acoes }}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); height: 42px">
+<button class="tq" aria-label="{{ rapida }}" title="{{ rapida }}" onClick="{{ marca }}" style="border: 0; background: transparent; color: {{ corOk }}; display: grid; place-items: center; padding: 0"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ icRapida }}"></path></svg></button>
+<button class="tq" aria-label="Dar nota" title="Dar nota" onClick="{{ abreNota }}" style="border: 0; background: transparent; color: #EEEFF1; display: grid; place-items: center; padding: 0"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z"></path></svg></button>
+<button class="tq" aria-label="Favoritar" title="Favoritar" onClick="{{ favorita }}" style="border: 0; background: transparent; color: {{ corFav }}; display: grid; place-items: center; padding: 0"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="{{ fillFav }}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M20.8 5.6a5.4 5.4 0 0 0-7.7 0L12 6.7l-1.1-1.1a5.4 5.4 0 0 0-7.7 7.7L12 22l8.8-8.7a5.4 5.4 0 0 0 0-7.7z"></path></svg></button>
+<button class="tq" aria-label="Mais ações" title="Mais ações" aria-expanded="{{ menu }}" onClick="{{ abreMenu }}" style="border: 0; background: transparent; color: #EEEFF1; display: grid; place-items: center; padding: 0"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12h.01M12 12h.01M19 12h.01"></path></svg></button>
+</div>
+</sc-if>
+<sc-if value="{{ dandoNota }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: 1fr 1.3fr 1fr 1fr; height: 42px; align-items: center">
+<button class="tq" aria-label="Diminuir nota" onClick="{{ menos }}" style="border: 0; background: transparent; color: #EEEFF1; height: 42px; display: grid; place-items: center; padding: 0"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12h14"></path></svg></button>
+<span aria-live="polite" style="text-align: center; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums">{{ notaTxt }}</span>
+<button class="tq" aria-label="Aumentar nota" onClick="{{ mais }}" style="border: 0; background: transparent; color: #EEEFF1; height: 42px; display: grid; place-items: center; padding: 0"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 5v14M5 12h14"></path></svg></button>
+<button class="tq" aria-label="Salvar nota" onClick="{{ salvaNota }}" style="border: 0; background: #EEEFF1; color: #17191E; height: 42px; display: grid; place-items: center; padding: 0"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M20 6L9 17l-5-5"></path></svg></button>
+</div>
+</sc-if>
+</div>
+</div>
+</div>
+<div style="height: 6px; background: #3B404B; padding: 0 9px"><div style="height: 6px; background: {{ it.cor }}; opacity: {{ luz }}; transition: opacity .22s ease"></div></div>
+<div style="padding: 10px 9px 0">
+<p style="margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ it.t }}</p>
+<div style="display: flex; align-items: center; gap: 6px; margin-top: 3px; color: #A9AEBA; font-size: 13px; line-height: 18px">
+<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ icTipo }}"></path></svg>
+<span style="flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ info }}</span>
+<sc-if value="{{ temNota }}" hint-placeholder-val="{{ true }}">
+<span style="display: flex; align-items: center; gap: 3px; color: #EEEFF1; font-weight: 600"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5-5.9-3.2-5.9 3.2 1.2-6.5L2.5 9.4l6.6-.9z"></path></svg>{{ notaTxt }}</span>
+</sc-if>
+</div>
+</div>
+<sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}">
+<div role="menu" style="position: absolute; top: 58px; left: {{ mL }}; right: {{ mR }}; width: 216px; background: #30343D; border-radius: 10px; padding: 6px; box-shadow: 0 18px 40px rgba(0,0,0,.5); animation: desce .16s ease">
+<sc-for list="{{ opcoes }}" as="o" hint-placeholder-count="6">
+<button class="tq" role="menuitem" onClick="{{ fecha }}" style="display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: #EEEFF1; font: inherit; font-size: 14px; text-align: left"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="{{ o.ic }}"></path></svg>{{ o.t }}</button>
+</sc-for>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"item": {"editor": null}, "demo": {"editor": "enum", "default": "", "options": ["", "acoes", "nota", "menu"]}, "$preview": {"width": 170, "height": 330}}'>
+class Component extends DCLogic {
+  state = { h: false, menu: false, modo: '', nota: null, salvo: false, fav: null, ok: false, dir: false };
+  renderVals() {
+    const IC = {"film":"M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM7 3v18M17 3v18M3 12h18M3 7.5h4M3 16.5h4M17 7.5h4M17 16.5h4","tv":"M4 7h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zM17 2l-5 5-5-5","torii":"M3 5c6 1.5 12 1.5 18 0M5 11h14M7 6v15M17 6v15M12 6.2V11","game":"M6 11h4M8 9v4M15 12h.01M18 10h.01M17.32 5H6.68a4 4 0 0 0-3.98 3.59C2.6 9.4 2 14.5 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.4-1.4A2 2 0 0 1 9.8 16h4.4a2 2 0 0 1 1.4.6L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.5-.6-6.6-.7-7.4A4 4 0 0 0 17.32 5z","plus":"M12 5v14M5 12h14","check":"M20 6L9 17l-5-5","clock":"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2","swap":"M8 3L4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4","list":"M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01","tag":"M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4zM7.5 7.5h.01","pen":"M17 3a2.8 2.8 0 0 1 4 4L7.5 20.5 2 22l1.5-5.5z","hist":"M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l4 2","ban":"M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM5 5l14 14"};
+    const it = this.props.item ?? { id: 'farol', t: 'O Farol Sete', tipo: 'serie', cor: '#FFD76A', info: 'T2, 3 de 10', nota: '8,5', href: 'Serie.dc.html' };
+    const demo = this.props.demo ?? '';
+    const limpo = { h: false, menu: false, modo: '', nota: null, salvo: false, fav: null, ok: false, dir: false };
+    const s = this.state.de && this.state.de !== it.id ? limpo : this.state;
+    const poe = (o) => this.setState({ ...(s === limpo ? limpo : {}), ...o, de: it.id });
+    const fav = s.fav ?? ['orbita','abissal','farol','kaze','abissal0','sino','mare','titas'].includes(it.id);
+    const on = s.h || s.menu || demo !== '';
+    const menu = s.menu || demo === 'menu';
+    const notaMode = s.modo === 'nota' || demo === 'nota';
+    const base = it.nota ? parseFloat(String(it.nota).replace(',', '.')) : 7;
+    const n = s.nota ?? base;
+    const rap = { filme: ['Marcar como visto', IC.check], serie: ['Marcar próximo episódio', IC.plus], anime: ['Marcar próximo episódio', IC.plus], jogo: ['Registrar horas', IC.clock] }[it.tipo];
+    const stop = (f) => (e) => { e.preventDefault(); e.stopPropagation(); f(e); };
+    return {
+      it, menu, info: s.ok ? 'Registrado agora' : it.info, temNota: !!it.nota || s.salvo,
+      notaTxt: n.toFixed(1).replace('.', ','), acoes: !notaMode, dandoNota: notaMode,
+      z: on ? 8 : 1, op: on ? 1 : 0, vis: on ? 'visible' : 'hidden', luz: on ? 1 : 0.55,
+      sobe: on ? 'translateY(-10px)' : 'none', barra: on ? 'none' : 'translateY(8px)',
+      icTipo: { filme: IC.film, serie: IC.tv, anime: IC.torii, jogo: IC.game }[it.tipo],
+      rapida: rap[0], icRapida: s.ok ? IC.check : rap[1], corOk: s.ok ? it.cor : '#EEEFF1',
+      fav, corFav: fav ? it.cor : '#EEEFF1', fillFav: fav ? 'currentColor' : 'none',
+      mL: s.dir ? 'auto' : '9px', mR: s.dir ? '9px' : 'auto',
+      opcoes: [['Mudar status', IC.swap], ['Adicionar a uma lista', IC.list], ['Editar tags', IC.tag], ['Escrever anotação', IC.pen], ['Ver histórico', IC.hist], ['Não recomendar mais', IC.ban]].map((o) => ({ t: o[0], ic: o[1] })),
+      entra: () => poe({ h: true }),
+      sai: () => poe({ h: false, menu: false, modo: '' }),
+      borra: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) poe({ h: false, menu: false, modo: '' }); },
+      marca: stop(() => poe({ ok: !s.ok })),
+      favorita: stop(() => poe({ fav: !fav })),
+      abreNota: stop(() => poe({ modo: 'nota' })),
+      menos: stop(() => poe({ nota: Math.max(0, n - 0.5) })),
+      mais: stop(() => poe({ nota: Math.min(10, n + 0.5) })),
+      salvaNota: stop(() => poe({ modo: '', salvo: true })),
+      abreMenu: stop((e) => { const r = e.currentTarget.getBoundingClientRect(); poe({ menu: !s.menu, dir: r.left + 120 > window.innerWidth }); }),
+      fecha: stop(() => poe({ menu: false })),
+    };
+  }
+}
+</script>
+</body>
+</html>
