@@ -1,6 +1,6 @@
 # Spec 0010: Calendário and Dashboard (slice 5)
 
-- **Status:** Approved by the owner on 2026-12-23; part A in progress
+- **Status:** Approved by the owner on 2026-12-23; part A implemented, waiting for the owner's use; part B not started
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md), [spec 0004](0004-home.md), [direcionamento.md](../direcionamento.md), [visao.md](../visao.md). Screens: `Calendario`, `Dashboard`, `Celular-Calendario` and `Celular-Dashboard` in the design mock, approved on 2026-12-23. They are newer than the frozen copy in [mock/](../mock/README.md). Numbers 0005-0009 belong to the streaming specs, on another branch.
@@ -113,7 +113,7 @@ The system SHALL offer "Marcar como assistido" on a released episode not seen: a
 
 #### Scenario: Marking
 - **WHEN** it is pressed
-- **THEN** the episode is recorded as on the title page, with the same date preference and an undo notice
+- **THEN** the episode is recorded as on the title page (one press, dated now, as spec 0003 decided) with an undo notice
 - **AND** Início, Biblioteca and the Dashboard reflect it
 
 #### Scenario: Movies, games and later episodes of an anime
@@ -344,6 +344,15 @@ One added table (migration `shelfaware.0006`); removing the routes and pages rol
 7. Genres, scores, library status, backlog - **Verify:** tests against what `library` returns.
 8. Dashboard page - **Verify:** front tests; browser check of chart, table view, period and media.
 9. Phone, translations, timing, docs - **Verify:** 360 px; Dashboard under 1 s on a copy.
+
+## Part A verification (2026-12-23)
+
+- Whole suite: 971 tests, 970 passing; the failure is `test_hardcover_book`, which depends on what Hardcover answers today. Front: 167, type check and build. No Yamtrack file changed, no migration.
+- A month answers in 47 to 97 ms on a copy of the database, the two heaviest months included (430 titles each).
+- In the browser, on the copy: 360, 390, 768, 1024 and 1440 px with no horizontal scroll; a day with 274 movies; an empty month; marking and undoing a release; the journal with 191 titles planned on one day; keyboard; pt-BR and English.
+- The media name in the top bar is now short ("Todas") below 1024 px: at 768 px it cut "Calendário".
+- Added on the way: `can_mark`, `status` and `yamtrack_url` in the answer of `calendar/`, and the month picker of Início, which now takes a last month.
+- Not checked: a screen reader, a real phone, the image.
 
 ## Risks
 

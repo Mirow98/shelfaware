@@ -21,7 +21,8 @@ src/
 │   ├── api/                     # endpoints DRF do front novo (/api/shelfaware/v1/)
 │   ├── library.py               # consultas da biblioteca: as leituras do Yamtrack ficam aqui
 │   ├── home.py                  # seções do Início: mês, continuar, lançamentos e a disposição salva
-│   ├── activity.py              # o que foi visto, jogado e lido em cada dia (vale para o mês e a página do título)
+│   ├── activity.py              # o que foi visto, jogado e lido em cada dia (vale para o mês, o Calendário e a página do título)
+│   ├── agenda.py                # um mês do Calendário: lançamentos, consumo e o que entrou em "Quero ver"
 │   ├── actions.py               # tudo que grava, pelas regras dos modelos do Yamtrack
 │   ├── catalogue.py             # busca no catálogo online (provedores do Yamtrack)
 │   ├── covers.py, durations.py  # cores das lombadas e durações, buscadas em segundo plano
@@ -37,7 +38,7 @@ src/
 frontend/                            # front novo: React + TypeScript + Vite (ver direcionamento.md)
 ├── src/api/                         # cliente tipado (schema.d.ts gerado), CSRF e login headless
 ├── src/app/                         # casca: sessão, menus, barra superior, consultas
-├── src/components/                  # peças: pôster, card (card/), estante (shelf/), catálogo (catalogue/), ícones
+├── src/components/                  # peças: pôster, card (card/), estante (shelf/), catálogo (catalogue/), calendário (calendar/), ícones
 ├── src/i18n/                        # textos em pt-BR e en
 ├── src/routes/                      # telas
 ├── openapi.yaml                     # schema da API, gerado do backend
@@ -122,6 +123,8 @@ Revalidado em 2026-12-23 com as páginas de título (spec 0003, partes A e B): 8
 Revalidado em 2026-12-23 com a parte A do Início (spec 0004): 923 testes passando e 1 falha (`test_hardcover_book`, a mesma); nenhum arquivo do Yamtrack alterado. Imagem ainda não reconstruída.
 
 Revalidado em 2026-12-23 com o Início completo (spec 0004, partes A e B): 953 testes passando e 1 falha (`test_hardcover_book`, a mesma); nenhum arquivo do Yamtrack alterado. Imagem `shelfaware:spec-0004` testada em contêiner descartável.
+
+Revalidado em 2026-12-23 com o Calendário (spec 0010, parte A): 970 testes passando e 1 falha (`test_hardcover_book`, a mesma); nenhum arquivo do Yamtrack alterado. Imagem ainda não construída.
 
 **Testes que dependem de rede:** alguns testes do Yamtrack (provedores, importações do Goodreads e do Yamtrack) consultam APIs reais. Sem chaves próprias no `.env`, eles usam as chaves padrão do Yamtrack, compartilhadas e com limite baixo. Quando o provedor responde 429, o `api_request` do Yamtrack espera e tenta de novo, sem limite de tentativas, e a suíte parece travada. Para rodar a suíte inteira sem esse risco:
 

@@ -51,8 +51,9 @@ function MediaSelector() {
     <MenuRoot>
       <MenuTrigger className={`${PILL} px-3 md:px-4`} aria-label={`${t('media.select')}: ${name}`}>
         {icon}
-        <span className="hidden sm:inline">{name}</span>
-        <span className="sm:hidden">{media === 'all' ? t('media.allShort') : name}</span>
+        {/* Com o menu lateral aberto, o nome por extenso só cabe em telas largas. */}
+        <span className="hidden lg:inline">{name}</span>
+        <span className="lg:hidden">{media === 'all' ? t('media.allShort') : name}</span>
         <ChevronDown size={16} aria-hidden="true" />
       </MenuTrigger>
       <MenuContent>
