@@ -46,6 +46,8 @@ frontend/                            # front novo: React + TypeScript + Vite (ve
 ├── src/routes/                      # telas
 ├── openapi.yaml                     # schema da API, gerado do backend
 └── vite.config.ts                   # proxy para o Django no dev, saída do build
+extension/                           # extensão do Firefox: projeto próprio, ver extension/README.md
+scripts/                             # dev.sh, build-image.sh e build-extension.sh
 ```
 
 ## Onde cada tipo de mudança entra
@@ -104,7 +106,7 @@ A lista deve bater com a tabela abaixo e continuar curta.
 | `.gitignore` | `/db/` e `docker-compose.override.yml` | Dados e configuração locais |
 | `NOTICE.md`, `.env.example` | Arquivos novos | Créditos e modelo de variáveis de ambiente |
 | `pyproject.toml`, `uv.lock` | `djangorestframework~=3.17.1`, `drf-spectacular~=0.29.0` | API do front novo. São as mesmas versões do `dev` do Yamtrack: quando a API dele sair numa versão estável, as linhas coincidem |
-| `.dockerignore` | `frontend/node_modules` e o build do front | Não levar binários nativos do host para a imagem (Alpine) |
+| `.dockerignore` | `frontend/node_modules`, o build do front e o que se gera em `extension/` | Não levar binários nativos do host para a imagem (Alpine) |
 
 Nada do código do Yamtrack (`src/app`, `src/users` etc.) é alterado pelo esqueleto atual.
 
@@ -189,7 +191,7 @@ Como as peças se encaixam:
 
 ## Sincronização dos streamings
 
-Specs [0005](specs/0005-streaming-intake.md), [0006](specs/0006-netflix-file.md) e [0007](specs/0007-sync-api.md). Toda fonte (o arquivo hoje, a extensão depois) entrega a mesma lista a `streaming/intake.py`; dali em diante nada depende da fonte.
+Specs [0005](specs/0005-streaming-intake.md), [0006](specs/0006-netflix-file.md), [0007](specs/0007-sync-api.md) e [0008](specs/0008-extension-base.md). Toda fonte (o arquivo e a extensão) entrega a mesma lista a `streaming/intake.py`; dali em diante nada depende da fonte.
 
 | Arquivo em `shelfaware/streaming/` | O que faz |
 | --- | --- |
@@ -204,6 +206,8 @@ Specs [0005](specs/0005-streaming-intake.md), [0006](specs/0006-netflix-file.md)
 A gravação continua em `actions.py` e `episodes.py`. Os endpoints estão em `api/sync.py`, e a tela em `frontend/src/routes/sync.tsx`, `components/sync/` e `app/sync.ts`.
 
 **A extensão tem endereços e chave próprios** (`api/link.py` e `api/link_auth.py`). A chave só vale neles: a autenticação é declarada em cada view e nunca pode entrar em `DEFAULT_AUTHENTICATION_CLASSES`, ou abriria a API inteira. Um teste percorre todas as rotas para garantir isso. O servidor guarda só o resumo (digest) do código e da chave, e recusa campos que o formato não conhece, para que um cookie ou uma senha não tenham onde entrar.
+
+**A extensão do navegador** fica em `extension/` ([README](../../extension/README.md)) e fala com a tela pela ponte que roda só na instância conectada: o outro lado é `frontend/src/app/extension.ts`, e os dois precisam mudar juntos. Os tipos da API saem do mesmo `openapi.yaml` (`npm run gen:api` em `extension/`). Ela reconhece a aba do Shelfaware pela marca `application-name` de `frontend/index.html` e lê o código do elemento com `data-shelfaware-code`.
 
 Os testes usam um catálogo inventado no lugar do TMDB (`tests/streaming_base.py`). Arquivo real da Netflix, inteiro ou em parte, nunca vai para o repositório.
 

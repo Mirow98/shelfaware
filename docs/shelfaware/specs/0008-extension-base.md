@@ -1,6 +1,6 @@
 # Spec 0008: The Firefox extension, installed and connected
 
-- **Status:** Approved by the owner on 2026-12-23. Probe (task 1) done: viable; the rest not built yet
+- **Status:** Approved by the owner on 2026-12-23. Built the same day on branch `feat/sync-api`; signing, installing and the restart check (end of task 6) are left to the owner
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0005](0005-streaming-intake.md) (lists the whole series of specs), [spec 0007](0007-sync-api.md) (required, except for task 1), [spec 0009](0009-extension-netflix.md)
@@ -217,12 +217,12 @@ No message carries the key, a cookie or what was watched. The page gets the resu
 ## Acceptance criteria
 
 - [ ] The signed file installs in the owner's Firefox and survives a restart.
-- [ ] Connecting works from the page and by hand, in the development and real addresses.
-- [ ] "Sincronizar agora" sends invented data, with progress on the page, and it appears in the preview of spec 0005.
-- [ ] Messages from another address or port are ignored (automated test).
-- [ ] The page never receives the key (automated test).
-- [ ] The Docker image has the same content as before.
-- [ ] Tests and type check of the front and of the extension pass.
+- [x] Connecting works from the page and by hand, in the development and real addresses.
+- [x] "Sincronizar agora" sends invented data, with progress on the page, and it appears in the preview of spec 0005.
+- [x] Messages from another address or port are ignored (automated test).
+- [x] The page never receives the key (automated test).
+- [x] The Docker image has the same content as before.
+- [x] Tests and type check of the front and of the extension pass.
 
 ## Tasks
 
@@ -246,6 +246,25 @@ No message carries the key, a cookie or what was watched. The page gets the resu
 None for the owner.
 
 Answered on 2026-12-23: each new file is installed by hand to begin with; the owner creates the free Mozilla account that signing needs (before task 6); containers are left out of the first version.
+
+## As implemented
+
+Where the code differs from the design above, or says more than it:
+
+- **First connection from the page takes one click on the icon.** Before connecting, the extension runs on no site, because permission is asked only for the instance address, so the page cannot talk to it. The user presses "Conectar extensão", which shows the code, then clicks the icon: the window reads the address and the code from that tab and only "Conectar" is left. Once connected, the page talks with it by itself; if the server refused the key, a new code goes straight to it. Rejected: a page script on every site.
+- **One more permission, `activeTab`:** it gives access only to the tab in which the icon was clicked. The manifest declares `http://*/*` and `https://*/*` as optional, and only the address of the instance is ever asked.
+- **Security policy:** `script-src 'self'; object-src 'self';`. Confirmed in Firefox 162: calls to an `http` address that is not the computer itself work, with no CORS headers on the server (also open in spec 0007).
+- **Trial sync:** service `trial`, three invented items dated today, only when asked. A scheduled run with no automatic service just asks the server where it stopped, which shows it is alive and finds a revoked key.
+- **Schedule:** a run counts only when the server was reached; after a failure to reach it, the next hour tries again.
+- **Permission prompt:** the background script waits up to 2 minutes for it, since the window may close meanwhile.
+- **Server, outside the scope above:** a title with nothing left to record (import discarded or undone) no longer waits for an answer in the review.
+- **The data consent** (`websiteContent`) is still to be confirmed by Mozilla's validation, at the first signature.
+
+### How it was checked
+
+Automated tests of the extension (68) and of the page, and a script in a headless Firefox 162 with the extension loaded as temporary, against a throwaway instance: connecting through the icon and by hand, on the built front, on the Vite server and on an `http` address outside the computer; the real permission prompt, denied and allowed; the trial sync up to the preview; a page on another port of the same machine, where the bridge runs and stays silent; disconnecting.
+
+Not checked, because it needs the signed file in the owner's Firefox: installation, restart, and a newer version over the older one. Long syncs while Firefox may stop the idle background script are for spec 0009.
 
 ## References
 

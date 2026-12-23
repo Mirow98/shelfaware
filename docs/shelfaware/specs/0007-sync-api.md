@@ -216,7 +216,7 @@ The key goes in the `Authorization: Bearer` header. The code has 10 characters, 
 ## Security and privacy
 
 - Limited attempts on `pair/`, counted in Redis; with 10 characters and 10 minutes, guessing is not realistic.
-- Requests come from the extension, with no cookie, so CSRF does not apply. No CORS header is added: a common site cannot call these addresses from a browser. `[Confirm]` that Firefox lets the extension call without them, given its permission for the address.
+- Requests come from the extension, with no cookie, so CSRF does not apply. No CORS header is added: a common site cannot call these addresses from a browser. Firefox lets the extension call without them, given its permission for the address (checked with spec 0008).
 - Neither the key nor the code nor names of titles go to the logs.
 - **The server refuses cookies and passwords by design:** the format has no field for them, and unknown fields are rejected.
 
@@ -264,7 +264,7 @@ Where the code differs from the design above, or says more than it:
 - **A sync with nothing new** leaves no import behind.
 - **A part that arrives after the 10 quiet minutes** joins the same import, when nothing of it was recorded yet.
 - **Undone:** parts still arriving from an undone sync are kept as undone too. What was unfinished is not kept, so it can still be finished. The history file brings back what was undone.
-- **Not confirmed yet:** that Firefox lets the extension call these addresses without CORS headers (spec 0008).
+- **Confirmed with spec 0008:** Firefox lets the extension call these addresses without CORS headers.
 
 ## References
 
