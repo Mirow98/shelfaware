@@ -12,6 +12,9 @@ import { endSession, HttpError, SessionExpired, unwrap } from './session'
 type Recorded = components['schemas']['Recorded']
 type EntryChange = components['schemas']['PatchedEntryChange']
 
+/** O que uma gravação precisa saber do título antes dela. */
+type Marked = Pick<Title, 'id' | 'title' | 'status'>
+
 /** Algumas respostas não têm corpo. */
 function check({ response, error }: { response: Response; error?: unknown }) {
   if (response.status === 401 || response.status === 403) throw new SessionExpired()
@@ -42,7 +45,7 @@ function useFailure() {
 }
 
 /** Uma gravação que volta com "Desfazer". */
-function useRecorded<T extends { title: Title }>(
+function useRecorded<T extends { title: Marked }>(
   send: (variables: T) => Promise<Recorded>,
   message: (done: Recorded) => string,
 ) {
@@ -70,7 +73,7 @@ function useRecorded<T extends { title: Title }>(
 export function useWatchEpisode() {
   const { t } = useTranslation()
   return useRecorded(
-    async ({ title, season, episode, date }: { title: Title; season: number; episode: number; date?: string | null }) =>
+    async ({ title, season, episode, date }: { title: Marked; season: number; episode: number; date?: string | null }) =>
       unwrap(
         await api.POST('/api/shelfaware/v1/items/{item_id}/seasons/{season}/episodes/{episode}/', {
           params: { path: { item_id: title.id, season, episode } },
@@ -103,7 +106,7 @@ export function useWatchReleased() {
 export function useAnimeProgress() {
   const { t } = useTranslation()
   return useRecorded(
-    async ({ title, to }: { title: Title; to: number }) =>
+    async ({ title, to }: { title: Marked; to: number }) =>
       unwrap(
         await api.POST('/api/shelfaware/v1/items/{item_id}/progress/', {
           params: { path: { item_id: title.id } },

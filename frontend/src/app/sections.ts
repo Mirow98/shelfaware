@@ -47,7 +47,6 @@ export const CALENDAR: Section = {
   path: '/calendario',
   label: 'nav.calendar',
   icon: Calendar,
-  yamtrack: () => '/calendar',
 }
 export const TRENDING: Section = { id: 'trending', path: '/em-alta', label: 'nav.trending', icon: TrendingUp }
 export const DASHBOARD: Section = {

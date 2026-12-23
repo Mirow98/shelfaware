@@ -1,8 +1,10 @@
 import { createRootRoute, createRoute, createRouter, Outlet, redirect, type RouterHistory } from '@tanstack/react-router'
 import { NoticeProvider } from './app/notices'
-import { ALL_SECTIONS, HOME, LIBRARY, SEARCH } from './app/sections'
+import { ALL_SECTIONS, CALENDAR, HOME, LIBRARY, SEARCH } from './app/sections'
 import { SessionGate } from './app/SessionGate'
 import { Shell } from './app/Shell'
+import { CalendarPage } from './routes/calendar'
+import { parseCalendarSearch } from './routes/calendar-search'
 import { Home } from './routes/home'
 import { Library } from './routes/library'
 import { parseLibrarySearch } from './routes/library-search'
@@ -22,7 +24,7 @@ const rootRoute = createRootRoute({
 })
 
 // As rotas prontas usam o caminho escrito por extenso: é dele que saem os tipos.
-const BUILT = [HOME, LIBRARY, SEARCH]
+const BUILT = [HOME, LIBRARY, SEARCH, CALENDAR]
 
 const routes = [
   createRoute({
@@ -39,6 +41,12 @@ const routes = [
     path: '/biblioteca',
     validateSearch: parseLibrarySearch,
     component: Library,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/calendario',
+    validateSearch: parseCalendarSearch,
+    component: CalendarPage,
   }),
   createRoute({
     getParentRoute: () => rootRoute,

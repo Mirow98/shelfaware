@@ -5,24 +5,8 @@ import { CoverLink } from '../CoverLink'
 import { MediaIcon } from '../icons'
 import { coverColors } from '../media'
 import { Poster } from '../Poster'
+import { whatComes } from '../releaseText'
 import { daysBetween, parseDay } from './releaseDays'
-
-function whatComes({ title, season, number }: Release, t: TFunction): string {
-  if (title.media_type === 'movie') return t('releases.premiere')
-  if (number === null) return t('releases.release')
-  switch (title.media_type) {
-    case 'tv':
-      return t('releases.episodeOfSeason', { season, number })
-    case 'anime':
-      return t('releases.episode', { number })
-    case 'manga':
-      return t('releases.chapter', { number })
-    case 'comic':
-      return t('releases.issue', { number })
-    default:
-      return t('releases.release')
-  }
-}
 
 function howLong(days: number, t: TFunction): string {
   if (days <= 0) return t('releases.today')
@@ -54,7 +38,7 @@ export function ReleasePanel({ release, today, height }: { release: Release; tod
       <div className="flex min-w-0 flex-1 flex-col">
         <p className="flex items-start gap-2 text-sm font-semibold">
           <MediaIcon type={title.media_type} size={16} className="mt-0.5 flex-none" />
-          <span className="line-clamp-2">{whatComes(release, t)}</span>
+          <span className="line-clamp-2">{whatComes(title.media_type, release.season, release.number, t)}</span>
         </p>
         <h3 className="mt-1.5 line-clamp-2 text-2xl leading-7 font-extrabold [font-stretch:82%]">{title.title}</h3>
         <div className="min-h-2 flex-1" />
