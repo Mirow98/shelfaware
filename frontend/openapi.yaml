@@ -16,6 +16,53 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/shelfaware/v1/library/:
+    get:
+      operationId: library_retrieve
+      description: Return titles for a shelf.
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 60
+          minimum: 1
+          default: 40
+      - in: query
+        name: media
+        schema:
+          enum:
+          - tv
+          - movie
+          - anime
+          - manga
+          - game
+          - book
+          - comic
+          - boardgame
+          type: string
+          minLength: 1
+        description: |-
+          * `tv` - tv
+          * `movie` - movie
+          * `anime` - anime
+          * `manga` - manga
+          * `game` - game
+          * `book` - book
+          * `comic` - comic
+          * `boardgame` - boardgame
+      tags:
+      - library
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Library'
+          description: ''
   /api/shelfaware/v1/me/:
     get:
       operationId: me_retrieve
@@ -34,6 +81,30 @@ paths:
           description: ''
 components:
   schemas:
+    CoverColors:
+      type: object
+      description: Colours taken from a cover, used to draw the book spine.
+      properties:
+        background:
+          type: string
+        accent:
+          type: string
+        text:
+          type: string
+      required:
+      - accent
+      - background
+      - text
+    Library:
+      type: object
+      description: Response of the library endpoint.
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Title'
+      required:
+      - results
     Me:
       type: object
       description: The authenticated user.
@@ -47,9 +118,88 @@ components:
             only.
           pattern: ^[\w.@+-]+$
           maxLength: 150
+        media_types:
+          type: array
+          items:
+            type: string
+          description: Return the media types the user keeps enabled.
+          readOnly: true
       required:
       - id
+      - media_types
       - username
+    MediaTypeEnum:
+      enum:
+      - tv
+      - movie
+      - anime
+      - manga
+      - game
+      - book
+      - comic
+      - boardgame
+      type: string
+      description: |-
+        * `tv` - tv
+        * `movie` - movie
+        * `anime` - anime
+        * `manga` - manga
+        * `game` - game
+        * `book` - book
+        * `comic` - comic
+        * `boardgame` - boardgame
+    StatusEnum:
+      enum:
+      - Completed
+      - In progress
+      - Planning
+      - Paused
+      - Dropped
+      type: string
+      description: |-
+        * `Completed` - Completed
+        * `In progress` - In progress
+        * `Planning` - Planning
+        * `Paused` - Paused
+        * `Dropped` - Dropped
+    Title:
+      type: object
+      description: One title of the library.
+      properties:
+        id:
+          type: integer
+        media_type:
+          $ref: '#/components/schemas/MediaTypeEnum'
+        title:
+          type: string
+        image:
+          type: string
+          format: uri
+          nullable: true
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        score:
+          type: number
+          format: double
+          nullable: true
+        progress:
+          type: integer
+        yamtrack_url:
+          type: string
+        colors:
+          allOf:
+          - $ref: '#/components/schemas/CoverColors'
+          nullable: true
+      required:
+      - colors
+      - id
+      - image
+      - media_type
+      - progress
+      - score
+      - status
+      - title
+      - yamtrack_url
   securitySchemes:
     XSessionTokenAuth:
       type: apiKey

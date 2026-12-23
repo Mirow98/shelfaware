@@ -24,7 +24,17 @@ class ApiTests(TestCase):
         client = Client()
         client.force_login(self.user)
         response = client.get("/api/shelfaware/v1/me/")
-        self.assertEqual(response.json(), {"id": self.user.id, "username": "ana"})
+        data = response.json()
+        self.assertEqual((data["id"], data["username"]), (self.user.id, "ana"))
+        self.assertIn("movie", data["media_types"])
+        self.assertNotIn("season", data["media_types"])
+
+    def test_me_hides_disabled_media(self):
+        self.user.game_enabled = False
+        self.user.save()
+        client = Client()
+        client.force_login(self.user)
+        self.assertNotIn("game", client.get("/api/shelfaware/v1/me/").json()["media_types"])
 
     def test_csrf_endpoint_sets_cookie(self):
         response = Client().get("/api/shelfaware/v1/csrf/")

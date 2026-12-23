@@ -1,0 +1,83 @@
+"""Titles of a user's library, built on Yamtrack's own queries.
+
+Every call into Yamtrack lives here, so a new upstream version that changes
+them breaks in one place (and in this module's tests).
+"""
+
+from itertools import zip_longest
+
+from django.conf import settings
+from django.db.models import Case, F, IntegerField, Max, Value, When
+
+from app.models import BasicMedia, MediaTypes, Status
+from app.templatetags.app_tags import media_url
+from users.models import MediaStatusChoices
+
+# Seasons and episodes are represented by their series.
+HIDDEN_TYPES = (MediaTypes.SEASON.value, MediaTypes.EPISODE.value)
+LIBRARY_TYPES = [value for value in MediaTypes.values if value not in HIDDEN_TYPES]
+
+
+def enabled_types(user):
+    """Return the library media types the user has enabled, in Yamtrack's order."""
+    return [value for value in user.get_enabled_media_types() if value not in HIDDEN_TYPES]
+
+
+def _media_of_type(user, media_type, limit):
+    """Return one type's titles: in progress, then last finished, then last added."""
+    queryset = BasicMedia.objects.get_media_list(
+        user=user,
+        media_type=media_type,
+        status_filter=MediaStatusChoices.ALL,
+        sort_filter=None,
+    )
+    if media_type == MediaTypes.TV.value:
+        # A series has no end date of its own: it comes from its episodes.
+        finished = Max("seasons__episodes__end_date")
+    else:
+        finished = F("end_date")
+    return list(
+        queryset.annotate(
+            shelf_group=Case(
+                When(status=Status.IN_PROGRESS.value, then=Value(0)),
+                default=Value(1),
+                output_field=IntegerField(),
+            ),
+            shelf_finished=finished,
+        ).order_by(
+            "shelf_group",
+            F("shelf_finished").desc(nulls_last=True),
+            "-created_at",
+            "-id",
+        )[:limit],
+    )
+
+
+def _title(media):
+    """Describe one media entry the way the front shows it."""
+    item = media.item
+    image = item.image if item.image and item.image != settings.IMG_NONE else None
+    return {
+        "id": item.id,
+        "media_type": item.media_type,
+        "title": item.title,
+        "image": image,
+        "status": media.status,
+        "score": float(media.score) if media.score is not None else None,
+        "progress": media.progress,
+        "yamtrack_url": media_url(item),
+        "colors": None,
+    }
+
+
+def library_titles(user, media_type=None, limit=40):
+    """Return up to `limit` titles of one type, or of all enabled types.
+
+    With all types, they take turns: a large import of one of them (games with
+    no dates, for instance) would otherwise fill the whole shelf.
+    """
+    allowed = enabled_types(user)
+    types = [value for value in allowed if media_type in (None, value)]
+    per_type = [_media_of_type(user, value, limit) for value in types]
+    mixed = [media for turn in zip_longest(*per_type) for media in turn if media]
+    return [_title(media) for media in mixed[:limit]]

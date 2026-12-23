@@ -1,12 +1,56 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
+from app.models import Status
+from shelfaware.library import LIBRARY_TYPES, enabled_types
+
 
 class MeSerializer(serializers.ModelSerializer):
     """The authenticated user."""
+
+    media_types = serializers.SerializerMethodField()
 
     class Meta:
         """Meta options."""
 
         model = get_user_model()
-        fields = ["id", "username"]
+        fields = ["id", "username", "media_types"]
+
+    def get_media_types(self, user) -> list[str]:
+        """Return the media types the user keeps enabled."""
+        return enabled_types(user)
+
+
+class LibraryQuerySerializer(serializers.Serializer):
+    """Query string of the library endpoint."""
+
+    media = serializers.ChoiceField(choices=LIBRARY_TYPES, required=False)
+    limit = serializers.IntegerField(min_value=1, max_value=60, default=40)
+
+
+class CoverColorsSerializer(serializers.Serializer):
+    """Colours taken from a cover, used to draw the book spine."""
+
+    background = serializers.CharField()
+    accent = serializers.CharField()
+    text = serializers.CharField()
+
+
+class TitleSerializer(serializers.Serializer):
+    """One title of the library."""
+
+    id = serializers.IntegerField()
+    media_type = serializers.ChoiceField(choices=LIBRARY_TYPES)
+    title = serializers.CharField()
+    image = serializers.URLField(allow_null=True)
+    status = serializers.ChoiceField(choices=Status.values)
+    score = serializers.FloatField(allow_null=True)
+    progress = serializers.IntegerField()
+    yamtrack_url = serializers.CharField()
+    colors = CoverColorsSerializer(allow_null=True)
+
+
+class LibrarySerializer(serializers.Serializer):
+    """Response of the library endpoint."""
+
+    results = TitleSerializer(many=True)

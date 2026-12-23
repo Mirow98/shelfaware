@@ -6,7 +6,12 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from shelfaware.api.serializers import MeSerializer
+from shelfaware.api.serializers import (
+    LibraryQuerySerializer,
+    LibrarySerializer,
+    MeSerializer,
+)
+from shelfaware.library import library_titles
 
 
 # Yamtrack's LoginRequiredMiddleware would redirect API calls to the login
@@ -19,6 +24,23 @@ class MeView(APIView):
     def get(self, request):
         """Return the authenticated user."""
         return Response(MeSerializer(request.user).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class LibraryView(APIView):
+    """Titles of the logged user's library."""
+
+    @extend_schema(parameters=[LibraryQuerySerializer], responses=LibrarySerializer)
+    def get(self, request):
+        """Return titles for a shelf."""
+        query = LibraryQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        titles = library_titles(
+            request.user,
+            media_type=query.validated_data.get("media"),
+            limit=query.validated_data["limit"],
+        )
+        return Response(LibrarySerializer({"results": titles}).data)
 
 
 @method_decorator([login_not_required, ensure_csrf_cookie], name="dispatch")
