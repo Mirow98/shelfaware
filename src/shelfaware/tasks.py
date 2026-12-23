@@ -1,7 +1,9 @@
+import time
+
 from celery import shared_task
 
+from shelfaware import durations, info
 from shelfaware.covers import compute_pending
-from shelfaware.durations import fetch_pending
 
 # The worker runs one task at a time: imports and notifications must not wait
 # behind a long batch. What is left goes in the next run.
@@ -17,5 +19,8 @@ def compute_cover_colors():
 
 @shared_task(name="Fetch durations", ignore_result=True, track_started=False)
 def fetch_durations():
-    """Ask how long what is newly watched or played takes."""
-    fetch_pending(seconds=SECONDS_PER_RUN)
+    """Ask how long what is newly watched or played takes, then its genres."""
+    end = time.monotonic() + SECONDS_PER_RUN
+    _, _, down = durations.fetch_pending(seconds=SECONDS_PER_RUN)
+    # What is left of the minute; who did not answer is not asked again.
+    info.fetch_pending(seconds=max(0, end - time.monotonic()), skip=down)

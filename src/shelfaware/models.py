@@ -58,6 +58,27 @@ class ItemDuration(models.Model):
         return f"{self.item}: {self.minutes or 'unknown'}"
 
 
+class ItemInfo(models.Model):
+    """The genres of a title and how many episodes it has, for the Dashboard.
+
+    Yamtrack shows them but does not store them. Empty means the provider does
+    not know.
+    """
+
+    item = models.OneToOneField(
+        "app.Item",
+        on_delete=models.CASCADE,
+        related_name="shelfaware_info",
+    )
+    genres = models.JSONField(default=list)
+    episodes = models.PositiveIntegerField(null=True, blank=True)
+    checked_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        """Return the item and its genres."""
+        return f"{self.item}: {', '.join(self.genres) or 'no genre'}"
+
+
 class Favorite(models.Model):
     """A title the user marked as favourite. Yamtrack has no such thing."""
 

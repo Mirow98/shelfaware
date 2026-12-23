@@ -6,6 +6,7 @@ answering a request.
 
 import logging
 import re
+import statistics
 import time
 from datetime import timedelta
 
@@ -14,6 +15,7 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 from app.models import (
+    TV,
     Anime,
     Episode,
     Game,
@@ -52,15 +54,31 @@ def time_to_beat(times):
 
 
 def pending_items():
-    """Return what is counted in time and has no duration yet, or an old blank."""
+    """Return what is counted in time and has no duration yet, or an old blank.
+
+    What is planned counts too: the Dashboard says how long it would take.
+    """
+    planned = Status.PLANNING.value
+    movies = Movie.objects.filter(
+        Q(end_date__isnull=False) | Q(status__in=(Status.COMPLETED.value, planned)),
+    )
     wanted = (
-        Q(id__in=Movie.objects.filter(end_date__isnull=False).values("item_id"))
+        Q(id__in=movies.values("item_id"))
         # Specials are not counted anywhere.
         | Q(
             id__in=Episode.objects.filter(item__season_number__gt=0).values("item_id"),
         )
-        | Q(id__in=Anime.objects.filter(progress__gt=0).values("item_id"))
-        | Q(id__in=Game.objects.filter(status__in=FOLLOWED).values("item_id"))
+        | Q(id__in=TV.objects.filter(status=planned).values("item_id"))
+        | Q(
+            id__in=Anime.objects.filter(
+                Q(progress__gt=0) | Q(status=planned),
+            ).values("item_id"),
+        )
+        | Q(
+            id__in=Game.objects.filter(status__in=(*FOLLOWED, planned)).values(
+                "item_id",
+            ),
+        )
     )
     due = Q(shelfaware_duration__isnull=True) | Q(
         shelfaware_duration__minutes__isnull=True,
@@ -112,41 +130,72 @@ def _ask(items):
     if first.media_type == MediaTypes.GAME.value:
         found = time_to_beat(data.get("time_to_beat") or {})
         return {first: found and found["normal"]}
-    return {first: read_minutes((data.get("details") or {}).get("runtime"))}
+    minutes = read_minutes((data.get("details") or {}).get("runtime"))
+    if minutes is None and first.media_type == MediaTypes.TV.value:
+        minutes = _usual_episode(first)
+    return {first: minutes}
 
 
-def fetch_pending(limit=None, seconds=None, skip=()):
-    """Fill what is missing; return how many were found, blank, and who failed.
+def _usual_episode(show):
+    """Return the runtime of an episode of the first season, the middle one.
 
-    A provider that does not answer is left alone for the rest of the run, so
-    one being down does not hold the others; `skip` names those already down.
+    TMDB often says nothing about the series as a whole.
+    """
+    data = services.get_media_metadata(
+        MediaTypes.SEASON.value,
+        show.media_id,
+        show.source,
+        [1],
+    )
+    runtimes = [
+        one["runtime"] for one in data.get("episodes") or [] if one.get("runtime")
+    ]
+    return round(statistics.median(runtimes)) if runtimes else None
+
+
+def ask_providers(groups, ask, down, seconds=None):
+    """Yield (items, answer) for each group a provider answered.
+
+    The answer is None when the provider knows nothing. One that does not answer
+    is added to `down` and left alone for the rest of the run, so it does not
+    hold the others.
     """
     deadline = None if seconds is None else time.monotonic() + seconds
-    down = set(skip)
-    found = blank = 0
-    # A list, not a cursor: SQLite would hold the read open while we write.
-    for items in _requests(list(pending_items().exclude(source__in=down)[:limit])):
+    for items in groups:
         if deadline is not None and time.monotonic() >= deadline:
-            break
+            return
         source = items[0].source
         if source in down:
             continue
         try:
-            answers = _ask(items)
+            answer = ask(items)
         except services.ProviderAPIError as error:
             if error.status_code != NOT_FOUND:
                 down.add(source)
                 continue
-            answers = dict.fromkeys(items)
+            answer = None
         except requests.RequestException:
             logger.warning("No answer from %s", source, exc_info=True)
             down.add(source)
             continue
         except (AttributeError, IndexError, KeyError, TypeError, ValueError):
             # One odd answer must not stop everything behind it, run after run.
-            logger.exception("Unreadable duration of %s", items[0])
-            answers = dict.fromkeys(items)
-        for item, minutes in answers.items():
+            logger.exception("Unreadable answer about %s", items[0])
+            answer = None
+        yield items, answer
+
+
+def fetch_pending(limit=None, seconds=None, skip=()):
+    """Fill what is missing; return how many were found, blank, and who failed.
+
+    `skip` names the providers already known to be down.
+    """
+    down = set(skip)
+    found = blank = 0
+    # A list, not a cursor: SQLite would hold the read open while we write.
+    groups = _requests(list(pending_items().exclude(source__in=down)[:limit]))
+    for items, answer in ask_providers(groups, _ask, down, seconds):
+        for item, minutes in (answer or dict.fromkeys(items)).items():
             ItemDuration.objects.update_or_create(
                 item=item,
                 defaults={"minutes": minutes},

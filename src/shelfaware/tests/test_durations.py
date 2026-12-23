@@ -123,20 +123,47 @@ class PendingTests(DurationCase):
 
     def test_only_what_is_counted_in_time(self, _):
         movie = self.title(Movie, "movie", days=1)
-        self.title(Movie, "movie", status=Status.PLANNING)
+        undated = self.title(Movie, "movie")
         anime = self.title(Anime, "anime", status=Status.PAUSED, progress=2)
-        self.title(Anime, "anime", status=Status.PLANNING)
         playing = self.title(Game, "game", status=Status.IN_PROGRESS)
         paused = self.title(Game, "game", status=Status.PAUSED)
-        self.title(Game, "game", status=Status.PLANNING)
+        self.title(Movie, "movie", status=Status.DROPPED)
         self.title(Game, "game")
         episode = self.episodes(1, [1])[0]
         self.episodes(0, [1])
 
         self.assertEqual(
             self.pending(),
-            {movie.id, anime.id, playing.id, paused.id, episode.id},
+            {movie.id, undated.id, anime.id, playing.id, paused.id, episode.id},
         )
+
+    def test_what_is_planned_too(self, _):
+        planned = [
+            self.title(model, media_type, status=Status.PLANNING)
+            for model, media_type in (
+                (Movie, "movie"),
+                (TV, "tv"),
+                (Anime, "anime"),
+                (Game, "game"),
+            )
+        ]
+
+        self.assertEqual(self.pending(), {item.id for item in planned})
+
+    def test_a_series_without_a_runtime_takes_that_of_its_episodes(self, _):
+        series = self.title(TV, "tv", status=Status.PLANNING)
+
+        def silent(media_type, *_):
+            if media_type == MediaTypes.SEASON.value:
+                return {
+                    "episodes": [{"runtime": 40}, {"runtime": None}, {"runtime": 44}]
+                }
+            return {"details": {"runtime": None}}
+
+        with patch(PROVIDER, side_effect=silent):
+            durations.fetch_pending()
+
+        self.assertEqual(self.minutes(series), 42)
 
     def test_nothing_typed_by_hand(self, _):
         self.title(Movie, "movie", source=Sources.MANUAL.value, days=1)
