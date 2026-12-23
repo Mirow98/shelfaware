@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('shelfaware', '0007_streamingtitle_syncbatch_streamingviewing_and_more'),
+        ('shelfaware', '0008_syncbatch_latest_at_syncbatch_sync_id_and_more'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

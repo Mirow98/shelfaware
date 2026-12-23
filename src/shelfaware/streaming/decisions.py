@@ -29,7 +29,8 @@ def _start(batch_id):
 def _wake(batches, state):
     """Put batches back to work, for the job to go over what changed."""
     for batch in batches:
-        if batch.state == SyncBatch.State.UNDONE:
+        # Undone ones stay so; one still receiving is processed when it ends.
+        if batch.state in (SyncBatch.State.UNDONE, SyncBatch.State.RECEIVING):
             continue
         batch.state = state
         batch.save(update_fields=["state", "updated_at"])
@@ -136,7 +137,7 @@ def choose(title, found):
         viewings = title.viewings.exclude(state=STATE.RECORDED)
     matching.matched_as(title, found)
     title.save()
-    _again(viewings)
+    _again(viewings.exclude(state=STATE.UNDONE))
 
 
 @transaction.atomic
@@ -144,7 +145,8 @@ def ignore(title):
     """Leave a title out, now and in the next syncs."""
     title.state = StreamingTitle.State.IGNORED
     title.save(update_fields=["state", "updated_at"])
-    title.viewings.exclude(state=STATE.RECORDED).update(state=STATE.IGNORED)
+    kept = (STATE.RECORDED, STATE.UNDONE)
+    title.viewings.exclude(state__in=kept).update(state=STATE.IGNORED)
 
 
 @transaction.atomic
@@ -172,6 +174,20 @@ def answer_episodes(viewings, *, season=None, episode=None):
     _again(StreamingViewing.objects.filter(pk__in=ids))
 
 
+def _take_back(batch):
+    """Erase what an import received, or keep it as undone.
+
+    A file is erased, so it can be sent again. The extension would send the same
+    by itself: kept, it counts as already received. What was left unfinished
+    never reached the library, and may still be finished.
+    """
+    if batch.origin != SyncBatch.Origin.EXTENSION:
+        batch.viewings.all().delete()
+        return
+    batch.viewings.filter(state=STATE.UNFINISHED).delete()
+    batch.viewings.update(state=STATE.UNDONE, entry_type="", entry_id=None)
+
+
 @transaction.atomic
 def undo(batch):
     """Take an import back; return how many later edits were kept."""
@@ -185,8 +201,8 @@ def undo(batch):
         batch.changes,
         list(recorded.values_list("entry_id", "watched_at")),
     )
-    # So the same file can be imported again; the answers are remembered.
-    batch.viewings.all().delete()
+    # The answers about titles are remembered either way.
+    _take_back(batch)
     batch.changes = {}
     batch.state = SyncBatch.State.UNDONE
     batch.save(update_fields=["changes", "state", "updated_at"])

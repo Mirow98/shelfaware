@@ -40,7 +40,10 @@ SPECTACULAR_SETTINGS = {
         "MediaTypeEnum": "shelfaware.library.LIBRARY_TYPES",
         "SuggestedMediaEnum": "shelfaware.discover.MEDIA",
         "SuggestionBaseEnum": "shelfaware.api.serializers.SHELF_BASES",
-        "ExtraKindEnum": "shelfaware.api.serializers.EXTRA_KINDS",
+        "KindEnum": "shelfaware.api.serializers.EXTRA_KINDS",
+        "StateEnum": "shelfaware.api.serializers.STEP_STATES",
+        "ServiceStateEnum": "shelfaware.api.link.SERVICE_STATES",
+        "ViewingKindEnum": "shelfaware.api.link.VIEWING_KINDS",
     },
 }
 

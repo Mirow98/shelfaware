@@ -17,7 +17,6 @@ from shelfaware.library import (
 
 OLDEST_YEAR = 1900
 # Read by the schema settings too, to name the generated types.
-EXTRA_KINDS = [kind for _, kind in EXTRAS]
 SHELF_BASES = [base for base in BASES if base != "mixed"]
 
 
@@ -331,12 +330,16 @@ class ContinueQuerySerializer(MediaQuerySerializer):
     )
 
 
+# Named in SPECTACULAR_SETTINGS, as another field is called "state" too.
+STEP_STATES = [
+    (state, state) for state in ("next", "time_left", "up_to_date", "unknown", "done")
+]
+
+
 class NextStepSerializer(serializers.Serializer):
     """What comes next on a title, and how far the user is."""
 
-    state = serializers.ChoiceField(
-        choices=["next", "time_left", "up_to_date", "unknown", "done"],
-    )
+    state = serializers.ChoiceField(choices=STEP_STATES)
     season = serializers.IntegerField(allow_null=True)
     number = serializers.IntegerField(
         allow_null=True,
@@ -604,6 +607,10 @@ class TitleCardSerializer(serializers.Serializer):
     progress = serializers.IntegerField(allow_null=True)
     finished_at = serializers.DateTimeField(allow_null=True)
     release_date = serializers.CharField(allow_null=True)
+
+
+# Named in SPECTACULAR_SETTINGS, as another field is called "kind" too.
+EXTRA_KINDS = [(kind, kind) for _, kind in EXTRAS]
 
 
 class ExtraSerializer(TitleCardSerializer):

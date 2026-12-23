@@ -187,6 +187,17 @@ class ReviewTests(ApiTestCase):
         self.post(f"batches/{batch['id']}/confirm/")
         self.assertEqual(Movie.objects.count(), 2)
 
+    def test_a_discarded_import_leaves_no_doubt_to_answer(self):
+        batch = self.imported(("Retorno", day(40)))
+
+        self.client.delete(f"{API}/batches/{batch['id']}/")
+
+        self.assertEqual(self.client.get(f"{API}/review/").json()["titles"], [])
+        # Sent again, the file brings the doubt back.
+        self.imported(("Retorno", day(40)))
+        doubts = self.client.get(f"{API}/review/").json()["titles"]
+        self.assertEqual([one["amount"] for one in doubts], [1])
+
     def test_searching_the_catalogue_tells_titles_of_one_name_apart(self):
         found = self.client.get(f"{API}/search/?media=movie&q=Retorno").json()
 

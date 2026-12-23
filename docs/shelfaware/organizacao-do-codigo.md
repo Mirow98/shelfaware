@@ -28,7 +28,7 @@ src/
 │   ├── catalogue.py             # busca no catálogo online (provedores do Yamtrack)
 │   ├── covers.py, durations.py  # cores das lombadas e durações, buscadas em segundo plano
 │   ├── info.py                  # gêneros e número de episódios, também em segundo plano
-│   ├── streaming/               # o que vem dos serviços de streaming (specs 0005 e 0006)
+│   ├── streaming/               # o que vem dos serviços de streaming (specs 0005 a 0007)
 │   ├── tasks.py                 # as tarefas do Celery: cores, durações, gêneros e importações
 │   ├── management/commands/     # comandos próprios (compute_cover_colors, fetch_durations, fetch_info)
 │   ├── spa.py                   # serve o build do front na rota /app/
@@ -46,6 +46,8 @@ frontend/                            # front novo: React + TypeScript + Vite (ve
 ├── src/routes/                      # telas
 ├── openapi.yaml                     # schema da API, gerado do backend
 └── vite.config.ts                   # proxy para o Django no dev, saída do build
+extension/                           # extensão do Firefox: projeto próprio, ver extension/README.md
+scripts/                             # dev.sh, build-image.sh e build-extension.sh
 ```
 
 ## Onde cada tipo de mudança entra
@@ -104,7 +106,7 @@ A lista deve bater com a tabela abaixo e continuar curta.
 | `.gitignore` | `/db/` e `docker-compose.override.yml` | Dados e configuração locais |
 | `NOTICE.md`, `.env.example` | Arquivos novos | Créditos e modelo de variáveis de ambiente |
 | `pyproject.toml`, `uv.lock` | `djangorestframework~=3.17.1`, `drf-spectacular~=0.29.0` | API do front novo. São as mesmas versões do `dev` do Yamtrack: quando a API dele sair numa versão estável, as linhas coincidem |
-| `.dockerignore` | `frontend/node_modules` e o build do front | Não levar binários nativos do host para a imagem (Alpine) |
+| `.dockerignore` | `frontend/node_modules`, o build do front e o que se gera em `extension/` | Não levar binários nativos do host para a imagem (Alpine) |
 
 Nada do código do Yamtrack (`src/app`, `src/users` etc.) é alterado pelo esqueleto atual.
 
@@ -132,6 +134,8 @@ Revalidado em 2026-12-23 com o Calendário (spec 0010, parte A): 970 testes pass
 Revalidado em 2026-12-23 com a Sincronização (specs 0005 e 0006, branch `feat/streaming`): 1.079 testes passando e 1 falha (`test_hardcover_book`, a mesma); nenhum arquivo do Yamtrack alterado. Imagem não construída.
 
 Revalidado em 2026-12-23 com a `feat/streaming` sobre a `main` (specs 0005, 0006 e 0010): 1.139 testes passando e 1 falha (`test_hardcover_book`, a mesma); no front, 189 testes, tipos e build. A migração da sincronização passou a ser a `0007`; nenhum arquivo do Yamtrack alterado. Imagem não construída.
+
+Revalidado em 2026-12-23 com a API da extensão (spec 0007, branch `feat/sync-api`): 1.177 testes passando e 2 falhas, em testes do Yamtrack que consultam provedores reais (`test_hardcover_book`, a mesma; `test_book`, sem rede naquele momento, passou rodado sozinho); no front, 195 testes, tipos, lint e build; imagem construída e `check` rodado dentro dela. Nenhum arquivo do Yamtrack alterado.
 
 **Testes que dependem de rede:** alguns testes do Yamtrack (provedores, importações do Goodreads e do Yamtrack) consultam APIs reais. Sem chaves próprias no `.env`, eles usam as chaves padrão do Yamtrack, compartilhadas e com limite baixo. Quando o provedor responde 429, o `api_request` do Yamtrack espera e tenta de novo, sem limite de tentativas, e a suíte parece travada. Para rodar a suíte inteira sem esse risco:
 
@@ -187,7 +191,7 @@ Como as peças se encaixam:
 
 ## Sincronização dos streamings
 
-Specs [0005](specs/0005-streaming-intake.md) e [0006](specs/0006-netflix-file.md). Toda fonte (o arquivo hoje, a extensão depois) entrega a mesma lista a `streaming/intake.py`; dali em diante nada depende da fonte.
+Specs [0005](specs/0005-streaming-intake.md), [0006](specs/0006-netflix-file.md), [0007](specs/0007-sync-api.md) e [0008](specs/0008-extension-base.md). Toda fonte (o arquivo e a extensão) entrega a mesma lista a `streaming/intake.py`; dali em diante nada depende da fonte.
 
 | Arquivo em `shelfaware/streaming/` | O que faz |
 | --- | --- |
@@ -197,8 +201,13 @@ Specs [0005](specs/0005-streaming-intake.md) e [0006](specs/0006-netflix-file.md
 | `processing.py` | O trabalho em segundo plano: reconhecer, comparar com a biblioteca, gravar |
 | `decisions.py` | O que a pessoa responde: confirmar, escolher, ignorar, desfazer |
 | `summary.py` | O que a tela mostra. Só lê |
+| `link.py` | Os navegadores ligados pela extensão: código, chave, partes de uma sincronização e estado de cada serviço |
 
 A gravação continua em `actions.py` e `episodes.py`. Os endpoints estão em `api/sync.py`, e a tela em `frontend/src/routes/sync.tsx`, `components/sync/` e `app/sync.ts`.
+
+**A extensão tem endereços e chave próprios** (`api/link.py` e `api/link_auth.py`). A chave só vale neles: a autenticação é declarada em cada view e nunca pode entrar em `DEFAULT_AUTHENTICATION_CLASSES`, ou abriria a API inteira. Um teste percorre todas as rotas para garantir isso. O servidor guarda só o resumo (digest) do código e da chave, e recusa campos que o formato não conhece, para que um cookie ou uma senha não tenham onde entrar.
+
+**A extensão do navegador** fica em `extension/` ([README](../../extension/README.md)) e fala com a tela pela ponte que roda só na instância conectada: o outro lado é `frontend/src/app/extension.ts`, e os dois precisam mudar juntos. Os tipos da API saem do mesmo `openapi.yaml` (`npm run gen:api` em `extension/`). Ela reconhece a aba do Shelfaware pela marca `application-name` de `frontend/index.html` e lê o código do elemento com `data-shelfaware-code`.
 
 Os testes usam um catálogo inventado no lugar do TMDB (`tests/streaming_base.py`). Arquivo real da Netflix, inteiro ou em parte, nunca vai para o repositório.
 

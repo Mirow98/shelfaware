@@ -45,6 +45,6 @@ def process_streaming_import(batch_id):
 
 @shared_task(name="Resume streaming imports", ignore_result=True, track_started=False)
 def resume_streaming_imports():
-    """Take up again what stopped: a provider down or a restart."""
-    for batch_id in processing.stalled():
+    """Take up again what stopped: a provider down, a restart or a quiet sync."""
+    for batch_id in [*processing.close_quiet(), *processing.stalled()]:
         process_streaming_import.delay(batch_id)

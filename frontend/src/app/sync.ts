@@ -1,6 +1,7 @@
 // "Sincronização": o que veio dos serviços de streaming e o que se faz com isso.
 import { useEffect, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import type { components } from '../api/schema'
@@ -17,10 +18,14 @@ export type Doubt = Schemas['Doubt']
 export type TitleViewings = Schemas['TitleViewings']
 export type DateOrder = Schemas['DateOrderEnum']
 export type Candidate = Schemas['Candidate']
+export type Connection = Schemas['Connection']
 
-/** O servidor ainda está trabalhando nesta importação. */
+/** O servidor ainda está recebendo ou trabalhando nesta importação. */
 export const working = (batch: Pick<Batch, 'stage'>) =>
-  batch.stage === 'recognising' || batch.stage === 'recording' || batch.stage === 'undoing'
+  batch.stage === 'receiving' ||
+  batch.stage === 'recognising' ||
+  batch.stage === 'recording' ||
+  batch.stage === 'undoing'
 
 // Com o provedor fora do ar, o servidor só volta a tentar em alguns minutos.
 function every(batches: Batch[]) {
@@ -181,5 +186,43 @@ export function useUpload() {
     onSuccess: (answer) => {
       if (answer.batch) void client.invalidateQueries({ queryKey: ['sync'] })
     },
+  })
+}
+
+/** O nome de um serviço. "trial" é o teste da extensão, com dados inventados. */
+export const serviceName = (t: TFunction, service: string) =>
+  service === 'netflix' ? 'Netflix' : service === 'trial' ? t('sync.trial') : service
+
+/** Há um navegador além dos que já existiam quando o código foi pedido. */
+export const connectedSince = (links: Connection[] | undefined, known: number[]) =>
+  !!links?.some((link) => !known.includes(link.id))
+
+/**
+ * Os navegadores ligados. Com um código na tela, pergunta de novo até o
+ * navegador dele aparecer ou o código vencer.
+ */
+export function useConnections(code?: { known: number[]; until: string }) {
+  return useQuery({
+    queryKey: ['sync', 'links'],
+    queryFn: async () => unwrap(await api.GET('/api/shelfaware/v1/sync/links/')).results,
+    refetchInterval: (query) =>
+      code && Date.parse(code.until) > Date.now() && !connectedSince(query.state.data, code.known) ? 3_000 : false,
+  })
+}
+
+/** Pede o código que liga um navegador. */
+export function useNewCode() {
+  const after = useAfter()
+  return useMutation({
+    mutationFn: async () => unwrap(await api.POST('/api/shelfaware/v1/sync/links/')),
+    onError: after.onError,
+  })
+}
+
+export function useDisconnect() {
+  return useMutation({
+    mutationFn: async (id: number) =>
+      accepted(await api.DELETE('/api/shelfaware/v1/sync/links/{link_id}/', { params: { path: { link_id: id } } })),
+    ...useAfter(),
   })
 }

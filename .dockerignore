@@ -18,3 +18,9 @@ TODO.txt
 # Shelfaware: dependências e build locais do front (a imagem gera os seus)
 frontend/node_modules
 src/shelfaware/static/shelfaware/app
+
+# Shelfaware: a extensão do Firefox não vai na imagem
+extension/node_modules
+extension/.output
+extension/.wxt
+extension/web-ext-artifacts

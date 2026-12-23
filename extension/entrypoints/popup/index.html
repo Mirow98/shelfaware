@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Shelfaware</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Shelfaware</h1>
+      <p id="problem" role="alert" hidden></p>
+
+      <form id="connect" novalidate hidden>
+        <p class="quiet" data-t="hint"></p>
+        <label>
+          <span data-t="address"></span>
+          <input id="address" type="text" inputmode="url" autocomplete="off" spellcheck="false" />
+        </label>
+        <label>
+          <span data-t="code"></span>
+          <input id="code" type="text" autocomplete="off" spellcheck="false" maxlength="40" />
+        </label>
+        <div id="unprotected" hidden>
+          <p data-t="unprotected"></p>
+          <label class="check"><input id="accept" type="checkbox" /> <span data-t="accept"></span></label>
+        </div>
+        <button id="submit" type="submit" class="primary" data-t="connect"></button>
+      </form>
+
+      <section id="waiting" hidden>
+        <p id="waiting-for"></p>
+        <button id="allow-pending" type="button" class="primary" data-t="allow"></button>
+        <button id="cancel" type="button" data-t="cancel"></button>
+      </section>
+
+      <section id="connected" hidden>
+        <p id="where" class="quiet"></p>
+        <div id="no-permission" hidden>
+          <p data-t="noPermission"></p>
+          <button id="allow" type="button" class="primary" data-t="allow"></button>
+        </div>
+        <ul id="services"></ul>
+        <button id="sync" type="button" class="primary"></button>
+        <button id="open" type="button" data-t="open"></button>
+        <button id="disconnect" type="button"></button>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

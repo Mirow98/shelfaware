@@ -411,12 +411,14 @@ For the owner:
 
 Answered on 2026-12-23: rewatches are recorded without asking, whatever the source.
 
+Changed by [spec 0007](0007-sync-api.md), for what comes from the extension only: its first sync waits in preview even when a file was imported before, and what an undone import of it received is kept, so that the next sync does not record it again.
+
 ## Later
 
 Left by the owner for a later round (2026-12-23); none is needed to use what is built.
 
 - **A season seen whole, told by counting:** when the file has, under one season or series, as many different episodes as the season has, record all of it with no names needed. The date of each episode would come from the order of the file. It would spare most questions about an anime not yet in the library whose names differ.
-- **Numbers from Netflix itself:** neither history file has them; the extension may read them (spec 0009, to be confirmed by the probe of spec 0008).
+- **Numbers from Netflix itself:** neither history file has them; the probe of spec 0008 showed that the extension can read them. How far to trust them is in [spec 0009](0009-extension-netflix.md).
 
 ## References
 

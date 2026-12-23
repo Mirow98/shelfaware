@@ -1,6 +1,6 @@
 # Spec 0008: The Firefox extension, installed and connected
 
-- **Status:** Probe (task 1) asked by the owner on 2026-12-23; the rest waits for its result
+- **Status:** Approved by the owner on 2026-12-23. Built the same day on branch `feat/sync-api`; signing, installing and the restart check (end of task 6) are left to the owner
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0005](0005-streaming-intake.md) (lists the whole series of specs), [spec 0007](0007-sync-api.md) (required, except for task 1), [spec 0009](0009-extension-netflix.md)
@@ -10,6 +10,19 @@ Labels: `[Evidence: path:line]` fact from the code · `[Decision]` confirmed by 
 ## Summary
 
 A Firefox extension that can be developed, tested, signed and installed, and that talks with the open Shelfaware page in both directions. It does not read any service yet; it ends with a trial sync of invented data.
+
+## Probe result (task 1)
+
+Run on 2026-12-23 in the owner's Firefox, with a temporary extension (Manifest V3, permission for `www.netflix.com` only) that was removed afterwards.
+
+| Check | Answer |
+|---|---|
+| The background script reaches the history page with the user's session | Yes, with no Netflix tab needed for the request |
+| It works in V3 | Yes |
+| With the permissions `cookies` | Not needed: Firefox attaches them to the request |
+| With Netflix opened in a container | Not tested, and not needed to begin: the session was found outside any container |
+
+What the answers of Netflix contain is in [spec 0009](0009-extension-netflix.md).
 
 ## Problem and goal
 
@@ -154,7 +167,7 @@ Shelfaware page ◄── messages ──► page script ◄──► background
 | Tool | WXT / web-ext with Vite / no tool | WXT | Same Vite and TypeScript as the front, and generates Chrome later | [Assumption] |
 | Manifest | V2 / V3 | V3 | Firefox accepts both, Chrome only V3. WXT uses V2 for Firefox by default, so `--mv3` is needed | [Assumption] |
 | Talking to the page | Direct channel between site and extension / page script | Page script | Firefox does not have the first | [Assumption] |
-| Updates | By hand / file checked by Firefox | By hand | Few users; see question 1 | [Open] |
+| Updates | By hand / file checked by Firefox | By hand | Few users | [Decision] |
 
 ### Data, configuration and interfaces
 
@@ -187,6 +200,7 @@ No message carries the key, a cookie or what was watched. The page gets the resu
 | Extension updated with the page open | The page notices the silence and asks to reload |
 | Permission for the address removed in Firefox | Asked again at the next use |
 | Private window | Does not work there, by Firefox's default |
+| Invented data of the trial sync confirmed by mistake | The trial uses a service name of its own, `trial`, and never `netflix`, so it does not count as the first import of Netflix |
 
 ## Security and privacy
 
@@ -203,12 +217,12 @@ No message carries the key, a cookie or what was watched. The page gets the resu
 ## Acceptance criteria
 
 - [ ] The signed file installs in the owner's Firefox and survives a restart.
-- [ ] Connecting works from the page and by hand, in the development and real addresses.
-- [ ] "Sincronizar agora" sends invented data, with progress on the page, and it appears in the preview of spec 0005.
-- [ ] Messages from another address or port are ignored (automated test).
-- [ ] The page never receives the key (automated test).
-- [ ] The Docker image has the same content as before.
-- [ ] Tests and type check of the front and of the extension pass.
+- [x] Connecting works from the page and by hand, in the development and real addresses.
+- [x] "Sincronizar agora" sends invented data, with progress on the page, and it appears in the preview of spec 0005.
+- [x] Messages from another address or port are ignored (automated test).
+- [x] The page never receives the key (automated test).
+- [x] The Docker image has the same content as before.
+- [x] Tests and type check of the front and of the extension pass.
 
 ## Tasks
 
@@ -223,17 +237,35 @@ No message carries the key, a cookie or what was watched. The page gets the resu
 
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
-| Firefox isolates the session, and the background script does not see it | Low | High | Task 1; another open extension already does this in Firefox. Alternative: read from a Netflix tab opened in the background |
+| Firefox isolates the session, and the background script does not see it | Low | High | The probe read it without containers. Alternative: read from a Netflix tab opened in the background |
 | Mozilla refuses to sign | Low | Medium | Firefox Developer Edition and ESR can accept unsigned files, by a setting |
 | Rules for extensions change | Medium | Low | Little code depends on them |
 
 ## Open questions
 
-For the owner:
+None for the owner.
 
-1. **Updates:** is installing each new file by hand fine to begin with (recommended)? Automatic updates need a public address for the file.
-2. **Mozilla account:** signing needs one, free, created by you.
-3. **Containers:** do you open Netflix inside a container of Firefox?
+Answered on 2026-12-23: each new file is installed by hand to begin with; the owner creates the free Mozilla account that signing needs (before task 6); containers are left out of the first version.
+
+## As implemented
+
+Where the code differs from the design above, or says more than it:
+
+- **First connection from the page takes one click on the icon.** Before connecting, the extension runs on no site, because permission is asked only for the instance address, so the page cannot talk to it. The user presses "Conectar extensão", which shows the code, then clicks the icon: the window reads the address and the code from that tab and only "Conectar" is left. Once connected, the page talks with it by itself; if the server refused the key, a new code goes straight to it. Rejected: a page script on every site.
+- **One more permission, `activeTab`:** it gives access only to the tab in which the icon was clicked. The manifest declares `http://*/*` and `https://*/*` as optional, and only the address of the instance is ever asked.
+- **Security policy:** `script-src 'self'; object-src 'self';`. Confirmed in Firefox 162: calls to an `http` address that is not the computer itself work, with no CORS headers on the server (also open in spec 0007).
+- **Trial sync:** service `trial`, three invented items dated today, only when asked. A scheduled run with no automatic service just asks the server where it stopped, which shows it is alive and finds a revoked key.
+- **Schedule:** a run counts only when the server was reached; after a failure to reach it, the next hour tries again.
+- **Permission prompt:** the background script waits up to 2 minutes for it, since the window may close meanwhile.
+- **Notices on the page** are on the "Sincronização" screen only; the mark on the icon covers the rest.
+- **Server, outside the scope above:** a title with nothing left to record (import discarded or undone) no longer waits for an answer in the review.
+- **The data consent** (`websiteContent`) is still to be confirmed by Mozilla's validation, at the first signature.
+
+### How it was checked
+
+Automated tests of the extension (69) and of the page, and a script in a headless Firefox 162 with the extension loaded as temporary, against a throwaway instance: connecting through the icon and by hand, on the built front, on the Vite server and on an `http` address outside the computer; the real permission prompt, denied and allowed; the trial sync up to the preview; a page on another port of the same machine, where the bridge runs and stays silent; disconnecting; and, with the background script stopped by Firefox for being idle, the alarm waking it to call the server and the page still able to ask for a sync.
+
+Not checked, because it needs the signed file in the owner's Firefox: installation, restart, and a newer version over the older one. Long syncs while Firefox may stop the idle background script are for spec 0009.
 
 ## References
 

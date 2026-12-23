@@ -1,6 +1,6 @@
 # Spec 0007: The address the extension talks to
 
-- **Status:** Draft, waiting for the owner's review and for the probe of spec 0008
+- **Status:** Built on 2026-12-23, tried with a command-line client; waits for spec 0008 to be used
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0005](0005-streaming-intake.md) (required; also lists the whole series of specs), [spec 0008](0008-extension-base.md)
@@ -78,7 +78,7 @@ The system SHALL accept viewings in the format of spec 0005, in parts of up to 2
 #### Scenario: New ones
 
 - **WHEN** a part arrives
-- **THEN** it is stored, the answer says how many were new and how many repeated, and processing goes on in a job
+- **THEN** it is stored with the language the service names things in, the answer says how many were new and how many repeated, and processing goes on in a job
 
 #### Scenario: Several parts
 
@@ -93,7 +93,7 @@ The system SHALL accept viewings in the format of spec 0005, in parts of up to 2
 #### Scenario: One bad item
 
 - **WHEN** one viewing of the part is invalid
-- **THEN** the others are accepted, and the answer says which was refused and why
+- **THEN** the others are accepted, and the answer says which were refused, by their position in the part
 
 #### Scenario: Old extension
 
@@ -107,6 +107,12 @@ The system SHALL accept viewings in the format of spec 0005, in parts of up to 2
 - **WHEN** the extension asks about a service and profile
 - **THEN** it receives the date of the latest viewing sent by it, or none, which means "send everything"
 - **AND** viewings imported from a file do not count, since they may have holes
+
+#### Scenario: After undoing
+
+- **WHEN** the user undoes an import that came from the extension
+- **THEN** the next sync does not record it again [Decision, 2026-12-23]
+- **AND** when the import undone was the first one, the next one waits in preview again
 
 ### Requirement: State of each service
 
@@ -122,7 +128,7 @@ The system SHALL accept viewings in the format of spec 0005, in parts of up to 2
 
 ### Non-functional requirements
 
-- **Speed:** a part of 200 is answered in less than 1 s. `[Confirm]`
+- **Speed:** a part of 200 is answered in less than 1 s. Measured on the development machine: 0.1 s for 200 titles not seen before.
 - **Compatibility:** the endpoints of the front and of Yamtrack do not change.
 
 ## Affected modules
@@ -131,11 +137,11 @@ No Yamtrack file changes.
 
 | Module / file | Change | Evidence | Notes |
 |---|---|---|---|
-| `src/shelfaware/models.py`, `migrations/` | extend | | `ExtensionLink`, `ServiceState` |
+| `src/shelfaware/models.py`, `migrations/` | extend | `SyncBatch` | `ExtensionLink`, `ServiceState`; `SyncBatch` gains `sync_id` and a "receiving" state |
 | `src/shelfaware/api/link_auth.py` | new | | Reads the key; declared only in the views below |
-| `src/shelfaware/api/sync_views.py` | new | mirrors `api/views.py` | Kept apart, since `views.py` is already long |
-| `src/shelfaware/api/urls.py`, `serializers.py` | extend | | |
-| `src/shelfaware/streaming/intake.py` | call | spec 0005 | |
+| `src/shelfaware/api/link.py` | new | mirrors `api/sync.py` | The calls of this spec, kept apart from those of the browser |
+| `src/shelfaware/api/urls.py` | extend | `path("sync/", ...)` | |
+| `src/shelfaware/streaming/intake.py`, `processing.py`, `decisions.py`, `tasks.py` | extend | below | |
 | `src/config/settings_shelfaware.py` | not changed | `DEFAULT_AUTHENTICATION_CLASSES` | The key must not enter the default list, or it would open the whole API |
 | `frontend/src/components/sync/` | extend | spec 0005 | Connections and states |
 | `frontend/openapi.yaml` | generated | `gen:api` | The extension uses the same file for its types |
@@ -154,6 +160,18 @@ Shelfaware page (logged in)            Extension
 ```
 
 The page passes the **code**, never the key. A code read by another program on the page is useless minutes later, or as soon as it is used.
+
+### What the code of spec 0005 does not do yet
+
+| Today | Needed here | Evidence |
+|---|---|---|
+| Each call of `receive()` creates a new import | Parts with the same `sync_id` join one, which stays "receiving" until the last part or 10 quiet minutes; the job that runs every 5 minutes closes it | `streaming/intake.py`, `receive`; `settings_shelfaware.py`, beat |
+| A refused viewing is only counted | Its position is returned | `streaming/intake.py`, `receive` |
+| Unknown fields are ignored | The new address refuses them | `streaming/intake.py`, `_read` |
+| Undoing erases the viewings received, so they are new again | For imports of the extension they are kept, marked as undone, and count as repeated; files stay as they are | `streaming/decisions.py`, `undo` |
+| An undone first import still counts as confirmed | It does not | `streaming/processing.py`, `_move_on` |
+
+`ServiceState.last_viewing_at` answers "where did I stop", so that erasing what was received does not make the extension send everything again.
 
 ### Decisions
 
@@ -180,7 +198,7 @@ The page passes the **code**, never the key. A code read by another program on t
 | `POST pair/` | Anyone with the code | Exchanges it for the key |
 | `GET services/{service}/` | Key | Where it stopped |
 | `PUT services/{service}/` | Key | State of the service |
-| `POST viewings/batch/` | Key | A part: `format`, `sync_id`, `service`, `profile`, `last`, `viewings` |
+| `POST viewings/batch/` | Key | A part: `format`, `sync_id`, `service`, `profile`, `language`, `last`, `viewings` |
 | `DELETE pair/` | Key | The extension disconnects itself |
 
 The key goes in the `Authorization: Bearer` header. The code has 10 characters, without those easily confused.
@@ -198,22 +216,22 @@ The key goes in the `Authorization: Bearer` header. The code has 10 characters, 
 ## Security and privacy
 
 - Limited attempts on `pair/`, counted in Redis; with 10 characters and 10 minutes, guessing is not realistic.
-- Requests come from the extension, with no cookie, so CSRF does not apply. No CORS header is added: a common site cannot call these addresses from a browser. `[Confirm]` that Firefox lets the extension call without them, given its permission for the address.
+- Requests come from the extension, with no cookie, so CSRF does not apply. No CORS header is added: a common site cannot call these addresses from a browser. Firefox lets the extension call without them, given its permission for the address (checked with spec 0008).
 - Neither the key nor the code nor names of titles go to the logs.
 - **The server refuses cookies and passwords by design:** the format has no field for them, and unknown fields are rejected.
 
 ## Rollout and compatibility
 
-One migration adding two tables. Without an extension, nothing changes for the user besides the "Conectar extensão" button, which stays hidden until spec 0008 is ready.
+One migration adding two tables and the fields of `SyncBatch`. Without an extension, nothing changes for the user besides the "Conectar extensão" button, which stays hidden until spec 0008 is ready.
 
 ## Acceptance criteria
 
-- [ ] The key works only in its addresses, and not after disconnecting (automated test that goes through every route of the API).
-- [ ] A code cannot be used twice or after 10 minutes (automated test).
-- [ ] The same part sent twice changes nothing (automated test).
-- [ ] The database has no readable key or code.
-- [ ] Two users do not see each other's connections or states (automated test).
-- [ ] Tests, type check, build and image pass.
+- [x] The key works only in its addresses, and not after disconnecting (automated test that goes through every route of the API).
+- [x] A code cannot be used twice or after 10 minutes (automated test).
+- [x] The same part sent twice changes nothing (automated test).
+- [x] The database has no readable key or code.
+- [x] Two users do not see each other's connections or states (automated test).
+- [x] Tests, type check, build and image pass.
 
 ## Tasks
 
@@ -231,6 +249,22 @@ One migration adding two tables. Without an extension, nothing changes for the u
 ## Open questions
 
 None for the owner.
+
+Answered on 2026-12-23: what is undone from an automatic sync does not come back by itself; the history file of spec 0006 remains as the way to bring it back.
+
+## As implemented
+
+Where the code differs from the design above, or says more than it:
+
+- **The key elsewhere:** the other addresses answer it as they answer a stranger (403 on the API, the login page on Yamtrack), not 401: changing that would change what the front receives. A test compares every route with and without the key.
+- **Files:** the endpoints are in `api/link.py`, the key and the limit of attempts in `api/link_auth.py`, the logic in `streaming/link.py`.
+- **Limit:** 10 codes tried per hour from one address.
+- **States** also include `other_profile`, which spec 0009 asks for. A sync that ends is "ok".
+- **Where it stopped** moves only when a sync ends with `last`. Parts come newest first, so one cut in the middle is read again, and what is repeated is discarded.
+- **A sync with nothing new** leaves no import behind.
+- **A part that arrives after the 10 quiet minutes** joins the same import, when nothing of it was recorded yet.
+- **Undone:** parts still arriving from an undone sync are kept as undone too. What was unfinished is not kept, so it can still be finished. The history file brings back what was undone.
+- **Confirmed with spec 0008:** Firefox lets the extension call these addresses without CORS headers.
 
 ## References
 

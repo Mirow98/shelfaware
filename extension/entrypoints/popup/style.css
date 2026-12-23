@@ -1,0 +1,116 @@
+/* As cores do app (frontend/src/index.css). */
+:root {
+  color-scheme: dark;
+}
+
+body {
+  width: 320px;
+  margin: 0;
+  background: #1c1e24;
+  color: #eeeff1;
+  font: 14px/1.4 system-ui, sans-serif;
+}
+
+main,
+form,
+section,
+#no-permission,
+#unprotected {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+main {
+  padding: 14px;
+}
+
+h1,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+h1 {
+  font-size: 16px;
+}
+
+ul {
+  list-style: none;
+}
+
+li {
+  padding: 6px 0;
+  border-top: 1px solid #3b404b;
+}
+
+li span {
+  display: block;
+  color: #a9aeba;
+  font-size: 12px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+label.check {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+input[type='text'] {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #3b404b;
+  border-radius: 6px;
+  background: #17191e;
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  height: 38px;
+  border: 0;
+  border-radius: 8px;
+  background: #30343d;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.primary {
+  background: #eeeff1;
+  color: #17191e;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+:focus-visible {
+  outline: 2px solid #eeeff1;
+  outline-offset: 2px;
+}
+
+.quiet {
+  color: #a9aeba;
+  overflow-wrap: anywhere;
+}
+
+#problem,
+#unprotected > p {
+  padding: 8px 10px;
+  border-left: 3px solid #bd551b;
+  background: #25282f;
+}

@@ -1,5 +1,9 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { createQueryClient } from '../app/session'
+import { Connections } from '../components/sync/Connections'
+import i18n from '../i18n'
 import { ME, mockServer, renderApp } from '../test-app'
 
 // Todos os nomes são inventados.
@@ -70,9 +74,15 @@ const viewing = (id: number, more: object = {}) => ({
 
 const NOTHING = { titles: [], episodes: [], ignored: [] }
 
-type Setup = { batches?: object[]; titles?: object[]; review?: object; upload?: [number, object][] }
+type Setup = {
+  batches?: object[]
+  titles?: object[]
+  review?: object
+  upload?: [number, object][]
+  links?: object[]
+}
 
-function server({ batches = [], titles = [], review = NOTHING, upload = [] }: Setup = {}) {
+function server({ batches = [], titles = [], review = NOTHING, upload = [], links = [] }: Setup = {}) {
   const sent: [string, string, unknown][] = []
   const state = { batches: batches as ReturnType<typeof batch>[] }
   const calls = mockServer((path, method, url, body) => {
@@ -82,6 +92,7 @@ function server({ batches = [], titles = [], review = NOTHING, upload = [] }: Se
     if (method === 'GET') {
       if (sync === '/batches/') return [200, { results: state.batches }]
       if (sync === '/review/') return [200, review]
+      if (sync === '/links/') return [200, { results: links }]
       if (sync === '/search/') return [200, { results: [candidate(url.searchParams.get('media') ?? '', 2001)] }]
       return [200, { ...state.batches[0], titles }]
     }
@@ -140,7 +151,10 @@ function recordForms() {
 }
 
 beforeEach(() => localStorage.clear())
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 describe('sync', () => {
   it('is in the menu and says how to get the file', async () => {
@@ -304,5 +318,224 @@ describe('sync', () => {
 
     expect(await screen.findByText('Dados apagados.')).toBeInTheDocument()
     expect(sent).toEqual([['DELETE', '/data/', null]])
+  })
+})
+
+const link = (more: object = {}) => ({
+  id: 1,
+  name: 'Firefox de casa',
+  created_at: '2026-01-05T12:00:00-03:00',
+  last_used_at: new Date().toISOString(),
+  services: [
+    {
+      service: 'netflix',
+      profile: 'p1',
+      state: 'needs_login',
+      checked_at: '2026-01-05T12:00:00-03:00',
+      last_viewing_at: '2026-01-04T21:00:00-03:00',
+    },
+  ],
+  ...more,
+})
+
+describe('connected browsers', () => {
+  it('say how to install the extension when none answers, with no error', async () => {
+    server()
+    await renderApp('/app/sincronizacao')
+
+    expect(await screen.findByRole('button', { name: 'Conectar extensão' })).toBeInTheDocument()
+    expect(await screen.findByText(/extension\/README\.md/, {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sincronizar agora' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('show what each one said, and which has been silent', async () => {
+    server({
+      links: [
+        link(),
+        link({ id: 2, name: '', last_used_at: '2026-01-05T12:00:00-03:00', services: [] }),
+      ],
+    })
+    await renderApp('/app/sincronizacao')
+
+    expect(await screen.findByText('Firefox de casa')).toBeInTheDocument()
+    expect(screen.getByText(/Netflix: precisa entrar de novo · visto até 4 de jan/)).toBeInTheDocument()
+    expect(screen.getByText('Navegador sem nome')).toBeInTheDocument()
+    expect(screen.getByText(/Sem notícias desde 5 de jan/)).toBeInTheDocument()
+  })
+
+  it('are disconnected only when confirmed', async () => {
+    const { sent } = server({ links: [link()] })
+    await renderApp('/app/sincronizacao')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Desconectar: Firefox de casa' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Desconectar este navegador?' })
+    expect(sent).toEqual([])
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Desconectar' }))
+
+    await waitFor(() => expect(sent).toEqual([['DELETE', '/links/1/', null]]))
+  })
+
+  it('show the code until the browser that used it appears', async () => {
+    const links: object[] = []
+    mockServer((_path, method) =>
+      method === 'POST'
+        ? [201, { code: 'ABCDE23456', expires_at: new Date(Date.now() + 600_000).toISOString() }]
+        : [200, { results: links }],
+    )
+    await i18n.changeLanguage('pt-BR')
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <Connections />
+      </QueryClientProvider>,
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Conectar extensão' }))
+    expect(await screen.findByText('ABCDE23456')).toBeInTheDocument()
+    links.push(link())
+
+    expect(await screen.findByText('Firefox de casa', {}, { timeout: 5000 })).toBeInTheDocument()
+    expect(screen.queryByText('ABCDE23456')).not.toBeInTheDocument()
+  }, 10_000)
+})
+
+/** Uma extensão de mentira: anota o que a página pede e diz o que se mandar. */
+function fakeExtension(state: { connected: boolean; running?: boolean } | null) {
+  const asked: { type: string; code?: string }[] = []
+  const dispatch = (message: object, from: object = {}) => {
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        data: { source: 'shelfaware-extension', protocol: 1, ...message },
+        origin: window.location.origin,
+        source: window,
+        ...from,
+      }),
+    )
+  }
+  const tell = (message: object, from?: object) => act(async () => dispatch(message, from))
+  const said = state && { type: 'state', running: false, version: '0.1.0', services: [], ...state }
+  vi.spyOn(window, 'postMessage').mockImplementation((data: { source?: string; type: string }) => {
+    if (data.source !== 'shelfaware-page') return
+    asked.push(data)
+    // Fora do act: chega sozinha, como a resposta de verdade.
+    if (data.type === 'hello' && said) setTimeout(() => dispatch(said))
+  })
+  return { asked, tell, said }
+}
+
+describe('the extension of this browser', () => {
+  const sync = () => screen.findByRole('button', { name: 'Sincronizar agora' })
+
+  it('syncs from the screen, shows the progress and then what arrived', async () => {
+    const extension = fakeExtension({ connected: true })
+    const { calls } = server()
+    await renderApp('/app/sincronizacao')
+
+    await userEvent.click(await sync())
+    expect(extension.asked.map((one) => one.type)).toEqual(['hello', 'sync'])
+
+    await extension.tell({ ...extension.said, running: true })
+    expect(screen.getByRole('button', { name: 'Sincronizando…' })).toBeDisabled()
+    await extension.tell({ type: 'progress', service: 'trial', sent: 3, total: 3 })
+    expect(screen.getByText('Enviando: 3 de 3')).toBeInTheDocument()
+
+    const before = calls.filter((call) => call.endsWith('/batches/')).length
+    await extension.tell({ type: 'done', ok: true })
+    await waitFor(() => expect(calls.filter((call) => call.endsWith('/batches/')).length).toBeGreaterThan(before))
+    await extension.tell(extension.said!)
+    expect(screen.queryByText('Enviando: 3 de 3')).not.toBeInTheDocument()
+  })
+
+  it('ignores who is not the bridge of this page', async () => {
+    const extension = fakeExtension(null)
+    server()
+    await renderApp('/app/sincronizacao')
+    await screen.findByRole('button', { name: 'Conectar extensão' })
+    const state = { type: 'state', connected: true, running: false, version: '0.1.0', services: [] }
+
+    await extension.tell(state, { origin: 'https://evil.test' })
+    await extension.tell(state, { source: null })
+    await extension.tell({ ...state, protocol: 2 })
+
+    expect(screen.queryByRole('button', { name: 'Sincronizar agora' })).not.toBeInTheDocument()
+  })
+
+  it('gets the code by itself when it has no key', async () => {
+    const extension = fakeExtension({ connected: false })
+    mockServer((_path, method) =>
+      method === 'POST'
+        ? [201, { code: 'ABCDE23456', expires_at: new Date(Date.now() + 600_000).toISOString() }]
+        : [200, { results: [] }],
+    )
+    await i18n.changeLanguage('pt-BR')
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <Connections />
+      </QueryClientProvider>,
+    )
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Conectar extensão' }))
+
+    // É deste elemento que a janela da extensão lê o código.
+    expect(await screen.findByText('ABCDE23456')).toHaveAttribute('data-shelfaware-code')
+    expect(extension.asked).toContainEqual(expect.objectContaining({ type: 'pair', code: 'ABCDE23456' }))
+  })
+
+  it('asks to reload when the bridge stops answering', async () => {
+    fakeExtension({ connected: true })
+    server()
+    await renderApp('/app/sincronizacao')
+
+    await userEvent.click(await sync())
+
+    expect(await screen.findByText(/Recarregue a página/, {}, { timeout: 5000 })).toBeInTheDocument()
+  }, 10_000)
+
+  it('asks for a new login of the service that needs it', async () => {
+    const extension = fakeExtension({ connected: true })
+    server()
+    await renderApp('/app/sincronizacao')
+    await sync()
+
+    await extension.tell({
+      ...extension.said,
+      services: [{ id: 'netflix', name: 'Netflix', state: 'needs_login', lastSyncAt: null }],
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+
+    expect(screen.getByText('Netflix pede para entrar de novo.')).toBeInTheDocument()
+    expect(extension.asked.at(-1)).toMatchObject({ type: 'open-login', service: 'netflix' })
+  })
+})
+
+describe('imports of the extension', () => {
+  it('say they are still arriving', async () => {
+    server({
+      batches: [
+        batch({ origin: 'extension', stage: 'receiving', counts: counts({ total: 40 }), progress: { done: 40, total: 40 } }),
+      ],
+    })
+    await renderApp('/app/sincronizacao?batch=3')
+
+    expect(await screen.findByText('Recebendo da extensão')).toBeInTheDocument()
+    expect(screen.getByText('Já chegaram: 40')).toBeInTheDocument()
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+  })
+
+  it('say which one is only the trial', async () => {
+    server({ batches: [batch({ origin: 'extension', service: 'trial' })] })
+    await renderApp('/app/sincronizacao?batch=3')
+
+    expect(await screen.findByRole('heading', { name: /Importação de .* · Teste/ })).toBeInTheDocument()
+  })
+
+  it('warn that what is discarded is not sent again', async () => {
+    server({ batches: [batch({ origin: 'extension' })] })
+    await renderApp('/app/sincronizacao?batch=3')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Descartar importação' }))
+
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog).toHaveTextContent('A extensão não envia estes itens de novo')
   })
 })
