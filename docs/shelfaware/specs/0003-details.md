@@ -1,6 +1,6 @@
 # Spec 0003: Title pages (slice 3)
 
-- **Status:** Approved by the owner on 2026-12-22, after a review against the code of spec 0002 (see "What the review changed"). Part A implemented on 2026-12-22; part B not started
+- **Status:** Approved by the owner on 2026-12-22, after a review against the code of spec 0002 (see "What the review changed"). Part A implemented on 2026-12-22; part B on 2026-12-23, with the owner's change to the status rules (see "Nothing completed is taken back")
 - **Date:** 2026-12-22
 - **Owner:** Project owner
 - **Related:** [spec 0001](0001-front-base.md), [spec 0002](0002-library.md), [direcionamento.md](../direcionamento.md), [interface mock](../mock/README.md) (`Filme.dc.html`, `Jogo.dc.html`, `Serie.dc.html`, `Celular-Serie.dc.html`)
@@ -150,12 +150,20 @@ The series page SHALL list the episodes of one season at a time, specials includ
 
 - **WHEN** the user presses a watched episode and chooses "Desmarcar"
 - **THEN** only the latest viewing of that episode is removed, and season and series statuses follow Yamtrack's rules [Decision]
+- **AND** a completed series stays completed when the episode is still seen, or is a special
 
 #### Scenario: Watching again
 
 - **WHEN** the user chooses "Ver de novo" on a watched episode
 - **THEN** another viewing is recorded and the episode says how many times it was seen
-- **AND** as in Yamtrack, a completed season and series go back to "Em andamento" unless it was the season's last episode; marking a special does the same to a completed series
+- **AND** no status changes
+
+#### Scenario: Nothing completed is taken back
+
+- **WHEN** the user records an episode of a completed season or series
+- **THEN** a completed season stays completed [Decision, 2026-12-23]
+- **AND** a completed series goes back to "Em andamento" only for an episode never seen of a season not completed yet, that is, a new season; rewatches, specials and holes in old seasons change nothing [Decision, 2026-12-23; "new season" is our reading of the owner's "something new"]
+- **AND** Yamtrack's own screens keep their rule
 
 #### Scenario: All released
 
@@ -175,7 +183,8 @@ The anime page SHALL show episodes as a numbered grid, because Yamtrack keeps an
 
 - **WHEN** the user presses number 7
 - **THEN** progress becomes 7, and the title is completed if 7 is the last, as in Yamtrack
-- **AND** lowering the progress asks for confirmation; a completed anime goes back to "Em andamento", as unmarking does for series [Assumption; Yamtrack keeps it completed]
+- **AND** lowering the progress asks for confirmation; a completed anime stays completed, as in Yamtrack [Decision, 2026-12-23]
+- **AND** pressing the last watched number unmarks it
 
 #### Scenario: Unknown total
 
@@ -281,7 +290,8 @@ No Yamtrack file changes.
 |---|---|---|---|
 | `src/shelfaware/details.py` | new | | One shape per media type, from provider and library |
 | `src/shelfaware/igdb_series.py` | new | | The only provider query of our own |
-| `src/shelfaware/actions.py` | extend | `record()`, `undo()` | Viewings, dates, notes, episodes |
+| `src/shelfaware/actions.py` | extend | `record()`, `undo()` | Viewings, dates, notes, anime progress |
+| `src/shelfaware/episodes.py` | new | | Marking, unmarking, "all released", episode dates, and the status rule |
 | `src/shelfaware/library.py` | extend | `describe()` | User data of one title and its viewings |
 | `src/shelfaware/api/` | extend | `urls.py` | Endpoints below, with `login_not_required` |
 | Yamtrack `get_media_metadata` | call | src/app/providers/services.py:205 | All catalogue data |
@@ -320,6 +330,8 @@ A title is addressed by `media type / source / provider id`, which exists before
 | Score of a new viewing | Start empty, as Yamtrack / copy the previous one | Copy | The library shows the latest viewing, so the score would vanish from the card | [Decision] |
 | Unmarking an episode | Here / only in Yamtrack | Here, latest viewing only | Corrects a mistap; removing a title stays in Yamtrack | [Decision] |
 | Correcting hours | In "Editar" / only in Yamtrack | In "Editar", games only | "Desfazer" lasts only a while | [Decision] |
+| Completed status | Yamtrack's rule / never taken back by watching | Never, except by a new season | Rewatching must not reopen what was finished | [Decision] |
+| Undo of episode marks | Only "Desmarcar" / also "Desfazer" | Also "Desfazer" | It puts the statuses back too, which unmarking does not always do | [Assumption] |
 | Anime episodes | Numbered grid / list with titles | Grid | MAL gives a count, not an episode list | [Assumption] |
 
 ### Data, configuration and interfaces
@@ -339,7 +351,7 @@ A title is addressed by `media type / source / provider id`, which exists before
 | `POST` / `DELETE items/{id}/seasons/{n}/episodes/{e}/` | Record a viewing; remove the latest one |
 | `POST items/{id}/seasons/{n}/watch-released/` | Record every released, unwatched episode |
 | `PATCH episodes/{id}/` | `end_date` |
-| `PATCH items/{id}/` | From spec 0002, plus `progress` for the anime grid |
+| `POST items/{id}/progress/` | From spec 0002, plus `to` for the anime grid, so the press can be undone |
 
 **Provider data notes:**
 
@@ -385,10 +397,10 @@ A title is addressed by `media type / source / provider id`, which exists before
 - [x] Covers of the four media types open the new page; back returns to the same place.
 - [ ] Each type shows its own tabs and blocks, with empty ones omitted, on desktop and phone.
 - [ ] With the provider down, the user's data still shows; score, favourite, tags, lists, notes and dates can be changed, and nothing is left half saved.
-- [ ] Marking, unmarking, rewatching and "all released" leave the data as Yamtrack would (automated tests, including season finale, last episode, gaps and specials).
-- [ ] A movie, anime and game can be seen or played again, and undone, without altering earlier viewings.
-- [ ] Dates, notes and game hours edited here appear in Yamtrack; editing an episode date changes no status.
-- [ ] Two users cannot read or change each other's viewings, episodes or notes (automated test).
+- [x] Marking, unmarking, rewatching and "all released" leave the data as Yamtrack would, except that nothing completed is taken back by watching (automated tests, including season finale, last episode, gaps, specials and a new season).
+- [x] A movie, anime and game can be seen or played again, and undone, without altering earlier viewings.
+- [x] Dates, notes and game hours edited here appear in Yamtrack; editing an episode date changes no status.
+- [x] Two users cannot read or change each other's viewings, episodes or notes (automated test).
 - [ ] A title reached through "Parecidos" can be added.
 - [ ] Tests, type check, build and image pass.
 - [ ] The owner has used the pages for real records and noted what to change.

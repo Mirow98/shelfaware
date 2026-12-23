@@ -114,6 +114,8 @@ Revalidado em 2026-12-22 com a base do front novo (spec 0001): 769 testes passan
 
 Revalidado em 2026-12-22 com a Biblioteca (spec 0002): 837 testes passando e 1 falha (`test_hardcover_book`, a mesma); nenhum arquivo do Yamtrack alterado. Imagem `shelfaware:spec-0002` testada em contêiner descartável.
 
+Revalidado em 2026-12-23 com as páginas de título (spec 0003, partes A e B): 893 testes passando e 1 falha (`test_hardcover_book`, a mesma); nenhum arquivo do Yamtrack alterado. Imagem `shelfaware:spec-0003` construída.
+
 **Testes que dependem de rede:** alguns testes do Yamtrack (provedores, importações do Goodreads e do Yamtrack) consultam APIs reais. Sem chaves próprias no `.env`, eles usam as chaves padrão do Yamtrack, compartilhadas e com limite baixo. Quando o provedor responde 429, o `api_request` do Yamtrack espera e tenta de novo, sem limite de tentativas, e a suíte parece travada. Para rodar a suíte inteira sem esse risco:
 
 ```bash
