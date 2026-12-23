@@ -6,6 +6,7 @@ them breaks in one place (and in this module's tests).
 
 from itertools import zip_longest
 
+from django.apps import apps
 from django.conf import settings
 from django.db.models import Case, F, IntegerField, Max, Value, When
 
@@ -22,6 +23,15 @@ def enabled_types(user):
     """Return the library media types the user has enabled, in Yamtrack's order."""
     return [
         value for value in user.get_enabled_media_types() if value not in HIDDEN_TYPES
+    ]
+
+
+def types_with_titles(user):
+    """Return the enabled types the user has at least one title of."""
+    return [
+        value
+        for value in enabled_types(user)
+        if apps.get_model("app", value).objects.filter(user=user).exists()
     ]
 
 

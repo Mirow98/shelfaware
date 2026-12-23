@@ -103,7 +103,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Title'
+        media_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/MediaTypesEnum'
+          description: Enabled types that have at least one title.
       required:
+      - media_types
       - results
     Me:
       type: object
@@ -129,6 +135,26 @@ components:
       - media_types
       - username
     MediaTypeEnum:
+      enum:
+      - tv
+      - movie
+      - anime
+      - manga
+      - game
+      - book
+      - comic
+      - boardgame
+      type: string
+      description: |-
+        * `tv` - tv
+        * `movie` - movie
+        * `anime` - anime
+        * `manga` - manga
+        * `game` - game
+        * `book` - book
+        * `comic` - comic
+        * `boardgame` - boardgame
+    MediaTypesEnum:
       enum:
       - tv
       - movie

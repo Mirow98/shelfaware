@@ -72,6 +72,8 @@ The front SHALL show the login screen to anyone without a session, and return th
 - **WHEN** the user chooses "Sair"
 - **THEN** the session ends, cached personal data is cleared from memory and the login screen appears
 
+The login screen is shown in place, at the address the user asked for, so no return address travels in the URL and there is none to tamper with: the "Return address from outside" scenario is met by construction.
+
 The login screen SHALL also link to Yamtrack's login page, which keeps sign-up and social login [Evidence: src/config/urls.py:51-53].
 
 ### Requirement: Navigation
@@ -355,6 +357,7 @@ One layout route checks the session once and renders the shell; sections are its
 ```
 
 - `image` is null when Yamtrack stores its "no image" address [Evidence: src/config/settings.py:355].
+- The response also has `media_types`: the enabled types that have at least one title. The shelf menu lists only those.
 - `colors` is `{background, accent, text}` or null. It is null until the background task has read the cover; the front then falls back to the media colour.
 - Seasons are not listed separately; the series represents them.
 
@@ -380,7 +383,7 @@ One layout route checks the session once and renders the shell; sections are its
 ## Security and privacy
 
 - The endpoint filters by the logged-in user and accepts no user parameter.
-- The return address after login accepts only paths inside `/app/`.
+- The login screen appears at the requested address; no return address is read from the URL.
 - Covers come from TMDB, IGDB, MyAnimeList and BoardGameGeek, as in Yamtrack today; the front does not send the page address to them (`referrerPolicy="no-referrer"`). `[Confirm]` that no host refuses this.
 - The development database is now a copy of real data: git-ignored and readable only by its owner. No screenshots of it go into the public repository.
 

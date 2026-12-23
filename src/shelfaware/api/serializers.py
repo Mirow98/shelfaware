@@ -54,3 +54,7 @@ class LibrarySerializer(serializers.Serializer):
     """Response of the library endpoint."""
 
     results = TitleSerializer(many=True)
+    media_types = serializers.ListField(
+        child=serializers.ChoiceField(choices=LIBRARY_TYPES),
+        help_text="Enabled types that have at least one title.",
+    )

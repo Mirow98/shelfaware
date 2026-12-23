@@ -68,6 +68,8 @@ export interface components {
         /** @description Response of the library endpoint. */
         Library: {
             results: components["schemas"]["Title"][];
+            /** @description Enabled types that have at least one title. */
+            media_types: components["schemas"]["MediaTypesEnum"][];
         };
         /** @description The authenticated user. */
         Me: {
@@ -89,6 +91,18 @@ export interface components {
          * @enum {string}
          */
         MediaTypeEnum: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
+        /**
+         * @description * `tv` - tv
+         *     * `movie` - movie
+         *     * `anime` - anime
+         *     * `manga` - manga
+         *     * `game` - game
+         *     * `book` - book
+         *     * `comic` - comic
+         *     * `boardgame` - boardgame
+         * @enum {string}
+         */
+        MediaTypesEnum: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
         /**
          * @description * `Completed` - Completed
          *     * `In progress` - In progress

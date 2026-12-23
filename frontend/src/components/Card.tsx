@@ -24,8 +24,10 @@ export function Card({ title }: { title: Title }) {
           title.score,
         )
 
+  // relative: os textos para leitor de tela são absolutos e, sem isto,
+  // escapam de uma fileira que rola e alargam a página.
   return (
-    <article className="min-w-0">
+    <article className="relative min-w-0">
       <div className="px-[9px]">
         {/* Até a página do título existir (fatia 3), abre a do Yamtrack. */}
         <a href={yamtrackUrl(title.yamtrack_url)} aria-label={title.title} className="block rounded-t">

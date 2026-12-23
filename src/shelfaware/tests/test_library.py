@@ -138,6 +138,14 @@ class LibraryApiTests(TestCase):
         look.save()
         self.assertIsNone(self.client.get(URL).json()["results"][0]["colors"])
 
+    def test_lists_only_media_types_with_titles(self, _):
+        self.add(Movie, MediaTypes.MOVIE, "Filme")
+        self.add(Game, MediaTypes.GAME, "Jogo")
+
+        response = self.client.get(URL + "?media=game")
+
+        self.assertEqual(response.json()["media_types"], ["movie", "game"])
+
     def test_invalid_query_is_rejected(self, _):
         for query in (
             "?media=season",

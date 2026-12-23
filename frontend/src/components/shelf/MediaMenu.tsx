@@ -25,7 +25,7 @@ export function MediaMenu({ menu, inline }: { menu: Menu; inline: boolean }) {
             title={full}
             aria-label={full}
             onClick={() => menu.onChange(type)}
-            className="flex h-11 flex-none items-center gap-2 rounded-lg px-2.5 text-sm font-semibold text-soft hover:bg-control aria-pressed:bg-ink aria-pressed:text-sidebar"
+            className="flex h-11 flex-none items-center gap-1.5 rounded-lg px-2 text-[13px] font-semibold text-soft hover:bg-control aria-pressed:bg-ink aria-pressed:text-sidebar"
           >
             {type === 'all' ? (
               <LayoutGrid size={17} aria-hidden="true" className="flex-none" />

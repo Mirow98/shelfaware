@@ -11,7 +11,7 @@ from shelfaware.api.serializers import (
     LibrarySerializer,
     MeSerializer,
 )
-from shelfaware.library import library_titles
+from shelfaware.library import library_titles, types_with_titles
 
 
 # Yamtrack's LoginRequiredMiddleware would redirect API calls to the login
@@ -40,7 +40,8 @@ class LibraryView(APIView):
             media_type=query.validated_data.get("media"),
             limit=query.validated_data["limit"],
         )
-        return Response(LibrarySerializer({"results": titles}).data)
+        data = {"results": titles, "media_types": types_with_titles(request.user)}
+        return Response(LibrarySerializer(data).data)
 
 
 @method_decorator([login_not_required, ensure_csrf_cookie], name="dispatch")
