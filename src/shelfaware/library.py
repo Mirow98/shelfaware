@@ -20,7 +20,9 @@ LIBRARY_TYPES = [value for value in MediaTypes.values if value not in HIDDEN_TYP
 
 def enabled_types(user):
     """Return the library media types the user has enabled, in Yamtrack's order."""
-    return [value for value in user.get_enabled_media_types() if value not in HIDDEN_TYPES]
+    return [
+        value for value in user.get_enabled_media_types() if value not in HIDDEN_TYPES
+    ]
 
 
 def _media_of_type(user, media_type, limit):
@@ -37,20 +39,30 @@ def _media_of_type(user, media_type, limit):
     else:
         finished = F("end_date")
     return list(
-        queryset.annotate(
+        queryset.select_related("item__shelfaware_look")
+        .annotate(
             shelf_group=Case(
                 When(status=Status.IN_PROGRESS.value, then=Value(0)),
                 default=Value(1),
                 output_field=IntegerField(),
             ),
             shelf_finished=finished,
-        ).order_by(
+        )
+        .order_by(
             "shelf_group",
             F("shelf_finished").desc(nulls_last=True),
             "-created_at",
             "-id",
         )[:limit],
     )
+
+
+def _colors(item):
+    """Return the spine colours, if they were read from the current cover."""
+    look = getattr(item, "shelfaware_look", None)
+    if look is None or not look.background or look.image != item.image:
+        return None
+    return {"background": look.background, "accent": look.accent, "text": look.text}
 
 
 def _title(media):
@@ -66,7 +78,7 @@ def _title(media):
         "score": float(media.score) if media.score is not None else None,
         "progress": media.progress,
         "yamtrack_url": media_url(item),
-        "colors": None,
+        "colors": _colors(item),
     }
 
 

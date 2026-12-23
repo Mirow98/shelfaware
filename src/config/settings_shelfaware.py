@@ -38,3 +38,12 @@ SPECTACULAR_SETTINGS = {
 
 # As páginas de login do Yamtrack continuam funcionando ao lado da API headless.
 HEADLESS_ONLY = False
+
+# Cores das lombadas (shelfaware/covers.py): capas novas ou trocadas.
+CELERY_BEAT_SCHEDULE = {
+    **CELERY_BEAT_SCHEDULE,  # noqa: F405
+    "shelfaware_cover_colors": {
+        "task": "Compute cover colors",
+        "schedule": 60 * 5,
+    },
+}

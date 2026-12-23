@@ -360,6 +360,8 @@ One layout route checks the session once and renders the shell; sections are its
 
 **Development links:** the Vite server does not forward Yamtrack's pages [Evidence: frontend/vite.config.ts:9], so links to them use a configurable base address: empty in production, the Django address in development.
 
+**Computing the colours** (`src/shelfaware/covers.py`): a Celery Beat task runs every 5 minutes, for at most 60 seconds, over titles with no colours, a changed cover, or a failure older than one day. Signals are not used because Yamtrack changes covers and imports titles in bulk, which fires none. `manage.py compute_cover_colors` fills a whole library at once (1153 covers took 8.5 minutes on 2026-12-22). A manual title takes its cover address from the user, so the server refuses addresses that resolve inside a private network, on every redirect too.
+
 **New front dependencies:** Radix primitives through shadcn, `lucide-react` (icons), `i18next` and `react-i18next`, `@fontsource-variable/archivo`. Motion and Recharts wait until a slice needs them.
 
 **Database:** one new table of our own, `ItemLook`, linked one-to-one to Yamtrack's `Item`: the cover address it was computed from, the three colours and the date. Yamtrack's tables do not change.

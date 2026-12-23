@@ -9,33 +9,54 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from app.models import Anime, Game, Item, MediaTypes, Movie, Sources, Status
+from shelfaware.models import ItemLook
 
 URL = "/api/shelfaware/v1/library/"
 IMAGE = "https://image.tmdb.org/t/p/w500/a.jpg"
 
 
-@patch("app.models.providers.services.get_media_metadata", return_value={"max_progress": 0})
+@patch(
+    "app.models.providers.services.get_media_metadata", return_value={"max_progress": 0}
+)
 class LibraryApiTests(TestCase):
     """GET /api/shelfaware/v1/library/."""
 
     def setUp(self):
-        self.user = get_user_model().objects.create_user(username="ana", password="x-1234567")
-        self.other = get_user_model().objects.create_user(username="bia", password="x-1234567")
+        self.user = get_user_model().objects.create_user(
+            username="ana", password="x-1234567"
+        )
+        self.other = get_user_model().objects.create_user(
+            username="bia", password="x-1234567"
+        )
         self.client = Client()
         self.client.force_login(self.user)
         self.count = 0
 
-    def add(self, model, media_type, title, *, user=None, status=Status.COMPLETED, days=None, image=IMAGE):
+    def add(
+        self,
+        model,
+        media_type,
+        title,
+        *,
+        user=None,
+        status=Status.COMPLETED,
+        days=None,
+        image=IMAGE,
+    ):
         self.count += 1
         item = Item.objects.create(
             media_id=str(self.count),
-            source=Sources.TMDB.value if media_type == MediaTypes.MOVIE.value else Sources.MANUAL.value,
+            source=Sources.TMDB.value
+            if media_type == MediaTypes.MOVIE.value
+            else Sources.MANUAL.value,
             media_type=media_type,
             title=title,
             image=image,
         )
         end_date = None if days is None else timezone.now() - timedelta(days=days)
-        return model.objects.create(item=item, user=user or self.user, status=status.value, end_date=end_date)
+        return model.objects.create(
+            item=item, user=user or self.user, status=status.value, end_date=end_date
+        )
 
     def titles(self, query=""):
         response = self.client.get(URL + query)
@@ -72,7 +93,9 @@ class LibraryApiTests(TestCase):
 
     def test_repeated_entries_appear_once(self, _):
         first = self.add(Movie, "movie", "Rewatched", days=10)
-        Movie.objects.create(item=first.item, user=self.user, status=Status.COMPLETED.value)
+        Movie.objects.create(
+            item=first.item, user=self.user, status=Status.COMPLETED.value
+        )
         self.assertEqual(self.titles(), ["Rewatched"])
 
     def test_disabled_media_is_left_out(self, _):
@@ -90,10 +113,39 @@ class LibraryApiTests(TestCase):
         self.assertIsNone(entry["image"])
         self.assertIsNone(entry["colors"])
         self.assertEqual(entry["score"], 8.5)
-        self.assertEqual(entry["yamtrack_url"], f"/details/tmdb/movie/{movie.item.media_id}/the-matrix")
+        self.assertEqual(
+            entry["yamtrack_url"],
+            f"/details/tmdb/movie/{movie.item.media_id}/the-matrix",
+        )
+
+    def test_colors_come_from_the_current_cover_only(self, _):
+        movie = self.add(Movie, MediaTypes.MOVIE, "Filme")
+        look = ItemLook.objects.create(
+            item=movie.item,
+            image=IMAGE,
+            background="#101020",
+            accent="#ffcc00",
+            text="#eeeff1",
+        )
+
+        entry = self.client.get(URL).json()["results"][0]
+        self.assertEqual(
+            entry["colors"],
+            {"background": "#101020", "accent": "#ffcc00", "text": "#eeeff1"},
+        )
+
+        look.image = "https://image.tmdb.org/t/p/w500/old.jpg"
+        look.save()
+        self.assertIsNone(self.client.get(URL).json()["results"][0]["colors"])
 
     def test_invalid_query_is_rejected(self, _):
-        for query in ("?media=season", "?media=nope", "?limit=0", "?limit=61", "?limit=x"):
+        for query in (
+            "?media=season",
+            "?media=nope",
+            "?limit=0",
+            "?limit=61",
+            "?limit=x",
+        ):
             self.assertEqual(self.client.get(URL + query).status_code, 400, query)
 
     def test_number_of_queries_does_not_grow_with_titles(self, _):
