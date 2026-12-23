@@ -1,0 +1,20 @@
+import type { ReactNode } from 'react'
+import { BottomBar } from './BottomBar'
+import { MediaProvider } from './media'
+import { Sidebar } from './Sidebar'
+import { TopBar } from './TopBar'
+
+export function Shell({ children }: { children: ReactNode }) {
+  return (
+    <MediaProvider>
+      <div className="flex min-h-dvh">
+        <Sidebar />
+        <div className="min-w-0 flex-1 pb-24 md:pb-16">
+          <TopBar />
+          <main>{children}</main>
+        </div>
+        <BottomBar />
+      </div>
+    </MediaProvider>
+  )
+}

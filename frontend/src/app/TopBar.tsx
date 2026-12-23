@@ -1,0 +1,135 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
+import { ArrowDownUp, Bell, ChevronDown, LayoutGrid, Link2, LogOut, Search, Settings } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { logout } from '../api/auth'
+import { MediaIcon } from '../components/icons'
+import {
+  MenuContent,
+  MenuItem,
+  MenuLabel,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuRoot,
+  MenuSeparator,
+  MenuTrigger,
+} from '../components/ui/menu'
+import { changeLanguage, LANGUAGES } from '../i18n'
+import { useMedia } from './media'
+import { ALL_SECTIONS, HOME, SEARCH } from './sections'
+import { endSession, useMe } from './session'
+import { yamtrackUrl } from './yamtrack'
+
+const SETTINGS = [
+  { path: '/settings/preferences', label: 'profile.preferences', icon: Settings },
+  { path: '/settings/notifications', label: 'profile.notifications', icon: Bell },
+  { path: '/settings/integrations', label: 'profile.integrations', icon: Link2 },
+  { path: '/settings/import', label: 'profile.importExport', icon: ArrowDownUp },
+] as const
+
+const PILL = 'flex h-11 items-center gap-2 rounded-full bg-control text-[15px] font-semibold'
+
+function MediaSelector() {
+  const { t } = useTranslation()
+  const { media, setMedia } = useMedia()
+  const me = useMe()
+  const icon = media === 'all' ? <LayoutGrid size={18} aria-hidden="true" /> : <MediaIcon type={media} size={18} />
+  const name = t(media === 'all' ? 'media.all' : `media.${media as 'movie'}`)
+
+  return (
+    <MenuRoot>
+      <MenuTrigger className={`${PILL} px-4`} aria-label={`${t('media.select')}: ${name}`}>
+        {icon}
+        <span className="hidden sm:inline">{name}</span>
+        <span className="sm:hidden">{media === 'all' ? t('media.allShort') : name}</span>
+        <ChevronDown size={16} aria-hidden="true" />
+      </MenuTrigger>
+      <MenuContent>
+        <MenuRadioGroup value={media} onValueChange={setMedia}>
+          <MenuRadioItem value="all">
+            <LayoutGrid size={18} aria-hidden="true" />
+            {t('media.all')}
+          </MenuRadioItem>
+          {me.media_types.map((type) => (
+            <MenuRadioItem key={type} value={type}>
+              <MediaIcon type={type} size={18} />
+              {t(`media.${type as 'movie'}`)}
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+      </MenuContent>
+    </MenuRoot>
+  )
+}
+
+function ProfileMenu() {
+  const { t, i18n } = useTranslation()
+  const me = useMe()
+  const client = useQueryClient()
+  const navigate = useNavigate()
+  const signOut = useMutation({
+    mutationFn: logout,
+    onSuccess: async () => {
+      endSession(client)
+      await navigate({ to: '/' })
+    },
+  })
+
+  return (
+    <MenuRoot>
+      <MenuTrigger className={`${PILL} pr-3 pl-1`} aria-label={t('profile.menu')}>
+        <span className="grid size-9 place-items-center rounded-full bg-ink text-base font-bold text-sidebar uppercase">
+          {me.username.slice(0, 1)}
+        </span>
+        <ChevronDown size={16} aria-hidden="true" />
+      </MenuTrigger>
+      <MenuContent>
+        {SETTINGS.map(({ path, label, icon: Icon }) => (
+          <MenuItem key={path} asChild>
+            <a href={yamtrackUrl(path)}>
+              <Icon size={18} aria-hidden="true" />
+              {t(label)}
+            </a>
+          </MenuItem>
+        ))}
+        <MenuSeparator />
+        <MenuLabel>{t('profile.language')}</MenuLabel>
+        <MenuRadioGroup value={i18n.language} onValueChange={changeLanguage}>
+          {LANGUAGES.map((language) => (
+            <MenuRadioItem key={language.code} value={language.code}>
+              {language.name}
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+        <MenuSeparator />
+        <MenuItem onSelect={() => signOut.mutate()}>
+          <LogOut size={18} aria-hidden="true" />
+          {t('profile.signOut')}
+        </MenuItem>
+      </MenuContent>
+    </MenuRoot>
+  )
+}
+
+export function TopBar() {
+  const { t } = useTranslation()
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const section = ALL_SECTIONS.find((item) => item.path !== '/' && pathname.endsWith(item.path)) ?? HOME
+
+  return (
+    <header className="sticky top-0 z-20 flex min-h-17 items-center gap-2.5 bg-bg px-4 py-3 md:px-7">
+      <h1 className="min-w-0 flex-1 truncate text-[26px] leading-8 font-bold [font-stretch:108%]">
+        {t(section.label)}
+      </h1>
+      <Link
+        to={SEARCH.path}
+        aria-label={t('nav.search')}
+        className="hidden size-11 place-items-center rounded-full hover:bg-control md:grid"
+      >
+        <Search size={20} aria-hidden="true" />
+      </Link>
+      <MediaSelector />
+      <ProfileMenu />
+    </header>
+  )
+}
