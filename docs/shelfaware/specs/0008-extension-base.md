@@ -263,7 +263,7 @@ Where the code differs from the design above, or says more than it:
 
 ### How it was checked
 
-Automated tests of the extension (69) and of the page, and a script in a headless Firefox 162 with the extension loaded as temporary, against a throwaway instance: connecting through the icon and by hand, on the built front, on the Vite server and on an `http` address outside the computer; the real permission prompt, denied and allowed; the trial sync up to the preview; a page on another port of the same machine, where the bridge runs and stays silent; disconnecting.
+Automated tests of the extension (69) and of the page, and a script in a headless Firefox 162 with the extension loaded as temporary, against a throwaway instance: connecting through the icon and by hand, on the built front, on the Vite server and on an `http` address outside the computer; the real permission prompt, denied and allowed; the trial sync up to the preview; a page on another port of the same machine, where the bridge runs and stays silent; disconnecting; and, with the background script stopped by Firefox for being idle, the alarm waking it to call the server and the page still able to ask for a sync.
 
 Not checked, because it needs the signed file in the owner's Firefox: installation, restart, and a newer version over the older one. Long syncs while Firefox may stop the idle background script are for spec 0009.
 
