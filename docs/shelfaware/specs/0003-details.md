@@ -399,7 +399,7 @@ One commit each. Part A can be tried before part B starts. Spec 0002 has to be f
 **Part A: seeing**
 
 1. User data and catalogue endpoints for the four types. **Verify:** tests with providers mocked; two users; one real request per type.
-2. Page shell: hero, facts, panel with the actions of spec 0002, covers pointing to it. **Verify:** component tests; screenshots at 390, 1024 and 1440 px.
+2. Page shell: hero, facts, panel with the actions of spec 0002 and the summary of numbers (brought forward from task 7), covers pointing to it. **Verify:** component tests; screenshots at 390, 1024 and 1440 px.
 3. Tabs for related titles, cast and details; where to watch; time to beat. **Verify:** a title with and without each block.
 4. Game sequence query. **Verify:** `[Confirm]` with one real query that IGDB's collection fields give the series; tests for none and for failure.
 

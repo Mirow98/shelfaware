@@ -193,6 +193,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/titles/{media_type}/{source}/{media_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return viewings and numbers; reads the database only. */
+        get: operations["titles_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/titles/{media_type}/{source}/{media_id}/info/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return facts, synopsis and related titles. */
+        get: operations["titles_info_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -211,12 +245,54 @@ export interface components {
             /** @description Null when nothing was created, so there is nothing to undo. */
             entry_id: number | null;
         };
+        /** @description Someone in the cast. */
+        Cast: {
+            name: string;
+            character: string;
+            /** Format: uri */
+            image: string | null;
+        };
         /** @description Colours taken from a cover, used to draw the book spine. */
         CoverColors: {
             background: string;
             accent: string;
             text: string;
         };
+        /** @description An expansion or another edition of a game. */
+        Extra: {
+            media_type: components["schemas"]["MediaTypeEnum"];
+            source: string;
+            media_id: string;
+            title: string;
+            /** Format: uri */
+            image: string | null;
+            item_id: number | null;
+            status: (components["schemas"]["StatusEnum"] | components["schemas"]["NullEnum"]) | null;
+            progress: number | null;
+            /** Format: date-time */
+            finished_at: string | null;
+            release_date: string | null;
+            kind: components["schemas"]["KindEnum"];
+        };
+        /**
+         * @description * `parent` - parent
+         *     * `remake` - remake
+         *     * `remaster` - remaster
+         *     * `expanded` - expanded
+         *     * `standalone` - standalone
+         *     * `expansion` - expansion
+         *     * `dlc` - dlc
+         * @enum {string}
+         */
+        KindEnum: "parent" | "remake" | "remaster" | "expanded" | "standalone" | "expansion" | "dlc";
+        /**
+         * @description * `subscription` - subscription
+         *     * `free` - free
+         *     * `rent` - rent
+         *     * `buy` - buy
+         * @enum {string}
+         */
+        KindsEnum: "subscription" | "free" | "rent" | "buy";
         /** @description Response of the library endpoint. */
         Library: {
             results: components["schemas"]["Title"][];
@@ -227,6 +303,12 @@ export interface components {
             next_offset: number | null;
             /** @description Enabled types that have at least one title. */
             media_types: components["schemas"]["MediaTypesEnum"][];
+        };
+        /** @description A page about the title elsewhere. */
+        Link: {
+            name: string;
+            /** Format: uri */
+            url: string;
         };
         /** @description One of the user's lists, seen from a title. */
         List: {
@@ -271,8 +353,45 @@ export interface components {
          * @enum {string}
          */
         MediaTypesEnum: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
+        /** @description The next episode still to air. */
+        NextAiring: {
+            season: number;
+            episode: number;
+            title: string;
+            air_date: string | null;
+        };
+        /** @description The movie that continues this one. */
+        NextPart: {
+            media_type: components["schemas"]["MediaTypeEnum"];
+            source: string;
+            media_id: string;
+            title: string;
+            /** Format: uri */
+            image: string | null;
+            item_id: number | null;
+            status: (components["schemas"]["StatusEnum"] | components["schemas"]["NullEnum"]) | null;
+            progress: number | null;
+            /** Format: date-time */
+            finished_at: string | null;
+            release_date: string | null;
+        };
         /** @enum {unknown} */
         NullEnum: null;
+        /** @description What the user did with a title, summed up. Games count in minutes. */
+        Numbers: {
+            /** @description Completed viewings. */
+            times: number;
+            /** @description Episodes, or minutes played, this time around. */
+            watched: number;
+            /** @description The same, repeats included. */
+            consumed: number;
+            /** Format: date-time */
+            first: string | null;
+            /** Format: date-time */
+            last: string | null;
+            this_week: number | null;
+            last_session: components["schemas"]["Session"] | null;
+        };
         /** @description What can be changed on a title; only the fields sent are touched. */
         PatchedTitleChange: {
             status?: components["schemas"]["StatusEnum"];
@@ -288,6 +407,11 @@ export interface components {
         Progress: {
             /** @description Minutes for games, pages for books; ignored by the others. */
             amount?: number;
+        };
+        /** @description Where to watch; a null region means the user has not chosen one. */
+        Providers: {
+            region: string | null;
+            services: components["schemas"]["Service"][];
         };
         /**
          * @description * `chapter` - chapter
@@ -338,6 +462,33 @@ export interface components {
             status: (components["schemas"]["StatusEnum"] | components["schemas"]["NullEnum"]) | null;
             yamtrack_url: string;
         };
+        /** @description A season and how much of it was watched. */
+        Season: {
+            /** @description 0 holds the specials. */
+            number: number;
+            name: string;
+            episodes: number;
+            watched: number;
+            first_air_date: string | null;
+        };
+        /** @description A collection or series of titles, in release order. */
+        Sequence: {
+            name: string;
+            items: components["schemas"]["TitleCard"][];
+        };
+        /** @description A service where the title can be watched. */
+        Service: {
+            name: string;
+            /** Format: uri */
+            logo: string | null;
+            kinds: components["schemas"]["KindsEnum"][];
+        };
+        /** @description The last time a game was played. */
+        Session: {
+            /** Format: date-time */
+            date: string;
+            minutes: number;
+        };
         /**
          * @description * `Completed` - Completed
          *     * `In progress` - In progress
@@ -351,10 +502,18 @@ export interface components {
         TagList: {
             results: string[];
         };
+        /** @description Minutes to finish a game. */
+        TimeToBeat: {
+            story: number | null;
+            normal: number | null;
+            complete: number | null;
+        };
         /** @description One title of the library. */
         Title: {
             id: number;
             media_type: components["schemas"]["MediaTypeEnum"];
+            source: string;
+            media_id: string;
             title: string;
             /** Format: uri */
             image: string | null;
@@ -370,9 +529,91 @@ export interface components {
             favorite: boolean;
             tags: string[];
         };
+        /** @description A related title, with what the user already has of it. */
+        TitleCard: {
+            media_type: components["schemas"]["MediaTypeEnum"];
+            source: string;
+            media_id: string;
+            title: string;
+            /** Format: uri */
+            image: string | null;
+            item_id: number | null;
+            status: (components["schemas"]["StatusEnum"] | components["schemas"]["NullEnum"]) | null;
+            progress: number | null;
+            /** Format: date-time */
+            finished_at: string | null;
+            release_date: string | null;
+        };
+        /** @description What the user did with a title. */
+        TitleData: {
+            /** @description Whether dates carry a time of day. */
+            track_time: boolean;
+            /** @description Null when not in the library. */
+            title: components["schemas"]["Title"] | null;
+            /** @description Latest first. */
+            viewings: components["schemas"]["Viewing"][];
+            numbers: components["schemas"]["Numbers"] | null;
+        };
+        /** @description What the provider says about a title. */
+        TitleInfo: {
+            title: string;
+            /** Format: uri */
+            image: string | null;
+            synopsis: string | null;
+            genres: string[];
+            /** Format: double */
+            score: number | null;
+            score_count: number | null;
+            source_name: string;
+            source_url: string | null;
+            external_links: components["schemas"]["Link"][];
+            release_date: string | null;
+            runtime_minutes: number | null;
+            episodes: number | null;
+            format: string | null;
+            airing_status: string | null;
+            studios: string[];
+            languages: string[];
+            platforms: string[];
+            country: string | null;
+            cast: components["schemas"]["Cast"][];
+            sequence: components["schemas"]["Sequence"] | null;
+            extras: components["schemas"]["Extra"][];
+            related: components["schemas"]["TitleCard"][];
+            similar: components["schemas"]["TitleCard"][];
+            providers: components["schemas"]["Providers"] | null;
+            time_to_beat: components["schemas"]["TimeToBeat"] | null;
+            seasons: components["schemas"]["Season"][];
+            up_next: components["schemas"]["UpNext"] | null;
+            next_airing: components["schemas"]["NextAiring"] | null;
+            next_part: components["schemas"]["NextPart"] | null;
+        };
         /** @description Body of an undo. */
         Undo: {
             token: string;
+        };
+        /** @description The episode the quick action would record. */
+        UpNext: {
+            season: number;
+            episode: number;
+            title: string;
+            air_date: string | null;
+            released: boolean;
+            /** @description Recording it would be a rewatch. */
+            seen: boolean;
+        };
+        /** @description One entry of a title: one viewing or playthrough. */
+        Viewing: {
+            id: number;
+            status: components["schemas"]["StatusEnum"];
+            /** Format: double */
+            score: number | null;
+            progress: number;
+            /** Format: date-time */
+            start_date: string | null;
+            /** Format: date-time */
+            end_date: string | null;
+            notes: string;
         };
     };
     responses: never;
@@ -707,6 +948,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TagList"];
+                };
+            };
+        };
+    };
+    titles_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+                media_type: string;
+                source: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitleData"];
+                };
+            };
+        };
+    };
+    titles_info_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+                media_type: string;
+                source: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitleInfo"];
                 };
             };
         };

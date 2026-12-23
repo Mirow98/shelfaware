@@ -1,7 +1,7 @@
 import { Check, Minus, Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { formatScore } from '../title'
+import { formatScore, stepScore } from '../title'
 
 /** Sem nota ainda, os botões partem daqui. */
 const START = 7
@@ -23,9 +23,8 @@ export function ScoreStepper({ value, onSave, button, autoFocus }: Props) {
     if (autoFocus) first.current?.focus()
   }, [autoFocus])
 
-  // De meio em meio ponto; uma nota como 7,3 vai para 7,0 ou 7,5.
-  const down = () => setDraft(Math.max(0, Math.ceil(draft * 2) / 2 - 0.5))
-  const up = () => setDraft(Math.min(10, Math.floor(draft * 2) / 2 + 0.5))
+  const down = () => setDraft(stepScore(draft, -1))
+  const up = () => setDraft(stepScore(draft, 1))
 
   return (
     <>

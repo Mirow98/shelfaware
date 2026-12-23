@@ -10,9 +10,11 @@ type Props = {
   title: Pick<Title, 'media_type' | 'title' | 'image'> & { favorite?: boolean }
   /** Sem o ícone da capa desenhada, quando há um botão no lugar dele. */
   bare?: boolean
+  /** Na página do título, onde a capa é grande. */
+  large?: boolean
 }
 
-export function Poster({ title, bare }: Props) {
+export function Poster({ title, bare, large }: Props) {
   // Guarda o endereço que falhou: se a capa mudar, tenta de novo.
   const [failed, setFailed] = useState<string | null>(null)
   const image = title.image !== failed ? title.image : null
@@ -21,9 +23,9 @@ export function Poster({ title, bare }: Props) {
     <div className="relative aspect-2/3 w-full overflow-hidden rounded-t bg-panel">
       {image ? (
         <img
-          {...coverSources(image)}
+          {...coverSources(image, large)}
           alt=""
-          loading="lazy"
+          loading={large ? 'eager' : 'lazy'}
           decoding="async"
           referrerPolicy="no-referrer"
           onError={() => setFailed(image)}

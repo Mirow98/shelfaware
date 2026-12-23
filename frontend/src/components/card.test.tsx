@@ -1,5 +1,4 @@
 import { fireEvent, screen } from '@testing-library/react'
-import { yamtrackUrl } from '../app/yamtrack'
 import i18n from '../i18n'
 import { render } from '../test-render'
 import { Card } from './Card'
@@ -16,6 +15,8 @@ const TITLE: Title = {
   progress: 1,
   finished_at: null,
   quick_action: null,
+  source: 'tmdb',
+  media_id: '7',
   yamtrack_url: '/details/tmdb/movie/1/um-filme',
   colors: null,
   favorite: false,
@@ -30,7 +31,7 @@ describe('card', () => {
   it('links the cover to the title page and names it in full', () => {
     const { container } = render(<Card title={TITLE} />)
 
-    expect(screen.getByRole('link', { name: TITLE.title })).toHaveAttribute('href', yamtrackUrl(TITLE.yamtrack_url))
+    expect(screen.getByRole('link', { name: TITLE.title })).toHaveAttribute('href', '/app/titulo/movie/tmdb/7')
     const image = container.querySelector('img')!
     expect(image).toHaveAttribute('src', 'https://image.tmdb.org/t/p/w342/abc.jpg')
     expect(image).toHaveAttribute('referrerpolicy', 'no-referrer')

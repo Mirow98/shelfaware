@@ -1,0 +1,75 @@
+import { ChevronDown, Bookmark, Check, CircleSlash, Pause, Play, type LucideIcon } from 'lucide-react'
+import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { STATUSES, type Status } from '../../routes/library-search'
+import type { Title } from '../title'
+import { DialogPanel, DialogRoot } from '../ui/dialog'
+import { MenuContent, MenuRadioGroup, MenuRadioItem, MenuRoot, MenuTrigger } from '../ui/menu'
+
+const ICONS: Record<Status, LucideIcon> = {
+  'In progress': Play,
+  Planning: Bookmark,
+  Completed: Check,
+  Paused: Pause,
+  Dropped: CircleSlash,
+}
+
+type Props = { title: Title; saving: boolean; onChange: (status: Status) => void }
+
+/** O status atual, que se troca num menu. */
+export function StatusMenu({ title, saving, onChange }: Props) {
+  const { t } = useTranslation()
+  const [confirming, setConfirming] = useState(false)
+  const Icon = ICONS[title.status]
+
+  const choose = (status: string) => {
+    if (saving || status === title.status) return
+    // Concluir uma série marca todos os episódios lançados: pede confirmação.
+    if (status === 'Completed' && title.media_type === 'tv') return setConfirming(true)
+    onChange(status as Status)
+  }
+
+  return (
+    <>
+      <MenuRoot>
+        <MenuTrigger
+          aria-label={`${t('card.status')}: ${t(`status.${title.status}`)}`}
+          aria-busy={saving}
+          className="flex h-12 w-full items-center gap-3 rounded-lg bg-white/10 px-4 font-semibold hover:bg-white/15"
+        >
+          <Icon size={18} aria-hidden="true" />
+          <span className="flex-1 text-left">{saving ? t('card.saving') : t(`status.${title.status}`)}</span>
+          <ChevronDown size={16} aria-hidden="true" />
+        </MenuTrigger>
+        <MenuContent>
+          <MenuRadioGroup value={title.status} onValueChange={choose}>
+            {STATUSES.map((status) => (
+              <MenuRadioItem key={status} value={status}>
+                {t(`status.${status}`)}
+              </MenuRadioItem>
+            ))}
+          </MenuRadioGroup>
+        </MenuContent>
+      </MenuRoot>
+      <DialogRoot open={confirming} onOpenChange={setConfirming}>
+        <DialogPanel title={title.title} description={t('card.completeSeries')} closeLabel={t('common.close')}>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setConfirming(false)
+                onChange('Completed')
+              }}
+              className="h-11 rounded-lg bg-ink px-4 text-sm font-semibold text-sidebar"
+            >
+              {t('card.completeConfirm')}
+            </button>
+            <button type="button" onClick={() => setConfirming(false)} className="h-11 rounded-lg bg-control px-4 text-sm font-semibold">
+              {t('common.cancel')}
+            </button>
+          </div>
+        </DialogPanel>
+      </DialogRoot>
+    </>
+  )
+}

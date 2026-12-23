@@ -4,7 +4,7 @@ import type { QuickAction } from '../../app/record'
 import { asksAmount, QUICK_ICONS } from './quick'
 
 const MAIN = 'flex h-11 flex-none items-center justify-center gap-2 rounded-lg bg-ink px-4 text-sm font-semibold text-sidebar aria-disabled:opacity-60'
-const FIELD = 'h-11 w-24 rounded-lg bg-bg px-3'
+const FIELD = 'h-11 w-24 rounded-lg bg-bg px-3 ring-1 ring-white/20'
 
 type Props = {
   kind: QuickAction

@@ -439,6 +439,70 @@ paths:
               schema:
                 $ref: '#/components/schemas/TagList'
           description: ''
+  /api/shelfaware/v1/titles/{media_type}/{source}/{media_id}/:
+    get:
+      operationId: titles_retrieve
+      description: Return viewings and numbers; reads the database only.
+      parameters:
+      - in: path
+        name: media_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: media_type
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: source
+        schema:
+          type: string
+        required: true
+      tags:
+      - titles
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TitleData'
+          description: ''
+  /api/shelfaware/v1/titles/{media_type}/{source}/{media_id}/info/:
+    get:
+      operationId: titles_info_retrieve
+      description: Return facts, synopsis and related titles.
+      parameters:
+      - in: path
+        name: media_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: media_type
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: source
+        schema:
+          type: string
+        required: true
+      tags:
+      - titles
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TitleInfo'
+          description: ''
 components:
   schemas:
     Add:
@@ -475,6 +539,22 @@ components:
       required:
       - entry_id
       - title
+    Cast:
+      type: object
+      description: Someone in the cast.
+      properties:
+        name:
+          type: string
+        character:
+          type: string
+        image:
+          type: string
+          format: uri
+          nullable: true
+      required:
+      - character
+      - image
+      - name
     CoverColors:
       type: object
       description: Colours taken from a cover, used to draw the book spine.
@@ -489,6 +569,84 @@ components:
       - accent
       - background
       - text
+    Extra:
+      type: object
+      description: An expansion or another edition of a game.
+      properties:
+        media_type:
+          $ref: '#/components/schemas/MediaTypeEnum'
+        source:
+          type: string
+        media_id:
+          type: string
+        title:
+          type: string
+        image:
+          type: string
+          format: uri
+          nullable: true
+        item_id:
+          type: integer
+          nullable: true
+        status:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        progress:
+          type: integer
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        release_date:
+          type: string
+          nullable: true
+        kind:
+          $ref: '#/components/schemas/KindEnum'
+      required:
+      - finished_at
+      - image
+      - item_id
+      - kind
+      - media_id
+      - media_type
+      - progress
+      - release_date
+      - source
+      - status
+      - title
+    KindEnum:
+      enum:
+      - parent
+      - remake
+      - remaster
+      - expanded
+      - standalone
+      - expansion
+      - dlc
+      type: string
+      description: |-
+        * `parent` - parent
+        * `remake` - remake
+        * `remaster` - remaster
+        * `expanded` - expanded
+        * `standalone` - standalone
+        * `expansion` - expansion
+        * `dlc` - dlc
+    KindsEnum:
+      enum:
+      - subscription
+      - free
+      - rent
+      - buy
+      type: string
+      description: |-
+        * `subscription` - subscription
+        * `free` - free
+        * `rent` - rent
+        * `buy` - buy
     Library:
       type: object
       description: Response of the library endpoint.
@@ -517,6 +675,18 @@ components:
       - next_offset
       - results
       - total
+    Link:
+      type: object
+      description: A page about the title elsewhere.
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+          format: uri
+      required:
+      - name
+      - url
     List:
       type: object
       description: One of the user's lists, seen from a title.
@@ -608,9 +778,108 @@ components:
         * `book` - book
         * `comic` - comic
         * `boardgame` - boardgame
+    NextAiring:
+      type: object
+      description: The next episode still to air.
+      properties:
+        season:
+          type: integer
+        episode:
+          type: integer
+        title:
+          type: string
+        air_date:
+          type: string
+          nullable: true
+      required:
+      - air_date
+      - episode
+      - season
+      - title
+    NextPart:
+      type: object
+      description: The movie that continues this one.
+      properties:
+        media_type:
+          $ref: '#/components/schemas/MediaTypeEnum'
+        source:
+          type: string
+        media_id:
+          type: string
+        title:
+          type: string
+        image:
+          type: string
+          format: uri
+          nullable: true
+        item_id:
+          type: integer
+          nullable: true
+        status:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        progress:
+          type: integer
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        release_date:
+          type: string
+          nullable: true
+      required:
+      - finished_at
+      - image
+      - item_id
+      - media_id
+      - media_type
+      - progress
+      - release_date
+      - source
+      - status
+      - title
     NullEnum:
       enum:
       - null
+    Numbers:
+      type: object
+      description: What the user did with a title, summed up. Games count in minutes.
+      properties:
+        times:
+          type: integer
+          description: Completed viewings.
+        watched:
+          type: integer
+          description: Episodes, or minutes played, this time around.
+        consumed:
+          type: integer
+          description: The same, repeats included.
+        first:
+          type: string
+          format: date-time
+          nullable: true
+        last:
+          type: string
+          format: date-time
+          nullable: true
+        this_week:
+          type: integer
+          nullable: true
+        last_session:
+          allOf:
+          - $ref: '#/components/schemas/Session'
+          nullable: true
+      required:
+      - consumed
+      - first
+      - last
+      - last_session
+      - this_week
+      - times
+      - watched
     PatchedTitleChange:
       type: object
       description: What can be changed on a title; only the fields sent are touched.
@@ -641,6 +910,20 @@ components:
           maximum: 100000
           minimum: 1
           description: Minutes for games, pages for books; ignored by the others.
+    Providers:
+      type: object
+      description: Where to watch; a null region means the user has not chosen one.
+      properties:
+        region:
+          type: string
+          nullable: true
+        services:
+          type: array
+          items:
+            $ref: '#/components/schemas/Service'
+      required:
+      - region
+      - services
     QuickActionEnum:
       enum:
       - chapter
@@ -738,6 +1021,71 @@ components:
       - status
       - title
       - yamtrack_url
+    Season:
+      type: object
+      description: A season and how much of it was watched.
+      properties:
+        number:
+          type: integer
+          description: 0 holds the specials.
+        name:
+          type: string
+        episodes:
+          type: integer
+        watched:
+          type: integer
+        first_air_date:
+          type: string
+          nullable: true
+      required:
+      - episodes
+      - first_air_date
+      - name
+      - number
+      - watched
+    Sequence:
+      type: object
+      description: A collection or series of titles, in release order.
+      properties:
+        name:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TitleCard'
+      required:
+      - items
+      - name
+    Service:
+      type: object
+      description: A service where the title can be watched.
+      properties:
+        name:
+          type: string
+        logo:
+          type: string
+          format: uri
+          nullable: true
+        kinds:
+          type: array
+          items:
+            $ref: '#/components/schemas/KindsEnum'
+      required:
+      - kinds
+      - logo
+      - name
+    Session:
+      type: object
+      description: The last time a game was played.
+      properties:
+        date:
+          type: string
+          format: date-time
+        minutes:
+          type: integer
+      required:
+      - date
+      - minutes
     StatusEnum:
       enum:
       - Completed
@@ -762,6 +1110,23 @@ components:
             type: string
       required:
       - results
+    TimeToBeat:
+      type: object
+      description: Minutes to finish a game.
+      properties:
+        story:
+          type: integer
+          nullable: true
+        normal:
+          type: integer
+          nullable: true
+        complete:
+          type: integer
+          nullable: true
+      required:
+      - complete
+      - normal
+      - story
     Title:
       type: object
       description: One title of the library.
@@ -770,6 +1135,10 @@ components:
           type: integer
         media_type:
           $ref: '#/components/schemas/MediaTypeEnum'
+        source:
+          type: string
+        media_id:
+          type: string
         title:
           type: string
         image:
@@ -811,14 +1180,224 @@ components:
       - finished_at
       - id
       - image
+      - media_id
       - media_type
       - progress
       - quick_action
       - score
+      - source
       - status
       - tags
       - title
       - yamtrack_url
+    TitleCard:
+      type: object
+      description: A related title, with what the user already has of it.
+      properties:
+        media_type:
+          $ref: '#/components/schemas/MediaTypeEnum'
+        source:
+          type: string
+        media_id:
+          type: string
+        title:
+          type: string
+        image:
+          type: string
+          format: uri
+          nullable: true
+        item_id:
+          type: integer
+          nullable: true
+        status:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        progress:
+          type: integer
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        release_date:
+          type: string
+          nullable: true
+      required:
+      - finished_at
+      - image
+      - item_id
+      - media_id
+      - media_type
+      - progress
+      - release_date
+      - source
+      - status
+      - title
+    TitleData:
+      type: object
+      description: What the user did with a title.
+      properties:
+        track_time:
+          type: boolean
+          description: Whether dates carry a time of day.
+        title:
+          allOf:
+          - $ref: '#/components/schemas/Title'
+          nullable: true
+          description: Null when not in the library.
+        viewings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Viewing'
+          description: Latest first.
+        numbers:
+          allOf:
+          - $ref: '#/components/schemas/Numbers'
+          nullable: true
+      required:
+      - numbers
+      - title
+      - track_time
+      - viewings
+    TitleInfo:
+      type: object
+      description: What the provider says about a title.
+      properties:
+        title:
+          type: string
+        image:
+          type: string
+          format: uri
+          nullable: true
+        synopsis:
+          type: string
+          nullable: true
+        genres:
+          type: array
+          items:
+            type: string
+        score:
+          type: number
+          format: double
+          nullable: true
+        score_count:
+          type: integer
+          nullable: true
+        source_name:
+          type: string
+        source_url:
+          type: string
+          nullable: true
+        external_links:
+          type: array
+          items:
+            $ref: '#/components/schemas/Link'
+        release_date:
+          type: string
+          nullable: true
+        runtime_minutes:
+          type: integer
+          nullable: true
+        episodes:
+          type: integer
+          nullable: true
+        format:
+          type: string
+          nullable: true
+        airing_status:
+          type: string
+          nullable: true
+        studios:
+          type: array
+          items:
+            type: string
+        languages:
+          type: array
+          items:
+            type: string
+        platforms:
+          type: array
+          items:
+            type: string
+        country:
+          type: string
+          nullable: true
+        cast:
+          type: array
+          items:
+            $ref: '#/components/schemas/Cast'
+        sequence:
+          allOf:
+          - $ref: '#/components/schemas/Sequence'
+          nullable: true
+        extras:
+          type: array
+          items:
+            $ref: '#/components/schemas/Extra'
+        related:
+          type: array
+          items:
+            $ref: '#/components/schemas/TitleCard'
+        similar:
+          type: array
+          items:
+            $ref: '#/components/schemas/TitleCard'
+        providers:
+          allOf:
+          - $ref: '#/components/schemas/Providers'
+          nullable: true
+        time_to_beat:
+          allOf:
+          - $ref: '#/components/schemas/TimeToBeat'
+          nullable: true
+        seasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/Season'
+        up_next:
+          allOf:
+          - $ref: '#/components/schemas/UpNext'
+          nullable: true
+        next_airing:
+          allOf:
+          - $ref: '#/components/schemas/NextAiring'
+          nullable: true
+        next_part:
+          allOf:
+          - $ref: '#/components/schemas/NextPart'
+          nullable: true
+      required:
+      - airing_status
+      - cast
+      - country
+      - episodes
+      - external_links
+      - extras
+      - format
+      - genres
+      - image
+      - languages
+      - next_airing
+      - next_part
+      - platforms
+      - providers
+      - related
+      - release_date
+      - runtime_minutes
+      - score
+      - score_count
+      - seasons
+      - sequence
+      - similar
+      - source_name
+      - source_url
+      - studios
+      - synopsis
+      - time_to_beat
+      - title
+      - up_next
     Undo:
       type: object
       description: Body of an undo.
@@ -827,6 +1406,63 @@ components:
           type: string
       required:
       - token
+    UpNext:
+      type: object
+      description: The episode the quick action would record.
+      properties:
+        season:
+          type: integer
+        episode:
+          type: integer
+        title:
+          type: string
+        air_date:
+          type: string
+          nullable: true
+        released:
+          type: boolean
+        seen:
+          type: boolean
+          description: Recording it would be a rewatch.
+      required:
+      - air_date
+      - episode
+      - released
+      - season
+      - seen
+      - title
+    Viewing:
+      type: object
+      description: 'One entry of a title: one viewing or playthrough.'
+      properties:
+        id:
+          type: integer
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        score:
+          type: number
+          format: double
+          nullable: true
+        progress:
+          type: integer
+        start_date:
+          type: string
+          format: date-time
+          nullable: true
+        end_date:
+          type: string
+          format: date-time
+          nullable: true
+        notes:
+          type: string
+      required:
+      - end_date
+      - id
+      - notes
+      - progress
+      - score
+      - start_date
+      - status
   securitySchemes:
     XSessionTokenAuth:
       type: apiKey

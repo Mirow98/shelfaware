@@ -1,0 +1,40 @@
+// A página de um título: o que a pessoa fez (só banco) e o que o provedor diz,
+// pedidos à parte para um provedor lento não segurar os dados de quem usa.
+import { useQuery } from '@tanstack/react-query'
+import { api } from '../api/client'
+import type { components } from '../api/schema'
+import { unwrap } from './session'
+
+export type TitleData = components['schemas']['TitleData']
+export type TitleInfo = components['schemas']['TitleInfo']
+export type TitleCard = components['schemas']['TitleCard']
+
+/** O que identifica um título, na biblioteca ou fora dela. */
+export type Identity = { media_type: string; source: string; media_id: string }
+
+const key = (kind: string, { media_type, source, media_id }: Identity) => [kind, media_type, source, media_id]
+
+export function useTitleData(identity: Identity) {
+  return useQuery({
+    queryKey: key('title', identity),
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/shelfaware/v1/titles/{media_type}/{source}/{media_id}/', {
+          params: { path: identity },
+        }),
+      ),
+  })
+}
+
+export function useTitleInfo(identity: Identity) {
+  return useQuery({
+    queryKey: key('title-info', identity),
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/shelfaware/v1/titles/{media_type}/{source}/{media_id}/info/', {
+          params: { path: identity },
+        }),
+      ),
+    staleTime: 5 * 60 * 1000,
+  })
+}

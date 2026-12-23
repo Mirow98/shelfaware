@@ -15,6 +15,8 @@ const ALIEN: Title = {
   progress: 1,
   finished_at: null,
   quick_action: null,
+  source: 'tmdb',
+  media_id: '7',
   yamtrack_url: '/details/7',
   colors: null,
   favorite: false,

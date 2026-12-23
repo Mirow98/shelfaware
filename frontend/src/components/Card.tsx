@@ -1,7 +1,7 @@
 import { Heart, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { yamtrackUrl } from '../app/yamtrack'
 import { CardActions } from './card/CardActions'
+import { CoverLink } from './CoverLink'
 import { MediaIcon } from './icons'
 import { mediaColor } from './media'
 import { Poster } from './Poster'
@@ -28,10 +28,9 @@ export function Card({ title }: { title: Title }) {
       <div className="px-[9px]">
         {/* A capa sobe sozinha: os vizinhos não se mexem. */}
         <div className="relative transition-transform group-hover:-translate-y-1.5 group-has-[:focus-visible]:-translate-y-1.5">
-          {/* Até a página do título existir (fatia 3), abre a do Yamtrack. */}
-          <a href={yamtrackUrl(title.yamtrack_url)} aria-label={title.title} className="block rounded-t">
+          <CoverLink item={title} className="block rounded-t">
             <Poster title={title} />
-          </a>
+          </CoverLink>
           <CardActions title={title} />
         </div>
       </div>

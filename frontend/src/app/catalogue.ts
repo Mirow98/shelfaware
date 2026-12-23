@@ -9,6 +9,8 @@ import { useNotify } from './notify'
 import { endSession, HttpError, SessionExpired, unwrap, type Me } from './session'
 
 export type Result = components['schemas']['SearchResult']
+/** O que basta saber de um título para acrescentá-lo. */
+export type Addable = Pick<Result, 'media_type' | 'source' | 'media_id' | 'title'>
 type Page = components['schemas']['Search']
 
 /** Só busca depois de enviado o texto: nada vai ao provedor enquanto se digita. */
@@ -38,7 +40,7 @@ export function useAdd() {
   const { t } = useTranslation()
 
   /** Marca o resultado, nas buscas já feitas, como estando ou não na biblioteca. */
-  const mark = (result: Result, item_id: number | null, status: Status | null) =>
+  const mark = (result: Addable, item_id: number | null, status: Status | null) =>
     client.setQueriesData<InfiniteData<Page>>({ queryKey: ['search', result.media_type] }, (data) =>
       data
         ? {
@@ -54,7 +56,7 @@ export function useAdd() {
     )
 
   // Fora de um useMutation: o resultado pode já ter saído da tela.
-  const undo = async (result: Result, entry: number) => {
+  const undo = async (result: Addable, entry: number) => {
     const { response } = await api.DELETE('/api/shelfaware/v1/entries/{media_type}/{entry_id}/', {
       params: { path: { media_type: result.media_type, entry_id: entry } },
     })
@@ -65,7 +67,7 @@ export function useAdd() {
   }
 
   return useMutation({
-    mutationFn: async ({ result, status }: { result: Result; status: Status }) =>
+    mutationFn: async ({ result, status }: { result: Addable; status: Status }) =>
       unwrap(
         await api.POST('/api/shelfaware/v1/library/', {
           body: {

@@ -23,6 +23,8 @@ const added = {
   progress: 0,
   finished_at: null,
   quick_action: 'episode',
+  source: 'tmdb',
+  media_id: '7',
   yamtrack_url: '/details/9',
   colors: null,
   favorite: false,

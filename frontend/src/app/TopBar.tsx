@@ -4,6 +4,7 @@ import { ArrowDownUp, Bell, ChevronDown, LayoutGrid, Link2, LogOut, Search, Sett
 import { useTranslation } from 'react-i18next'
 import { logout } from '../api/auth'
 import { MediaIcon } from '../components/icons'
+import { BackButton } from '../components/title/BackButton'
 import {
   MenuContent,
   MenuItem,
@@ -116,11 +117,27 @@ export function TopBar() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
   const section = ALL_SECTIONS.find((item) => item.path !== '/' && pathname.endsWith(item.path)) ?? HOME
 
+  // Na página de um título a barra fica por cima do fundo colorido, sem rolar
+  // junto; no celular a própria página desenha a dela.
+  const onTitle = pathname.includes('/titulo/')
+
   return (
-    <header className="sticky top-0 z-20 flex min-h-17 items-center gap-2.5 bg-bg px-4 py-3 md:px-7">
-      <h1 className="min-w-0 flex-1 truncate text-xl leading-8 font-bold min-[400px]:text-[26px] [font-stretch:108%]">
-        {t(section.label)}
-      </h1>
+    <header
+      className={
+        onTitle
+          ? 'absolute inset-x-0 top-0 z-20 hidden min-h-17 items-center gap-2.5 px-7 py-3 md:flex'
+          : 'sticky top-0 z-20 flex min-h-17 items-center gap-2.5 bg-bg px-4 py-3 md:px-7'
+      }
+    >
+      {onTitle ? (
+        <div className="flex min-w-0 flex-1">
+          <BackButton />
+        </div>
+      ) : (
+        <h1 className="min-w-0 flex-1 truncate text-xl leading-8 font-bold min-[400px]:text-[26px] [font-stretch:108%]">
+          {t(section.label)}
+        </h1>
+      )}
       <Link
         to={SEARCH.path}
         aria-label={t('nav.search')}

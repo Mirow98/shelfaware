@@ -7,6 +7,7 @@ import { Home } from './routes/home'
 import { Library } from './routes/library'
 import { parseLibrarySearch } from './routes/library-search'
 import { Pending } from './routes/pending'
+import { TitlePage } from './routes/title'
 
 const rootRoute = createRootRoute({
   component: () => (
@@ -31,6 +32,11 @@ const routes = [
     validateSearch: parseLibrarySearch,
     component: Library,
   }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/titulo/$media/$source/$id',
+    component: TitlePage,
+  }),
   // "Buscar" é a Biblioteca com o campo de busca em foco.
   createRoute({
     getParentRoute: () => rootRoute,
@@ -52,7 +58,8 @@ const routeTree = rootRoute.addChildren(routes)
 
 /** O histórico só é trocado nos testes. */
 export function createAppRouter(history?: RouterHistory) {
-  return createRouter({ routeTree, basepath: '/app', history })
+  // Voltar de uma página de título cai no mesmo ponto da lista.
+  return createRouter({ routeTree, basepath: '/app', history, scrollRestoration: true })
 }
 
 declare module '@tanstack/react-router' {

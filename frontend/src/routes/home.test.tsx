@@ -12,6 +12,8 @@ const title = (id: number, media_type: string, name: string) => ({
   progress: 0,
   finished_at: null,
   quick_action: null,
+  source: 'tmdb',
+  media_id: '7',
   yamtrack_url: `/details/${id}`,
   colors: null,
   favorite: false,

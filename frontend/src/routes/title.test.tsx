@@ -1,0 +1,210 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { TitleData, TitleInfo } from '../app/titleData'
+import { ME, mockServer, renderApp } from '../test-app'
+import type { Title } from '../components/title'
+
+const SHOW: Title = {
+  id: 5,
+  media_type: 'tv',
+  source: 'tmdb',
+  media_id: '8',
+  title: 'O Farol Sete',
+  image: null,
+  status: 'In progress',
+  score: 8.5,
+  progress: 3,
+  finished_at: null,
+  quick_action: 'episode',
+  yamtrack_url: '/details/tmdb/tv/8/o-farol-sete',
+  colors: null,
+  favorite: true,
+  tags: ['ver a dois'],
+}
+
+const DATA: TitleData = {
+  track_time: true,
+  title: SHOW,
+  viewings: [],
+  numbers: {
+    times: 0,
+    watched: 11,
+    consumed: 11,
+    first: '2025-11-03T20:00:00-03:00',
+    last: '2025-12-16T20:00:00-03:00',
+    this_week: null,
+    last_session: null,
+  },
+}
+
+const INFO: TitleInfo = {
+  title: 'O Farol Sete',
+  image: null,
+  synopsis: 'Irene aceita o posto de faroleira.',
+  genres: ['Suspense'],
+  score: 8.3,
+  score_count: 1204,
+  source_name: 'The Movie Database',
+  source_url: null,
+  external_links: [],
+  release_date: '2025-10-01',
+  runtime_minutes: 48,
+  episodes: 18,
+  format: 'TV',
+  airing_status: 'Returning Series',
+  studios: ['Cabo Branco Filmes'],
+  languages: ['Portuguese'],
+  platforms: [],
+  country: null,
+  cast: [],
+  sequence: null,
+  extras: [],
+  related: [],
+  similar: [],
+  providers: null,
+  time_to_beat: null,
+  seasons: [
+    { number: 1, name: 'Temporada 1', episodes: 8, watched: 8, first_air_date: '2025-10-01' },
+    { number: 2, name: 'Temporada 2', episodes: 10, watched: 3, first_air_date: '2025-12-01' },
+  ],
+  up_next: { season: 2, episode: 4, title: 'A lâmpada apagada', air_date: '2025-12-22', released: true, seen: false },
+  next_airing: null,
+  next_part: null,
+}
+
+type Options = { data?: TitleData; info?: [number, unknown]; }
+
+function server({ data = DATA, info = [200, INFO] }: Options = {}) {
+  const sent: [string, string, unknown][] = []
+  const calls = mockServer((path, method, _url, body) => {
+    if (path.endsWith('/me/')) return [200, ME]
+    if (path.endsWith('/info/')) return info as [number, unknown]
+    if (path.includes('/titles/')) return [200, data]
+    if (method !== 'GET') sent.push([method, path, body ? JSON.parse(body) : null])
+    if (path.endsWith('/progress/')) return [200, { title: SHOW, season: 2, episode: 4, undo: 'token' }]
+    if (method === 'PATCH') return [200, { ...SHOW, ...JSON.parse(body) }]
+    if (method === 'POST') return [201, { title: SHOW, entry_id: 3 }]
+    return [200, { results: [] }]
+  })
+  return { calls, sent }
+}
+
+const PATH = '/titulo/tv/tmdb/8'
+
+beforeEach(() => {
+  localStorage.clear()
+  // Tela larga: o painel fica ao lado, no topo.
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) => ({ matches: query.includes('min-width'), media: query, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList,
+  )
+  vi.stubGlobal('scrollTo', () => {})
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+describe('title page', () => {
+  it('shows the facts, the numbers and what comes next', async () => {
+    server()
+    await renderApp(PATH)
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'O Farol Sete' })).toBeInTheDocument()
+    expect(await screen.findByText('Cabo Branco Filmes')).toBeInTheDocument()
+    expect(screen.getByText('No ar desde 2025')).toBeInTheDocument()
+    expect(screen.getByText('48 min por episódio')).toBeInTheDocument()
+    expect(screen.getByText('TMDB, 1.204 votos')).toBeInTheDocument()
+    expect(screen.getByText('11 de 18 episódios')).toBeInTheDocument()
+    expect(screen.getByText('faltam 7')).toBeInTheDocument()
+    expect(screen.getByText('T2 E4, A lâmpada apagada')).toBeInTheDocument()
+  })
+
+  it('records the episode the button names', async () => {
+    const { sent } = server()
+    await renderApp(PATH)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Marcar T2 E4 como visto' }))
+
+    expect(await screen.findByText('O Farol Sete: T2 E4 visto.')).toBeInTheDocument()
+    expect(sent[0]).toEqual(['POST', '/api/shelfaware/v1/items/5/progress/', {}])
+  })
+
+  it('says when there is nothing left to watch', async () => {
+    const { sent } = server({ info: [200, { ...INFO, up_next: null }] })
+    await renderApp(PATH)
+
+    const button = await screen.findByRole('button', { name: 'Você está em dia' })
+    await userEvent.click(button)
+
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    expect(sent).toEqual([])
+  })
+
+  it('confirms before completing a series', async () => {
+    const { sent } = server()
+    await renderApp(PATH)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Status: Em andamento' }))
+    await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Concluído' }))
+    expect(sent).toEqual([])
+    await userEvent.click(await screen.findByRole('button', { name: 'Marcar como concluída' }))
+
+    expect(sent).toEqual([['PATCH', '/api/shelfaware/v1/items/5/', { status: 'Completed' }]])
+  })
+
+  it('saves the own score only after the check', async () => {
+    const { sent } = server()
+    await renderApp(PATH)
+    const score = await screen.findByRole('group', { name: 'Nota' })
+
+    await userEvent.click(within(score).getByRole('button', { name: 'Aumentar nota' }))
+    expect(sent).toEqual([])
+    await userEvent.click(within(score).getByRole('button', { name: 'Salvar nota' }))
+
+    expect(sent).toEqual([['PATCH', '/api/shelfaware/v1/items/5/', { score: 9 }]])
+  })
+
+  it('keeps the user data when the provider fails', async () => {
+    server({ info: [503, { detail: 'provider_unavailable', provider: 'The Movie Database' }] })
+    await renderApp(PATH)
+
+    expect(await screen.findByText('The Movie Database não respondeu.')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'O Farol Sete' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Status: Em andamento' })).toBeInTheDocument()
+    expect(screen.getByText('11 episódios')).toBeInTheDocument()
+  })
+
+  it('offers to add a title that is not in the library', async () => {
+    const { sent } = server({ data: { track_time: true, title: null, viewings: [], numbers: null } })
+    await renderApp(PATH)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Adicionar: O Farol Sete' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Na fila' }))
+
+    expect(sent[0]).toEqual([
+      'POST',
+      '/api/shelfaware/v1/library/',
+      { media_type: 'tv', source: 'tmdb', media_id: '8', status: 'Planning' },
+    ])
+    expect(screen.queryByRole('button', { name: /^Status/ })).not.toBeInTheDocument()
+  })
+
+  it('says when the title does not exist', async () => {
+    server({ data: { track_time: true, title: null, viewings: [], numbers: null }, info: [404, { detail: 'not_found' }] })
+    await renderApp(PATH)
+
+    const alert = await screen.findByRole('alert')
+    expect(within(alert).getByText('Título não encontrado.')).toBeInTheDocument()
+  })
+
+  it('opens the library filtered by a tag', async () => {
+    server()
+    const { history } = await renderApp(PATH)
+
+    await userEvent.click(await screen.findByRole('link', { name: 'Ver na Biblioteca os títulos com a tag ver a dois' }))
+
+    expect(history.location.pathname).toBe('/app/biblioteca')
+    expect(new URLSearchParams(history.location.search).get('tags')).toBe('["ver a dois"]')
+  })
+})

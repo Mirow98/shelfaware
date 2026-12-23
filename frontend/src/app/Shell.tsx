@@ -9,7 +9,7 @@ export function Shell({ children }: { children: ReactNode }) {
     <MediaProvider>
       <div className="flex min-h-dvh">
         <Sidebar />
-        <div className="min-w-0 flex-1 pb-24 md:pb-16">
+        <div className="relative min-w-0 flex-1 pb-24 md:pb-16">
           <TopBar />
           <main>{children}</main>
         </div>

@@ -4,13 +4,14 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import type { components } from '../api/schema'
 import type { Title } from '../components/title'
+import type { TitleData } from './titleData'
 import { useNotify } from './notify'
 import { HttpError, SessionExpired, unwrap } from './session'
 
 type Change = components['schemas']['PatchedTitleChange']
 type Titles = { results: Title[] }
 
-/** Aplica a mudança ao título em todas as listas guardadas, simples ou em páginas. */
+/** Aplica a mudança ao título nas listas guardadas e na página dele. */
 export function patchTitles(client: QueryClient, id: number, change: Partial<Title>) {
   const patch = <T extends Titles>(list: T): T => ({
     ...list,
@@ -20,14 +21,19 @@ export function patchTitles(client: QueryClient, id: number, change: Partial<Tit
     if (!data) return data
     return 'pages' in data ? { ...data, pages: data.pages.map(patch) } : patch(data)
   })
+  client.setQueriesData<TitleData>({ queryKey: ['title'] }, (data) =>
+    data?.title?.id === id ? { ...data, title: { ...data.title, ...change } } : data,
+  )
 }
 
-/** Refaz as listas: filtros e ordenação podem ter mudado de resultado. */
+/** Refaz as listas e as páginas: filtros, números e próximo episódio mudam. */
 export function useRefreshLibrary() {
   const client = useQueryClient()
   return () => {
     void client.invalidateQueries({ queryKey: ['library'] })
     void client.invalidateQueries({ queryKey: ['tags'] })
+    void client.invalidateQueries({ queryKey: ['title'] })
+    void client.invalidateQueries({ queryKey: ['title-info'] })
   }
 }
 
@@ -48,6 +54,7 @@ export function useTitleChange() {
     onMutate: async ({ title, change }) => {
       // Uma leitura em andamento traria o valor antigo por cima.
       await client.cancelQueries({ queryKey: ['library'] })
+      await client.cancelQueries({ queryKey: ['title'] })
       // O status espera a resposta: pode depender do provedor, e mexe em
       // progresso e datas.
       const { status: _, ...now } = change

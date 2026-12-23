@@ -15,6 +15,8 @@ const titles = (count: number, prefix = 'Título'): Title[] =>
     progress: 0,
     finished_at: null,
     quick_action: null,
+    source: 'tmdb',
+    media_id: '7',
     yamtrack_url: `/details/${index + 1}`,
     colors: null,
     favorite: false,

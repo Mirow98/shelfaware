@@ -8,6 +8,12 @@ export function formatScore(score: number, language: string): string {
   return new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(score)
 }
 
+/** Meio ponto para cima ou para baixo; 7,3 vai para 7,0 ou 7,5. */
+export function stepScore(value: number, by: 1 | -1): number {
+  const next = by > 0 ? Math.floor(value * 2) / 2 + 0.5 : Math.ceil(value * 2) / 2 - 0.5
+  return Math.min(10, Math.max(0, next))
+}
+
 /** A linha curta sob o título: onde a pessoa está, ou o status. */
 export function detailText(title: Title, t: TFunction): string {
   const { media_type, status, progress } = title
