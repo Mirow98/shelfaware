@@ -1,6 +1,6 @@
 # Spec 0010: Calendário and Dashboard (slice 5)
 
-- **Status:** Approved by the owner on 2026-12-23; part A implemented, waiting for the owner's use; part B not started
+- **Status:** Approved by the owner on 2026-12-23; part A implemented and used; part B implemented, waiting for the owner's use
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md), [spec 0004](0004-home.md), [direcionamento.md](../direcionamento.md), [visao.md](../visao.md). Screens: `Calendario`, `Dashboard`, `Celular-Calendario` and `Celular-Dashboard` in the design mock, approved on 2026-12-23. They are newer than the frozen copy in [mock/](../mock/README.md). Numbers 0005-0009 belong to the streaming specs, on another branch.
@@ -352,6 +352,17 @@ One added table (migration `shelfaware.0006`); removing the routes and pages rol
 - In the browser, on the copy: 360, 390, 768, 1024 and 1440 px with no horizontal scroll; a day with 274 movies; an empty month; marking and undoing a release; the journal with 191 titles planned on one day; keyboard; pt-BR and English.
 - The media name in the top bar is now short ("Todas") below 1024 px: at 768 px it cut "Calendário".
 - Added on the way: `can_mark`, `status` and `yamtrack_url` in the answer of `calendar/`, and the month picker of Início, which now takes a last month.
+- Not checked: a screen reader, a real phone, the image.
+
+## Part B verification (2026-12-23)
+
+- Fork and Yamtrack tests: 1001, 999 passing. The failures depend on the internet: `test_hardcover_book`, as before, and one of the AniBridge mapping tests, which passes when run alone. Front: 180, type check and build. No Yamtrack file changed; one migration, `shelfaware.0006`.
+- On a copy of the database: every Dashboard route answers in 10 to 60 ms. Each year equals the sum of its months on "Seu mês", and the status table equals Biblioteca.
+- Genre fill: 1,157 titles, 1,155 with genres and 2 without. Timed on an empty cache with 100 of them: 41 s, about 8 minutes for all. Durations: 191 asked, 89 unknown.
+- In the browser: 360, 390, 768, 1024 and 1440 px with no horizontal page scroll (on 360 px the status table scrolls inside its box); the score list does not move the page; keyboard, including the habit grid by arrows; a status opens Biblioteca; pt-BR and English.
+- Fixed during the check: in "Tudo" the media that took most time came from the chart, which leaves undated hours out, and named films instead of games. It now comes from the totals (`media_minutes`).
+- Added beyond the requirements: with one media chosen, the numbers the mock shows (days with a film, series or anime completed, games played); a game marked finished in a year counts among its titles; a planned series with no runtime takes the middle runtime of its first season; a chart with no dated hours gives way to a line saying so.
+- What the owner's data shows: 424 movies of 2020 are all dated in December (the import's dates); "Tudo" has 3,864 h with no year; of 191 planned titles 102 have a known duration, about 3,030 h, of which 1,486 are IGDB's figure for Ark.
 - Not checked: a screen reader, a real phone, the image.
 
 ## Risks

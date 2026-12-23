@@ -23,11 +23,13 @@ src/
 │   ├── home.py                  # seções do Início: mês, continuar, lançamentos e a disposição salva
 │   ├── activity.py              # o que foi visto, jogado e lido em cada dia (vale para o mês, o Calendário e a página do título)
 │   ├── agenda.py                # um mês do Calendário: lançamentos, consumo e o que entrou em "Quero ver"
+│   ├── stats.py                 # os números do Dashboard (um ano ou tudo), com a mesma regra de tempo do mês
 │   ├── actions.py               # tudo que grava, pelas regras dos modelos do Yamtrack
 │   ├── catalogue.py             # busca no catálogo online (provedores do Yamtrack)
 │   ├── covers.py, durations.py  # cores das lombadas e durações, buscadas em segundo plano
-│   ├── tasks.py                 # as tarefas do Celery que chamam as duas
-│   ├── management/commands/     # comandos próprios (compute_cover_colors, fetch_durations)
+│   ├── info.py                  # gêneros e número de episódios, também em segundo plano
+│   ├── tasks.py                 # as tarefas do Celery que chamam as três
+│   ├── management/commands/     # comandos próprios (compute_cover_colors, fetch_durations, fetch_info)
 │   ├── spa.py                   # serve o build do front na rota /app/
 │   ├── static/shelfaware/app/   # build do front (gerado, fora do git)
 │   └── tests/
@@ -38,7 +40,7 @@ src/
 frontend/                            # front novo: React + TypeScript + Vite (ver direcionamento.md)
 ├── src/api/                         # cliente tipado (schema.d.ts gerado), CSRF e login headless
 ├── src/app/                         # casca: sessão, menus, barra superior, consultas
-├── src/components/                  # peças: pôster, card (card/), estante (shelf/), catálogo (catalogue/), calendário (calendar/), ícones
+├── src/components/                  # peças: pôster, card (card/), estante (shelf/), catálogo (catalogue/), calendário (calendar/), dashboard (dashboard/), ícones
 ├── src/i18n/                        # textos em pt-BR e en
 ├── src/routes/                      # telas
 ├── openapi.yaml                     # schema da API, gerado do backend
@@ -189,12 +191,22 @@ docker exec yamtrack python manage.py compute_cover_colors   # na instância
 
 ## Durações
 
-O Yamtrack não guarda quanto dura um filme ou um episódio nem quanto um jogo leva. O "Seu mês" e a barra dos jogos em "Continuar" precisam disso, então uma tabela própria (`ItemDuration`) é preenchida pelo Celery Beat a cada 5 minutos, em rodadas de até 60 s. Só o que é contado entra: filmes com data de conclusão, episódios e animes vistos, jogos em andamento ou pausados. Na primeira vez numa instância dá para preencher tudo de uma vez (cerca de 1.040 títulos levaram 7 minutos):
+O Yamtrack não guarda quanto dura um filme ou um episódio nem quanto um jogo leva. O "Seu mês" e a barra dos jogos em "Continuar" precisam disso, então uma tabela própria (`ItemDuration`) é preenchida pelo Celery Beat a cada 5 minutos, em rodadas de até 60 s. Só o que é contado entra: filmes vistos, episódios e animes vistos, jogos em andamento ou pausados e o que está planejado (para a estimativa do Dashboard). Na primeira vez numa instância dá para preencher tudo de uma vez (cerca de 1.040 títulos levaram 7 minutos):
 
 ```bash
 docker exec yamtrack python manage.py fetch_durations   # na instância
 REDIS_URL=redis://127.0.0.1:6380 DJANGO_SETTINGS_MODULE=config.settings_shelfaware \
   uv run python src/manage.py fetch_durations           # no dev, com o dev.sh no ar
+```
+
+## Gêneros
+
+O Dashboard conta títulos por gênero e estima o tempo dos planejados. O Yamtrack mostra os gêneros e o número de episódios, mas não guarda: a tabela `ItemInfo` é preenchida pela mesma tarefa das durações, no tempo que sobra da rodada. Para preencher de uma vez (cerca de 1.150 títulos levam uns 8 minutos):
+
+```bash
+docker exec yamtrack python manage.py fetch_info   # na instância
+REDIS_URL=redis://127.0.0.1:6380 DJANGO_SETTINGS_MODULE=config.settings_shelfaware \
+  uv run python src/manage.py fetch_info           # no dev, com o dev.sh no ar
 ```
 
 ## Desenvolvimento diário
