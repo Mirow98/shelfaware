@@ -81,8 +81,9 @@ export function doneText(kind: Reply['kind'], media: string, t: TFunction): stri
 /** "há 2 anos": há quanto tempo está na fila. */
 export function agoText(moment: string, language: string): string {
   const days = Math.floor((Date.now() - new Date(moment).getTime()) / 86_400_000)
-  const format = new Intl.RelativeTimeFormat(language, { numeric: 'auto' })
+  const format = new Intl.RelativeTimeFormat(language, { numeric: 'always' })
   if (days >= 365) return format.format(-Math.floor(days / 365), 'year')
   if (days >= 30) return format.format(-Math.floor(days / 30), 'month')
-  return format.format(-Math.max(0, days), 'day')
+  // "na fila ontem" não se diz: conta a partir de um dia.
+  return format.format(-Math.max(1, days), 'day')
 }

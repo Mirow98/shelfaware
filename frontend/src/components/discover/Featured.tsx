@@ -1,11 +1,14 @@
 // O destaque: uma sugestão por vez. Respondida, sai e a próxima toma o lugar.
 import { Ban, BookmarkPlus, Check, ChevronLeft, ChevronRight, Sparkles, type LucideIcon } from 'lucide-react'
-import { useState, type CSSProperties } from 'react'
+import { useRef, useState, type CSSProperties, type Ref } from 'react'
+import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { keyOf, type Answers, type Featured as Item, type Reply, type Target, type Undo } from '../../app/discover'
+import { useFittingLines } from '../../app/useFittingLines'
 import { CoverLink } from '../CoverLink'
 import { coverColors } from '../media'
 import { Poster } from '../Poster'
+import { deepColor } from './colors'
 import { SeenForm } from './SeenForm'
 import { doneText, metaText, reasonText } from './text'
 
@@ -17,6 +20,15 @@ export function Featured({ items, answers }: { items: Item[]; answers: Answers }
   const [position, setPosition] = useState(0)
   const [asking, setAsking] = useState<string | null>(null)
   const [last, setLast] = useState<Last | null>(null)
+  const [synopsis, lines] = useFittingLines(3)
+  const wantButton = useRef<HTMLButtonElement>(null)
+  const seenButton = useRef<HTMLButtonElement>(null)
+
+  /** Fecha o "Já vi" e devolve o foco, que o formulário levaria junto. */
+  const close = () => {
+    flushSync(() => setAsking(null))
+    ;(seenButton.current ?? wantButton.current)?.focus()
+  }
 
   // A ordem em que os títulos chegaram se mantém: uma releitura, depois de uma
   // resposta, não troca o card que já está na tela.
@@ -34,7 +46,6 @@ export function Featured({ items, answers }: { items: Item[]; answers: Answers }
 
   const reply = (title: Item, sent: Reply) => {
     setPosition(index)
-    setAsking(null)
     const done: Last = { title, kind: sent.kind, undo: answers.answer(title, sent) }
     setLast(done)
     // Recusada pelo servidor: o aviso não fica dizendo que foi feito.
@@ -48,13 +59,17 @@ export function Featured({ items, answers }: { items: Item[]; answers: Answers }
     if (!run) return
     await run()
     // Volta ao título que a resposta tirou da tela.
-    const at = order.filter((key) => key === keyOf(last.title) || !answers.replies.has(key)).indexOf(keyOf(last.title))
+    // Na posição conta só o que está na lista: o título desfeito ainda pode
+    // não ter voltado do servidor.
+    const back = keyOf(last.title)
+    const at = order.filter((key) => key === back || (byKey.has(key) && !answers.replies.has(key))).indexOf(back)
     setPosition(Math.max(0, at))
   }
 
   const notice = (
     <p aria-live="polite" className="flex min-h-8 min-w-0 items-center justify-center gap-1 text-[13px] @2xl:justify-start @2xl:text-sm">
-      {last && (
+      {/* Desfeita por outro caminho, como a lista do que foi dispensado, some. */}
+      {last && answers.replies.has(keyOf(last.title)) && (
         <>
           <span className="min-w-0 truncate">{last.title.title}</span>
           <span className="flex-none whitespace-nowrap">{doneText(last.kind, last.title.media_type, t)}</span>
@@ -77,15 +92,15 @@ export function Featured({ items, answers }: { items: Item[]; answers: Answers }
     )
   }
 
-  const colors = coverColors(item)
+  const background = deepColor(coverColors(item).background)
   const game = item.media_type === 'game'
   const key = keyOf(item)
 
   return (
     <section aria-label={t('discover.featured')} className="@container min-w-0">
       <div
-        style={{ background: colors.background, color: colors.text, '--ink': colors.text, '--paper': colors.background } as CSSProperties}
-        className="grid grid-cols-[104px_minmax(0,1fr)] gap-x-3 rounded-2xl p-3.5 @2xl:h-[364px] @2xl:grid-cols-[210px_minmax(0,1fr)] @2xl:grid-rows-[minmax(0,1fr)_auto] @2xl:gap-x-6 @2xl:p-6"
+        style={{ background, '--ink': 'var(--color-ink)', '--paper': background } as CSSProperties}
+        className="grid text-(--ink) grid-cols-[104px_minmax(0,1fr)] gap-x-3 rounded-2xl p-3.5 @2xl:h-[364px] @2xl:grid-cols-[210px_minmax(0,1fr)] @2xl:grid-rows-[minmax(0,1fr)_auto] @2xl:gap-x-6 @2xl:p-6"
       >
         <CoverLink item={item} className="block self-start overflow-hidden rounded-md ring-1 ring-white/20 @2xl:row-span-2 @2xl:rounded-lg">
           {/* A capa nova não herda a falha da anterior. */}
@@ -99,28 +114,37 @@ export function Featured({ items, answers }: { items: Item[]; answers: Answers }
           <h2 className="mt-1 line-clamp-2 flex-none text-[22px] leading-[26px] font-extrabold @2xl:mt-2.5 @2xl:text-[32px] @2xl:leading-9 @4xl:text-[42px] @4xl:leading-[46px]">
             {item.title}
           </h2>
-          <p className="mt-1.5 flex-none text-[13px] leading-[18px] opacity-85 @2xl:mt-2 @2xl:text-sm @2xl:leading-5">
+          <p className="mt-1.5 line-clamp-2 flex-none text-[13px] leading-[18px] opacity-85 @2xl:mt-2 @2xl:line-clamp-1 @2xl:text-sm @2xl:leading-5">
             {metaText(item, t, i18n.language)}
           </p>
-          <p className="mt-1.5 line-clamp-3 min-h-0 max-w-[560px] text-[13px] leading-[18px] @2xl:mt-3.5 @2xl:text-base @2xl:leading-6">
-            {item.synopsis}
-          </p>
+          {/* Só linhas inteiras: o que sobra de altura muda com o título. */}
+          <div ref={synopsis} className="mt-1.5 min-h-0 max-w-[560px] flex-1 overflow-hidden text-[13px] leading-[18px] @2xl:mt-3.5 @2xl:text-base @2xl:leading-6">
+            {lines > 0 && (
+              <p className="overflow-hidden [-webkit-box-orient:vertical] [display:-webkit-box]" style={{ WebkitLineClamp: lines }}>
+                {item.synopsis}
+              </p>
+            )}
+          </div>
         </div>
         <div className="col-span-2 mt-3 flex h-[152px] min-w-0 flex-col justify-between @2xl:col-span-1 @2xl:col-start-2 @2xl:mt-2 @2xl:h-auto @2xl:justify-end">
           {asking === key ? (
             <SeenForm
               game={game}
-              onCancel={() => setAsking(null)}
-              onDone={(date, score) => reply(item, { kind: 'seen', date, score })}
+              onCancel={close}
+              onDone={(date, score) => {
+                reply(item, { kind: 'seen', date, score })
+                close()
+              }}
             />
           ) : (
-            <div className="flex gap-1.5 @2xl:flex-wrap @2xl:gap-2">
-              <Answer icon={BookmarkPlus} primary onClick={() => reply(item, { kind: 'planned' })}>
+            // No celular "Quero ver" fica à direita, onde o polegar alcança.
+            <div className="flex flex-row-reverse gap-1.5 @2xl:flex-row @2xl:flex-wrap @2xl:gap-2">
+              <Answer ref={wantButton} icon={BookmarkPlus} primary onClick={() => reply(item, { kind: 'planned' })}>
                 {t(game ? 'discover.wantGame' : 'discover.want')}
               </Answer>
               {/* O que ainda não saiu não pode ter sido visto. */}
               {item.released && (
-                <Answer icon={Check} onClick={() => setAsking(key)}>
+                <Answer ref={seenButton} icon={Check} onClick={() => setAsking(key)}>
                   {t(game ? 'discover.seenGame' : 'discover.seen')}
                 </Answer>
               )}
@@ -147,9 +171,12 @@ export function Featured({ items, answers }: { items: Item[]; answers: Answers }
   )
 }
 
-function Answer({ icon: Icon, primary, onClick, children }: { icon: LucideIcon; primary?: boolean; onClick: () => void; children: string }) {
+type AnswerProps = { ref?: Ref<HTMLButtonElement>; icon: LucideIcon; primary?: boolean; onClick: () => void; children: string }
+
+function Answer({ ref, icon: Icon, primary, onClick, children }: AnswerProps) {
   return (
     <button
+      ref={ref}
       type="button"
       onClick={onClick}
       className={`flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl text-[13px] font-semibold @2xl:h-11 @2xl:flex-none @2xl:flex-row @2xl:gap-2 @2xl:rounded-full @2xl:pr-[18px] @2xl:pl-[15px] @2xl:text-sm ${primary ? 'bg-(--ink) text-(--paper) hover:opacity-90' : 'bg-current/15 hover:bg-current/25'}`}

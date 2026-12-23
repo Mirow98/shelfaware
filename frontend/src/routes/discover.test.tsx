@@ -153,6 +153,20 @@ describe('featured suggestion', () => {
     expect(await heading()).toHaveTextContent('Linha 9')
   })
 
+  it('gives the focus back when "Já vi" closes', async () => {
+    server()
+    const user = userEvent.setup()
+    await renderApp('/app/descobrir')
+
+    await user.click(await screen.findByRole('button', { name: 'Já vi' }))
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('button', { name: 'Já vi' })).toHaveFocus()
+
+    await user.keyboard('{Enter}')
+    await user.click(screen.getByRole('button', { name: 'Nota 7' }))
+    expect(screen.getByRole('button', { name: 'Já vi' })).toHaveFocus()
+  })
+
   it('sends the chosen day, without a score when asked', async () => {
     const { sent } = server()
     const user = userEvent.setup()
@@ -201,6 +215,59 @@ describe('featured suggestion', () => {
     await user.click(await screen.findByRole('button', { name: 'Quero ver' }))
     await waitFor(async () => expect(await heading()).toHaveTextContent('Porto Alto'))
     expect(within(await spotlight()).queryByText('foi para a sua fila')).not.toBeInTheDocument()
+  })
+})
+
+describe('bringing back from the list', () => {
+  it('takes the message off the card too', async () => {
+    server({ dismissed: [{ media_type: 'movie', source: 'tmdb', media_id: '1', title: 'Porto Alto' }] })
+    const user = userEvent.setup()
+    await renderApp('/app/descobrir')
+
+    await user.click(await screen.findByRole('button', { name: 'Nunca sugerir' }))
+    expect(within(await spotlight()).getByText('não será mais sugerido')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Fora das sugestões (1)' }))
+    await user.click(screen.getByRole('button', { name: 'Voltar a sugerir Porto Alto' }))
+    await waitFor(() => expect(screen.queryByText('não será mais sugerido')).not.toBeInTheDocument())
+  })
+})
+
+describe('undo after changing the media', () => {
+  it('returns to the title that was answered', async () => {
+    const all = [featured(8, 'Uma Série'), featured(1, 'Porto Alto'), featured(2, 'Linha 9'), featured(3, 'Herdeiras')]
+    const movies = all.slice(1)
+    let added = false
+    mockServer((path, method, url) => {
+      if (path.endsWith('/me/')) return [200, ME]
+      if (path.endsWith('/library/') && method === 'POST') {
+        added = true
+        return [201, { title: { id: 9, title: 'Porto Alto', status: 'Planning' }, entry_id: 5 }]
+      }
+      if (path.includes('/entries/')) {
+        added = false
+        return [204]
+      }
+      if (path.endsWith('/discover/ranking/')) return [200, { preparing: false, genres: [], taste: [], results: [] }]
+      const list = url.searchParams.get('media') === 'movie' ? movies : all
+      return [
+        200,
+        { supported: true, preparing: false, featured: added ? list.slice(1) : list, shelves: [], dismissed: [] },
+      ]
+    })
+    const user = userEvent.setup()
+    await renderApp('/app/descobrir')
+
+    await spotlight()
+    await user.click(screen.getByRole('button', { name: /^Mídia:/ }))
+    await user.click(screen.getByRole('menuitemradio', { name: 'Filmes' }))
+    await waitFor(async () => expect(await heading()).toHaveTextContent('Porto Alto'))
+
+    await user.click(screen.getByRole('button', { name: 'Quero ver' }))
+    await user.click(within(await spotlight()).getByRole('button', { name: 'Desfazer' }))
+
+    await waitFor(async () => expect(await heading()).toHaveTextContent('Porto Alto'))
+    expect(within(await spotlight()).getByText('1 de 3')).toBeInTheDocument()
   })
 })
 

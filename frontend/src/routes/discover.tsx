@@ -1,6 +1,6 @@
 // Descobrir: uma sugestão em destaque, as estantes "Para você" e o que está em alta.
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAnswers, useDiscover } from '../app/discover'
 import { useMedia } from '../app/media'
@@ -22,6 +22,10 @@ export function DiscoverPage() {
   const screen = useDiscover(media, base)
   const data = screen.data
   const slow = useDelayed(!data && !screen.isError)
+  // O destaque guarda a ordem e a posição de uma mídia. Ao trocar, só recomeça
+  // quando a lista da outra chega: até lá a tela ainda mostra a anterior.
+  const [featuredOf, setFeaturedOf] = useState(media)
+  if (!screen.isPlaceholderData && featuredOf !== media) setFeaturedOf(media)
 
   const pick = (next: Base) =>
     void navigate({
@@ -44,7 +48,7 @@ export function DiscoverPage() {
               </div>
             ) : (
               <>
-                <Featured key={media} items={data.featured} answers={answers} />
+                <Featured key={featuredOf} items={data.featured} answers={answers} />
                 <section aria-labelledby={forYou} className="flex min-w-0 flex-col gap-4">
                   <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
                     <h2 id={forYou} className="text-xl leading-[26px] font-bold">
