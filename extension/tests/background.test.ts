@@ -183,7 +183,8 @@ describe('background', () => {
       await app.handle({ from: 'popup', request: { type: 'confirm', service: 'exemplo' } }, fromPopup)
       await app.sync(true)
 
-      expect(parts[0]).toMatchObject({ service: 'exemplo', profile: SESSION.profile, language: 'pt-BR', last: true })
+      expect(parts[0]).toMatchObject({ service: 'exemplo', profile: SESSION.profile, language: 'pt-BR' })
+      expect(parts.at(-1)).toMatchObject({ last: true, viewings: [] })
       expect((await app.status()).services[0]).toMatchObject({ on: true, profile: 'Perfil Um' })
     })
 
@@ -252,7 +253,10 @@ describe('background', () => {
 
       expect(server.stoppedAt).toHaveBeenCalledWith('exemplo', SESSION.profile)
       expect(history).toHaveBeenCalledWith(SESSION, expect.objectContaining({ since: '2026-12-01T00:00:00Z' }))
-      expect(parts.map((part) => [part.viewings.length, part.last])).toEqual([[3, true]])
+      expect(parts.map((part) => [part.viewings.length, part.last])).toEqual([
+        [3, false],
+        [0, true],
+      ])
       expect(told()).toContainEqual({ type: 'progress', service: 'exemplo', read: 2 })
       expect(told()).toContainEqual({ type: 'progress', service: 'exemplo', read: 3 })
       expect(told()).toContainEqual({ type: 'done', ok: true })
@@ -273,7 +277,7 @@ describe('background', () => {
 
       await Promise.all([app.sync(true), app.sync(true)])
 
-      expect(server.sendPart).toHaveBeenCalledOnce()
+      expect(parts.filter((part) => part.last)).toHaveLength(1)
     })
 
     it('splits a long history in parts of one sync', async () => {
@@ -285,7 +289,8 @@ describe('background', () => {
       expect(parts.map((part) => [part.viewings.length, part.last])).toEqual([
         [200, false],
         [200, false],
-        [50, true],
+        [50, false],
+        [0, true],
       ])
       expect(new Set(parts.map((part) => part.sync_id)).size).toBe(1)
     })
@@ -296,7 +301,7 @@ describe('background', () => {
 
       await run().sync(true)
 
-      expect(server.sendPart).toHaveBeenCalledTimes(2)
+      expect(server.sendPart).toHaveBeenCalledTimes(3)
       expect(told()).toContainEqual({ type: 'done', ok: true })
     })
 
@@ -307,8 +312,37 @@ describe('background', () => {
 
       await run().sync(true)
 
-      expect(server.sendPart).toHaveBeenCalledTimes(2)
+      expect(server.sendPart).toHaveBeenCalledTimes(3)
       expect(told()).toContainEqual({ type: 'done', ok: true })
+    })
+
+    it('does not end the sync with a Shelfaware that refuses every numbered episode', async () => {
+      await turnedOn()
+      server.sendPart.mockImplementation(async (part: Part) => {
+        parts.push(part)
+        return { new: 1, repeated: 0, refused: [1, 2] }
+      })
+      const episode = { ...viewing(2), kind: 'episode' as const, season: 1, episode: 1, season_size: 8 }
+      const app = run({ history: () => chunks([viewing(1), episode, episode]) })
+
+      await app.sync(true)
+
+      expect(parts.map((part) => part.last)).toEqual([false])
+      expect(await app.status()).toMatchObject({ problem: 'outdated' })
+      expect((await record())?.lastSyncAt).toBeNull()
+    })
+
+    it('goes on when only one of the episodes is refused', async () => {
+      await turnedOn()
+      server.sendPart.mockImplementation(async (part: Part) => {
+        parts.push(part)
+        return { new: 1, repeated: 0, refused: part.viewings.length ? [0] : [] }
+      })
+      const episode = { ...viewing(2), kind: 'episode' as const, season: 1, episode: 1, season_size: 8 }
+
+      await run({ history: () => chunks([episode, episode]) }).sync(true)
+
+      expect(parts.at(-1)).toMatchObject({ last: true })
     })
 
     it('erases a refused key, stops and shows a mark', async () => {
@@ -408,7 +442,7 @@ describe('background', () => {
 
       await run().tick()
 
-      expect(server.sendPart).toHaveBeenCalledTimes(times)
+      expect(parts.filter((part) => part.last)).toHaveLength(times)
     })
 
     it('opening the page does not sync a service twice a day', async () => {

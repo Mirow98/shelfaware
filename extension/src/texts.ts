@@ -50,7 +50,7 @@ const pt = {
     unreachable: 'Não foi possível falar com o Shelfaware.',
     refused_key: 'O Shelfaware não reconhece mais esta extensão. Conecte de novo.',
     no_permission: 'Sem a permissão do endereço, a extensão não conecta.',
-    outdated: 'Esta versão da extensão não serve mais para este Shelfaware.',
+    outdated: 'A extensão e o Shelfaware estão em versões que não se entendem. Atualize o mais antigo.',
     server: 'O Shelfaware respondeu com um erro.',
   },
 }
@@ -108,7 +108,7 @@ const en: Texts = {
     unreachable: 'Could not reach Shelfaware.',
     refused_key: 'Shelfaware no longer knows this extension. Connect again.',
     no_permission: 'Without permission for the address, the extension cannot connect.',
-    outdated: 'This version of the extension no longer works with this Shelfaware.',
+    outdated: 'The extension and Shelfaware are versions that do not understand each other. Update the older one.',
     server: 'Shelfaware answered with an error.',
   },
 }

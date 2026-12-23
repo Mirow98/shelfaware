@@ -38,20 +38,28 @@ export async function syncService(api: Server, service: Service, options: Option
   const sync_id = crypto.randomUUID()
   const waiting: Viewing[] = []
   let read = 0
-  const part = (viewings: Viewing[], last: boolean) =>
-    retrying(() => {
-      const { profile, language } = session
-      return api.sendPart({ format: 1, sync_id, service: service.id, profile, language, last, viewings })
-    }, wait)
+  async function part(viewings: Viewing[], last: boolean) {
+    const { profile, language } = session
+    const answer = await retrying(
+      () => api.sendPart({ format: 1, sync_id, service: service.id, profile, language, last, viewings }),
+      wait,
+    )
+    // Um Shelfaware anterior a esta versão recusa todo episódio numerado.
+    const numbered = viewings.flatMap((one, at) => (one.season_size ? [at] : []))
+    if (numbered.length && numbered.every((at) => answer.refused.includes(at))) {
+      throw new Rejected(422, 'unsupported_format')
+    }
+  }
 
   for await (const viewings of service.history(session, { since, signal })) {
     signal.throwIfAborted()
     waiting.push(...viewings)
     read += viewings.length
     progress(read)
-    while (waiting.length > PART_SIZE) await part(waiting.splice(0, PART_SIZE), false)
+    while (waiting.length >= PART_SIZE) await part(waiting.splice(0, PART_SIZE), false)
   }
   signal.throwIfAborted()
-  // A última diz que terminou, mesmo sem nada.
-  await part(waiting, true)
+  if (waiting.length) await part(waiting, false)
+  // Só depois de tudo aceito se diz que terminou, o que move o ponto de parada.
+  await part([], true)
 }
