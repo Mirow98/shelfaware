@@ -411,6 +411,8 @@ For the owner:
 
 Answered on 2026-12-23: rewatches are recorded without asking, whatever the source.
 
+Changed by [spec 0007](0007-sync-api.md), for what comes from the extension only: its first sync waits in preview even when a file was imported before, and what an undone import of it received is kept, so that the next sync does not record it again.
+
 ## Later
 
 Left by the owner for a later round (2026-12-23); none is needed to use what is built.

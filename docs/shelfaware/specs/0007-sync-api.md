@@ -1,6 +1,6 @@
 # Spec 0007: The address the extension talks to
 
-- **Status:** Approved by the owner on 2026-12-23; not built yet
+- **Status:** Built on 2026-12-23, tried with a command-line client; waits for spec 0008 to be used
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0005](0005-streaming-intake.md) (required; also lists the whole series of specs), [spec 0008](0008-extension-base.md)
@@ -128,7 +128,7 @@ The system SHALL accept viewings in the format of spec 0005, in parts of up to 2
 
 ### Non-functional requirements
 
-- **Speed:** a part of 200 is answered in less than 1 s. `[Confirm]`
+- **Speed:** a part of 200 is answered in less than 1 s. Measured on the development machine: 0.1 s for 200 titles not seen before.
 - **Compatibility:** the endpoints of the front and of Yamtrack do not change.
 
 ## Affected modules
@@ -226,12 +226,12 @@ One migration adding two tables and the fields of `SyncBatch`. Without an extens
 
 ## Acceptance criteria
 
-- [ ] The key works only in its addresses, and not after disconnecting (automated test that goes through every route of the API).
-- [ ] A code cannot be used twice or after 10 minutes (automated test).
-- [ ] The same part sent twice changes nothing (automated test).
-- [ ] The database has no readable key or code.
-- [ ] Two users do not see each other's connections or states (automated test).
-- [ ] Tests, type check, build and image pass.
+- [x] The key works only in its addresses, and not after disconnecting (automated test that goes through every route of the API).
+- [x] A code cannot be used twice or after 10 minutes (automated test).
+- [x] The same part sent twice changes nothing (automated test).
+- [x] The database has no readable key or code.
+- [x] Two users do not see each other's connections or states (automated test).
+- [x] Tests, type check, build and image pass.
 
 ## Tasks
 
@@ -251,6 +251,20 @@ One migration adding two tables and the fields of `SyncBatch`. Without an extens
 None for the owner.
 
 Answered on 2026-12-23: what is undone from an automatic sync does not come back by itself; the history file of spec 0006 remains as the way to bring it back.
+
+## As implemented
+
+Where the code differs from the design above, or says more than it:
+
+- **The key elsewhere:** the other addresses answer it as they answer a stranger (403 on the API, the login page on Yamtrack), not 401: changing that would change what the front receives. A test compares every route with and without the key.
+- **Files:** the endpoints are in `api/link.py`, the key and the limit of attempts in `api/link_auth.py`, the logic in `streaming/link.py`.
+- **Limit:** 10 codes tried per hour from one address.
+- **States** also include `other_profile`, which spec 0009 asks for. A sync that ends is "ok".
+- **Where it stopped** moves only when a sync ends with `last`. Parts come newest first, so one cut in the middle is read again, and what is repeated is discarded.
+- **A sync with nothing new** leaves no import behind.
+- **A part that arrives after the 10 quiet minutes** joins the same import, when nothing of it was recorded yet.
+- **Undone:** parts still arriving from an undone sync are kept as undone too. What was unfinished is not kept, so it can still be finished. The history file brings back what was undone.
+- **Not confirmed yet:** that Firefox lets the extension call these addresses without CORS headers (spec 0008).
 
 ## References
 
