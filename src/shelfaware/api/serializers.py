@@ -213,6 +213,98 @@ class MonthSerializer(serializers.Serializer):
     previous = MonthNumbersSerializer()
 
 
+class CalendarQuerySerializer(MediaQuerySerializer):
+    """Query string of Calendário."""
+
+    month = serializers.DateField(
+        required=False,
+        input_formats=["%Y-%m"],
+        help_text="YYYY-MM; the current month when absent.",
+    )
+
+    def validate_month(self, value):
+        """Accept any month of a reasonable past or future."""
+        if not OLDEST_YEAR <= value.year <= timezone.localdate().year + 10:
+            msg = "no such month"
+            raise serializers.ValidationError(msg)
+        return value
+
+
+class CalendarTitleSerializer(serializers.Serializer):
+    """What draws and opens one title of the calendar."""
+
+    id = serializers.IntegerField()
+    media_type = serializers.ChoiceField(choices=LIBRARY_TYPES)
+    source = serializers.CharField()
+    media_id = serializers.CharField()
+    title = serializers.CharField()
+    image = serializers.URLField(allow_null=True)
+    colors = CoverColorsSerializer(allow_null=True)
+
+
+class CalendarEpisodeSerializer(serializers.Serializer):
+    """One episode watched."""
+
+    season = serializers.IntegerField()
+    number = serializers.IntegerField()
+
+
+class CalendarDoneSerializer(serializers.Serializer):
+    """What was consumed of one title on one day."""
+
+    title = serializers.IntegerField(help_text="Its id in `titles`.")
+    amount = serializers.IntegerField(
+        help_text="Films or episodes; minutes for a game; chapters, pages or plays.",
+    )
+    minutes = serializers.IntegerField(allow_null=True)
+    episodes = CalendarEpisodeSerializer(many=True, help_text="Of a series.")
+    first = serializers.IntegerField(
+        allow_null=True,
+        help_text="With `last`: the numbers the progress went through.",
+    )
+    last = serializers.IntegerField(allow_null=True)
+    finished = serializers.BooleanField()
+    score = serializers.FloatField(
+        allow_null=True,
+        help_text="Only on the day it was finished.",
+    )
+
+
+class CalendarReleaseSerializer(serializers.Serializer):
+    """Something that comes out on one day."""
+
+    title = serializers.IntegerField(help_text="Its id in `titles`.")
+    season = serializers.IntegerField(allow_null=True)
+    number = serializers.IntegerField(allow_null=True)
+    time = serializers.DateTimeField(allow_null=True)
+    seen = serializers.BooleanField()
+
+
+class CalendarDaySerializer(serializers.Serializer):
+    """One day with something on it."""
+
+    date = serializers.DateField()
+    done = CalendarDoneSerializer(many=True)
+    releases = CalendarReleaseSerializer(many=True)
+    added = serializers.ListField(
+        child=serializers.IntegerField(),
+        help_text="Titles that entered the list to see.",
+    )
+
+
+class CalendarSerializer(serializers.Serializer):
+    """A month of Calendário."""
+
+    month = serializers.DateField(help_text="Its first day.")
+    today = serializers.DateField(help_text="In the server's time zone.")
+    week_start = serializers.ChoiceField(choices=["monday", "sunday"])
+    feed_url = serializers.CharField(
+        help_text="The user's iCalendar address; it carries their secret token.",
+    )
+    titles = CalendarTitleSerializer(many=True)
+    days = CalendarDaySerializer(many=True)
+
+
 class ContinueQuerySerializer(MediaQuerySerializer):
     """Query string of "Continuar"."""
 

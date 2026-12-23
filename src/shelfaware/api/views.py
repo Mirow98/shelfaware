@@ -3,6 +3,7 @@ from http import HTTPStatus
 import requests
 from django.contrib.auth.decorators import login_not_required
 from django.http import Http404
+from django.urls import reverse
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
 from drf_spectacular.utils import extend_schema
@@ -12,10 +13,13 @@ from rest_framework.views import APIView
 
 from app.models import MediaTypes, Sources
 from app.providers.services import ProviderAPIError
-from shelfaware import actions, catalogue, details, episodes, home
+from events import tasks as event_tasks
+from shelfaware import actions, agenda, catalogue, details, episodes, home
 from shelfaware.api.serializers import (
     AddedSerializer,
     AddSerializer,
+    CalendarQuerySerializer,
+    CalendarSerializer,
     ContinueQuerySerializer,
     ContinueSerializer,
     EntryChangeSerializer,
@@ -188,6 +192,33 @@ class MonthView(APIView):
         query.is_valid(raise_exception=True)
         data = home.month(request.user, **query.validated_data)
         return Response(MonthSerializer(data).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class CalendarView(APIView):
+    """A month of Calendário."""
+
+    @extend_schema(parameters=[CalendarQuerySerializer], responses=CalendarSerializer)
+    def get(self, request):
+        """Return the days of a month that have releases or consumption."""
+        query = CalendarQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        data = agenda.month(request.user, **query.validated_data)
+        data["feed_url"] = request.build_absolute_uri(
+            reverse("download_calendar", args=[request.user.token]),
+        )
+        return Response(CalendarSerializer(data).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class CalendarRefreshView(APIView):
+    """Ask Yamtrack to fetch the release dates again."""
+
+    @extend_schema(request=None, responses={202: None})
+    def post(self, request):
+        """Queue the refresh; it takes a while."""
+        event_tasks.reload_calendar.delay(request.user)
+        return Response(status=202)
 
 
 @method_decorator(login_not_required, name="dispatch")

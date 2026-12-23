@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/api/shelfaware/v1/calendar/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the days of a month that have releases or consumption. */
+        get: operations["calendar_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/calendar/refresh/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Queue the refresh; it takes a while. */
+        post: operations["calendar_refresh_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/csrf/": {
         parameters: {
             query?: never;
@@ -402,6 +436,78 @@ export interface components {
             title: components["schemas"]["Title"];
             /** @description Null when nothing was created, so there is nothing to undo. */
             entry_id: number | null;
+        };
+        /** @description A month of Calendário. */
+        Calendar: {
+            /**
+             * Format: date
+             * @description Its first day.
+             */
+            month: string;
+            /**
+             * Format: date
+             * @description In the server's time zone.
+             */
+            today: string;
+            week_start: components["schemas"]["WeekStartEnum"];
+            /** @description The user's iCalendar address; it carries their secret token. */
+            feed_url: string;
+            titles: components["schemas"]["CalendarTitle"][];
+            days: components["schemas"]["CalendarDay"][];
+        };
+        /** @description One day with something on it. */
+        CalendarDay: {
+            /** Format: date */
+            date: string;
+            done: components["schemas"]["CalendarDone"][];
+            releases: components["schemas"]["CalendarRelease"][];
+            /** @description Titles that entered the list to see. */
+            added: number[];
+        };
+        /** @description What was consumed of one title on one day. */
+        CalendarDone: {
+            /** @description Its id in `titles`. */
+            title: number;
+            /** @description Films or episodes; minutes for a game; chapters, pages or plays. */
+            amount: number;
+            minutes: number | null;
+            /** @description Of a series. */
+            episodes: components["schemas"]["CalendarEpisode"][];
+            /** @description With `last`: the numbers the progress went through. */
+            first: number | null;
+            last: number | null;
+            finished: boolean;
+            /**
+             * Format: double
+             * @description Only on the day it was finished.
+             */
+            score: number | null;
+        };
+        /** @description One episode watched. */
+        CalendarEpisode: {
+            season: number;
+            number: number;
+        };
+        /** @description Something that comes out on one day. */
+        CalendarRelease: {
+            /** @description Its id in `titles`. */
+            title: number;
+            season: number | null;
+            number: number | null;
+            /** Format: date-time */
+            time: string | null;
+            seen: boolean;
+        };
+        /** @description What draws and opens one title of the calendar. */
+        CalendarTitle: {
+            id: number;
+            media_type: components["schemas"]["MediaTypeEnum"];
+            source: string;
+            media_id: string;
+            title: string;
+            /** Format: uri */
+            image: string | null;
+            colors: components["schemas"]["CoverColors"] | null;
         };
         /** @description Someone in the cast. */
         Cast: {
@@ -983,6 +1089,57 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    calendar_retrieve: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `tv` - tv
+                 *     * `movie` - movie
+                 *     * `anime` - anime
+                 *     * `manga` - manga
+                 *     * `game` - game
+                 *     * `book` - book
+                 *     * `comic` - comic
+                 *     * `boardgame` - boardgame
+                 */
+                media?: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
+                /** @description YYYY-MM; the current month when absent. */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calendar"];
+                };
+            };
+        };
+    };
+    calendar_refresh_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     csrf_retrieve: {
         parameters: {
             query?: never;

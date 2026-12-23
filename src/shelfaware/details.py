@@ -157,13 +157,13 @@ def _numbers(media_type, entries):
         played = sessions(media_type, [entry.id for entry in entries])
         week = _week_start()
         numbers["this_week"] = sum(
-            minutes for date, minutes, _ in played if date >= week
+            minutes for date, minutes, *_ in played if date >= week
         )
         if played:
-            date, minutes, _ = played[-1]
+            date, minutes, *_ = played[-1]
             numbers["last_session"] = {"date": date, "minutes": minutes}
         numbers["last"] = _latest(
-            [entry.end_date for entry in entries] + [date for date, _, _ in played],
+            [entry.end_date for entry in entries] + [date for date, *_ in played],
         )
         return numbers
 

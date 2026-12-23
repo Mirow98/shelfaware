@@ -40,10 +40,12 @@ class Done:
     part_id: int
     # Films or episodes; minutes for a game; chapters, issues, pages or plays.
     amount: int
+    # The number the progress reached with it, for what is followed by one.
+    upto: int | None = None
 
 
 def sessions(media_type, entry_ids):
-    """Return (date, amount, entry id) for each increase of progress that stands.
+    """Return (date, amount, entry id, reached) for each increase that stands.
 
     Read from Yamtrack's history. The record that created an entry does not
     count (an import brings everything at once), unless it was logged here as
@@ -73,28 +75,30 @@ def sessions(media_type, entry_ids):
         if previous is None:
             if reason == REWATCH and progress:
                 # None: the date of the viewing, which may still be edited.
-                stack.append([None, progress])
+                stack.append([None, progress, progress])
             continue
         change = progress - previous
         if change > 0:
-            stack.append([recorded_at, change])
+            stack.append([recorded_at, change, progress])
         while change < 0 and stack:
             taken = min(-change, stack[-1][1])
             stack[-1][1] -= taken
+            stack[-1][2] -= taken
             change += taken
             if not stack[-1][1]:
                 stack.pop()
 
     found = [
-        (recorded_at or viewed_on[entry_id], amount, entry_id)
+        (recorded_at or viewed_on[entry_id], amount, entry_id, upto)
         for entry_id, stack in stacks.items()
-        for recorded_at, amount in stack
+        for recorded_at, amount, upto in stack
     ]
     # An undated viewing belongs to no day.
     return sorted(session for session in found if session[0])
 
 
-def _midnight(day):
+def midnight(day):
+    """Return the start of a day in the time zone of the instance."""
     return timezone.make_aware(datetime.combine(day, clock.min))
 
 
@@ -103,13 +107,13 @@ def done(user, first, last, types):
 
     Days are those of the instance's time zone. `types` limits the media types.
     """
-    start, end = _midnight(first), _midnight(last + timedelta(days=1))
+    start, end = midnight(first), midnight(last + timedelta(days=1))
     dated = {"end_date__gte": start, "end_date__lt": end}
     found = []
 
-    def add(when, media_type, item_id, amount=1, part_id=None):
+    def add(when, media_type, item_id, amount=1, part_id=None, upto=None):
         day = timezone.localtime(when).date()
-        found.append(Done(day, media_type, item_id, part_id or item_id, amount))
+        found.append(Done(day, media_type, item_id, part_id or item_id, amount, upto))
 
     if MediaTypes.MOVIE.value in types:
         model = apps.get_model("app", MediaTypes.MOVIE.value)
@@ -135,8 +139,8 @@ def done(user, first, last, types):
         model = apps.get_model("app", media_type)
         mine = model.objects.filter(user=user)
         items = dict(mine.values_list("id", "item_id"))
-        for when, amount, entry_id in sessions(media_type, mine.values("id")):
+        for when, amount, entry_id, upto in sessions(media_type, mine.values("id")):
             if start <= when < end:
-                add(when, media_type, items[entry_id], amount)
+                add(when, media_type, items[entry_id], amount, upto=upto)
 
     return found

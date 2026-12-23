@@ -135,15 +135,16 @@ def continuing(user, media=None, keep=None):
     }
 
 
-def _has_time(event):
+def has_time(event):
+    """Tell whether a release has a time of day, not only a date."""
     return event.datetime.astimezone(UTC).time() != NO_TIME
 
 
-def _release_order(event):
+def release_order(event):
     """Sort by day; within one, what has a time first, then the lower episode."""
     return (
         timezone.localtime(event.datetime).date(),
-        not _has_time(event),
+        not has_time(event),
         event.datetime,
         event.item.season_number or 0,
         event.content_number or 0,
@@ -165,7 +166,7 @@ def releases(user, media=None):
     wanted = {value for value in enabled_types(user) if media in (None, value)}
 
     upcoming = {}
-    for event in sorted(events, key=_release_order):
+    for event in sorted(events, key=release_order):
         item = event.item
         season = item.media_type == MediaTypes.SEASON.value
         kind = MediaTypes.TV.value if season else item.media_type
@@ -199,7 +200,7 @@ def releases(user, media=None):
             {
                 "title": title,
                 "date": timezone.localtime(event.datetime).date(),
-                "time": event.datetime if _has_time(event) else None,
+                "time": event.datetime if has_time(event) else None,
                 "season": event.item.season_number,
                 "number": event.content_number,
             },
@@ -435,7 +436,7 @@ def month(user, month=None, media=None):
             minutes__isnull=False,
         ).values_list("item_id", "minutes"),
     )
-    scores = _scores(user, found)
+    scores = current_scores(user, {(one.media_type, one.item_id) for one in found})
     return {
         "month": first,
         "today": today,
@@ -452,13 +453,13 @@ def month(user, month=None, media=None):
     }
 
 
-def _scores(user, found):
-    """Return the current score of each title, as the library shows it."""
-    titles = {}
-    for one in found:
-        titles.setdefault(one.media_type, set()).add(one.item_id)
+def current_scores(user, titles):
+    """Return the score of each (media type, item id), as the library shows it."""
+    wanted = {}
+    for media_type, item_id in titles:
+        wanted.setdefault(media_type, set()).add(item_id)
     scores = {}
-    for media_type, ids in titles.items():
+    for media_type, ids in wanted.items():
         model = apps.get_model("app", media_type)
         # Of repeated entries, the newest one, which comes last, wins.
         rows = model.objects.filter(user=user, item_id__in=ids).order_by(

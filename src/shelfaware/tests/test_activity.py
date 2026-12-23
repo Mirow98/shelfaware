@@ -200,6 +200,16 @@ class ActivityTests(LibraryTestCase):
         self.change(game, progress=500)
         self.assertEqual(self.done(), [])
 
+    def test_says_the_number_the_progress_reached(self, _):
+        anime = self.anime(progress=3)
+        self.change(anime, progress=5)
+        self.change(anime, progress=6)
+        self.change(anime, progress=4)
+
+        found = activity.done(self.user, TODAY(), TODAY(), ALL_TYPES)
+
+        self.assertEqual([(one.amount, one.upto) for one in found], [(1, 4)])
+
     def test_the_quick_action_and_its_undo(self, _):
         anime = self.anime(progress=3)
         entry = actions.entry_for(self.user, anime.item_id)

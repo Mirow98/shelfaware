@@ -3,6 +3,64 @@ info:
   title: Shelfaware API
   version: 0.1.0
 paths:
+  /api/shelfaware/v1/calendar/:
+    get:
+      operationId: calendar_retrieve
+      description: Return the days of a month that have releases or consumption.
+      parameters:
+      - in: query
+        name: media
+        schema:
+          enum:
+          - tv
+          - movie
+          - anime
+          - manga
+          - game
+          - book
+          - comic
+          - boardgame
+          type: string
+          minLength: 1
+        description: |-
+          * `tv` - tv
+          * `movie` - movie
+          * `anime` - anime
+          * `manga` - manga
+          * `game` - game
+          * `book` - book
+          * `comic` - comic
+          * `boardgame` - boardgame
+      - in: query
+        name: month
+        schema:
+          type: string
+          format: date
+        description: YYYY-MM; the current month when absent.
+      tags:
+      - calendar
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Calendar'
+          description: ''
+  /api/shelfaware/v1/calendar/refresh/:
+    post:
+      operationId: calendar_refresh_create
+      description: Queue the refresh; it takes a while.
+      tags:
+      - calendar
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '202':
+          description: No response body
   /api/shelfaware/v1/csrf/:
     get:
       operationId: csrf_retrieve
@@ -988,6 +1046,170 @@ components:
           description: Null when nothing was created, so there is nothing to undo.
       required:
       - entry_id
+      - title
+    Calendar:
+      type: object
+      description: A month of Calendário.
+      properties:
+        month:
+          type: string
+          format: date
+          description: Its first day.
+        today:
+          type: string
+          format: date
+          description: In the server's time zone.
+        week_start:
+          $ref: '#/components/schemas/WeekStartEnum'
+        feed_url:
+          type: string
+          description: The user's iCalendar address; it carries their secret token.
+        titles:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarTitle'
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarDay'
+      required:
+      - days
+      - feed_url
+      - month
+      - titles
+      - today
+      - week_start
+    CalendarDay:
+      type: object
+      description: One day with something on it.
+      properties:
+        date:
+          type: string
+          format: date
+        done:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarDone'
+        releases:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarRelease'
+        added:
+          type: array
+          items:
+            type: integer
+          description: Titles that entered the list to see.
+      required:
+      - added
+      - date
+      - done
+      - releases
+    CalendarDone:
+      type: object
+      description: What was consumed of one title on one day.
+      properties:
+        title:
+          type: integer
+          description: Its id in `titles`.
+        amount:
+          type: integer
+          description: Films or episodes; minutes for a game; chapters, pages or plays.
+        minutes:
+          type: integer
+          nullable: true
+        episodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarEpisode'
+          description: Of a series.
+        first:
+          type: integer
+          nullable: true
+          description: 'With `last`: the numbers the progress went through.'
+        last:
+          type: integer
+          nullable: true
+        finished:
+          type: boolean
+        score:
+          type: number
+          format: double
+          nullable: true
+          description: Only on the day it was finished.
+      required:
+      - amount
+      - episodes
+      - finished
+      - first
+      - last
+      - minutes
+      - score
+      - title
+    CalendarEpisode:
+      type: object
+      description: One episode watched.
+      properties:
+        season:
+          type: integer
+        number:
+          type: integer
+      required:
+      - number
+      - season
+    CalendarRelease:
+      type: object
+      description: Something that comes out on one day.
+      properties:
+        title:
+          type: integer
+          description: Its id in `titles`.
+        season:
+          type: integer
+          nullable: true
+        number:
+          type: integer
+          nullable: true
+        time:
+          type: string
+          format: date-time
+          nullable: true
+        seen:
+          type: boolean
+      required:
+      - number
+      - season
+      - seen
+      - time
+      - title
+    CalendarTitle:
+      type: object
+      description: What draws and opens one title of the calendar.
+      properties:
+        id:
+          type: integer
+        media_type:
+          $ref: '#/components/schemas/MediaTypeEnum'
+        source:
+          type: string
+        media_id:
+          type: string
+        title:
+          type: string
+        image:
+          type: string
+          format: uri
+          nullable: true
+        colors:
+          allOf:
+          - $ref: '#/components/schemas/CoverColors'
+          nullable: true
+      required:
+      - colors
+      - id
+      - image
+      - media_id
+      - media_type
+      - source
       - title
     Cast:
       type: object

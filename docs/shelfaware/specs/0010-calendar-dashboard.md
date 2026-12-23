@@ -1,6 +1,6 @@
 # Spec 0010: Calendário and Dashboard (slice 5)
 
-- **Status:** In review, waiting for the owner's approval
+- **Status:** Approved by the owner on 2026-12-23; part A in progress
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md), [spec 0004](0004-home.md), [direcionamento.md](../direcionamento.md), [visao.md](../visao.md). Screens: `Calendario`, `Dashboard`, `Celular-Calendario` and `Celular-Dashboard` in the design mock, approved on 2026-12-23. They are newer than the frozen copy in [mock/](../mock/README.md). Numbers 0005-0009 belong to the streaming specs, on another branch.
@@ -259,7 +259,7 @@ The system SHALL fit both screens to 360 px without horizontal page scroll. The 
 | Module / file | Change | Evidence | Notes |
 |---|---|---|---|
 | src/shelfaware/activity.py | extend | `sessions` :45, `done` :101 | Also say the number reached, to name anime episodes and chapters |
-| src/shelfaware/calendar.py | new | | A month's days: consumption, releases, additions |
+| src/shelfaware/agenda.py | new | | A month's days: consumption, releases, additions. Not `calendar.py`, which would hide Python's own name |
 | src/shelfaware/stats.py | new | | Dashboard numbers; shares the minute rule with `home.month` (:418, :473) |
 | src/shelfaware/home.py | call | `releases` :153 | "A seguir" |
 | src/shelfaware/library.py | call | `_rows` :72, `library` :221 | Status rule and title fields |

@@ -297,7 +297,7 @@ def _outside(listed, rows, media):
     return len(missing)
 
 
-def _colors(item):
+def spine_colors(item):
     """Return the spine colours, if they were read from the current cover."""
     look = getattr(item, "shelfaware_look", None)
     if look is None or not look.background or look.image != item.image:
@@ -399,5 +399,5 @@ def _title(media):
         "added_at": media.created_at,
         "quick_action": quick_action(media.item.media_type, media.status),
         "yamtrack_url": media_url(item),
-        "colors": _colors(item),
+        "colors": spine_colors(item),
     }
