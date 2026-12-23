@@ -202,8 +202,8 @@ class SourceTests(LibraryTestCase):
         with patch(REQUEST, return_value=page):
             found = sources.popular("tv")
 
-        # Two pages were asked.
-        self.assertEqual([one["media_id"] for one in found], ["1", "4", "1", "4"])
+        # Two pages were asked; what both answer is kept once.
+        self.assertEqual([one["media_id"] for one in found], ["1", "4"])
         self.assertEqual(found[1]["image"], "")
 
     def test_the_games_most_visited_in_order_and_only_games(self):

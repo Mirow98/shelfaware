@@ -25,6 +25,7 @@ from shelfaware.models import (
     ItemDuration,
     ItemInfo,
 )
+from shelfaware.sources import unique
 
 MEDIA = (
     MediaTypes.MOVIE.value,
@@ -227,7 +228,7 @@ class Pool:
             return []
         keys = [
             (ranking.source, media_type, str(entry["media_id"]))
-            for entry in ranking.entries
+            for entry in unique(ranking.entries)
         ]
         return [title for key in keys if (title := self.available(key))]
 
@@ -559,7 +560,7 @@ def ranking(user, media_type, mode="all", genres=()):
         kind=CatalogList.RANKING,
         media_type=media_type,
     ).first()
-    entries = stored.entries if stored else []
+    entries = unique(stored.entries) if stored else []
     source = default_source(media_type)
     ids = [str(entry["media_id"]) for entry in entries]
     titles = {

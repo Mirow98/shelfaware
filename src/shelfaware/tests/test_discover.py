@@ -168,6 +168,17 @@ class FeaturedTests(DiscoverTestCase):
         self.assertEqual(card["reason"]["kind"], "popular")
         self.assertTrue(card["released"])
 
+    def test_a_title_ranked_twice_is_featured_once(self):
+        self.known("7")
+        self.known("8")
+        # TMDB's pages overlap.
+        self.listed("movie", ["7", "8", "8", "7"])
+
+        self.assertEqual(
+            sorted(card["media_id"] for card in self.screen()["featured"]),
+            ["7", "8"],
+        )
+
     def test_a_title_not_out_cannot_be_said_watched(self):
         self.known("7", release_date=timezone.localdate() + timedelta(days=3))
         self.known("8", release_date=None)
@@ -441,6 +452,15 @@ class RankingTests(DiscoverTestCase):
 
     def places(self, data):
         return [(one["position"], one["media_id"]) for one in data["results"]]
+
+    def test_a_title_ranked_twice_has_one_place(self):
+        CatalogList.objects.all().delete()
+        self.listed("movie", ["101", "102", "101", "103"])
+
+        self.assertEqual(
+            self.places(self.ranking()),
+            [(1, "101"), (2, "102"), (3, "103")],
+        )
 
     def test_positions_and_genres_offered(self):
         data = self.ranking()

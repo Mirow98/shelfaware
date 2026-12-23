@@ -143,13 +143,21 @@ def _most_visited():
     return found
 
 
+def unique(entries):
+    """Keep the first place of each title: a provider's pages can overlap."""
+    seen = {}
+    for entry in entries:
+        seen.setdefault(str(entry["media_id"]), entry)
+    return list(seen.values())
+
+
 def popular(media_type):
     """Return the ranking of a media type, in order."""
     if media_type == MediaTypes.ANIME.value:
-        return _airing()
+        return unique(_airing())
     if media_type == MediaTypes.GAME.value:
-        return _most_visited()
-    return _trending(media_type)
+        return unique(_most_visited())
+    return unique(_trending(media_type))
 
 
 def animation_name():
