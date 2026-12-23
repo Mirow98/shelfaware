@@ -1,6 +1,16 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
-import { ArrowDownUp, Bell, ChevronDown, LayoutGrid, Link2, LogOut, Search, Settings } from 'lucide-react'
+import {
+  ArrowDownUp,
+  Bell,
+  ChevronDown,
+  LayoutGrid,
+  Link2,
+  LogOut,
+  Search,
+  Settings,
+  SlidersHorizontal,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { logout } from '../api/auth'
 import { MediaIcon } from '../components/icons'
@@ -39,7 +49,7 @@ function MediaSelector() {
 
   return (
     <MenuRoot>
-      <MenuTrigger className={`${PILL} px-4`} aria-label={`${t('media.select')}: ${name}`}>
+      <MenuTrigger className={`${PILL} px-3 md:px-4`} aria-label={`${t('media.select')}: ${name}`}>
         {icon}
         <span className="hidden sm:inline">{name}</span>
         <span className="sm:hidden">{media === 'all' ? t('media.allShort') : name}</span>
@@ -126,7 +136,7 @@ export function TopBar() {
       className={
         onTitle
           ? 'absolute inset-x-0 top-0 z-20 hidden min-h-17 items-center gap-2.5 px-7 py-3 md:flex'
-          : 'sticky top-0 z-20 flex min-h-17 items-center gap-2.5 bg-bg px-4 py-3 md:px-7'
+          : 'sticky top-0 z-20 flex min-h-17 items-center gap-1.5 bg-bg px-3 py-3 md:gap-2.5 md:px-7'
       }
     >
       {onTitle ? (
@@ -137,6 +147,17 @@ export function TopBar() {
         <h1 className="min-w-0 flex-1 truncate text-xl leading-8 font-bold min-[400px]:text-[26px] [font-stretch:108%]">
           {t(section.label)}
         </h1>
+      )}
+      {section === HOME && !onTitle && (
+        <Link
+          to="/"
+          search={{ customize: true }}
+          aria-label={t('home.customize')}
+          className="flex h-11 min-w-11 flex-none items-center justify-center gap-2 rounded-full text-[15px] font-semibold hover:bg-control md:px-4"
+        >
+          <SlidersHorizontal size={18} aria-hidden="true" />
+          <span className="max-md:hidden">{t('home.customizeShort')}</span>
+        </Link>
       )}
       <Link
         to={SEARCH.path}

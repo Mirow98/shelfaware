@@ -83,9 +83,11 @@ export interface paths {
         };
         /** @description Return the sections in their order. */
         get: operations["home_layout_retrieve"];
-        put?: never;
+        /** @description Save the sections and their order. */
+        put: operations["home_layout_update"];
         post?: never;
-        delete?: never;
+        /** @description Restore the default sections. */
+        delete: operations["home_layout_destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -412,6 +414,11 @@ export interface components {
             progress: number;
             /** Format: date-time */
             finished_at: string | null;
+            /**
+             * Format: date-time
+             * @description When the latest entry was made.
+             */
+            added_at: string;
             quick_action: (components["schemas"]["QuickActionEnum"] | components["schemas"]["NullEnum"]) | null;
             yamtrack_url: string;
             colors: components["schemas"]["CoverColors"] | null;
@@ -462,9 +469,15 @@ export interface components {
         /** @description The sections of Início. */
         HomeLayout: {
             /** @description In the order they are shown. */
-            sections: string[];
+            sections: components["schemas"]["Section"][];
+            /** @description Those that can be added. */
+            available: components["schemas"]["Section"][];
             /** @description Enabled types that have at least one title. */
             media_types: components["schemas"]["MediaTypesEnum"][];
+        };
+        /** @description The sections to keep on Início, in order. */
+        HomeSections: {
+            sections: string[];
         };
         /**
          * @description * `parent` - parent
@@ -493,6 +506,8 @@ export interface components {
             /** @description Titles without filters. */
             library_total: number;
             next_offset: number | null;
+            /** @description With `list`: its entries that are not in the library. */
+            outside_list: number | null;
             /** @description Enabled types that have at least one title. */
             media_types: components["schemas"]["MediaTypesEnum"][];
         };
@@ -727,6 +742,13 @@ export interface components {
             episodes: components["schemas"]["Episode"][];
             orphans: components["schemas"]["Orphan"][];
         };
+        /** @description One section of Início. */
+        Section: {
+            /** @description "continue", "releases", "planned", "recent", "favorites" or "list:<id>". */
+            id: string;
+            /** @description The name of a list. */
+            name: string | null;
+        };
         /** @description A collection or series of titles, in release order. */
         Sequence: {
             name: string;
@@ -787,6 +809,11 @@ export interface components {
             progress: number;
             /** Format: date-time */
             finished_at: string | null;
+            /**
+             * Format: date-time
+             * @description When the latest entry was made.
+             */
+            added_at: string;
             quick_action: (components["schemas"]["QuickActionEnum"] | components["schemas"]["NullEnum"]) | null;
             yamtrack_url: string;
             colors: components["schemas"]["CoverColors"] | null;
@@ -1060,6 +1087,49 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HomeLayout"];
                 };
+            };
+        };
+    };
+    home_layout_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HomeSections"];
+                "application/x-www-form-urlencoded": components["schemas"]["HomeSections"];
+                "multipart/form-data": components["schemas"]["HomeSections"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeLayout"];
+                };
+            };
+        };
+    };
+    home_layout_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1343,7 +1413,11 @@ export interface operations {
         parameters: {
             query?: {
                 favorite?: boolean;
+                /** @description Only titles with a finish date. */
+                finished?: boolean;
                 limit?: number;
+                /** @description Only titles on this list of the user's. */
+                list?: number;
                 /**
                  * @description * `tv` - tv
                  *     * `movie` - movie
@@ -1364,8 +1438,9 @@ export interface operations {
                  *     * `finished` - finished
                  *     * `score` - score
                  *     * `title` - title
+                 *     * `listed` - listed
                  */
-                sort?: "touched" | "added" | "finished" | "score" | "title";
+                sort?: "touched" | "added" | "finished" | "score" | "title" | "listed";
                 status?: ("Completed" | "In progress" | "Planning" | "Paused" | "Dropped")[];
                 /** @description Titles must have every tag given. */
                 tag?: string[];

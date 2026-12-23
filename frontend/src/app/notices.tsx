@@ -54,6 +54,7 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
         {notice && (
           <div
             key={notice.at}
+            data-notice
             onPointerEnter={() => setHeld(true)}
             onPointerLeave={() => setHeld(false)}
             onFocus={() => setHeld(true)}

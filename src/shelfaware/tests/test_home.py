@@ -17,11 +17,16 @@ from app.models import (
     Status,
 )
 from events.models import Event
-from shelfaware.tests.base import LibraryTestCase
+from lists.models import CustomList, CustomListItem
+from shelfaware.tests.base import LIBRARY_URL, LibraryTestCase
 
 LAYOUT_URL = "/api/shelfaware/v1/home/layout/"
 CONTINUE_URL = "/api/shelfaware/v1/home/continue/"
 RELEASES_URL = "/api/shelfaware/v1/home/releases/"
+
+
+def ids(sections):
+    return [section["id"] for section in sections]
 
 
 @patch(
@@ -48,10 +53,9 @@ class HomeApiTests(LibraryTestCase):
 
         layout = self.client.get(LAYOUT_URL).json()
 
-        self.assertEqual(
-            layout,
-            {"sections": ["continue", "releases"], "media_types": ["game"]},
-        )
+        self.assertEqual(ids(layout["sections"]), ["continue", "releases"])
+        self.assertEqual(ids(layout["available"]), ["planned", "recent", "favorites"])
+        self.assertEqual(layout["media_types"], ["game"])
 
     def test_in_progress_then_paused_each_by_last_touched(self, _):
         older = self.add(Game, "game", "Older", status=Status.IN_PROGRESS)
@@ -346,3 +350,124 @@ class NoProviderTests(LibraryTestCase):
         ):
             for url in (LAYOUT_URL, CONTINUE_URL, RELEASES_URL):
                 self.assertEqual(self.client.get(url).status_code, 200, url)
+
+
+class LayoutTests(LibraryTestCase):
+    """Saving, restoring and whose layout is whose."""
+
+    def make_list(self, name, owner=None):
+        return CustomList.objects.create(name=name, owner=owner or self.user)
+
+    def get(self):
+        return self.client.get(LAYOUT_URL).json()
+
+    def put(self, sections):
+        return self.client.put(
+            LAYOUT_URL,
+            {"sections": sections},
+            content_type="application/json",
+        )
+
+    def test_saves_the_order_and_restores_the_default(self):
+        response = self.put(["recent", "continue"])
+
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(ids(self.get()["sections"]), ["recent", "continue"])
+        self.assertEqual(
+            ids(self.get()["available"]),
+            ["releases", "planned", "favorites"],
+        )
+
+        self.client.delete(LAYOUT_URL)
+        self.assertEqual(ids(self.get()["sections"]), ["continue", "releases"])
+
+    def test_may_be_empty(self):
+        self.put([])
+        self.assertEqual(self.get()["sections"], [])
+
+    def test_refuses_what_is_unknown_repeated_or_someone_elses(self):
+        theirs = self.make_list("Theirs", owner=self.other)
+        for sections in (["nope"], ["recent", "recent"], [f"list:{theirs.id}"]):
+            self.assertEqual(self.put(sections).status_code, 400, sections)
+        self.assertEqual(ids(self.get()["sections"]), ["continue", "releases"])
+
+    def test_each_user_has_their_own(self):
+        self.put(["favorites"])
+        other = Client()
+        other.force_login(self.other)
+
+        self.assertEqual(
+            ids(other.get(LAYOUT_URL).json()["sections"]),
+            ["continue", "releases"],
+        )
+
+    def test_lists_owned_or_shared_and_forgets_deleted_ones(self):
+        mine = self.make_list("Mine")
+        shared = self.make_list("Shared", owner=self.other)
+        shared.collaborators.add(self.user)
+        self.make_list("Theirs", owner=self.other)
+
+        offered = {
+            section["id"]: section["name"]
+            for section in self.get()["available"]
+            if section["name"]
+        }
+        self.assertEqual(
+            offered,
+            {f"list:{mine.id}": "Mine", f"list:{shared.id}": "Shared"},
+        )
+
+        self.put([f"list:{mine.id}", "continue", f"list:{shared.id}"])
+        mine.delete()
+        shared.collaborators.remove(self.user)
+
+        self.assertEqual(ids(self.get()["sections"]), ["continue"])
+
+
+@patch(
+    "app.models.providers.services.get_media_metadata", return_value={"max_progress": 0}
+)
+class ShelfFilterTests(LibraryTestCase):
+    """What the extra shelves ask of the library."""
+
+    def library(self, query):
+        response = self.client.get(LIBRARY_URL + query)
+        self.assertEqual(response.status_code, 200, response.content)
+        return response.json()
+
+    def titles(self, query):
+        return [title["title"] for title in self.library(query)["results"]]
+
+    def test_only_titles_with_a_finish_date(self, _):
+        self.add(Movie, "movie", "Old", days=30)
+        self.add(Movie, "movie", "Undated")
+        self.add(Movie, "movie", "New", days=1)
+
+        self.assertEqual(self.titles("?sort=finished&finished=true"), ["New", "Old"])
+
+    def test_a_list_shows_what_is_in_the_library_last_added_first(self, _):
+        films = CustomList.objects.create(name="Films", owner=self.user)
+        first = self.add(Movie, "movie", "First")
+        second = self.add(Game, "game", "Second")
+        theirs = self.add(Movie, "movie", "Theirs", user=self.other)
+        self.add(Movie, "movie", "Not listed")
+        for days, entry in ((3, second), (2, first), (1, theirs)):
+            member = CustomListItem.objects.create(custom_list=films, item=entry.item)
+            CustomListItem.objects.filter(pk=member.pk).update(
+                date_added=timezone.now() - timedelta(days=days),
+            )
+
+        shelf = self.library(f"?list={films.id}&sort=listed")
+
+        self.assertEqual([t["title"] for t in shelf["results"]], ["First", "Second"])
+        self.assertEqual(shelf["outside_list"], 1)
+        self.assertEqual(
+            self.library(f"?list={films.id}&media=game")["outside_list"], 0
+        )
+
+    def test_someone_elses_list_is_not_found(self, _):
+        theirs = CustomList.objects.create(name="Theirs", owner=self.other)
+
+        response = self.client.get(f"{LIBRARY_URL}?list={theirs.id}")
+
+        self.assertEqual(response.status_code, 404)

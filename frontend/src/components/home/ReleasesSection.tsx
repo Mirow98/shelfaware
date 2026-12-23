@@ -87,9 +87,11 @@ export function ReleasesSection({ types }: { types: string[] }) {
       action={
         <Link
           to={CALENDAR.path}
-          className="flex h-10 items-center gap-1.5 rounded-lg pr-2.5 pl-3.5 text-sm font-semibold text-soft hover:bg-control"
+          aria-label={t('releases.calendar')}
+          className="flex h-10 min-w-10 flex-none items-center justify-center gap-1.5 rounded-lg text-sm font-semibold text-soft hover:bg-control md:pr-2.5 md:pl-3.5"
         >
-          {t('releases.calendar')}
+          {/* No celular só a seta: o nome da seção precisa do lugar. */}
+          <span className="max-md:hidden">{t('releases.calendar')}</span>
           <ChevronRight size={16} aria-hidden="true" />
         </Link>
       }

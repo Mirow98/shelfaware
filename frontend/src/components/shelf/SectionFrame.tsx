@@ -1,8 +1,9 @@
-import { useId, type ReactNode } from 'react'
+import { useContext, useId, type ReactNode } from 'react'
 import { useElementWidth } from '../../app/useElementWidth'
 import { useMediaQuery } from '../../app/useMediaQuery'
 import { MENU_COLUMN } from './layout'
 import { MediaMenu, type Menu } from './MediaMenu'
+import { SectionControls } from './sectionControls'
 
 const PHONE = '(max-width: 767px)'
 
@@ -33,6 +34,7 @@ type Props = {
 /** A moldura das seções: o nome, o menu de mídia e o lugar do conteúdo. */
 export function SectionFrame({ label, icon, action, menu, menuColumn = !!menu, busy, height, children }: Props) {
   const headingId = useId()
+  const { controls, onGrab } = useContext(SectionControls)
   const phone = useMediaQuery(PHONE)
   const [ref, rowWidth] = useElementWidth()
 
@@ -42,12 +44,18 @@ export function SectionFrame({ label, icon, action, menu, menuColumn = !!menu, b
 
   return (
     <section aria-labelledby={headingId} aria-busy={busy} className="px-3 py-4 md:px-7">
-      <div className="mb-3 flex min-h-10 flex-wrap items-center gap-x-4 gap-y-2">
-        <h2 id={headingId} className="mr-auto flex items-center gap-2.5 text-xl leading-7 font-bold">
+      {/* Sempre em uma linha: um atalho que aparece não pode empurrar o resto. */}
+      <div className="mb-3 flex h-10 items-center gap-x-2 md:gap-x-4">
+        <h2
+          id={headingId}
+          onPointerDown={onGrab}
+          className={`mr-auto flex min-w-0 items-center gap-2.5 text-xl leading-7 font-bold [&>svg]:flex-none ${onGrab ? 'cursor-grab touch-none select-none' : ''}`}
+        >
           {icon}
-          {label}
+          <span className="truncate">{label}</span>
         </h2>
         {action}
+        {controls}
       </div>
       <div ref={ref} className={phone ? 'flex flex-col gap-2' : 'flex items-start gap-3'}>
         {menu && <MediaMenu menu={menu} inline={phone} height={tall} />}

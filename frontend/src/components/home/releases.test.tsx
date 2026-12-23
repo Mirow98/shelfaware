@@ -13,6 +13,7 @@ const release = (id: number, name: string, date: string, extra: object = {}) => 
     score: null,
     progress: 0,
     finished_at: null,
+    added_at: '2026-12-01T12:00:00Z',
     quick_action: null,
     source: 'mal',
     media_id: String(id),
@@ -31,7 +32,7 @@ const release = (id: number, name: string, date: string, extra: object = {}) => 
 function server(results: object[], fails = false) {
   return mockServer((path) => {
     if (path.endsWith('/me/')) return [200, ME]
-    if (path.endsWith('/home/layout/')) return [200, { sections: ['releases'], media_types: ['anime'] }]
+    if (path.endsWith('/home/layout/')) return [200, { sections: [{ id: 'releases', name: null }], available: [], media_types: ['anime'] }]
     if (fails) return [500]
     // 23 de dezembro de 2026 é uma quarta-feira.
     return [200, { results, today: '2026-12-23', week_start: 'sunday' }]

@@ -183,6 +183,44 @@ paths:
               schema:
                 $ref: '#/components/schemas/HomeLayout'
           description: ''
+    put:
+      operationId: home_layout_update
+      description: Save the sections and their order.
+      tags:
+      - home
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HomeSections'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/HomeSections'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/HomeSections'
+        required: true
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HomeLayout'
+          description: ''
+    delete:
+      operationId: home_layout_destroy
+      description: Restore the default sections.
+      tags:
+      - home
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/shelfaware/v1/home/releases/:
     get:
       operationId: home_releases_retrieve
@@ -534,12 +572,23 @@ paths:
         schema:
           type: boolean
       - in: query
+        name: finished
+        schema:
+          type: boolean
+        description: Only titles with a finish date.
+      - in: query
         name: limit
         schema:
           type: integer
           maximum: 60
           minimum: 1
           default: 40
+      - in: query
+        name: list
+        schema:
+          type: integer
+          minimum: 1
+        description: Only titles on this list of the user's.
       - in: query
         name: media
         schema:
@@ -590,6 +639,7 @@ paths:
           - finished
           - score
           - title
+          - listed
           type: string
           default: touched
           minLength: 1
@@ -599,6 +649,7 @@ paths:
           * `finished` - finished
           * `score` - score
           * `title` - title
+          * `listed` - listed
       - in: query
         name: status
         schema:
@@ -952,6 +1003,10 @@ components:
           type: string
           format: date-time
           nullable: true
+        added_at:
+          type: string
+          format: date-time
+          description: When the latest entry was made.
         quick_action:
           nullable: true
           oneOf:
@@ -972,6 +1027,7 @@ components:
         next:
           $ref: '#/components/schemas/NextStep'
       required:
+      - added_at
       - colors
       - favorite
       - finished_at
@@ -1105,15 +1161,33 @@ components:
         sections:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/Section'
           description: In the order they are shown.
+        available:
+          type: array
+          items:
+            $ref: '#/components/schemas/Section'
+          description: Those that can be added.
         media_types:
           type: array
           items:
             $ref: '#/components/schemas/MediaTypesEnum'
           description: Enabled types that have at least one title.
       required:
+      - available
       - media_types
+      - sections
+    HomeSections:
+      type: object
+      description: The sections to keep on Início, in order.
+      properties:
+        sections:
+          type: array
+          items:
+            type: string
+            maxLength: 40
+          maxItems: 100
+      required:
       - sections
     KindEnum:
       enum:
@@ -1162,6 +1236,10 @@ components:
         next_offset:
           type: integer
           nullable: true
+        outside_list:
+          type: integer
+          nullable: true
+          description: 'With `list`: its entries that are not in the library.'
         media_types:
           type: array
           items:
@@ -1171,6 +1249,7 @@ components:
       - library_total
       - media_types
       - next_offset
+      - outside_list
       - results
       - total
     Link:
@@ -1673,6 +1752,21 @@ components:
       - episodes
       - number
       - orphans
+    Section:
+      type: object
+      description: One section of Início.
+      properties:
+        id:
+          type: string
+          description: '"continue", "releases", "planned", "recent", "favorites" or
+            "list:<id>".'
+        name:
+          type: string
+          nullable: true
+          description: The name of a list.
+      required:
+      - id
+      - name
     Sequence:
       type: object
       description: A collection or series of titles, in release order.
@@ -1799,6 +1893,10 @@ components:
           type: string
           format: date-time
           nullable: true
+        added_at:
+          type: string
+          format: date-time
+          description: When the latest entry was made.
         quick_action:
           nullable: true
           oneOf:
@@ -1817,6 +1915,7 @@ components:
           items:
             type: string
       required:
+      - added_at
       - colors
       - favorite
       - finished_at

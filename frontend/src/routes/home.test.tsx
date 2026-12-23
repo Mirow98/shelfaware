@@ -11,6 +11,7 @@ const title = (id: number, media_type: string, name: string) => ({
   score: null,
   progress: 0,
   finished_at: null,
+  added_at: '2026-12-01T12:00:00Z',
   quick_action: null,
   source: 'tmdb',
   media_id: '7',
@@ -27,13 +28,19 @@ const SHELVES: Record<string, ReturnType<typeof title>[]> = {
   anime: [],
 }
 
+const layoutOf = (ids: string[], media_types: string[]) => ({
+  sections: ids.map((id) => ({ id, name: null })),
+  available: [],
+  media_types,
+})
+
 type Options = { types?: string[]; layoutFails?: boolean; shelfFails?: boolean }
 
 function server({ types = ['movie', 'game'], layoutFails, shelfFails }: Options = {}) {
   return mockServer((path, _method, url) => {
     if (path.endsWith('/me/')) return [200, ME]
     if (path.endsWith('/home/layout/')) {
-      return layoutFails ? [500] : [200, { sections: ['continue', 'unknown'], media_types: types }]
+      return layoutFails ? [500] : [200, layoutOf(['continue', 'unknown'], types)]
     }
     if (shelfFails) return [500]
     const results = SHELVES[url.searchParams.get('media') ?? 'all']
@@ -63,7 +70,7 @@ const step = (state: string, rest: Partial<ReturnType<typeof title>['next']> = {
 function shelfOf(reply: (url: URL) => { results: unknown[]; total: number }) {
   return mockServer((path, method, url) => {
     if (path.endsWith('/me/')) return [200, ME]
-    if (path.endsWith('/home/layout/')) return [200, { sections: ['continue'], media_types: ['movie', 'tv', 'game'] }]
+    if (path.endsWith('/home/layout/')) return [200, layoutOf(['continue'], ['movie', 'tv', 'game'])]
     if (method === 'POST') {
       return [200, { title: title(1, 'tv', 'Uma série'), undo: 'x', season: 2, episode: 4 }]
     }

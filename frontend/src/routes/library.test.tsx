@@ -12,6 +12,7 @@ const title = (id: number, name: string) => ({
   score: null,
   progress: 0,
   finished_at: null,
+  added_at: '2026-12-01T12:00:00Z',
   quick_action: null,
   source: 'tmdb',
   media_id: '7',

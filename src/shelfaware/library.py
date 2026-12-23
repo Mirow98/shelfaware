@@ -14,10 +14,12 @@ from decimal import Decimal
 
 from django.apps import apps
 from django.conf import settings
-from django.db.models import Count, F, Max, OuterRef, Subquery
+from django.db.models import Count, F, Max, OuterRef, Q, Subquery
+from django.http import Http404
 
-from app.models import BasicMedia, Episode, MediaTypes, Status
+from app.models import BasicMedia, Episode, Item, MediaTypes, Status
 from app.templatetags.app_tags import media_url
+from lists.models import CustomList, CustomListItem
 from shelfaware.models import Favorite, TaggedItem
 from shelfaware.text import fold
 
@@ -25,7 +27,8 @@ from shelfaware.text import fold
 HIDDEN_TYPES = (MediaTypes.SEASON.value, MediaTypes.EPISODE.value)
 LIBRARY_TYPES = [value for value in MediaTypes.values if value not in HIDDEN_TYPES]
 
-SORTS = ("touched", "added", "finished", "score", "title")
+# "listed" is the order of a list: the last added to it first.
+SORTS = ("touched", "added", "finished", "score", "title", "listed")
 
 
 @dataclass(frozen=True)
@@ -177,6 +180,8 @@ def _matcher(user, filters):
         tests.append(lambda row: row.status in statuses)
     if (minimum := filters.get("min_score")) is not None:
         tests.append(lambda row: row.score is not None and row.score >= minimum)
+    if filters.get("finished"):
+        tests.append(lambda row: row.finished is not None)
     if filters.get("unrated"):
         tests.append(lambda row: row.score is None)
     if filters.get("favorite"):
@@ -229,21 +234,53 @@ def library(
     ]
     library_total = len(rows)
 
+    list_id = filters.get("list")
+    listed = _list_members(user, list_id) if list_id else {}
     matched = list(filter(_matcher(user, filters), rows))
+    if list_id:
+        matched = [row for row in matched if row.item_id in listed]
     total = len(matched)
     end = offset + limit
     if keep:
         by_item = {row.item_id: row for row in rows}
         page = [by_item[item_id] for item_id in keep if item_id in by_item]
     else:
-        page = sorted(matched, key=KEYS[sort])[offset:end]
+        if sort == "listed":
+            key = lambda row: (_newest_first(listed.get(row.item_id)), -row.entry_id)  # noqa: E731
+        else:
+            key = KEYS[sort]
+        page = sorted(matched, key=key)[offset:end]
 
     return {
         "results": describe(user, _load(user, page)),
         "total": total,
         "library_total": library_total,
         "next_offset": end if end < total else None,
+        "outside_list": _outside(listed, rows, media) if list_id else None,
     }
+
+
+def _list_members(user, list_id):
+    """Return when each title of a list of the user's was added to it."""
+    mine = CustomList.objects.filter(Q(owner=user) | Q(collaborators=user))
+    if not mine.filter(id=list_id).exists():
+        msg = "list not found"
+        raise Http404(msg)
+    return dict(
+        CustomListItem.objects.filter(custom_list_id=list_id).values_list(
+            "item_id",
+            "date_added",
+        ),
+    )
+
+
+def _outside(listed, rows, media):
+    """Count the entries of a list that are not titles of the user's library."""
+    missing = set(listed) - {row.item_id for row in rows}
+    if media:
+        items = Item.objects.filter(id__in=missing, media_type=media)
+        return items.count()
+    return len(missing)
 
 
 def _colors(item):
@@ -345,6 +382,7 @@ def _title(media):
         "score": float(media.score) if media.score is not None else None,
         "progress": media.progress,
         "finished_at": media.end_date,
+        "added_at": media.created_at,
         "quick_action": quick_action(media.item.media_type, media.status),
         "yamtrack_url": media_url(item),
         "colors": _colors(item),

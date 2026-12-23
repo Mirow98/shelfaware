@@ -44,6 +44,15 @@ class LibraryQuerySerializer(serializers.Serializer):
     min_score = serializers.FloatField(required=False, min_value=0, max_value=10)
     unrated = serializers.BooleanField(required=False)
     favorite = serializers.BooleanField(required=False)
+    finished = serializers.BooleanField(
+        required=False,
+        help_text="Only titles with a finish date.",
+    )
+    list = serializers.IntegerField(
+        required=False,
+        min_value=1,
+        help_text="Only titles on this list of the user's.",
+    )
     tag = serializers.ListField(
         child=serializers.CharField(max_length=40),
         required=False,
@@ -72,6 +81,7 @@ class TitleSerializer(serializers.Serializer):
     score = serializers.FloatField(allow_null=True)
     progress = serializers.IntegerField()
     finished_at = serializers.DateTimeField(allow_null=True)
+    added_at = serializers.DateTimeField(help_text="When the latest entry was made.")
     quick_action = serializers.ChoiceField(
         choices=sorted(set(QUICK_ACTIONS.values())),
         allow_null=True,
@@ -89,19 +99,47 @@ class LibrarySerializer(serializers.Serializer):
     total = serializers.IntegerField(help_text="Titles that pass the filters.")
     library_total = serializers.IntegerField(help_text="Titles without filters.")
     next_offset = serializers.IntegerField(allow_null=True)
+    outside_list = serializers.IntegerField(
+        allow_null=True,
+        help_text="With `list`: its entries that are not in the library.",
+    )
     media_types = serializers.ListField(
         child=serializers.ChoiceField(choices=LIBRARY_TYPES),
         help_text="Enabled types that have at least one title.",
     )
 
 
+class SectionSerializer(serializers.Serializer):
+    """One section of Início."""
+
+    id = serializers.CharField(
+        help_text='"continue", "releases", "planned", "recent", "favorites" '
+        'or "list:<id>".',
+    )
+    name = serializers.CharField(allow_null=True, help_text="The name of a list.")
+
+
+class HomeSectionsSerializer(serializers.Serializer):
+    """The sections to keep on Início, in order."""
+
+    sections = serializers.ListField(
+        child=serializers.CharField(max_length=40),
+        max_length=100,
+    )
+
+    def validate_sections(self, value):
+        """Refuse a section named twice."""
+        if len(set(value)) != len(value):
+            msg = "a section is repeated"
+            raise serializers.ValidationError(msg)
+        return value
+
+
 class HomeLayoutSerializer(serializers.Serializer):
     """The sections of Início."""
 
-    sections = serializers.ListField(
-        child=serializers.CharField(),
-        help_text="In the order they are shown.",
-    )
+    sections = SectionSerializer(many=True, help_text="In the order they are shown.")
+    available = SectionSerializer(many=True, help_text="Those that can be added.")
     media_types = serializers.ListField(
         child=serializers.ChoiceField(choices=LIBRARY_TYPES),
         help_text="Enabled types that have at least one title.",

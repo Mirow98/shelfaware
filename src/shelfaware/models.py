@@ -64,6 +64,22 @@ class Favorite(models.Model):
         return f"{self.user}: {self.item}"
 
 
+class HomeLayout(models.Model):
+    """The sections a user keeps on Início, in order. No row means the default."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="shelfaware_home",
+    )
+    sections = models.JSONField(default=list)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        """Return whose layout this is."""
+        return f"{self.user}: {', '.join(self.sections)}"
+
+
 class Tag(models.Model):
     """A label the user invented; private to them."""
 

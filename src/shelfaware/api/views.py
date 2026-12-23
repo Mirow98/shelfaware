@@ -21,6 +21,7 @@ from shelfaware.api.serializers import (
     EntryChangeSerializer,
     EpisodeDateSerializer,
     HomeLayoutSerializer,
+    HomeSectionsSerializer,
     LibraryQuerySerializer,
     LibrarySerializer,
     ListMembershipSerializer,
@@ -142,6 +143,23 @@ class HomeLayoutView(APIView):
     def get(self, request):
         """Return the sections in their order."""
         return Response(HomeLayoutSerializer(home.layout(request.user)).data)
+
+    @extend_schema(request=HomeSectionsSerializer, responses=HomeLayoutSerializer)
+    def put(self, request):
+        """Save the sections and their order."""
+        body = HomeSectionsSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        sections = body.validated_data["sections"]
+        if home.unknown_sections(request.user, sections):
+            return Response({"detail": "unknown_section"}, status=400)
+        home.save_layout(request.user, sections)
+        return self.get(request)
+
+    @extend_schema(responses=HomeLayoutSerializer)
+    def delete(self, request):
+        """Restore the default sections."""
+        home.restore_layout(request.user)
+        return self.get(request)
 
 
 @method_decorator(login_not_required, name="dispatch")

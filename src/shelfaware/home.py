@@ -6,13 +6,17 @@ kept up to date by Yamtrack's own job.
 
 from datetime import UTC, time, timedelta
 
-from django.db.models import Max
+from django.db.models import Max, Q
 from django.utils import timezone
 
 from app.models import Episode, Item, MediaTypes, Season, Status
 from events.models import Event, SentinelDatetime
+from lists.models import CustomList
 from shelfaware.library import enabled_types, library, types_with_titles
+from shelfaware.models import HomeLayout
 
+# The sections that always exist; the user's lists add one each, "list:<id>".
+SECTIONS = ("continue", "releases", "planned", "recent", "favorites")
 # Also what a user who never changed anything sees.
 DEFAULT_SECTIONS = ("continue", "releases")
 
@@ -39,12 +43,55 @@ COUNTED_TYPES = (
 )
 
 
-def layout(user):
-    """Return the sections in their order, and the types their menus offer."""
+def _list_names(user):
+    """Return the lists the user owns or collaborates on, as section ids."""
+    lists = CustomList.objects.filter(Q(owner=user) | Q(collaborators=user))
     return {
-        "sections": list(DEFAULT_SECTIONS),
+        f"list:{list_id}": name
+        for list_id, name in lists.order_by("name", "id")
+        .values_list("id", "name")
+        .distinct()
+    }
+
+
+def layout(user):
+    """Return the sections in use, those that can be added and the media types.
+
+    A saved section that no longer exists (a deleted list, say) is left out.
+    """
+    lists = _list_names(user)
+    known = [*SECTIONS, *lists]
+    saved = HomeLayout.objects.filter(user=user).first()
+    chosen = [
+        section
+        for section in (saved.sections if saved else DEFAULT_SECTIONS)
+        if section in known
+    ]
+
+    def described(ids):
+        return [{"id": section, "name": lists.get(section)} for section in ids]
+
+    return {
+        "sections": described(chosen),
+        "available": described(section for section in known if section not in chosen),
         "media_types": types_with_titles(user),
     }
+
+
+def unknown_sections(user, sections):
+    """Return those the user cannot put on Início."""
+    known = {*SECTIONS, *_list_names(user)}
+    return [section for section in sections if section not in known]
+
+
+def save_layout(user, sections):
+    """Keep the sections and their order; the last save wins."""
+    HomeLayout.objects.update_or_create(user=user, defaults={"sections": sections})
+
+
+def restore_layout(user):
+    """Go back to the default sections."""
+    HomeLayout.objects.filter(user=user).delete()
 
 
 def continuing(user, media=None, keep=None):

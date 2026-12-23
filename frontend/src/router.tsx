@@ -25,7 +25,15 @@ const rootRoute = createRootRoute({
 const BUILT = [HOME, LIBRARY, SEARCH]
 
 const routes = [
-  createRoute({ getParentRoute: () => rootRoute, path: HOME.path, component: Home }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: HOME.path,
+    // O painel "Personalizar" é aberto pela barra de cima, que o diz no endereço.
+    validateSearch: (raw: Record<string, unknown>): { customize?: boolean } => ({
+      customize: raw.customize === true || undefined,
+    }),
+    component: Home,
+  }),
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/biblioteca',

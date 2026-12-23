@@ -52,9 +52,9 @@ export function ReleasePanel({ release, today, height }: { release: Release; tod
         <Poster title={title} bare />
       </CoverLink>
       <div className="flex min-w-0 flex-1 flex-col">
-        <p className="flex items-center gap-2 text-sm font-semibold">
-          <MediaIcon type={title.media_type} size={16} className="flex-none" />
-          <span className="truncate">{whatComes(release, t)}</span>
+        <p className="flex items-start gap-2 text-sm font-semibold">
+          <MediaIcon type={title.media_type} size={16} className="mt-0.5 flex-none" />
+          <span className="line-clamp-2">{whatComes(release, t)}</span>
         </p>
         <h3 className="mt-1.5 line-clamp-2 text-2xl leading-7 font-extrabold [font-stretch:82%]">{title.title}</h3>
         <div className="min-h-2 flex-1" />

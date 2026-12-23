@@ -15,6 +15,7 @@ const SHOW: Title = {
   score: 8.5,
   progress: 3,
   finished_at: null,
+  added_at: '2026-12-01T12:00:00Z',
   quick_action: 'episode',
   yamtrack_url: '/details/tmdb/tv/8/o-farol-sete',
   colors: null,
@@ -246,6 +247,7 @@ describe('title page', () => {
               status: null,
               progress: null,
               finished_at: null,
+              added_at: '2026-12-01T12:00:00Z',
               release_date: null,
             },
           ],
@@ -277,6 +279,7 @@ describe('title page', () => {
       status: null,
       progress: null,
       finished_at: null,
+      added_at: '2026-12-01T12:00:00Z',
       release_date: null,
       kind: 'expansion',
     }

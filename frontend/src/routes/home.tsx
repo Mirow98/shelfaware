@@ -1,22 +1,21 @@
-import { Link } from '@tanstack/react-router'
-import type { ComponentType } from 'react'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { useHomeLayout } from '../app/home'
-import { ContinueSection } from '../components/home/ContinueSection'
-import { ReleasesSection } from '../components/home/ReleasesSection'
+import { useHomeLayout, useLayoutChanges } from '../app/home'
+import { CustomizePanel } from '../components/home/CustomizePanel'
+import { HomeSections } from '../components/home/HomeSections'
 import { Notice } from '../components/states'
 
 const BUTTON = 'flex h-11 items-center rounded-lg bg-ink px-5 font-bold text-sidebar'
 
-// Cada seção pede os próprios dados: uma lenta ou quebrada não segura as outras.
-const SECTIONS: Record<string, ComponentType<{ types: string[] }>> = {
-  continue: ContinueSection,
-  releases: ReleasesSection,
-}
-
 export function Home() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { customize } = useSearch({ strict: false })
   const layout = useHomeLayout()
+  const { save, restore } = useLayoutChanges()
+
+  const panel = (open: boolean) =>
+    void navigate({ to: '/', search: open ? { customize: true } : {}, replace: !open, resetScroll: false })
 
   if (!layout.data) {
     if (!layout.isError) return null
@@ -31,8 +30,7 @@ export function Home() {
     )
   }
 
-  const { sections, media_types: types } = layout.data
-  if (types.length === 0) {
+  if (layout.data.media_types.length === 0) {
     return (
       <div className="px-3 py-4 md:px-7">
         <Notice message={t('home.emptyLibrary')}>
@@ -44,8 +42,25 @@ export function Home() {
     )
   }
 
-  return sections.map((id) => {
-    const Section = SECTIONS[id]
-    return Section && <Section key={id} types={types} />
-  })
+  return (
+    <>
+      {layout.data.sections.length === 0 && (
+        <div className="px-3 py-4 md:px-7">
+          <Notice message={t('home.noSections')}>
+            <button type="button" onClick={() => panel(true)} className={BUTTON}>
+              {t('home.addSection')}
+            </button>
+          </Notice>
+        </div>
+      )}
+      <HomeSections layout={layout.data} onChange={save} />
+      <CustomizePanel
+        open={!!customize}
+        onClose={() => panel(false)}
+        layout={layout.data}
+        onChange={save}
+        onRestore={restore}
+      />
+    </>
+  )
 }
