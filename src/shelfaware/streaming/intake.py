@@ -214,7 +214,7 @@ class _Arrival:
             old.save()
 
     def _replace_unfinished(self, where, viewing):
-        """The same item left halfway on an earlier day gives way to this one."""
+        """Drop the same item left halfway earlier, which this one replaces."""
         for earlier in self.unfinished.pop(where[:2], []):
             if earlier.day < viewing["day"] and _further(viewing, earlier):
                 earlier.delete()

@@ -1,0 +1,304 @@
+"""Which title and which episode of the catalogue a service is naming.
+
+Precision comes before reach: when in doubt, the answer is to ask. Nothing
+here writes anything.
+"""
+
+import re
+
+from django.apps import apps
+
+from app.models import MediaTypes, Sources
+from app.providers import services
+from integrations.webhooks import anime_mappings
+from shelfaware.models import StreamingTitle
+from shelfaware.streaming import names, tmdb_data
+
+MAX_CANDIDATES = 5
+# What each kind of title of a service may be here.
+TYPES = {
+    StreamingTitle.Kind.MOVIE: (MediaTypes.MOVIE.value,),
+    StreamingTitle.Kind.SERIES: (MediaTypes.TV.value,),
+    StreamingTitle.Kind.UNKNOWN: (MediaTypes.MOVIE.value, MediaTypes.TV.value),
+}
+# "Temporada 2", "Part 2": compared after names.key().
+SEASON_LABEL = re.compile(
+    r"\b(?:temporada|season|parte|part|volume|livro|book|capitulo|chapter) (\d+)\b",
+)
+LIMITED = ("minisserie", "miniserie", "limited series")
+# A name that is only a number: "Episódio 5".
+NUMBERED = re.compile(r"(?:episodio|episode|capitulo|chapter) (\d+)")
+
+
+def _match(media_type, media_id):
+    return {
+        "media_type": media_type,
+        "source": Sources.TMDB.value,
+        "media_id": str(media_id),
+    }
+
+
+class Library:
+    """The titles a user already has, to be found by name."""
+
+    def __init__(self, user):
+        """Read the movies and series of the library once."""
+        self.by_name = {}
+        for media_type in (MediaTypes.MOVIE.value, MediaTypes.TV.value):
+            model = apps.get_model("app", media_type)
+            rows = model.objects.filter(
+                user=user,
+                item__source=Sources.TMDB.value,
+            ).values_list("item__media_id", "item__title")
+            for media_id, title in rows:
+                found = self.by_name.setdefault((media_type, names.key(title)), set())
+                found.add(media_id)
+
+    def find(self, types, key):
+        """Return the titles of these types with this name."""
+        return [
+            (media_type, media_id)
+            for media_type in types
+            for media_id in self.by_name.get((media_type, key), ())
+        ]
+
+
+def _release_year(media_type, media_id):
+    details = (
+        services.get_media_metadata(
+            media_type,
+            media_id,
+            Sources.TMDB.value,
+        ).get("details")
+        or {}
+    )
+    date = str(details.get("release_date") or details.get("first_air_date") or "")
+    return int(date[:4]) if date[:4].isdigit() else None
+
+
+def _remembered(row):
+    """Return the answer given before to the same name of the same service."""
+    others = StreamingTitle.objects.filter(
+        user=row.user,
+        service=row.service,
+        key=row.key,
+        state__in=(StreamingTitle.State.MATCHED, StreamingTitle.State.IGNORED),
+    ).exclude(pk=row.pk)
+    for other in others.order_by("-updated_at"):
+        if row.external_id and other.external_id:
+            continue
+        unknown = StreamingTitle.Kind.UNKNOWN
+        if other.kind == row.kind or unknown in (other.kind, row.kind):
+            return other
+    return None
+
+
+def _same(result, key, year):
+    """Tell whether a result has the name, and the year when both are known."""
+    if key not in (names.key(result["title"]), names.key(result["original_title"])):
+        return False
+    return not (year and result["year"]) or abs(result["year"] - year) <= 1
+
+
+def _identity(result):
+    return result["media_type"], result["media_id"]
+
+
+def _search(types, name, year, language):
+    """Return the one sure result, or None and the candidates to choose from."""
+    key = names.key(name)
+    exact, others = {}, {}
+    for one_language in tmdb_data.languages(language):
+        for media_type in types:
+            for result in tmdb_data.search(media_type, name, one_language):
+                bucket = exact if _same(result, key, year) else others
+                bucket.setdefault(_identity(result), result)
+        if exact:
+            break
+    if len(exact) == 1:
+        return next(iter(exact.values())), []
+    others = [one for where, one in others.items() if where not in exact]
+    return None, [*exact.values(), *others][:MAX_CANDIDATES]
+
+
+def suffixes(name):
+    """Split "A: B: C" into ("A", "B: C") and ("A: B", "C")."""
+    parts = name.split(": ")
+    return [
+        (": ".join(parts[:index]), ": ".join(parts[index:]))
+        for index in range(1, len(parts))
+    ]
+
+
+def _as_an_episode(row, language):
+    """Read a name of unknown kind as "series: episode".
+
+    Only accepted when the series is sure and has an episode of that name.
+    """
+    for series, episode_name in suffixes(row.name):
+        found, _ = _search((MediaTypes.TV.value,), series, row.year, language)
+        if found and find_episode(
+            found["media_id"],
+            language,
+            episode_names=[episode_name],
+        ):
+            return found
+    return None
+
+
+def recognise(row, library, language):
+    """Set on a title which one of the catalogue it is, or put it in review."""
+    before = _remembered(row)
+    if before:
+        row.state = before.state
+        row.media_type = before.media_type
+        row.source = before.source
+        row.media_id = before.media_id
+        row.save()
+        return
+
+    types = TYPES[row.kind]
+    found = None
+    mine = library.find(types, row.key)
+    if len(mine) == 1:
+        media_type, media_id = mine[0]
+        year = _release_year(media_type, media_id) if row.year else None
+        if not year or abs(year - row.year) <= 1:
+            found = _match(media_type, media_id)
+
+    candidates = []
+    if not found:
+        found, candidates = _search(types, row.name, row.year, language)
+    if not found and row.kind == StreamingTitle.Kind.UNKNOWN:
+        found = _as_an_episode(row, language)
+
+    if found:
+        row.state = StreamingTitle.State.MATCHED
+        row.media_type = found["media_type"]
+        row.source = found["source"]
+        row.media_id = found["media_id"]
+        row.candidates = []
+    else:
+        row.state = StreamingTitle.State.REVIEW
+        row.candidates = candidates
+    row.save()
+
+
+def _season_hint(season_name):
+    key = names.key(season_name)
+    if key in LIMITED:
+        return 1
+    found = SEASON_LABEL.search(key)
+    return int(found.group(1)) if found else None
+
+
+def _by_number(data, season, episode):
+    for one in data["seasons"]:
+        if one["number"] != season:
+            continue
+        for each in one["episodes"]:
+            if each["number"] == episode:
+                return {"season": season, **each}
+    return None
+
+
+def _labelled(data, season_name):
+    """Return the season a label points to, by its name or its number."""
+    if not season_name:
+        return []
+    key = names.key(season_name)
+    named = [one for one in data["seasons"] if names.key(one["name"]) == key]
+    if named:
+        return named
+    number = _season_hint(season_name)
+    return [one for one in data["seasons"] if one["number"] == number]
+
+
+def _by_name(data, season_name, wanted):
+    """Return the episodes of these names, from the likeliest seasons that have any."""
+    scopes = (
+        _labelled(data, season_name),
+        [one for one in data["seasons"] if one["number"]],
+        [one for one in data["seasons"] if not one["number"]],
+    )
+    for scope in scopes:
+        found = [
+            {"season": season["number"], **episode}
+            for season in scope
+            for episode in season["episodes"]
+            if names.key(episode["name"]) in wanted
+        ]
+        if found:
+            return found
+    return []
+
+
+def _numbered(data, season_name, episode_name):
+    """Read "Episódio 5" as number 5 of the season the label points to."""
+    found = NUMBERED.fullmatch(names.key(episode_name))
+    if not found:
+        return None
+    seasons = _labelled(data, season_name)
+    if not season_name:
+        regular = [one for one in data["seasons"] if one["number"]]
+        seasons = regular if len(regular) == 1 else []
+    if len(seasons) != 1:
+        return None
+    return _by_number(data, seasons[0]["number"], int(found.group(1)))
+
+
+def find_episode(
+    media_id,
+    language,
+    *,
+    season=None,
+    episode=None,
+    season_name="",
+    episode_names=(),
+):
+    """Return the season, number and runtime of an episode, or None when unsure.
+
+    By number when the source gives it and it exists; by name otherwise.
+    """
+    spoken = tmdb_data.languages(language)
+    if season is not None and episode is not None:
+        found = _by_number(tmdb_data.show(media_id, spoken[0]), season, episode)
+        if found:
+            return found
+
+    wanted = {names.key(name) for name in episode_names if name}
+    if not wanted:
+        return None
+    for one_language in spoken:
+        data = tmdb_data.show(media_id, one_language)
+        found = _by_name(data, season_name, wanted)
+        if found:
+            # Two episodes of one name: asking is better than guessing.
+            return found[0] if len(found) == 1 else None
+    data = tmdb_data.show(media_id, spoken[0])
+    for name in episode_names:
+        found = name and _numbered(data, season_name, name)
+        if found:
+            return found
+    return None
+
+
+def anime_episode(media_id, tvdb_id, season, episode):
+    """Return (MAL id, number) of a series episode that is an anime, or None."""
+    mapping = anime_mappings.fetch_mapping_data()
+    descriptors = [f"tmdb_show:{media_id}:s{season}"]
+    if tvdb_id:
+        descriptors.append(f"tvdb_show:{tvdb_id}:s{season}")
+    for descriptor in descriptors:
+        # Yamtrack has no public function for TMDB's numbering.
+        mal_id, number = anime_mappings._get_mal_mapping(mapping, descriptor, episode)
+        if mal_id and number:
+            return str(mal_id), number
+    return None
+
+
+def anime_movie(media_id):
+    """Return the MAL id of a movie that is an anime, or None."""
+    mapping = anime_mappings.fetch_mapping_data()
+    mal_id = anime_mappings.get_mal_id_from_tmdb_movie(mapping, media_id)
+    return str(mal_id) if mal_id else None
