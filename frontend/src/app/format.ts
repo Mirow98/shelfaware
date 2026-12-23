@@ -21,4 +21,11 @@ export function formatNumber(value: number, language: string): string {
   return new Intl.NumberFormat(language).format(value)
 }
 
+/**
+ * Data de lançamento. O IGDB põe 31 de dezembro quando só o ano foi anunciado.
+ */
+export function formatRelease(value: string, language: string): string {
+  return value.slice(4, 10) === '-12-31' && isFuture(value) ? value.slice(0, 4) : formatDay(value, language)
+}
+
 export const isFuture = (value: string) => toDay(value) > new Date()

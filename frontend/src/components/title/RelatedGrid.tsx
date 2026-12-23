@@ -2,7 +2,7 @@
 import { Bookmark, Check, CircleSlash, Pause, Play, Plus, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAdd } from '../../app/catalogue'
-import { formatDay, isFuture } from '../../app/format'
+import { formatDay, formatRelease, isFuture } from '../../app/format'
 import { formatMinutes } from '../../app/record'
 import type { TitleCard } from '../../app/titleData'
 import type { Status } from '../../routes/library-search'
@@ -85,7 +85,7 @@ function RelatedCard({ item, number, current }: { item: Related; number?: number
 function CardStatus({ item }: { item: Related }) {
   const { t, i18n } = useTranslation()
   const status = item.status as Status | null
-  const released = item.release_date && isFuture(item.release_date) ? formatDay(item.release_date, i18n.language) : null
+  const released = item.release_date && isFuture(item.release_date) ? formatRelease(item.release_date, i18n.language) : null
   if (!status && !released) return null
 
   const parts = [

@@ -1,6 +1,8 @@
 from datetime import timedelta
 from unittest.mock import patch
 
+import requests
+from django.core.cache import cache
 from django.utils import timezone
 
 from app.models import (
@@ -140,8 +142,25 @@ def series(*seasons, **extra):
     return fetch
 
 
+def game(media_id, title, kind=0, date=946684800, **extra):
+    return {
+        "id": media_id,
+        "name": title,
+        "game_type": kind,
+        "first_release_date": date,
+    } | extra
+
+
 class DetailsTestCase(LibraryTestCase):
     """Helpers to put a title of a provider in the library."""
+
+    def setUp(self):
+        """No test asks IGDB for a series unless it says what comes back."""
+        super().setUp()
+        cache.clear()
+        patcher = patch("shelfaware.igdb_series._query", return_value=[])
+        self.series = patcher.start()
+        self.addCleanup(patcher.stop)
 
     def title(self, model, media_type, media_id, *, user=None, **fields):
         source = {"game": Sources.IGDB, "anime": Sources.MAL}.get(
@@ -352,6 +371,57 @@ class OtherInfoTests(DetailsTestCase):
 
         self.assertEqual(data["runtime_minutes"], 24)
         self.assertEqual(data["related"][0]["progress"], 13)
+
+
+@patch(METADATA, return_value={"title": "G", "image": "none", "details": {}})
+class GameSeriesTests(DetailsTestCase):
+    def sequence(self, media_id=2):
+        return self.get(f"game/igdb/{media_id}/info/").json()
+
+    def test_main_games_in_release_order_and_this_one(self, _):
+        self.series.return_value = [
+            {
+                "collections": [
+                    {
+                        "name": "Abyss",
+                        "games": [
+                            game(3, "Abyss II", date=32503680000),
+                            game(2, "Abyss", kind=8, date=1000000000),
+                            game(1, "Prologue"),
+                            game(4, "A DLC", kind=1),
+                            game(5, "Deluxe", version_parent=2),
+                            game(6, "Untitled", date=None),
+                        ],
+                    },
+                ],
+            },
+        ]
+        self.title(Game, "game", "1", status="Completed", progress=180)
+
+        data = self.sequence()
+
+        items = data["sequence"]["items"]
+        self.assertEqual(
+            [one["title"] for one in items], ["Prologue", "Abyss", "Abyss II"]
+        )
+        self.assertEqual((items[0]["status"], items[0]["progress"]), ("Completed", 180))
+        self.assertEqual(items[2]["release_date"], "3000-01-01")
+        self.assertEqual(data["next_part"]["media_id"], "3")
+
+    def test_alone_in_its_series_there_is_no_sequence(self, _):
+        self.series.return_value = [
+            {"collections": [{"name": "Solo", "games": [game(2, "Solo")]}]},
+        ]
+
+        self.assertIsNone(self.sequence()["sequence"])
+
+    def test_a_failed_query_hides_only_the_sequence(self, _):
+        self.series.side_effect = requests.ConnectionError
+
+        data = self.sequence()
+
+        self.assertIsNone(data["sequence"])
+        self.assertEqual(data["title"], "G")
 
 
 class SeriesInfoTests(DetailsTestCase):

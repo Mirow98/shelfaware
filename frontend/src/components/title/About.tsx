@@ -3,7 +3,7 @@ import { Link } from '@tanstack/react-router'
 import { CalendarDays, Check, Clock, Gamepad2, Globe, Layers, Minus, Monitor, Plus, Star, Tag, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { formatDay, formatNumber, isFuture } from '../../app/format'
+import { formatDay, formatNumber, formatRelease, isFuture, toDay } from '../../app/format'
 import { formatMinutes } from '../../app/record'
 import type { TitleInfo } from '../../app/titleData'
 import { formatScore, stepScore, type Title } from '../title'
@@ -167,10 +167,16 @@ type Line = { icon: LucideIcon; label: string; value: string }
 export function Highlights({ title, info, session }: { title: Title | null; info: TitleInfo; session?: { date: string; minutes: number } | null }) {
   const { t, i18n } = useTranslation()
   const lines: Line[] = []
-  const long = (day: string) =>
-    new Intl.DateTimeFormat(i18n.language, { weekday: 'long', day: 'numeric', month: 'long' }).format(
-      new Date(`${day.slice(0, 10)}T12:00:00`),
-    )
+  // "Sexta-feira, 8 de janeiro", com o ano quando não é este.
+  const long = (day: string) => {
+    const date = toDay(day)
+    return new Intl.DateTimeFormat(i18n.language, {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      ...(date.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }),
+    }).format(date)
+  }
   const code = (season: number, episode: number) => t('title.code', { season, episode })
 
   const next = info.up_next
@@ -197,7 +203,12 @@ export function Highlights({ title, info, session }: { title: Title | null; info
   if (part) {
     lines.push({ icon: Layers, label: t('title.continuesIn'), value: part.title })
     if (part.release_date && isFuture(part.release_date)) {
-      lines.push({ icon: CalendarDays, label: t('title.releases'), value: long(part.release_date) })
+      const yearOnly = formatRelease(part.release_date, i18n.language).length === 4
+      lines.push({
+        icon: CalendarDays,
+        label: t('title.releases'),
+        value: yearOnly ? part.release_date.slice(0, 4) : long(part.release_date),
+      })
     }
   }
 

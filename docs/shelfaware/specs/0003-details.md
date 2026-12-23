@@ -350,6 +350,7 @@ A title is addressed by `media type / source / provider id`, which exists before
 - Game sessions are the increases between history records, not counting the record that created the entry (an import would otherwise count every hour as played today); a decrease cancels the latest increase, so an undone session disappears.
 - TMDB often has no series-wide episode length; the loaded season's average is used then.
 - Going back from a title restores the scroll position of the previous screen.
+- A game's sequence lists the main games and standalone expansions of its most specific IGDB collection that have a release date, plus the game itself. DLC, editions, remasters and mods stay out. Spin-offs that IGDB calls main games stay in. "Continua em" is shown for a game only when a later part is not out yet, and a 31 December date in the future is shown as the year alone.
 - Text comes in the instance's `TMDB_LANG` (default `en`) [Evidence: src/config/settings.py:368]; IGDB and MAL answer in English.
 
 ### Errors and edge cases
@@ -401,7 +402,7 @@ One commit each. Part A can be tried before part B starts. Spec 0002 has to be f
 1. User data and catalogue endpoints for the four types. **Verify:** tests with providers mocked; two users; one real request per type.
 2. Page shell: hero, facts, panel with the actions of spec 0002 and the summary of numbers (brought forward from task 7), covers pointing to it. **Verify:** component tests; screenshots at 390, 1024 and 1440 px.
 3. Tabs for related titles, cast and details; where to watch; time to beat. **Verify:** a title with and without each block.
-4. Game sequence query. **Verify:** `[Confirm]` with one real query that IGDB's collection fields give the series; tests for none and for failure.
+4. Game sequence query. **Verify:** one real query that IGDB's collection fields give the series (done: `collections`, type "Series"); tests for none and for failure.
 
 **Part B: recording**
 

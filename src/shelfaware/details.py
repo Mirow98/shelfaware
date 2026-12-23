@@ -25,6 +25,7 @@ from app.models import (
     Status,
 )
 from app.providers import services, tmdb
+from shelfaware import igdb_series
 from shelfaware.actions import season_in_progress
 from shelfaware.catalogue import default_source, owned
 from shelfaware.library import describe, quick_action
@@ -518,6 +519,26 @@ def _next_part(sequence, media_id):
     return following | {"release_date": release_date}
 
 
+def _game_series(user, media_id):
+    """Return a game's series and the part still to come after this one."""
+    series = igdb_series.series_of(media_id)
+    if not series:
+        return {}
+    cards = _cards(user, series["items"])
+    ids = [card["media_id"] for card in cards]
+    today = timezone.localdate().isoformat()
+    # A series lists spin-offs too: only a part not out yet is "continues in".
+    coming = next(
+        (
+            card
+            for card in cards[ids.index(media_id) + 1 :]
+            if card["release_date"] and card["release_date"] > today
+        ),
+        None,
+    )
+    return {"sequence": {"name": series["name"], "items": cards}, "next_part": coming}
+
+
 def info(user, media_type, source, media_id):
     """Return what the provider says about a title, with the user's marks."""
     check_identity(user, media_type, source, media_id)
@@ -580,6 +601,8 @@ def info(user, media_type, source, media_id):
     elif media_type == MediaTypes.GAME.value:
         result["extras"] = _extras(user, related)
         result["time_to_beat"] = _time_to_beat(data.get("time_to_beat") or {})
+        if not manual:
+            result |= _game_series(user, media_id)
     elif media_type == MediaTypes.MOVIE.value:
         # Besides the recommendations, a movie only relates to its collection.
         for name, parts in related.items():
