@@ -44,6 +44,16 @@ export default {
     comic: 'Quadrinhos',
     boardgame: 'Jogos de tabuleiro',
   },
+  mediaOne: {
+    tv: 'Série',
+    movie: 'Filme',
+    anime: 'Anime',
+    manga: 'Mangá',
+    game: 'Jogo',
+    book: 'Livro',
+    comic: 'Quadrinho',
+    boardgame: 'Jogo de tabuleiro',
+  },
   profile: {
     menu: 'Menu do perfil',
     preferences: 'Preferências',
@@ -63,6 +73,8 @@ export default {
   card: {
     episode: 'Ep. {{n}}',
     hours: '{{n}} h',
+    minutes: '{{n}} min',
+    watched: '{{n}} ep.',
     score: 'Nota {{score}}',
   },
   shelf: {

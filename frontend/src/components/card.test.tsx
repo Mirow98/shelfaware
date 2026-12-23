@@ -1,0 +1,91 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { yamtrackUrl } from '../app/yamtrack'
+import i18n from '../i18n'
+import { Card } from './Card'
+import { coverSources } from './cover'
+import type { Title } from './title'
+
+const TITLE: Title = {
+  id: 1,
+  media_type: 'movie',
+  title: 'Um filme de nome comprido',
+  image: 'https://image.tmdb.org/t/p/w500/abc.jpg',
+  status: 'Completed',
+  score: 8.5,
+  progress: 1,
+  yamtrack_url: '/details/tmdb/movie/1/um-filme',
+  colors: null,
+}
+
+beforeAll(async () => {
+  await i18n.changeLanguage('pt-BR')
+})
+
+describe('card', () => {
+  it('links the cover to the title page and names it in full', () => {
+    const { container } = render(<Card title={TITLE} />)
+
+    expect(screen.getByRole('link', { name: TITLE.title })).toHaveAttribute('href', yamtrackUrl(TITLE.yamtrack_url))
+    const image = container.querySelector('img')!
+    expect(image).toHaveAttribute('src', 'https://image.tmdb.org/t/p/w342/abc.jpg')
+    expect(image).toHaveAttribute('referrerpolicy', 'no-referrer')
+  })
+
+  it('shows media, status and score in words', () => {
+    render(<Card title={TITLE} />)
+
+    expect(screen.getByText('Filme')).toBeInTheDocument()
+    expect(screen.getByText('Concluído')).toBeInTheDocument()
+    expect(screen.getByText('Nota 8,5')).toBeInTheDocument()
+  })
+
+  it('leaves the score out when there is none', () => {
+    render(<Card title={{ ...TITLE, score: null }} />)
+
+    expect(screen.queryByText(/Nota/)).not.toBeInTheDocument()
+  })
+
+  it('draws a cover when the title has none', () => {
+    const { container } = render(<Card title={{ ...TITLE, image: null }} />)
+
+    expect(screen.getByTestId('drawn-cover')).toHaveTextContent(TITLE.title)
+    expect(container.querySelector('img')).toBeNull()
+  })
+
+  it('draws a cover when the image fails to load', () => {
+    const { container } = render(<Card title={TITLE} />)
+
+    fireEvent.error(container.querySelector('img')!)
+
+    expect(screen.getByTestId('drawn-cover')).toBeInTheDocument()
+  })
+
+  it.each([
+    [{ media_type: 'game', progress: 45, status: 'In progress' }, '45 min'],
+    [{ media_type: 'game', progress: 850, status: 'Completed' }, '14 h'],
+    [{ media_type: 'anime', progress: 8, status: 'In progress' }, 'Ep. 8'],
+    [{ media_type: 'tv', progress: 13, status: 'In progress' }, '13 ep.'],
+    [{ media_type: 'tv', progress: 13, status: 'Completed' }, 'Concluído'],
+    [{ media_type: 'book', progress: 0, status: 'Planning' }, 'Na fila'],
+  ] as const)('describes %o as %s', (change, text) => {
+    render(<Card title={{ ...TITLE, ...change }} />)
+
+    expect(screen.getByText(text)).toBeInTheDocument()
+  })
+})
+
+describe('cover size', () => {
+  it('never asks IGDB for the stored full file', () => {
+    const { src, srcSet } = coverSources('https://images.igdb.com/igdb/image/upload/t_original/co1.jpg')
+
+    expect(src).toBe('https://images.igdb.com/igdb/image/upload/t_cover_big/co1.jpg')
+    expect(srcSet).toContain('t_cover_big_2x/co1.jpg 2x')
+    expect(`${src} ${srcSet}`).not.toContain('t_original')
+  })
+
+  it('leaves other hosts alone', () => {
+    const url = 'https://cdn.myanimelist.net/images/anime/1/2.jpg'
+
+    expect(coverSources(url)).toEqual({ src: url })
+  })
+})

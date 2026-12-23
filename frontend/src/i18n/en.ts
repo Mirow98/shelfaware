@@ -47,6 +47,16 @@ const en: typeof ptBR = {
     comic: 'Comics',
     boardgame: 'Board games',
   },
+  mediaOne: {
+    tv: 'TV show',
+    movie: 'Movie',
+    anime: 'Anime',
+    manga: 'Manga',
+    game: 'Game',
+    book: 'Book',
+    comic: 'Comic',
+    boardgame: 'Board game',
+  },
   profile: {
     menu: 'Profile menu',
     preferences: 'Preferences',
@@ -66,6 +76,8 @@ const en: typeof ptBR = {
   card: {
     episode: 'Ep. {{n}}',
     hours: '{{n}} h',
+    minutes: '{{n}} min',
+    watched: '{{n}} ep.',
     score: 'Score {{score}}',
   },
   shelf: {

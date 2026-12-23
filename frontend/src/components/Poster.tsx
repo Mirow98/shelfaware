@@ -1,0 +1,41 @@
+import { useState } from 'react'
+import { coverSources } from './cover'
+import { MediaIcon } from './icons'
+import { mediaColor } from './media'
+import type { Title } from './title'
+
+/** A capa de um título, sempre no mesmo tamanho, com ou sem imagem. */
+export function Poster({ title }: { title: Title }) {
+  // Guarda o endereço que falhou: se a capa mudar, tenta de novo.
+  const [failed, setFailed] = useState<string | null>(null)
+  const image = title.image !== failed ? title.image : null
+
+  return (
+    <div className="relative aspect-2/3 w-full overflow-hidden rounded-t bg-panel">
+      {image ? (
+        <img
+          {...coverSources(image)}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(image)}
+          // Capa de jogo de tabuleiro é quadrada: aparece inteira, sem corte.
+          className={`size-full ${title.media_type === 'boardgame' ? 'object-contain' : 'object-cover'}`}
+        />
+      ) : (
+        <div
+          data-testid="drawn-cover"
+          aria-hidden="true"
+          className="flex size-full flex-col justify-between gap-2 p-3"
+          style={{ background: `color-mix(in srgb, ${mediaColor(title.media_type)} 32%, var(--color-sidebar))` }}
+        >
+          <span className="line-clamp-5 text-2xl leading-7 font-extrabold break-words [font-stretch:68%]">
+            {title.title}
+          </span>
+          <MediaIcon type={title.media_type} size={22} className="flex-none" />
+        </div>
+      )}
+    </div>
+  )
+}
