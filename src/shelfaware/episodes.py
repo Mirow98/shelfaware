@@ -110,12 +110,13 @@ def _add_quietly(user, season, data, dates):
     bulk_create_with_history(episodes, Episode, default_user=user)
 
 
-def _now():
+def now():
+    """Return the moment to record, to the minute, as Yamtrack does."""
     return timezone.now().replace(second=0, microsecond=0)
 
 
 @transaction.atomic
-def watch(user, show, season_number, episode_number):
+def watch(user, show, season_number, episode_number, when):
     """Record one viewing of a released episode; return it with its undo token."""
     data = _season_data(show, season_number)
     episode = _find(data, episode_number)
@@ -131,12 +132,12 @@ def watch(user, show, season_number, episode_number):
             item__episode_number=episode_number,
         ).exists()
         if _keeps_statuses(show, season, rewatch=seen):
-            _add_quietly(user, season, data, [(episode_number, _now())])
+            _add_quietly(user, season, data, [(episode_number, when)])
             # The season still completes with its last episode.
             if episode_number == len(data["episodes"]):
                 _set_status(user, season, Status.COMPLETED.value)
         else:
-            season.watch(episode_number, _now())
+            season.watch(episode_number, when)
         return {"season": season_number, "episode": episode_number}
 
     return actions.undoable(user, show, act)
@@ -175,7 +176,7 @@ def watch_released(user, show, season_number):
 
     def act():
         season = _start_season(user, show, season_number, data)
-        now = _now()
+        moment = now()
         _add_quietly(
             user,
             season,
@@ -183,7 +184,7 @@ def watch_released(user, show, season_number):
             [
                 (
                     one["episode_number"],
-                    user.resolve_watch_date(now, _air_time(one.get("air_date"))),
+                    user.resolve_watch_date(moment, _air_time(one.get("air_date"))),
                 )
                 for one in released
             ],
@@ -204,13 +205,34 @@ def watch_released(user, show, season_number):
     return actions.undoable(user, show, act)
 
 
-@transaction.atomic
-def unwatch(user, show, season_number, episode_number):
-    """Remove the latest viewing of an episode, by Yamtrack's rules.
+def _remove(user, show, season, viewing):
+    """Delete one viewing of an episode, by Yamtrack's rules.
 
     A completed series stays completed when the episode is still seen, or is a
     special.
     """
+    still_seen = (
+        Episode.objects.filter(related_season=season, item_id=viewing.item_id)
+        .exclude(pk=viewing.pk)
+        .exists()
+    )
+    keep = []
+    if show.status == Status.COMPLETED.value and (
+        still_seen or season.item.season_number == 0
+    ):
+        keep.append((TV, show.pk, show.status))
+    if season.status == Status.COMPLETED.value and still_seen:
+        keep.append((Season, season.pk, season.status))
+
+    viewing.delete()
+
+    for model, pk, status in keep:
+        _set_status(user, model.objects.get(pk=pk), status)
+
+
+@transaction.atomic
+def unwatch(user, show, season_number, episode_number):
+    """Remove the latest viewing of an episode."""
     season = _season_of(show, season_number)
     viewings = Episode.objects.filter(
         related_season=season,
@@ -220,31 +242,34 @@ def unwatch(user, show, season_number, episode_number):
     if not latest:
         msg = "episode not found"
         raise Http404(msg)
-
     show = TV.objects.select_related("item", "user").get(pk=show.pk)
-    still_seen = viewings.count() > 1
-    keep = []
-    if show.status == Status.COMPLETED.value and (still_seen or season_number == 0):
-        keep.append((TV, show.pk, show.status))
-    if season.status == Status.COMPLETED.value and still_seen:
-        keep.append((Season, season.pk, season.status))
+    _remove(user, show, season, latest)
 
-    latest.delete()
 
-    for model, pk, status in keep:
-        _set_status(user, model.objects.get(pk=pk), status)
+def _viewing_of(user, episode_id):
+    viewing = (
+        Episode.objects.filter(pk=episode_id, related_season__user=user)
+        .select_related("item", "related_season__item", "related_season__related_tv")
+        .first()
+    )
+    if not viewing:
+        msg = "episode not found"
+        raise Http404(msg)
+    return viewing
+
+
+@transaction.atomic
+def remove_viewing(user, episode_id):
+    """Remove the viewing the user chose."""
+    viewing = _viewing_of(user, episode_id)
+    season = viewing.related_season
+    _remove(user, season.related_tv, season, viewing)
 
 
 @transaction.atomic
 def change_date(user, episode_id, end_date):
     """Correct when an episode was watched; no status changes."""
-    episode = Episode.objects.filter(
-        pk=episode_id,
-        related_season__user=user,
-    ).first()
-    if not episode:
-        msg = "episode not found"
-        raise Http404(msg)
+    episode = _viewing_of(user, episode_id)
     episode.end_date = end_date
     # Episode.save() would recompute the season and series statuses.
     bulk_update_with_history([episode], Episode, ["end_date"], default_user=user)

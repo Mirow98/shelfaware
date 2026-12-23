@@ -52,7 +52,7 @@ paths:
           description: No response body
     delete:
       operationId: entries_destroy
-      description: Undo an addition or a new viewing.
+      description: Delete a viewing, or undo an addition.
       parameters:
       - in: path
         name: entry_id
@@ -95,6 +95,23 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedEpisodeDate'
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+    delete:
+      operationId: episodes_destroy
+      description: Delete this viewing.
+      parameters:
+      - in: path
+        name: episode_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - episodes
       security:
       - cookieAuth: []
       - XSessionTokenAuth: []
@@ -290,6 +307,17 @@ paths:
         required: true
       tags:
       - items
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WatchDate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WatchDate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WatchDate'
       security:
       - cookieAuth: []
       - XSessionTokenAuth: []
@@ -370,6 +398,17 @@ paths:
         required: true
       tags:
       - items
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WatchDate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WatchDate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WatchDate'
       security:
       - cookieAuth: []
       - XSessionTokenAuth: []
@@ -1786,6 +1825,15 @@ components:
       - score
       - start_date
       - status
+    WatchDate:
+      type: object
+      description: When something was watched. Absent means now; null, an unknown
+        date.
+      properties:
+        date:
+          type: string
+          format: date-time
+          nullable: true
   securitySchemes:
     XSessionTokenAuth:
       type: apiKey

@@ -51,8 +51,8 @@ function Tracked({ title, data, info, accent, compact }: TrackedProps) {
   return (
     <>
       <StatusMenu title={title} saving={savingStatus} onChange={(status) => save({ status }, t('card.statusSaved'))} />
-      <MainAction title={title} info={info} />
-      <Again title={title} />
+      <MainAction title={title} info={info} time={data.track_time} />
+      <Again title={title} time={data.track_time} />
       {data.numbers && <ProgressSummary title={title} data={data} info={info} accent={accent} />}
       {!compact && (
         <>

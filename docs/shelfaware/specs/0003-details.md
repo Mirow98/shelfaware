@@ -255,6 +255,28 @@ The user SHALL edit the start and finish dates and the note of each viewing of a
 - **THEN** it is the same note Yamtrack shows, and line breaks are kept
 - **AND** leaving with unsaved text asks first
 
+### Requirement: Dates of viewings
+
+Added after the owner tried part B, on 2026-12-23 [Decision].
+
+#### Scenario: Watching again asks when
+
+- **WHEN** the user chooses "Registrar que revi", "Jogar de novo" or "Ver de novo" on an episode, or presses "Rever" on a series
+- **THEN** the page asks for the date, filled with now; it can be changed or left empty
+- **AND** a first viewing is still recorded in one press, dated now
+
+#### Scenario: Deleting
+
+- **WHEN** the user deletes one viewing and confirms
+- **THEN** only that viewing is removed, and no rewatch removal reopens anything completed
+- **AND** removing the only viewing of an episode is the same as "Desmarcar"
+- **AND** the only viewing of a movie, anime or game cannot be deleted here, because that removes the title from the library
+
+#### Scenario: Removing only the date
+
+- **WHEN** the user clears a date field and saves
+- **THEN** the viewing stays, with no date
+
 ### Requirement: The user's numbers
 
 The panel SHALL summarise what was done with the title.
@@ -351,6 +373,7 @@ A title is addressed by `media type / source / provider id`, which exists before
 | `POST` / `DELETE items/{id}/seasons/{n}/episodes/{e}/` | Record a viewing; remove the latest one |
 | `POST items/{id}/seasons/{n}/watch-released/` | Record every released, unwatched episode |
 | `PATCH episodes/{id}/` | `end_date` |
+| `DELETE episodes/{id}/` | Delete that viewing |
 | `POST items/{id}/progress/` | From spec 0002, plus `to` for the anime grid, so the press can be undone |
 
 **Provider data notes:**

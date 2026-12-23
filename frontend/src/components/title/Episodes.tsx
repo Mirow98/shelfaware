@@ -1,10 +1,16 @@
 // Os episódios de uma temporada por vez: marcar, rever, desmarcar e corrigir a data.
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { CalendarDays, Check, CheckCheck, ExternalLink, Layers, Star } from 'lucide-react'
+import { CalendarDays, Check, CheckCheck, ExternalLink, Layers, Star, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatDay } from '../../app/format'
-import { useEpisodeDate, useUnwatchEpisode, useWatchEpisode, useWatchReleased } from '../../app/recording'
+import {
+  useDeleteEpisodeViewing,
+  useEpisodeDate,
+  useUnwatchEpisode,
+  useWatchEpisode,
+  useWatchReleased,
+} from '../../app/recording'
 import { useSeason, type Episode, type Identity, type TitleData, type TitleInfo } from '../../app/titleData'
 import { yamtrackUrl } from '../../app/yamtrack'
 import type { Title } from '../title'
@@ -13,7 +19,9 @@ import { Chip } from '../ui/chip'
 import { ConfirmDialog } from '../ui/confirm'
 import { DialogPanel, DialogRoot } from '../ui/dialog'
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '../ui/menu'
-import { dateValue, FIELD, SAVE } from './fields'
+import { DateInput } from './DateInput'
+import { dateValue, SAVE } from './fields'
+import { WhenDialog } from './WhenDialog'
 
 type Props = {
   identity: Identity
@@ -174,6 +182,7 @@ function Row({ title, season, episode, next, trackTime }: RowProps) {
   const watch = useWatchEpisode()
   const unwatch = useUnwatchEpisode()
   const [editing, setEditing] = useState(false)
+  const [again, setAgain] = useState(false)
   const busy = watch.isPending || unwatch.isPending
   const times = episode.viewings.length
   const named = episode.title || t('episode.number', { n: episode.number })
@@ -218,7 +227,7 @@ function Row({ title, season, episode, next, trackTime }: RowProps) {
             <Check size={20} aria-hidden="true" />
           </MenuTrigger>
           <MenuContent>
-            {episode.released && <MenuItem onSelect={record}>{t('episode.again')}</MenuItem>}
+            {episode.released && <MenuItem onSelect={() => setAgain(true)}>{t('episode.again')}</MenuItem>}
             <MenuItem onSelect={() => setEditing(true)}>{t('episode.editDate')}</MenuItem>
             <MenuItem onSelect={() => !busy && unwatch.mutate({ title, season, episode: episode.number })}>
               {t('episode.unmark')}
@@ -238,7 +247,16 @@ function Row({ title, season, episode, next, trackTime }: RowProps) {
           <Check size={20} aria-hidden="true" />
         </button>
       )}
-      {title && editing && (
+      {title && again && (
+        <WhenDialog
+          title={title}
+          question={t('again.whenEpisode', { code: t('title.code', { season, episode: episode.number }) })}
+          time={trackTime}
+          onConfirm={(date) => !busy && watch.mutate({ title, season, episode: episode.number, date })}
+          onClose={() => setAgain(false)}
+        />
+      )}
+      {title && editing && times > 0 && (
         <Dates title={title} episode={episode} time={trackTime} onClose={() => setEditing(false)} />
       )}
     </li>
@@ -247,30 +265,57 @@ function Row({ title, season, episode, next, trackTime }: RowProps) {
 
 type DatesProps = { title: Title; episode: Episode; time: boolean; onClose: () => void }
 
-/** A data de cada vez que o episódio foi visto. */
+/** A data de cada vez que o episódio foi visto, para corrigir ou excluir. */
 function Dates({ title, episode, time, onClose }: DatesProps) {
   const { t } = useTranslation()
+  const remove = useDeleteEpisodeViewing()
+  const [removing, setRemoving] = useState<number | null>(null)
+  const last = episode.viewings.length === 1
+
   return (
     <DialogRoot open onOpenChange={(open) => !open && onClose()}>
       <DialogPanel title={title.title} description={t('episode.datesOf', { n: episode.number })} closeLabel={t('common.close')}>
         <ul className="flex flex-col gap-3">
-          {episode.viewings.map((viewing, index) => (
-            <DateForm
-              key={viewing.id}
-              title={title}
-              id={viewing.id}
-              value={dateValue(viewing.end_date, time)}
-              time={time}
-              label={t('edit.viewing', { n: episode.viewings.length - index })}
-            />
-          ))}
+          {episode.viewings.map((viewing, index) => {
+            const label = t('edit.viewing', { n: episode.viewings.length - index })
+            return (
+              <DateForm
+                key={viewing.id}
+                title={title}
+                id={viewing.id}
+                value={dateValue(viewing.end_date, time)}
+                time={time}
+                label={label}
+                onDelete={() => !remove.isPending && setRemoving(viewing.id)}
+              />
+            )
+          })}
         </ul>
+        <ConfirmDialog
+          open={removing !== null}
+          title={t('edit.deleteTitle')}
+          description={t(last ? 'edit.deleteLastEpisode' : 'edit.deleteEpisode')}
+          confirm={t('edit.delete')}
+          cancel={t('common.cancel')}
+          closeLabel={t('common.close')}
+          onConfirm={() => remove.mutate({ title, id: removing! }, { onSuccess: last ? onClose : undefined })}
+          onClose={() => setRemoving(null)}
+        />
       </DialogPanel>
     </DialogRoot>
   )
 }
 
-function DateForm({ title, id, value, time, label }: { title: Title; id: number; value: string; time: boolean; label: string }) {
+type DateFormProps = {
+  title: Title
+  id: number
+  value: string
+  time: boolean
+  label: string
+  onDelete: () => void
+}
+
+function DateForm({ title, id, value, time, label, onDelete }: DateFormProps) {
   const { t } = useTranslation()
   const save = useEpisodeDate()
   const [date, setDate] = useState(value)
@@ -281,20 +326,24 @@ function DateForm({ title, id, value, time, label }: { title: Title; id: number;
           event.preventDefault()
           if (!save.isPending) save.mutate({ title, id, end_date: date || null })
         }}
-        className="flex items-end gap-2"
+        noValidate
+        className="flex flex-col gap-2"
       >
-        <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-quiet">
-          {label}
-          <input
-            type={time ? 'datetime-local' : 'date'}
-            value={date}
-            onChange={(event) => setDate(event.target.value)}
-            className={FIELD}
-          />
-        </label>
-        <button type="submit" aria-disabled={save.isPending} className={SAVE}>
-          {t('edit.save')}
-        </button>
+        <DateInput label={label} time={time} value={date} onChange={setDate} />
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onDelete}
+            aria-label={t('edit.deleteOf', { viewing: label })}
+            className="flex h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold hover:bg-control"
+          >
+            <Trash2 size={16} aria-hidden="true" />
+            {t('edit.delete')}
+          </button>
+          <button type="submit" aria-disabled={save.isPending} className={SAVE}>
+            {t('edit.save')}
+          </button>
+        </div>
       </form>
     </li>
   )

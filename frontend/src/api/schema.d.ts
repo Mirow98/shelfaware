@@ -31,7 +31,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** @description Undo an addition or a new viewing. */
+        /** @description Delete a viewing, or undo an addition. */
         delete: operations["entries_destroy"];
         options?: never;
         head?: never;
@@ -49,7 +49,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** @description Delete this viewing. */
+        delete: operations["episodes_destroy"];
         options?: never;
         head?: never;
         /** @description Correct the date it was watched. */
@@ -748,6 +749,11 @@ export interface components {
             end_date: string | null;
             notes: string;
         };
+        /** @description When something was watched. Absent means now; null, an unknown date. */
+        WatchDate: {
+            /** Format: date-time */
+            date?: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -813,6 +819,26 @@ export interface operations {
                 "multipart/form-data": components["schemas"]["PatchedEntryChange"];
             };
         };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    episodes_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                episode_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description No response body */
             204: {
@@ -1004,7 +1030,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["WatchDate"];
+                "application/x-www-form-urlencoded": components["schemas"]["WatchDate"];
+                "multipart/form-data": components["schemas"]["WatchDate"];
+            };
+        };
         responses: {
             200: {
                 headers: {
@@ -1070,7 +1102,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["WatchDate"];
+                "application/x-www-form-urlencoded": components["schemas"]["WatchDate"];
+                "multipart/form-data": components["schemas"]["WatchDate"];
+            };
+        };
         responses: {
             200: {
                 headers: {

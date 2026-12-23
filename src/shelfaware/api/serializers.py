@@ -475,3 +475,9 @@ class EntryChangeSerializer(serializers.Serializer):
         max_value=10_000_000,
         help_text="Games only: minutes played.",
     )
+
+
+class WatchDateSerializer(serializers.Serializer):
+    """When something was watched. Absent means now; null, an unknown date."""
+
+    date = serializers.DateTimeField(required=False, allow_null=True)

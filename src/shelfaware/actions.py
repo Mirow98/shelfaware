@@ -342,8 +342,12 @@ def set_progress(user, entry, number):
 
 
 @transaction.atomic
-def watch_again(user, entry):
-    """Start another viewing of a completed title; earlier ones stay as they are."""
+def watch_again(user, entry, when):
+    """Start another viewing of a completed title; earlier ones stay as they are.
+
+    `when` is the day it was watched, or the day the new playthrough started;
+    None leaves it undated.
+    """
     media_type = entry.item.media_type
     if media_type not in AGAIN_STATUS or entry.status != Status.COMPLETED.value:
         reason = "not_available"
@@ -355,7 +359,10 @@ def watch_again(user, entry):
         score=entry.score,
         status=AGAIN_STATUS[media_type],
     )
-    _stamp_dates(media)
+    if media_type == MediaTypes.GAME.value:
+        media.start_date = when
+    else:
+        media.end_date = when
     media.save()
     return media
 
@@ -481,15 +488,24 @@ def add(user, media_type, source, media_id, status):
 
 
 @transaction.atomic
-def remove_addition(user, media_type, entry_id):
-    """Take back a title just added; older entries stay."""
+def remove_entry(user, media_type, entry_id):
+    """Delete one viewing, or take back a title just added.
+
+    The only viewing of a title can only be taken back right after it was added:
+    removing a title from the library stays in Yamtrack.
+    """
     if media_type not in LIBRARY_TYPES:
         msg = "entry not found"
         raise Http404(msg)
     model = apps.get_model("app", media_type)
+    media = model.objects.filter(pk=entry_id, user=user).first()
     recent = timezone.now() - timedelta(seconds=UNDO_ADD_SECONDS)
-    media = model.objects.filter(pk=entry_id, user=user, created_at__gte=recent).first()
-    if not media:
+    if not media or (
+        media.created_at < recent
+        and not model.objects.filter(user=user, item_id=media.item_id)
+        .exclude(pk=media.pk)
+        .exists()
+    ):
         msg = "entry not found"
         raise Http404(msg)
     media.delete()

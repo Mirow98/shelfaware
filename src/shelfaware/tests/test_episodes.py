@@ -387,6 +387,58 @@ class MarkingTests(EpisodeTestCase):
         self.assertEqual(data["episodes"][0]["viewings"], [])
 
 
+class DatedViewingTests(EpisodeTestCase):
+    def post(self, show, season, episode, **body):
+        return self.client.post(
+            self.url(show, season, episode),
+            body,
+            content_type="application/json",
+        )
+
+    def test_a_rewatch_takes_the_date_given(self):
+        show = self.finished()
+
+        self.assertEqual(
+            self.post(show, 1, 1, date="2010-05-06T21:00").status_code,
+            200,
+        )
+        self.post(show, 1, 2, date=None)
+
+        added = Episode.objects.order_by("-id")[:2]
+        self.assertIsNone(added[0].end_date)
+        self.assertEqual(timezone.localtime(added[1].end_date).year, 2010)
+        self.assertEqual(self.statuses()[0], "Completed")
+
+    def test_any_viewing_can_be_deleted_and_a_rewatch_reopens_nothing(self):
+        show = self.finished()
+        first = Episode.objects.get(
+            related_season__item__season_number=2,
+            item__episode_number=3,
+        )
+        self.post(show, 2, 3)
+
+        response = self.client.delete(f"{API}/episodes/{first.id}/")
+
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(Episode.objects.filter(id=first.id).exists())
+        self.assertEqual(Episode.objects.count(), 6)
+        self.assertEqual(
+            self.statuses(),
+            ("Completed", {1: "Completed", 2: "Completed"}),
+        )
+
+    def test_another_users_viewing_cannot_be_deleted(self):
+        self.finished()
+        episode = Episode.objects.first()
+        stranger = Client()
+        stranger.force_login(self.other)
+
+        response = stranger.delete(f"{API}/episodes/{episode.id}/")
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(Episode.objects.count(), 6)
+
+
 class SeasonListTests(EpisodeTestCase):
     def test_episodes_with_their_viewings(self):
         self.provider.seasons[1] = [AIRED, AIRED, UNAIRED]
@@ -484,6 +536,37 @@ class ViewingTests(LibraryTestCase):
         self.assertIsNotNone(new.end_date)
         self.client.delete(f"{API}/entries/movie/{new.id}/")
         self.assertEqual(list(Movie.objects.all()), [movie])
+
+    def old(self, entry):
+        """Pretend the entry was made long ago, past the time to undo it."""
+        type(entry).objects.filter(pk=entry.pk).update(
+            created_at=timezone.now() - timedelta(days=1),
+        )
+
+    def test_a_new_viewing_takes_the_date_given(self, _):
+        movie = self.add(Movie, "movie", "Filme", days=400)
+        url = f"{API}/items/{movie.item_id}/viewings/"
+
+        for date, year in (("2015-01-02T20:00", 2015), (None, None)):
+            response = self.client.post(
+                url,
+                {"date": date},
+                content_type="application/json",
+            )
+            new = Movie.objects.get(pk=response.json()["entry_id"])
+            found = new.end_date and timezone.localtime(new.end_date).year
+            self.assertEqual(found, year)
+
+    def test_any_viewing_can_be_deleted_but_not_the_only_one(self, _):
+        movie = self.add(Movie, "movie", "Filme", days=400)
+        self.old(movie)
+        url = f"{API}/entries/movie/{movie.id}/"
+        self.assertEqual(self.client.delete(url).status_code, 404)
+
+        new = self.again(movie).json()["entry_id"]
+
+        self.assertEqual(self.client.delete(url).status_code, 204)
+        self.assertEqual([one.id for one in Movie.objects.all()], [new])
 
     def test_playing_again_starts_with_no_hours(self, _):
         game = self.add(Game, "game", "Jogo", status=Status.PLANNING)

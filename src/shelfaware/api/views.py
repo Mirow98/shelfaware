@@ -33,6 +33,7 @@ from shelfaware.api.serializers import (
     TitleInfoSerializer,
     TitleSerializer,
     UndoSerializer,
+    WatchDateSerializer,
 )
 from shelfaware.library import describe, library, types_with_titles
 
@@ -60,6 +61,13 @@ def _series_of(user, item_id):
         msg = "series not found"
         raise Http404(msg)
     return entry
+
+
+def _watched_on(request):
+    """Return the date sent with a viewing; now when none was."""
+    body = WatchDateSerializer(data=request.data)
+    body.is_valid(raise_exception=True)
+    return body.validated_data.get("date", episodes.now())
 
 
 def _refused(error):
@@ -143,8 +151,8 @@ class EntryView(APIView):
 
     @extend_schema(responses={204: None})
     def delete(self, request, media_type, entry_id):
-        """Undo an addition or a new viewing."""
-        actions.remove_addition(request.user, media_type, entry_id)
+        """Delete a viewing, or undo an addition."""
+        actions.remove_entry(request.user, media_type, entry_id)
         return Response(status=204)
 
 
@@ -274,12 +282,13 @@ class SeasonView(APIView):
 class ViewingsView(APIView):
     """Watching or playing a title again."""
 
-    @extend_schema(request=None, responses=AddedSerializer)
+    @extend_schema(request=WatchDateSerializer, responses=AddedSerializer)
     def post(self, request, item_id):
         """Add a new viewing of a completed title."""
         entry = actions.entry_for(request.user, item_id)
+        when = _watched_on(request)
         try:
-            media = actions.watch_again(request.user, entry)
+            media = actions.watch_again(request.user, entry, when)
         except actions.QuickActionError as error:
             return _refused(error)
         except PROVIDER_ERRORS as error:
@@ -292,14 +301,15 @@ class ViewingsView(APIView):
 class EpisodeView(APIView):
     """One episode of a series in the library."""
 
-    @extend_schema(request=None, responses=RecordedSerializer)
+    @extend_schema(request=WatchDateSerializer, responses=RecordedSerializer)
     def post(self, request, item_id, season, episode):
         """Record one viewing."""
         show = _series_of(request.user, item_id)
+        when = _watched_on(request)
         return _recorded(
             request.user,
             item_id,
-            lambda: episodes.watch(request.user, show, season, episode),
+            lambda: episodes.watch(request.user, show, season, episode, when),
         )
 
     @extend_schema(responses={200: TitleSerializer})
@@ -342,6 +352,12 @@ class EpisodeDateView(APIView):
             episode_id,
             body.validated_data["end_date"],
         )
+        return Response(status=204)
+
+    @extend_schema(responses={204: None})
+    def delete(self, request, episode_id):
+        """Delete this viewing."""
+        episodes.remove_viewing(request.user, episode_id)
         return Response(status=204)
 
 

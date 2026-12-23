@@ -70,10 +70,12 @@ function useRecorded<T extends { title: Title }>(
 export function useWatchEpisode() {
   const { t } = useTranslation()
   return useRecorded(
-    async ({ title, season, episode }: { title: Title; season: number; episode: number }) =>
+    async ({ title, season, episode, date }: { title: Title; season: number; episode: number; date?: string | null }) =>
       unwrap(
         await api.POST('/api/shelfaware/v1/items/{item_id}/seasons/{season}/episodes/{episode}/', {
           params: { path: { item_id: title.id, season, episode } },
+          // Sem data no corpo, vale o momento em que o servidor grava.
+          body: date === undefined ? undefined : { date },
         }),
       ),
     (done) =>
@@ -157,6 +159,48 @@ export function useEpisodeDate() {
   })
 }
 
+export function useDeleteEpisodeViewing() {
+  const notify = useNotify()
+  const refresh = useRefreshLibrary()
+  const failed = useFailure()
+  const { t } = useTranslation()
+
+  return useMutation({
+    mutationFn: async ({ id }: { title: Title; id: number }) =>
+      check(
+        await api.DELETE('/api/shelfaware/v1/episodes/{episode_id}/', {
+          params: { path: { episode_id: id } },
+        }),
+      ),
+    onSuccess: () => {
+      refresh()
+      notify(t('edit.deleted'))
+    },
+    onError: (error, { title }) => failed(error, title.title),
+  })
+}
+
+export function useDeleteEntry() {
+  const notify = useNotify()
+  const refresh = useRefreshLibrary()
+  const failed = useFailure()
+  const { t } = useTranslation()
+
+  return useMutation({
+    mutationFn: async ({ title, entry }: { title: Title; entry: number }) =>
+      check(
+        await api.DELETE('/api/shelfaware/v1/entries/{media_type}/{entry_id}/', {
+          params: { path: { media_type: title.media_type, entry_id: entry } },
+        }),
+      ),
+    onSuccess: () => {
+      refresh()
+      notify(t('edit.deleted'))
+    },
+    onError: (error, { title }) => failed(error, title.title),
+  })
+}
+
 export function useEditEntry() {
   const notify = useNotify()
   const refresh = useRefreshLibrary()
@@ -201,10 +245,11 @@ export function useWatchAgain() {
   }
 
   return useMutation({
-    mutationFn: async ({ title }: { title: Title }) =>
+    mutationFn: async ({ title, date }: { title: Title; date?: string | null }) =>
       unwrap(
         await api.POST('/api/shelfaware/v1/items/{item_id}/viewings/', {
           params: { path: { item_id: title.id } },
+          body: date === undefined ? undefined : { date },
         }),
       ),
     onSuccess: ({ title, entry_id }) => {

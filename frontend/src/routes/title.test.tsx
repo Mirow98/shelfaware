@@ -311,6 +311,7 @@ describe('title page', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Visto: episódio 1. Opções' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Ver de novo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Visto: episódio 1. Opções' }))
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Desmarcar' }))
 
@@ -358,8 +359,57 @@ describe('title page', () => {
     await renderApp('/titulo/movie/tmdb/8')
 
     await userEvent.click(await screen.findByRole('button', { name: 'Registrar que revi' }))
+    expect(sent).toEqual([])
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar' }))
 
+    // Sem mexer na data, o servidor grava o momento dele.
     expect(sent[0]).toEqual(['POST', '/api/shelfaware/v1/items/5/viewings/', null])
+  })
+
+  it('asks when it was watched again, and accepts no date', async () => {
+    const { sent } = server({ data: SEEN, info: [200, { ...INFO, seasons: [], up_next: null }] })
+    await renderApp('/titulo/movie/tmdb/8')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar que revi' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Limpar: Data' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar' }))
+
+    expect(sent[0][2]).toEqual({ date: null })
+  })
+
+  it('deletes the chosen viewing only after confirming', async () => {
+    const two = { ...SEEN, viewings: [{ ...SEEN.viewings[0], id: 4 }, SEEN.viewings[0]] }
+    const { sent } = server({ data: two, info: [200, { ...INFO, seasons: [] }] })
+    await renderApp('/titulo/movie/tmdb/8')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar' }))
+    await userEvent.selectOptions(screen.getByLabelText('Qual vez'), '3')
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir esta vez' }))
+    expect(sent).toEqual([])
+    await userEvent.click(await screen.findByRole('button', { name: 'Excluir' }))
+
+    expect(sent).toEqual([['DELETE', '/api/shelfaware/v1/entries/movie/3/', null]])
+  })
+
+  it('does not offer to delete the only viewing', async () => {
+    server({ data: SEEN, info: [200, { ...INFO, seasons: [] }] })
+    await renderApp('/titulo/movie/tmdb/8')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar' }))
+
+    expect(screen.queryByRole('button', { name: 'Excluir esta vez' })).not.toBeInTheDocument()
+  })
+
+  it('deletes a date of an episode', async () => {
+    const { sent } = server()
+    await renderApp(PATH)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Visto: episódio 1. Opções' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Editar ou excluir datas' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Excluir: 1ª vez' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Excluir' }))
+
+    expect(sent).toEqual([['DELETE', '/api/shelfaware/v1/episodes/101/', null]])
   })
 
   it('saves only what changed in a viewing, and refuses a finish before the start', async () => {

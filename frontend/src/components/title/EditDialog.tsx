@@ -1,14 +1,16 @@
 // Datas, horas e anotação de cada vez que o título foi visto ou jogado.
 import { useBlocker } from '@tanstack/react-router'
-import { Pencil } from 'lucide-react'
+import { Pencil, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatDay } from '../../app/format'
-import { useEditEntry } from '../../app/recording'
+import { useDeleteEntry, useEditEntry } from '../../app/recording'
 import { HttpError } from '../../app/session'
 import type { TitleData, Viewing } from '../../app/titleData'
 import type { Title } from '../title'
+import { ConfirmDialog } from '../ui/confirm'
 import { DialogPanel, DialogRoot, DialogTrigger } from '../ui/dialog'
+import { DateInput } from './DateInput'
 import { dateValue, FIELD, SAVE } from './fields'
 
 export function EditDialog({ title, data, className }: { title: Title; data: TitleData; className: string }) {
@@ -16,6 +18,8 @@ export function EditDialog({ title, data, className }: { title: Title; data: Tit
   const [open, setOpen] = useState(false)
   const [chosen, setChosen] = useState<number | null>(null)
   const [dirty, setDirty] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  const remove = useDeleteEntry()
   // Uma série guarda só a anotação: as datas são dos episódios.
   const series = title.media_type === 'tv'
   const viewings = data.viewings
@@ -30,6 +34,12 @@ export function EditDialog({ title, data, className }: { title: Title; data: Tit
   })
 
   if (!viewing) return null
+
+  const close = () => {
+    setDirty(false)
+    setChosen(null)
+    setOpen(false)
+  }
 
   const change = (next: boolean) => {
     if (!next && !leave()) return
@@ -77,10 +87,29 @@ export function EditDialog({ title, data, className }: { title: Title; data: Tit
           viewing={viewing}
           time={data.track_time}
           onDirty={setDirty}
-          onSaved={() => {
-            setDirty(false)
-            setOpen(false)
-          }}
+          onSaved={close}
+        />
+        {/* A única vez fica: tirar o título da biblioteca é no Yamtrack. */}
+        {!series && viewings.length > 1 && (
+          <button
+            type="button"
+            aria-disabled={remove.isPending}
+            onClick={() => !remove.isPending && setRemoving(true)}
+            className="flex h-11 flex-none items-center justify-center gap-2 rounded-lg text-sm font-semibold hover:bg-control aria-disabled:opacity-60"
+          >
+            <Trash2 size={16} aria-hidden="true" />
+            {t('edit.deleteThis')}
+          </button>
+        )}
+        <ConfirmDialog
+          open={removing}
+          title={t('edit.deleteTitle')}
+          description={t(title.media_type === 'game' ? 'edit.deletePlay' : 'edit.deleteViewing')}
+          confirm={t('edit.delete')}
+          cancel={t('common.cancel')}
+          closeLabel={t('common.close')}
+          onConfirm={() => remove.mutate({ title, entry: viewing.id }, { onSuccess: close })}
+          onClose={() => setRemoving(false)}
         />
       </DialogPanel>
     </DialogRoot>
@@ -133,20 +162,19 @@ function Form({ title, viewing, time, onDirty, onSaved }: FormProps) {
   }
 
   const refused = wrong || (edit.error instanceof HttpError && edit.error.reason === 'end_before_start')
-  const type = time ? 'datetime-local' : 'date'
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-4">
       {media !== 'tv' && (
         <>
-          <Field label={t('edit.start')} type={type} value={values.start_date} onChange={(value) => set('start_date', value)} />
-          <Field label={t('edit.end')} type={type} value={values.end_date} onChange={(value) => set('end_date', value)} />
+          <DateInput label={t('edit.start')} time={time} value={values.start_date} onChange={(value) => set('start_date', value)} />
+          <DateInput label={t('edit.end')} time={time} value={values.end_date} onChange={(value) => set('end_date', value)} />
         </>
       )}
       {media === 'game' && (
         <div className="flex gap-2">
-          <Field label={t('quick.hours')} type="number" value={values.hours} onChange={(value) => set('hours', value)} />
-          <Field label={t('quick.minutes')} type="number" value={values.minutes} onChange={(value) => set('minutes', value)} />
+          <NumberInput label={t('quick.hours')} value={values.hours} onChange={(value) => set('hours', value)} />
+          <NumberInput label={t('quick.minutes')} value={values.minutes} onChange={(value) => set('minutes', value)} />
         </div>
       )}
       <label className="flex flex-col gap-1 text-sm text-quiet">
@@ -170,17 +198,11 @@ function Form({ title, viewing, time, onDirty, onSaved }: FormProps) {
   )
 }
 
-function Field({ label, type, value, onChange }: { label: string; type: string; value: string; onChange: (value: string) => void }) {
+function NumberInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   return (
     <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-quiet">
       {label}
-      <input
-        type={type}
-        min={type === 'number' ? 0 : undefined}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className={FIELD}
-      />
+      <input type="number" min={0} value={value} onChange={(event) => onChange(event.target.value)} className={FIELD} />
     </label>
   )
 }
