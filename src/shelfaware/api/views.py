@@ -15,7 +15,7 @@ from shelfaware.api.serializers import (
     TitleChangeSerializer,
     TitleSerializer,
 )
-from shelfaware.library import describe, library_titles, types_with_titles
+from shelfaware.library import describe, library, types_with_titles
 
 
 # Yamtrack's LoginRequiredMiddleware would redirect API calls to the login
@@ -36,15 +36,13 @@ class LibraryView(APIView):
 
     @extend_schema(parameters=[LibraryQuerySerializer], responses=LibrarySerializer)
     def get(self, request):
-        """Return titles for a shelf."""
+        """Return a page of titles, filtered and sorted."""
         query = LibraryQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
-        titles = library_titles(
-            request.user,
-            media_type=query.validated_data.get("media"),
-            limit=query.validated_data["limit"],
-        )
-        data = {"results": titles, "media_types": types_with_titles(request.user)}
+        asked = dict(query.validated_data)
+        asked["tags"] = asked.pop("tag", None)
+        data = library(request.user, **asked)
+        data["media_types"] = types_with_titles(request.user)
         return Response(LibrarySerializer(data).data)
 
 

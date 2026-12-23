@@ -52,8 +52,12 @@ paths:
   /api/shelfaware/v1/library/:
     get:
       operationId: library_retrieve
-      description: Return titles for a shelf.
+      description: Return a page of titles, filtered and sorted.
       parameters:
+      - in: query
+        name: favorite
+        schema:
+          type: boolean
       - in: query
         name: limit
         schema:
@@ -84,6 +88,74 @@ paths:
           * `book` - book
           * `comic` - comic
           * `boardgame` - boardgame
+      - in: query
+        name: min_score
+        schema:
+          type: number
+          format: double
+          maximum: 10
+          minimum: 0
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 200
+      - in: query
+        name: sort
+        schema:
+          enum:
+          - shelf
+          - touched
+          - added
+          - finished
+          - score
+          - title
+          type: string
+          default: shelf
+          minLength: 1
+        description: |-
+          * `shelf` - shelf
+          * `touched` - touched
+          * `added` - added
+          * `finished` - finished
+          * `score` - score
+          * `title` - title
+      - in: query
+        name: status
+        schema:
+          type: array
+          items:
+            enum:
+            - Completed
+            - In progress
+            - Planning
+            - Paused
+            - Dropped
+            type: string
+            description: |-
+              * `Completed` - Completed
+              * `In progress` - In progress
+              * `Planning` - Planning
+              * `Paused` - Paused
+              * `Dropped` - Dropped
+      - in: query
+        name: tag
+        schema:
+          type: array
+          items:
+            type: string
+            maxLength: 40
+        description: Titles must have every tag given.
+      - in: query
+        name: unrated
+        schema:
+          type: boolean
       tags:
       - library
       security:
@@ -152,14 +224,26 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Title'
+        total:
+          type: integer
+          description: Titles that pass the filters.
+        library_total:
+          type: integer
+          description: Titles without filters.
+        next_offset:
+          type: integer
+          nullable: true
         media_types:
           type: array
           items:
             $ref: '#/components/schemas/MediaTypesEnum'
           description: Enabled types that have at least one title.
       required:
+      - library_total
       - media_types
+      - next_offset
       - results
+      - total
     Me:
       type: object
       description: The authenticated user.
@@ -281,6 +365,10 @@ components:
           nullable: true
         progress:
           type: integer
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
         yamtrack_url:
           type: string
         colors:
@@ -296,6 +384,7 @@ components:
       required:
       - colors
       - favorite
+      - finished_at
       - id
       - image
       - media_type

@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from app.models import Status
-from shelfaware.library import LIBRARY_TYPES, enabled_types
+from shelfaware.library import LIBRARY_TYPES, SORTS, enabled_types
 
 
 class MeSerializer(serializers.ModelSerializer):
@@ -26,6 +26,21 @@ class LibraryQuerySerializer(serializers.Serializer):
 
     media = serializers.ChoiceField(choices=LIBRARY_TYPES, required=False)
     limit = serializers.IntegerField(min_value=1, max_value=60, default=40)
+    offset = serializers.IntegerField(min_value=0, default=0)
+    sort = serializers.ChoiceField(choices=SORTS, default="shelf")
+    q = serializers.CharField(required=False, allow_blank=True, max_length=200)
+    status = serializers.ListField(
+        child=serializers.ChoiceField(choices=Status.values),
+        required=False,
+    )
+    min_score = serializers.FloatField(required=False, min_value=0, max_value=10)
+    unrated = serializers.BooleanField(required=False)
+    favorite = serializers.BooleanField(required=False)
+    tag = serializers.ListField(
+        child=serializers.CharField(max_length=40),
+        required=False,
+        help_text="Titles must have every tag given.",
+    )
 
 
 class CoverColorsSerializer(serializers.Serializer):
@@ -46,6 +61,7 @@ class TitleSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=Status.values)
     score = serializers.FloatField(allow_null=True)
     progress = serializers.IntegerField()
+    finished_at = serializers.DateTimeField(allow_null=True)
     yamtrack_url = serializers.CharField()
     colors = CoverColorsSerializer(allow_null=True)
     favorite = serializers.BooleanField()
@@ -56,6 +72,9 @@ class LibrarySerializer(serializers.Serializer):
     """Response of the library endpoint."""
 
     results = TitleSerializer(many=True)
+    total = serializers.IntegerField(help_text="Titles that pass the filters.")
+    library_total = serializers.IntegerField(help_text="Titles without filters.")
+    next_offset = serializers.IntegerField(allow_null=True)
     media_types = serializers.ListField(
         child=serializers.ChoiceField(choices=LIBRARY_TYPES),
         help_text="Enabled types that have at least one title.",

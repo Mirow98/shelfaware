@@ -10,6 +10,7 @@ const title = (id: number, media_type: string, name: string) => ({
   status: 'Completed',
   score: null,
   progress: 0,
+  finished_at: null,
   yamtrack_url: `/details/${id}`,
   colors: null,
   favorite: false,

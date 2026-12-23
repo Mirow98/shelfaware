@@ -1,23 +1,49 @@
-"""Titles of a user's library, built on Yamtrack's own queries.
+"""Titles of a user's library, built on Yamtrack's own models.
 
-Every call into Yamtrack lives here, so a new upstream version that changes
-them breaks in one place (and in this module's tests).
+Every read of Yamtrack's tables lives here, so a new upstream version that
+changes them breaks in one place (and in this module's tests).
+
+Yamtrack keeps one table per media type. A list that mixes types is built by
+reading a few columns of every entry, filtering and sorting here, and loading
+in full only the titles of the page asked for.
 """
 
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import Decimal
 from itertools import zip_longest
 
 from django.apps import apps
 from django.conf import settings
-from django.db.models import Case, F, IntegerField, Max, Value, When
+from django.db.models import Count, F, Max, OuterRef, Subquery
 
-from app.models import BasicMedia, MediaTypes, Status
+from app.models import BasicMedia, Episode, MediaTypes, Status
 from app.templatetags.app_tags import media_url
 from shelfaware.models import Favorite, TaggedItem
-from users.models import MediaStatusChoices
+from shelfaware.text import fold
 
 # Seasons and episodes are represented by their series.
 HIDDEN_TYPES = (MediaTypes.SEASON.value, MediaTypes.EPISODE.value)
 LIBRARY_TYPES = [value for value in MediaTypes.values if value not in HIDDEN_TYPES]
+
+# "shelf" is the order of the provisional shelf on Início (spec 0001).
+SORTS = ("shelf", "touched", "added", "finished", "score", "title")
+
+
+@dataclass(frozen=True)
+class Row:
+    """What is needed to filter and sort one title."""
+
+    media_type: str
+    entry_id: int
+    item_id: int
+    title: str
+    status: str
+    score: Decimal | None
+    created_at: datetime
+    finished: datetime | None
+    # When the user last changed it; only read when sorting by that.
+    touched: datetime | None
 
 
 def enabled_types(user):
@@ -36,36 +62,190 @@ def types_with_titles(user):
     ]
 
 
-def _media_of_type(user, media_type, limit):
-    """Return one type's titles: in progress, then last finished, then last added."""
-    queryset = BasicMedia.objects.get_media_list(
-        user=user,
-        media_type=media_type,
-        status_filter=MediaStatusChoices.ALL,
-        sort_filter=None,
+def _latest(queryset, outer, field):
+    """Subquery with the newest `field` among the rows that point at the entry."""
+    rows = queryset.filter(**{outer: OuterRef("pk")}).order_by().values(outer)
+    return Subquery(rows.annotate(latest=Max(field)).values("latest"))
+
+
+def _rows(user, media_type, *, with_touched):
+    """Return one row per title of a type: the user's latest entry of it."""
+    model = apps.get_model("app", media_type)
+    queryset = model.objects.filter(user=user)
+    is_tv = media_type == MediaTypes.TV.value
+
+    # A series has no end date of its own: it comes from its episodes.
+    episodes = Episode.objects.filter(related_season__item__season_number__gt=0)
+    queryset = queryset.annotate(
+        finished=_latest(episodes, "related_season__related_tv", "end_date")
+        if is_tv
+        else F("end_date"),
     )
-    if media_type == MediaTypes.TV.value:
-        # A series has no end date of its own: it comes from its episodes.
-        finished = Max("seasons__episodes__end_date")
-    else:
-        finished = F("end_date")
-    return list(
-        queryset.select_related("item__shelfaware_look")
-        .annotate(
-            shelf_group=Case(
-                When(status=Status.IN_PROGRESS.value, then=Value(0)),
-                default=Value(1),
-                output_field=IntegerField(),
-            ),
-            shelf_finished=finished,
+    extra = []
+    if with_touched:
+        # Yamtrack's history records every change of status, score or progress.
+        queryset = queryset.annotate(
+            changed=_latest(model.history.model.objects.all(), "id", "history_date"),
         )
-        .order_by(
-            "shelf_group",
-            F("shelf_finished").desc(nulls_last=True),
-            "-created_at",
-            "-id",
-        )[:limit],
+        extra.append("changed")
+        if is_tv:
+            queryset = queryset.annotate(
+                watched=_latest(
+                    Episode.objects.all(),
+                    "related_season__related_tv",
+                    "created_at",
+                ),
+            )
+            extra.append("watched")
+
+    values = queryset.order_by("created_at", "id").values(
+        "id",
+        "item_id",
+        "item__title",
+        "status",
+        "score",
+        "created_at",
+        "finished",
+        *extra,
     )
+    # Repeats of a title: the newest entry, which comes last, wins.
+    by_item = {value["item_id"]: value for value in values}
+    return [
+        Row(
+            media_type=media_type,
+            entry_id=value["id"],
+            item_id=item_id,
+            title=value["item__title"],
+            status=value["status"],
+            score=value["score"],
+            created_at=value["created_at"],
+            finished=value["finished"],
+            touched=max(
+                date
+                for date in (
+                    value.get("changed"),
+                    value.get("watched"),
+                    value["created_at"],
+                )
+                if date
+            )
+            if with_touched
+            else None,
+        )
+        for item_id, value in by_item.items()
+    ]
+
+
+def _newest_first(date):
+    """Sort key: most recent first, missing dates last."""
+    return (date is None, -date.timestamp() if date else 0)
+
+
+def _shelf_key(row):
+    return (
+        row.status != Status.IN_PROGRESS.value,
+        _newest_first(row.finished),
+        _newest_first(row.created_at),
+        -row.entry_id,
+    )
+
+
+KEYS = {
+    "touched": lambda row: (_newest_first(row.touched), -row.entry_id),
+    "added": lambda row: (_newest_first(row.created_at), -row.entry_id),
+    "finished": lambda row: (
+        _newest_first(row.finished),
+        _newest_first(row.created_at),
+        -row.entry_id,
+    ),
+    "score": lambda row: (row.score is None, -(row.score or 0), fold(row.title)),
+    "title": lambda row: (fold(row.title), row.entry_id),
+}
+
+
+def _sort(rows_by_type, sort):
+    if sort != "shelf":
+        rows = [row for rows in rows_by_type for row in rows]
+        return sorted(rows, key=KEYS[sort])
+    # With all types, they take turns: a large import of one of them (games
+    # with no dates, for instance) would otherwise fill the whole shelf.
+    ordered = [sorted(rows, key=_shelf_key) for rows in rows_by_type]
+    return [row for turn in zip_longest(*ordered) for row in turn if row]
+
+
+def _matcher(user, filters):
+    """Return a test telling whether a row passes every filter."""
+    tests = []
+    if text := fold(filters.get("q", "")):
+        tests.append(lambda row: text in fold(row.title))
+    if statuses := set(filters.get("status") or ()):
+        tests.append(lambda row: row.status in statuses)
+    if (minimum := filters.get("min_score")) is not None:
+        tests.append(lambda row: row.score is not None and row.score >= minimum)
+    if filters.get("unrated"):
+        tests.append(lambda row: row.score is None)
+    if filters.get("favorite"):
+        favorites = set(
+            Favorite.objects.filter(user=user).values_list("item_id", flat=True),
+        )
+        tests.append(lambda row: row.item_id in favorites)
+    if keys := {fold(name) for name in filters.get("tags") or ()}:
+        # Every chosen tag, not any of them.
+        tagged = set(
+            TaggedItem.objects.filter(tag__user=user, tag__key__in=keys)
+            .values("item_id")
+            .annotate(found=Count("tag_id"))
+            .filter(found=len(keys))
+            .values_list("item_id", flat=True),
+        )
+        tests.append(lambda row: row.item_id in tagged)
+    return lambda row: all(test(row) for test in tests)
+
+
+def _load(user, rows):
+    """Return the full entries of these rows, in the same order."""
+    ids = {}
+    for row in rows:
+        ids.setdefault(row.media_type, []).append(row.entry_id)
+    entries = {}
+    for media_type, wanted in ids.items():
+        model = apps.get_model("app", media_type)
+        queryset = model.objects.filter(user=user, id__in=wanted).select_related(
+            "item__shelfaware_look",
+        )
+        queryset = BasicMedia.objects._apply_prefetch_related(queryset, media_type)
+        entries.update({(media_type, entry.id): entry for entry in queryset})
+    return [entries[row.media_type, row.entry_id] for row in rows]
+
+
+def library(user, *, media=None, sort="shelf", offset=0, limit=40, **filters):
+    """Return one page of the library.
+
+    `library_total` counts what the media choice alone would list, so the front
+    can say "7 of 19".
+    """
+    types = [value for value in enabled_types(user) if media in (None, value)]
+    rows_by_type = [
+        _rows(user, value, with_touched=sort == "touched") for value in types
+    ]
+    library_total = sum(len(rows) for rows in rows_by_type)
+
+    matches = _matcher(user, filters)
+    rows_by_type = [[row for row in rows if matches(row)] for rows in rows_by_type]
+    ordered = _sort(rows_by_type, sort)
+
+    end = offset + limit
+    return {
+        "results": describe(user, _load(user, ordered[offset:end])),
+        "total": len(ordered),
+        "library_total": library_total,
+        "next_offset": end if end < len(ordered) else None,
+    }
+
+
+def library_titles(user, media_type=None, limit=40):
+    """Return the first titles in the order of the provisional shelf."""
+    return library(user, media=media_type, limit=limit)["results"]
 
 
 def _colors(item):
@@ -119,19 +299,7 @@ def _title(media):
         "status": media.status,
         "score": float(media.score) if media.score is not None else None,
         "progress": media.progress,
+        "finished_at": media.end_date,
         "yamtrack_url": media_url(item),
         "colors": _colors(item),
     }
-
-
-def library_titles(user, media_type=None, limit=40):
-    """Return up to `limit` titles of one type, or of all enabled types.
-
-    With all types, they take turns: a large import of one of them (games with
-    no dates, for instance) would otherwise fill the whole shelf.
-    """
-    allowed = enabled_types(user)
-    types = [value for value in allowed if media_type in (None, value)]
-    per_type = [_media_of_type(user, value, limit) for value in types]
-    mixed = [media for turn in zip_longest(*per_type) for media in turn if media]
-    return describe(user, mixed[:limit])

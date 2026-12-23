@@ -45,7 +45,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Return titles for a shelf. */
+        /** @description Return a page of titles, filtered and sorted. */
         get: operations["library_retrieve"];
         put?: never;
         post?: never;
@@ -102,6 +102,11 @@ export interface components {
         /** @description Response of the library endpoint. */
         Library: {
             results: components["schemas"]["Title"][];
+            /** @description Titles that pass the filters. */
+            total: number;
+            /** @description Titles without filters. */
+            library_total: number;
+            next_offset: number | null;
             /** @description Enabled types that have at least one title. */
             media_types: components["schemas"]["MediaTypesEnum"][];
         };
@@ -166,6 +171,8 @@ export interface components {
             /** Format: double */
             score: number | null;
             progress: number;
+            /** Format: date-time */
+            finished_at: string | null;
             yamtrack_url: string;
             colors: components["schemas"]["CoverColors"] | null;
             favorite: boolean;
@@ -228,6 +235,7 @@ export interface operations {
     library_retrieve: {
         parameters: {
             query?: {
+                favorite?: boolean;
                 limit?: number;
                 /**
                  * @description * `tv` - tv
@@ -240,6 +248,22 @@ export interface operations {
                  *     * `boardgame` - boardgame
                  */
                 media?: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
+                min_score?: number;
+                offset?: number;
+                q?: string;
+                /**
+                 * @description * `shelf` - shelf
+                 *     * `touched` - touched
+                 *     * `added` - added
+                 *     * `finished` - finished
+                 *     * `score` - score
+                 *     * `title` - title
+                 */
+                sort?: "shelf" | "touched" | "added" | "finished" | "score" | "title";
+                status?: ("Completed" | "In progress" | "Planning" | "Paused" | "Dropped")[];
+                /** @description Titles must have every tag given. */
+                tag?: string[];
+                unrated?: boolean;
             };
             header?: never;
             path?: never;
