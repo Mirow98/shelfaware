@@ -6,8 +6,8 @@ from rest_framework import serializers
 
 from app.models import Status
 from shelfaware.catalogue import default_source
-from shelfaware.details import EXTRAS
 from shelfaware.completion import COLLECTION, EXPANSION, NEXT, SEQUEL
+from shelfaware.details import EXTRAS
 from shelfaware.discover import BASES, MEDIA, MODES, ORIGINS, TIMES
 from shelfaware.library import (
     LIBRARY_TYPES,
