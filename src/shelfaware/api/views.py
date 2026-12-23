@@ -27,6 +27,8 @@ from shelfaware.api.serializers import (
     ListMembershipSerializer,
     MediaQuerySerializer,
     MeSerializer,
+    MonthQuerySerializer,
+    MonthSerializer,
     ProgressSerializer,
     RecordedSerializer,
     ReleasesSerializer,
@@ -173,6 +175,19 @@ class ContinueView(APIView):
         query.is_valid(raise_exception=True)
         data = home.continuing(request.user, **query.validated_data)
         return Response(ContinueSerializer(data).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class MonthView(APIView):
+    """Serve "Seu mês" on Início."""
+
+    @extend_schema(parameters=[MonthQuerySerializer], responses=MonthSerializer)
+    def get(self, request):
+        """Return the numbers of a month and of the one before."""
+        query = MonthQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        data = home.month(request.user, **query.validated_data)
+        return Response(MonthSerializer(data).data)
 
 
 @method_decorator(login_not_required, name="dispatch")

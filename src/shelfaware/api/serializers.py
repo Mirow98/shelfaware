@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.utils import timezone
 from rest_framework import serializers
 
 from app.models import Status
@@ -10,6 +11,8 @@ from shelfaware.library import (
     SORTS,
     enabled_types,
 )
+
+OLDEST_YEAR = 1900
 
 
 class MeSerializer(serializers.ModelSerializer):
@@ -150,6 +153,64 @@ class MediaQuerySerializer(serializers.Serializer):
     """The media chosen for a section of Início; all when absent."""
 
     media = serializers.ChoiceField(choices=LIBRARY_TYPES, required=False)
+
+
+class MonthQuerySerializer(MediaQuerySerializer):
+    """Query string of "Seu mês"."""
+
+    month = serializers.DateField(
+        required=False,
+        input_formats=["%Y-%m"],
+        help_text="YYYY-MM; the current month when absent.",
+    )
+
+    def validate_month(self, value):
+        """Accept months already begun, of a reasonable past."""
+        if value > timezone.localdate() or value.year < OLDEST_YEAR:
+            msg = "no such month"
+            raise serializers.ValidationError(msg)
+        return value
+
+
+class MonthPartSerializer(serializers.Serializer):
+    """What one media type added to a day."""
+
+    media_type = serializers.ChoiceField(choices=LIBRARY_TYPES)
+    amount = serializers.IntegerField(
+        help_text="Films or episodes; minutes of a game; chapters, pages or plays.",
+    )
+    minutes = serializers.IntegerField(
+        help_text="Time spent, of what has a known duration.",
+    )
+
+
+class MonthDaySerializer(serializers.Serializer):
+    """A day with something recorded."""
+
+    day = serializers.IntegerField()
+    parts = MonthPartSerializer(many=True)
+
+
+class MonthNumbersSerializer(serializers.Serializer):
+    """One month: its days and what cannot be read from them."""
+
+    score = serializers.FloatField(
+        allow_null=True,
+        help_text="Average current score of the titles with activity.",
+    )
+    missing = serializers.IntegerField(
+        help_text="Films and episodes counted without a known duration.",
+    )
+    days = MonthDaySerializer(many=True)
+
+
+class MonthSerializer(serializers.Serializer):
+    """The month asked for on "Seu mês" and the one before."""
+
+    month = serializers.DateField(help_text="Its first day.")
+    today = serializers.DateField(help_text="In the server's time zone.")
+    current = MonthNumbersSerializer()
+    previous = MonthNumbersSerializer()
 
 
 class ContinueQuerySerializer(MediaQuerySerializer):

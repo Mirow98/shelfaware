@@ -6,19 +6,34 @@ kept up to date by Yamtrack's own job.
 
 from datetime import UTC, time, timedelta
 
+from django.apps import apps
 from django.db.models import Max, Q
 from django.utils import timezone
 
 from app.models import Episode, Item, MediaTypes, Season, Status
 from events.models import Event, SentinelDatetime
 from lists.models import CustomList
-from shelfaware.library import enabled_types, library, types_with_titles
+from shelfaware.activity import done
+from shelfaware.library import (
+    LIBRARY_TYPES,
+    enabled_types,
+    library,
+    types_with_titles,
+)
 from shelfaware.models import HomeLayout, ItemDuration
 
 # The sections that always exist; the user's lists add one each, "list:<id>".
-SECTIONS = ("continue", "releases", "planned", "recent", "favorites")
+SECTIONS = ("month", "continue", "releases", "planned", "recent", "favorites")
 # Also what a user who never changed anything sees.
-DEFAULT_SECTIONS = ("continue", "releases")
+DEFAULT_SECTIONS = ("month", "continue", "releases")
+
+# Those whose time can be added up; the rest only counts.
+TIMED_TYPES = (
+    MediaTypes.MOVIE.value,
+    MediaTypes.TV.value,
+    MediaTypes.ANIME.value,
+    MediaTypes.GAME.value,
+)
 
 SHELF_LIMIT = 40
 
@@ -398,3 +413,96 @@ def _series_step(statuses, seen, released):
     # Only episodes skipped long ago are missing.
     season, number = _last_seen(seen)
     return _step("unknown", season=season, number=number, ratio=ratio)
+
+
+def month(user, month=None, media=None):
+    """Return what was consumed in a month and in the one before, day by day.
+
+    `month` is its first day; the current month when absent.
+    """
+    today = timezone.localdate()
+    first = month or today.replace(day=1)
+    before = (first - timedelta(days=1)).replace(day=1)
+    last = (first + timedelta(days=31)).replace(day=1) - timedelta(days=1)
+    types = [value for value in enabled_types(user) if media in (None, value)]
+
+    found = done(user, before, last, types)
+    durations = dict(
+        ItemDuration.objects.filter(
+            item_id__in={
+                one.part_id for one in found if one.media_type != MediaTypes.GAME.value
+            },
+            minutes__isnull=False,
+        ).values_list("item_id", "minutes"),
+    )
+    scores = _scores(user, found)
+    return {
+        "month": first,
+        "today": today,
+        "current": _month_numbers(
+            [one for one in found if one.day >= first],
+            durations,
+            scores,
+        ),
+        "previous": _month_numbers(
+            [one for one in found if one.day < first],
+            durations,
+            scores,
+        ),
+    }
+
+
+def _scores(user, found):
+    """Return the current score of each title, as the library shows it."""
+    titles = {}
+    for one in found:
+        titles.setdefault(one.media_type, set()).add(one.item_id)
+    scores = {}
+    for media_type, ids in titles.items():
+        model = apps.get_model("app", media_type)
+        # Of repeated entries, the newest one, which comes last, wins.
+        rows = model.objects.filter(user=user, item_id__in=ids).order_by(
+            "created_at",
+            "id",
+        )
+        for item_id, score in rows.values_list("item_id", "score"):
+            scores[media_type, item_id] = score
+    return scores
+
+
+def _month_numbers(found, durations, scores):
+    days = {}
+    missing = 0
+    titles = set()
+    for one in found:
+        titles.add((one.media_type, one.item_id))
+        part = days.setdefault(one.day.day, {}).setdefault(one.media_type, [0, 0])
+        part[0] += one.amount
+        if one.media_type == MediaTypes.GAME.value:
+            # A game's progress already is time.
+            part[1] += one.amount
+        elif one.media_type in TIMED_TYPES:
+            minutes = durations.get(one.part_id)
+            if minutes:
+                part[1] += one.amount * minutes
+            else:
+                missing += one.amount
+
+    rated = [scores[title] for title in titles if scores.get(title) is not None]
+    return {
+        "score": round(float(sum(rated) / len(rated)), 1) if rated else None,
+        "missing": missing,
+        "days": [
+            {
+                "day": day,
+                "parts": [
+                    {"media_type": media_type, "amount": amount, "minutes": minutes}
+                    # Always in the same order, so the bars stack alike.
+                    for media_type in LIBRARY_TYPES
+                    if media_type in parts
+                    for amount, minutes in [parts[media_type]]
+                ],
+            }
+            for day, parts in sorted(days.items())
+        ],
+    }

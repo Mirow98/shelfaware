@@ -76,6 +76,11 @@ urlpatterns = [
         name="shelfaware_api_home_layout",
     ),
     path(
+        "home/month/",
+        views.MonthView.as_view(),
+        name="shelfaware_api_home_month",
+    ),
+    path(
         "home/continue/",
         views.ContinueView.as_view(),
         name="shelfaware_api_home_continue",

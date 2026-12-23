@@ -221,6 +221,52 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/shelfaware/v1/home/month/:
+    get:
+      operationId: home_month_retrieve
+      description: Return the numbers of a month and of the one before.
+      parameters:
+      - in: query
+        name: media
+        schema:
+          enum:
+          - tv
+          - movie
+          - anime
+          - manga
+          - game
+          - book
+          - comic
+          - boardgame
+          type: string
+          minLength: 1
+        description: |-
+          * `tv` - tv
+          * `movie` - movie
+          * `anime` - anime
+          * `manga` - manga
+          * `game` - game
+          * `book` - book
+          * `comic` - comic
+          * `boardgame` - boardgame
+      - in: query
+        name: month
+        schema:
+          type: string
+          format: date
+        description: YYYY-MM; the current month when absent.
+      tags:
+      - home
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Month'
+          description: ''
   /api/shelfaware/v1/home/releases/:
     get:
       operationId: home_releases_retrieve
@@ -1355,6 +1401,76 @@ components:
         * `book` - book
         * `comic` - comic
         * `boardgame` - boardgame
+    Month:
+      type: object
+      description: The month asked for on "Seu mês" and the one before.
+      properties:
+        month:
+          type: string
+          format: date
+          description: Its first day.
+        today:
+          type: string
+          format: date
+          description: In the server's time zone.
+        current:
+          $ref: '#/components/schemas/MonthNumbers'
+        previous:
+          $ref: '#/components/schemas/MonthNumbers'
+      required:
+      - current
+      - month
+      - previous
+      - today
+    MonthDay:
+      type: object
+      description: A day with something recorded.
+      properties:
+        day:
+          type: integer
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/MonthPart'
+      required:
+      - day
+      - parts
+    MonthNumbers:
+      type: object
+      description: 'One month: its days and what cannot be read from them.'
+      properties:
+        score:
+          type: number
+          format: double
+          nullable: true
+          description: Average current score of the titles with activity.
+        missing:
+          type: integer
+          description: Films and episodes counted without a known duration.
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/MonthDay'
+      required:
+      - days
+      - missing
+      - score
+    MonthPart:
+      type: object
+      description: What one media type added to a day.
+      properties:
+        media_type:
+          $ref: '#/components/schemas/MediaTypeEnum'
+        amount:
+          type: integer
+          description: Films or episodes; minutes of a game; chapters, pages or plays.
+        minutes:
+          type: integer
+          description: Time spent, of what has a known duration.
+      required:
+      - amount
+      - media_type
+      - minutes
     NextAiring:
       type: object
       description: The next episode still to air.

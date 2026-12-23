@@ -12,6 +12,8 @@ export type Release = components['schemas']['Release']
 export type Releases = components['schemas']['Releases']
 export type Section = components['schemas']['Section']
 export type HomeLayout = components['schemas']['HomeLayout']
+export type Month = components['schemas']['Month']
+export type MonthNumbers = components['schemas']['MonthNumbers']
 
 export const mediaQuery = (media: string) => (media === 'all' ? {} : { media: media as MediaType })
 
@@ -47,6 +49,21 @@ export function useContinuing(media: string) {
   })
 }
 
+/** Os números de um mês ("2026-12"; nulo é o corrente) e do anterior. */
+export function useMonth(month: string | null, media: string) {
+  return useQuery({
+    queryKey: ['month', month, media],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/shelfaware/v1/home/month/', {
+          params: { query: { ...mediaQuery(media), ...(month && { month }) } },
+        }),
+      ),
+    // Ao trocar de mês ou de mídia o quadro não esvazia.
+    placeholderData: keepPreviousData,
+  })
+}
+
 /** O próximo lançamento de cada título acompanhado. */
 export function useReleases(media: string) {
   return useQuery({
@@ -58,7 +75,7 @@ export function useReleases(media: string) {
 }
 
 // A ordem em que o servidor lista o que pode ser adicionado; as listas vêm depois.
-const FIXED = ['continue', 'releases', 'planned', 'recent', 'favorites']
+const FIXED = ['month', 'continue', 'releases', 'planned', 'recent', 'favorites']
 
 const rank = ({ id }: Section) => (FIXED.includes(id) ? FIXED.indexOf(id) : FIXED.length)
 

@@ -24,6 +24,7 @@ from shelfaware.tests.base import LIBRARY_URL, LibraryTestCase
 LAYOUT_URL = "/api/shelfaware/v1/home/layout/"
 CONTINUE_URL = "/api/shelfaware/v1/home/continue/"
 RELEASES_URL = "/api/shelfaware/v1/home/releases/"
+MONTH_URL = "/api/shelfaware/v1/home/month/"
 
 
 def ids(sections):
@@ -54,7 +55,7 @@ class HomeApiTests(LibraryTestCase):
 
         layout = self.client.get(LAYOUT_URL).json()
 
-        self.assertEqual(ids(layout["sections"]), ["continue", "releases"])
+        self.assertEqual(ids(layout["sections"]), ["month", "continue", "releases"])
         self.assertEqual(ids(layout["available"]), ["planned", "recent", "favorites"])
         self.assertEqual(layout["media_types"], ["game"])
 
@@ -376,7 +377,7 @@ class NoProviderTests(LibraryTestCase):
             "requests.sessions.Session.request",
             side_effect=AssertionError("asked a provider"),
         ):
-            for url in (LAYOUT_URL, CONTINUE_URL, RELEASES_URL):
+            for url in (LAYOUT_URL, MONTH_URL, CONTINUE_URL, RELEASES_URL):
                 self.assertEqual(self.client.get(url).status_code, 200, url)
 
 
@@ -403,11 +404,11 @@ class LayoutTests(LibraryTestCase):
         self.assertEqual(ids(self.get()["sections"]), ["recent", "continue"])
         self.assertEqual(
             ids(self.get()["available"]),
-            ["releases", "planned", "favorites"],
+            ["month", "releases", "planned", "favorites"],
         )
 
         self.client.delete(LAYOUT_URL)
-        self.assertEqual(ids(self.get()["sections"]), ["continue", "releases"])
+        self.assertEqual(ids(self.get()["sections"]), ["month", "continue", "releases"])
 
     def test_may_be_empty(self):
         self.put([])
@@ -417,7 +418,7 @@ class LayoutTests(LibraryTestCase):
         theirs = self.make_list("Theirs", owner=self.other)
         for sections in (["nope"], ["recent", "recent"], [f"list:{theirs.id}"]):
             self.assertEqual(self.put(sections).status_code, 400, sections)
-        self.assertEqual(ids(self.get()["sections"]), ["continue", "releases"])
+        self.assertEqual(ids(self.get()["sections"]), ["month", "continue", "releases"])
 
     def test_each_user_has_their_own(self):
         self.put(["favorites"])
@@ -426,7 +427,7 @@ class LayoutTests(LibraryTestCase):
 
         self.assertEqual(
             ids(other.get(LAYOUT_URL).json()["sections"]),
-            ["continue", "releases"],
+            ["month", "continue", "releases"],
         )
 
     def test_lists_owned_or_shared_and_forgets_deleted_ones(self):

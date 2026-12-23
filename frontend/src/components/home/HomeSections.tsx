@@ -8,6 +8,7 @@ import { SectionControls } from '../shelf/sectionControls'
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '../ui/menu'
 import { ContinueSection } from './ContinueSection'
 import { ExtraShelf } from './ExtraShelf'
+import { MonthSection } from './MonthSection'
 import { ReleasesSection } from './ReleasesSection'
 import { sectionKind, useSectionInfo } from './sectionInfo'
 import { useSectionDrag } from './useSectionDrag'
@@ -18,6 +19,7 @@ const CORNER = 'grid size-10 flex-none place-items-center rounded-lg text-quiet 
 // Cada seção pede os próprios dados: uma lenta ou quebrada não segura as outras.
 function Content({ section, types }: { section: Section; types: string[] }) {
   const kind = sectionKind(section.id)
+  if (kind === 'month') return <MonthSection types={types} />
   if (kind === 'continue') return <ContinueSection types={types} />
   if (kind === 'releases') return <ReleasesSection types={types} />
   return kind ? <ExtraShelf section={section} types={types} /> : null

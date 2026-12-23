@@ -93,6 +93,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/home/month/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the numbers of a month and of the one before. */
+        get: operations["home_month_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/home/releases/": {
         parameters: {
             query?: never;
@@ -560,6 +577,45 @@ export interface components {
          * @enum {string}
          */
         MediaTypesEnum: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
+        /** @description The month asked for on "Seu mês" and the one before. */
+        Month: {
+            /**
+             * Format: date
+             * @description Its first day.
+             */
+            month: string;
+            /**
+             * Format: date
+             * @description In the server's time zone.
+             */
+            today: string;
+            current: components["schemas"]["MonthNumbers"];
+            previous: components["schemas"]["MonthNumbers"];
+        };
+        /** @description A day with something recorded. */
+        MonthDay: {
+            day: number;
+            parts: components["schemas"]["MonthPart"][];
+        };
+        /** @description One month: its days and what cannot be read from them. */
+        MonthNumbers: {
+            /**
+             * Format: double
+             * @description Average current score of the titles with activity.
+             */
+            score: number | null;
+            /** @description Films and episodes counted without a known duration. */
+            missing: number;
+            days: components["schemas"]["MonthDay"][];
+        };
+        /** @description What one media type added to a day. */
+        MonthPart: {
+            media_type: components["schemas"]["MediaTypeEnum"];
+            /** @description Films or episodes; minutes of a game; chapters, pages or plays. */
+            amount: number;
+            /** @description Time spent, of what has a known duration. */
+            minutes: number;
+        };
         /** @description The next episode still to air. */
         NextAiring: {
             season: number;
@@ -1131,6 +1187,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    home_month_retrieve: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `tv` - tv
+                 *     * `movie` - movie
+                 *     * `anime` - anime
+                 *     * `manga` - manga
+                 *     * `game` - game
+                 *     * `book` - book
+                 *     * `comic` - comic
+                 *     * `boardgame` - boardgame
+                 */
+                media?: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
+                /** @description YYYY-MM; the current month when absent. */
+                month?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Month"];
+                };
             };
         };
     };
