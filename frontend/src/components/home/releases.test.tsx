@@ -78,6 +78,14 @@ describe('coming soon', () => {
     expect(screen.getByRole('button', { name: '29 de dezembro: Segundo' })).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('has no books when there is only one release', async () => {
+    server([release(1, 'Só um', '2027-06-30')])
+    await renderApp('/')
+
+    expect(await screen.findByRole('article')).toHaveTextContent('Só um')
+    expect(screen.queryByRole('button', { name: /^Mostrar/ })).not.toBeInTheDocument()
+  })
+
   it('goes through the releases of one day, and keeps the far ones among the books', async () => {
     server([
       release(1, 'Um', '2026-12-27'),

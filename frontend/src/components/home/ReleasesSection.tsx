@@ -125,7 +125,8 @@ function Upcoming({ data, size }: { data: Releases; size: SectionSize }) {
     </div>
   )
 
-  const shelf = (
+  // Os livros servem para escolher: com um lançamento só, repetiriam o painel.
+  const shelf = data.results.length > 1 && (
     <ul aria-label={t('releases.title')} className="flex min-w-0 flex-1 items-end gap-1 overflow-x-auto px-1">
       {data.results.map((release, index) => (
         <li key={release.title.id} className="w-11 flex-none">
@@ -147,9 +148,11 @@ function Upcoming({ data, size }: { data: Releases; size: SectionSize }) {
       {phone ? (
         <>
           <ReleasePanel key={selected.title.id} release={selected} today={data.today} height={panel} />
-          <div className="flex items-end" style={{ height: books }}>
-            {shelf}
-          </div>
+          {shelf && (
+            <div className="flex items-end" style={{ height: books }}>
+              {shelf}
+            </div>
+          )}
         </>
       ) : (
         <div className="flex items-end gap-3" style={{ height: panel }}>
