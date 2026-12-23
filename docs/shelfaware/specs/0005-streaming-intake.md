@@ -1,6 +1,6 @@
 # Spec 0005: Streaming history, from a list of names to the library
 
-- **Status:** Implemented on branch `feat/streaming` (2026-12-23), not yet tried with the owner's file; the two open questions follow the recommendation until answered
+- **Status:** Implemented on branch `feat/streaming` (2026-12-23), being tried with the owner's file; open question 1 follows the recommendation until answered
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md), [spec 0004](0004-home.md), [spec 0006](0006-netflix-file.md), [spec 0007](0007-sync-api.md), [spec 0008](0008-extension-base.md), [spec 0009](0009-extension-netflix.md), [organizacao-do-codigo.md](../organizacao-do-codigo.md)
@@ -123,7 +123,7 @@ The system SHALL find the season and episode by number when the source gives the
 
 ### Requirement: Recording
 
-The system SHALL record a recognised viewing once, on the date it happened.
+The system SHALL record a recognised viewing once, on the date it happened. The service is taken as more truthful than what the library says: what it shows on a date the library does not have is recorded, without asking [Decision, 2026-12-23]. The date is what tells two viewings apart, so importing the same history twice counts nothing twice.
 
 #### Scenario: New viewing
 
@@ -133,13 +133,22 @@ The system SHALL record a recognised viewing once, on the date it happened.
 
 #### Scenario: Already there
 
-- **WHEN** the library has a viewing of it with no date, on the same day give or take one, or on a later day
+- **WHEN** the library has a viewing of it with no date, or on the same day give or take one
+- **OR** a later viewing that was not created by an import: it is taken as this one, noted afterwards [Assumption]
 - **THEN** nothing is recorded, and the existing viewing keeps its date
 
 #### Scenario: Seen again
 
 - **WHEN** the library has viewings of it, all of them dated more than one day before
-- **THEN** it goes to review as "visto de novo", to accept or ignore one by one or all at once [Open: question 2]
+- **OR** an earlier viewing arrives after a later one was imported, as when the complete file follows the quick one
+- **THEN** one more viewing is recorded, and the preview counts it apart, as "vistos de novo"
+- **AND** it moves no status
+
+#### Scenario: Anime seen again
+
+- **WHEN** an anime already completed is seen again
+- **THEN** it counts when the viewings include its first episode, as another time through
+- **AND** a later episode alone, or one earlier than what the library has, is not recorded: an anime has one counter and one date, and it would claim episodes not seen
 
 #### Scenario: Not finished
 
@@ -271,7 +280,7 @@ Episodes are recorded per season, in one transaction, without the automatic stat
 | Where the history is read | On the server, with stored sessions / in the browser | In the browser, or from a file | No password or session of a service on the server | [Decision] |
 | Processing | One intake for all / one importer per source, as in Yamtrack | One intake | Recognising titles is the hard part and is the same for all | [Assumption] |
 | When in doubt | Take the best candidate / ask | Ask | A wrong title pollutes the library silently; a question is seen | [Assumption] |
-| Rewatches | Record / ask / never | Ask | A date marked by hand a few days off would become a false rewatch | [Open] |
+| Rewatches | Record / ask / never | Record | The service knows better than a record made by hand when something was watched | [Decision] |
 | Memory of answers | Per user / shared by the instance | Per user | One person's mistake must not reach another's library | [Assumption] |
 | Keep what arrived | Store it / process and discard | Store it | Allows review later, correction and undo | [Assumption] |
 | Search | Yamtrack's / own query | Own query | Needs year, original name and the language of the source | [Assumption] |
@@ -305,9 +314,9 @@ With only a day, midday of that day in the instance's time zone is stored, so no
 | `GET batches/`, `GET batches/{id}/` | Imports, with state, progress and numbers |
 | `POST batches/{id}/confirm/` | Record what was recognised |
 | `DELETE batches/{id}/` | Undo |
-| `GET review/` | Titles with doubts, and possible rewatches |
+| `GET review/` | Titles and episodes with doubts, and what is ignored |
 | `POST titles/{id}/` | Choose the title, ignore it or correct it |
-| `POST viewings/` | Answer about episodes and rewatches, one or many |
+| `POST viewings/` | Answer about episodes, one or many |
 | `DELETE data/` | Erase everything received, keeping the library |
 
 ### Errors and edge cases
@@ -318,7 +327,8 @@ With only a day, midday of that day in the instance's time zone is stored, so no
 | Date in the future, or before 1998 | Refused and counted as invalid |
 | Series on Netflix split in parts, or numbered differently | Found by the name of the episode; otherwise review |
 | Title in TMDB as a movie and on the service as an episode (specials, anthologies) | Review, where the user may choose either type |
-| Same title twice in one import, days apart | The first is recorded; the others are possible rewatches |
+| Same title twice in one import, two days or more apart | Each one is a viewing |
+| Two imports waiting in preview, then both confirmed | Compared again when recording, so nothing counts twice |
 | Media type disabled in Yamtrack | Not recorded, and the summary says how many |
 | Title deleted from the library by the user after an import | Not added again by the same viewings |
 | Import running and another arrives | Waits its turn |
@@ -378,6 +388,7 @@ Where the code differs from the design above, or says more than it:
 
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
+| Something marked by hand with an earlier date becomes two viewings, such as a season marked with the days it aired | Medium | Medium | The preview counts what is seen again; the import can be undone |
 | Too many doubts, and the review is abandoned | Medium | High | One answer per title, most watched first; reach measured with the real file |
 | A wrong match goes unnoticed | Low | High | Only exact names are accepted; preview, correction and undo |
 | TMDB limits make the first import slow | Medium | Low | One search per title and one request per season; the screen can be closed |
@@ -388,7 +399,8 @@ Where the code differs from the design above, or says more than it:
 For the owner:
 
 1. **Series left halfway years ago:** enter as "Pausado" (recommended, so "Continuar" is not flooded with old series), "Abandonado" or "Em andamento"?
-2. **Rewatches:** ask (recommended), or record without asking those found by the extension, whose dates are exact?
+
+Answered on 2026-12-23: rewatches are recorded without asking, whatever the source.
 
 ## References
 
