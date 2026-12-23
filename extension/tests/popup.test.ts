@@ -8,12 +8,25 @@ import { fakeFirefox } from './firefox'
 
 const PAGE = readFileSync(resolve('entrypoints/popup/index.html'), 'utf8')
 const settle = () => new Promise((done) => setTimeout(done, 20))
+const service: Status['services'][number] = {
+  id: 'netflix',
+  name: 'Netflix',
+  origin: 'https://www.netflix.com/*',
+  state: 'ok',
+  lastSyncAt: null,
+  on: false,
+  profile: null,
+  turning: false,
+  checking: false,
+  found: null,
+}
 const idle: Status = {
   connected: false,
   address: '',
   waiting: false,
   permitted: false,
   running: false,
+  read: null,
   problem: null,
   version: '0.1.0',
   services: [],
@@ -116,7 +129,7 @@ describe('the window of the icon', () => {
       connected: true,
       permitted: true,
       address: 'https://example.org',
-      services: [{ id: 'trial', name: 'Teste', state: 'ok', lastSyncAt: null }],
+      services: [{ ...service, on: true, profile: 'Perfil Um' }],
     }
 
     await open()
@@ -131,6 +144,14 @@ describe('the window of the icon', () => {
     expect(firefox.calls.openTab).toHaveBeenCalledWith({ url: 'https://example.org/app/sincronizacao' })
   })
 
+  it('says when Shelfaware is out of reach', async () => {
+    status = { ...idle, connected: true, permitted: true, address: 'https://example.org', problem: 'unreachable' }
+
+    await open()
+
+    expect($('problem').textContent).toBe('Não foi possível falar com o Shelfaware.')
+  })
+
   it('disconnects only on the second click', async () => {
     status = { ...idle, connected: true, permitted: true, address: 'https://example.org' }
     await open()
@@ -143,5 +164,95 @@ describe('the window of the icon', () => {
     $('disconnect').click()
 
     expect(order).toContain('disconnect')
+  })
+
+  describe('a service', () => {
+    const connected = (patch: Partial<typeof service> = {}, extra: Partial<Status> = {}): Status => ({
+      ...idle,
+      connected: true,
+      permitted: true,
+      address: 'https://example.org',
+      services: [{ ...service, ...patch }],
+      ...extra,
+    })
+    const click = (name: string) => document.querySelector<HTMLButtonElement>(`[data-act="${name}"]`)!.click()
+
+    it('says the conditions before asking Firefox for anything', async () => {
+      status = connected()
+      await open()
+      order.length = 0
+
+      expect($('sync').hidden).toBe(true)
+      click('turn-on')
+
+      const said = $('services').textContent
+      expect(said).toContain('https://example.org')
+      expect(said).toContain('não permitem acesso automatizado')
+      expect(firefox.calls.request).not.toHaveBeenCalled()
+
+      click('agree')
+
+      expect(order.slice(0, 2)).toEqual(['permission', 'enable'])
+      expect(firefox.calls.request).toHaveBeenCalledWith({ origins: ['https://www.netflix.com/*'] })
+    })
+
+    it('turns off again when the permission is denied', async () => {
+      status = connected()
+      await open()
+      firefox.calls.request.mockResolvedValue(false)
+
+      click('turn-on')
+      click('agree')
+      await settle()
+
+      expect(order.at(-1)).toBe('turn-off')
+    })
+
+    it('asks which profile is the right one', async () => {
+      status = connected({ turning: true, found: 'Perfil Um' })
+      await open()
+
+      expect($('services').textContent).toContain('O seu perfil é “Perfil Um”?')
+      click('confirm')
+
+      expect(send).toHaveBeenCalledWith({ from: 'popup', request: { type: 'confirm', service: 'netflix' } })
+    })
+
+    it('offers to sign in when the session ended', async () => {
+      status = connected({ on: true, profile: 'Perfil Um', state: 'needs_login' })
+      await open()
+
+      click('login')
+
+      expect(send).toHaveBeenCalledWith({ from: 'popup', request: { type: 'login', service: 'netflix' } })
+    })
+
+    it('says which profile is expected', async () => {
+      status = connected({ on: true, profile: 'Perfil Um', state: 'other_profile' })
+      await open()
+
+      expect($('services').textContent).toContain('troque para o perfil “Perfil Um”')
+    })
+
+    it.each([
+      ['changed', 'envie o arquivo'],
+      ['refused', 'o serviço recusou'],
+      ['offline', 'o serviço não respondeu'],
+    ] as const)('has its own words for %s', async (state, words) => {
+      status = connected({ on: true, profile: 'Perfil Um', state })
+      await open()
+
+      expect($('services').textContent).toContain(words)
+    })
+
+    it('shows how much was read and can cancel', async () => {
+      status = connected({ on: true, profile: 'Perfil Um' }, { running: true, read: 40 })
+      await open()
+
+      expect($('read').textContent).toBe('Lidos do histórico: 40')
+      $('stop').click()
+
+      expect(order).toContain('cancel')
+    })
   })
 })

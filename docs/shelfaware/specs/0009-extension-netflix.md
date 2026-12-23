@@ -1,6 +1,6 @@
 # Spec 0009: Netflix, by itself
 
-- **Status:** Approved by the owner on 2026-12-23; not built yet
+- **Status:** Built on branch `feat/netflix` (2026-12-23) and checked against a fake Netflix; not yet tried on a real account
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0005](0005-streaming-intake.md) (lists the whole series of specs), [spec 0008](0008-extension-base.md) (required)
@@ -221,9 +221,9 @@ Parts may be adapted with the credit, not copied whole: the rest of that project
 - [ ] What was already imported from the file is not duplicated.
 - [ ] An episode watched on the TV appears by the next day, with the right date.
 - [ ] With the session ended, the notice, the small window and the continuation work.
-- [ ] With another profile active, nothing is sent (automated test).
-- [ ] The permissions do not include cookies, and no request goes to other addresses (automated test).
-- [ ] Each failure of the list shows its own message (automated tests with recorded and altered answers, with invented data).
+- [x] With another profile active, nothing is sent (automated test).
+- [x] The permissions do not include cookies, and no request goes to other addresses (automated test).
+- [x] Each failure of the list shows its own message (automated tests with recorded and altered answers, with invented data).
 - [ ] Two weeks of use by the owner.
 
 ## Tasks
@@ -233,6 +233,33 @@ Parts may be adapted with the credit, not copied whole: the rest of that project
 3. Sending, where it stopped, cancelling, moderation. **Verify:** closing Firefox in the middle; count of requests per sync.
 4. Login window, notices and failures. **Verify:** ending the session of the browser on Netflix; closing the window; each failure simulated.
 5. Credits, signed file and the owner's two weeks. **Verify:** acceptance criteria.
+
+## As implemented
+
+Where the code differs from the design above, or says more than it:
+
+- **Name before number** holds for what arrives from outside. A number the user gave when answering a doubt is taken as given.
+- **History pages** are asked with 20 items, what Netflix returned in the probe. Reading stops at a page with nothing new, or two days before the last one received.
+- **Where it stopped** only moves when a sync ends, so one cancelled or cut in the middle is read again from the start, and what repeats is discarded. A first sync the user cancelled does not start again by itself; what was already sent stays in the import.
+- **Once a day** counts the attempt. With no internet and nothing read, the next hour tries again. A refusal blocks the service for 24 hours, also when asked.
+- **Login window:** when turning Netflix on, after the login the icon gets a mark and the user still confirms the profile. With another profile active after a login, the window stays open.
+- **Keeping the background alive:** Firefox stops an idle background script after 30 s, and a request to the network in progress does not count as activity. During a sync the extension calls a browser API every 20 s.
+- **Server answering 500** is asked again twice, as when it is out of reach: repeating duplicates nothing.
+- **Turning off** removes the permission and the profile. Disconnecting does too; connecting again (a new code) keeps the service on.
+- **The trial service of spec 0008 is gone.** Imports made with it keep their name on the screen.
+
+### How it was checked
+
+Automated tests of the extension (126), of the page and of the server, with invented answers. A script in a headless Firefox 162 with the extension loaded as temporary, against a throwaway instance and a fake Netflix over HTTPS on the same machine (`www.netflix.com` resolved to it): conditions before any request; no session, login window that closes by itself, profile confirmed before the history; a first sync of 100 items with the window closed, up to the preview, never less than 1 s between requests, with the `SameSite=Lax` and `SameSite=Strict` cookies going along; the next sync reading only the end; session ended, with the notice on the page and the sync going on after the login; another profile, nothing read; turning off; cancelling. With the idle limit of Firefox lowered to 8 s, the background script was stopped in the middle of a sync without the periodic call and survived with it every 4 s.
+
+### Not checked: needs the real account
+
+The fake Netflix answers in the shape this code expects, taken from the probe and from Universal Trakt Scrobbler. Only real use can confirm:
+
+- the profile name and identifier in the history page, and the language in its `<html lang>`;
+- the address Netflix sends to without a session, and the page after a login and after choosing a profile;
+- the fields of the series details: season number, season title, and whether `bookmark`, `runtime` and `creditsOffset` come;
+- that Netflix accepts the requests in this volume, and how long the owner's history takes.
 
 ## Risks
 

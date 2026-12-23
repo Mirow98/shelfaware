@@ -1,12 +1,12 @@
 # Extensão do Shelfaware para o Firefox
 
-Traz para o Shelfaware o que você assiste nos serviços de streaming. Por enquanto ela
-conecta com a sua instância e faz uma sincronização de teste, com dados inventados; a
-leitura da Netflix é a [spec 0009](../docs/shelfaware/specs/0009-extension-netflix.md).
+Traz para o Shelfaware o que você assiste nos serviços de streaming. Por enquanto, a
+Netflix ([spec 0009](../docs/shelfaware/specs/0009-extension-netflix.md)).
 
-O que ela pode fazer está na [spec 0008](../docs/shelfaware/specs/0008-extension-base.md):
-pede permissão só para o endereço da sua instância, guarda uma chave própria (nunca a sua
-senha) e não manda nada a ninguém além da instância.
+Ela pede permissão só para o endereço da sua instância e, se você ligar a Netflix, para
+`www.netflix.com`. Guarda uma chave própria (nunca a sua senha), não lê os seus cookies e
+não manda nada a ninguém além da instância
+([spec 0008](../docs/shelfaware/specs/0008-extension-base.md)).
 
 Precisa do Firefox 140 ou mais novo, no computador.
 
@@ -22,6 +22,32 @@ se falam sozinhas.
 
 Se o endereço for `http://` e não for o próprio computador, a extensão avisa: o histórico
 passaria pela rede sem proteção.
+
+## Ligar a Netflix
+
+Os [termos da Netflix](https://help.netflix.com/legal/termsofuse) não permitem acesso
+automatizado: a conta pode sofrer restrição. Ligar é uma escolha de cada pessoa, e o
+[arquivo do histórico](../docs/shelfaware/specs/0006-netflix-file.md) continua servindo
+para quem preferir não ligar.
+
+1. Clique no ícone da extensão → **Ligar a Netflix**, leia o texto, confirme e permita.
+2. Se o navegador não estiver logado, **Entrar na Netflix** abre uma janela pequena com a
+   página de verdade da Netflix. Ela fecha sozinha depois do login.
+3. A janela do ícone mostra o nome do perfil ativo: confirme se é o seu. Antes disso nada
+   do histórico é lido.
+4. A primeira sincronização lê o histórico inteiro, um pedido por segundo (alguns minutos),
+   e espera a sua conferência na tela **Sincronização**. As seguintes, uma por dia, leem só
+   o que é novo.
+
+| A extensão diz | O que fazer |
+|---|---|
+| precisa entrar de novo | **Entrar na Netflix** |
+| outro perfil está ativo | Na Netflix, volte para o perfil escolhido |
+| o serviço recusou | Nada: ela tenta no dia seguinte. Depois de três dias seguidos, só quando você pedir |
+| o serviço mudou | A extensão precisa de atualização; use o arquivo do histórico |
+| o serviço não respondeu | Conferir a internet; ela tenta de novo |
+
+Uma sessão aberta só dentro de um contêiner do Firefox não é vista.
 
 ## Instalar de vez: assinar
 
@@ -68,4 +94,7 @@ npm run gen:api   # tipos da API, a partir de ../frontend/openapi.yaml
 | `entrypoints/` | O que o Firefox carrega: segundo plano, ponte na página, janela do ícone |
 | `src/background.ts` | Conectar, sincronizar, agenda e quem pode falar com a extensão |
 | `src/bridge.ts`, `src/protocol.ts` | A conversa com a página (o outro lado: `frontend/src/app/extension.ts`) |
-| `src/services/` | Um arquivo por serviço; hoje só o de teste |
+| `src/services/` | Uma pasta por serviço, com o mesmo contrato (`types.ts`); hoje `netflix/` |
+
+Os testes da Netflix usam respostas inventadas no formato das de verdade. Histórico real,
+página salva ou título assistido não entram no repositório.

@@ -2,7 +2,7 @@
 // com o que cada um disse de cada serviço.
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useExtension } from '../../app/extension'
+import { useExtension, type ExtensionState } from '../../app/extension'
 import { formatDay } from '../../app/format'
 import { connectedSince, serviceName, useConnections, useDisconnect, useNewCode, type Connection } from '../../app/sync'
 import { useDelayed } from '../../app/useDelayed'
@@ -46,6 +46,33 @@ function Browser({ link, now, disconnect }: { link: Connection; now: number; dis
   )
 }
 
+/** O que um serviço ligado precisa que se faça, se precisa de algo. */
+function Service({ one, openLogin }: { one: ExtensionState['services'][number]; openLogin: () => void }) {
+  const { t } = useTranslation()
+  const service = serviceName(t, one.id)
+  if (!one.on) return <p className="text-sm text-quiet">{t('sync.links.turnOn', { service })}</p>
+  return (
+    <>
+      {one.state === 'needs_login' && (
+        <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p className="text-sm font-semibold">{t('sync.links.loginAgain', { service })}</p>
+          <button type="button" onClick={openLogin} className={SECONDARY}>
+            {t('sync.links.login')}
+          </button>
+        </div>
+      )}
+      {(one.state === 'other_profile' ||
+        one.state === 'changed' ||
+        one.state === 'refused' ||
+        one.state === 'offline') && (
+        <p role="alert" className="text-sm font-semibold">
+          {t(`sync.links.trouble.${one.state}`, { service, profile: one.profile })}
+        </p>
+      )}
+    </>
+  )
+}
+
 /** A extensão deste navegador, já conectada. */
 function Here({ extension }: { extension: ReturnType<typeof useExtension> }) {
   const { t } = useTranslation()
@@ -54,20 +81,18 @@ function Here({ extension }: { extension: ReturnType<typeof useExtension> }) {
   return (
     <div className="flex flex-col gap-2">
       <p className="text-sm">{t('sync.links.here')}</p>
-      {state.services
-        .filter((one) => one.state === 'needs_login')
-        .map((one) => (
-          <div key={one.id} role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <p className="text-sm font-semibold">{t('sync.links.loginAgain', { service: serviceName(t, one.id) })}</p>
-            <button type="button" onClick={() => extension.openLogin(one.id)} className={SECONDARY}>
-              {t('sync.links.login')}
-            </button>
-          </div>
-        ))}
+      {state.services.map((one) => (
+        <Service key={one.id} one={one} openLogin={() => extension.openLogin(one.id)} />
+      ))}
       {state.running && progress && (
-        <p role="status" className="text-sm text-quiet">
-          {t('sync.links.sending', { sent: progress.sent, total: progress.total })}
-        </p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p role="status" className="text-sm text-quiet">
+            {t('sync.links.reading', { service: serviceName(t, progress.service), read: progress.read })}
+          </p>
+          <button type="button" onClick={extension.cancel} className={SECONDARY}>
+            {t('sync.links.cancelSync')}
+          </button>
+        </div>
       )}
       {failed && (
         <p role="alert" className="text-sm">
@@ -79,9 +104,11 @@ function Here({ extension }: { extension: ReturnType<typeof useExtension> }) {
           {t('sync.links.noAnswer')}
         </p>
       )}
-      <button type="button" disabled={state.running} onClick={extension.sync} className={`${PRIMARY} self-start`}>
-        {t(state.running ? 'sync.links.syncing' : 'sync.links.syncNow')}
-      </button>
+      {state.services.some((one) => one.on) && (
+        <button type="button" disabled={state.running} onClick={extension.sync} className={`${PRIMARY} self-start`}>
+          {t(state.running ? 'sync.links.syncing' : 'sync.links.syncNow')}
+        </button>
+      )}
     </div>
   )
 }

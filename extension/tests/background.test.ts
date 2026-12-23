@@ -2,15 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Browser } from 'wxt/browser'
 import { Refused, Rejected, Unreachable, type Part, type Server } from '../src/api'
 import { createBackground, type Status } from '../src/background'
-import { trial } from '../src/services/trial'
-import { NeedsLogin, type Service } from '../src/services/types'
-import { load, pending, save } from '../src/store'
+import { Changed, NeedsLogin, Offline, ServiceRefused, type Service } from '../src/services/types'
+import { load, loginWindow, pending, save } from '../src/store'
 import { fakeFirefox } from './firefox'
+import { chunks, fakeService, SESSION, viewing } from './services'
 
 const ADDRESS = 'http://127.0.0.1:8100'
 const PATTERN = 'http://127.0.0.1/*'
 const KEY = 'chave-secreta'
 const HOUR = 60 * 60 * 1000
+const ORIGIN = 'https://exemplo.test/*'
+const ON = { exemplo: { profile: { id: SESSION.profile, name: SESSION.name } } }
 
 describe('background', () => {
   let firefox: ReturnType<typeof fakeFirefox>
@@ -37,12 +39,24 @@ describe('background', () => {
   })
 
   const background = (options: Parameters<typeof createBackground>[0] = {}) =>
-    createBackground({ makeServer, wait: async () => undefined, now: () => clock, ...options })
+    createBackground({
+      makeServer,
+      services: [fakeService()],
+      wait: async () => undefined,
+      now: () => clock,
+      ...options,
+    })
 
   async function connected(extra: Parameters<typeof save>[0] = {}) {
     firefox.granted.add(PATTERN)
     await save({ address: ADDRESS, key: KEY, ...extra })
     firefox.tabs.push({ id: 1, url: `${ADDRESS}/app/sincronizacao` }, { id: 2, url: 'http://127.0.0.1:5173/app/' })
+  }
+
+  /** Conectado, com o serviço ligado e o perfil confirmado. */
+  async function turnedOn(extra: Parameters<typeof save>[0] = {}) {
+    firefox.granted.add(ORIGIN)
+    await connected({ setup: ON, ...extra })
   }
 
   const sender = (from: object) => from as Browser.runtime.MessageSender
@@ -140,39 +154,122 @@ describe('background', () => {
   })
 
   it('leaves no mark on the icon after disconnecting', async () => {
-    await connected({ services: { trial: { state: 'needs_login', lastSyncAt: null } } })
+    await connected({ services: { exemplo: { state: 'needs_login', lastSyncAt: null } } })
 
     await background().disconnect()
 
     expect(firefox.calls.badge).toHaveBeenLastCalledWith({ text: '' })
   })
 
-  describe('trial sync', () => {
-    it('sends invented data as the service "trial", with progress on the page', async () => {
+  const run = (patch: Partial<Service> = {}) => background({ services: [fakeService(patch)] })
+  const record = async () => (await load()).services?.exemplo
+  const failing = (error: Error) => ({ history: () => ({ [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(error) }) }) })
+
+  describe('turning a service on', () => {
+    it('looks for the profile and reads nothing before it is confirmed', async () => {
+      firefox.granted.add(ORIGIN)
       await connected()
+      const history = vi.fn(() => chunks())
+      const app = run({ history })
 
-      await background().sync(true)
+      await app.handle({ from: 'popup', request: { type: 'enable', service: 'exemplo' } }, fromPopup)
+      await app.finishEnabling()
 
-      expect(parts).toHaveLength(1)
-      expect(parts[0]).toMatchObject({ format: 1, service: 'trial', profile: 'teste', last: true })
-      expect(parts[0]!.viewings).toHaveLength(3)
-      expect(told()).toContainEqual({ type: 'progress', service: 'trial', sent: 3, total: 3 })
+      expect((await app.status()).services[0]).toMatchObject({ on: false, found: 'Perfil Um' })
+      expect(history).not.toHaveBeenCalled()
+      expect(server.sendPart).not.toHaveBeenCalled()
+      expect(firefox.calls.badge).toHaveBeenLastCalledWith({ text: '!' })
+
+      await app.handle({ from: 'popup', request: { type: 'confirm', service: 'exemplo' } }, fromPopup)
+      await app.sync(true)
+
+      expect(parts[0]).toMatchObject({ service: 'exemplo', profile: SESSION.profile, language: 'pt-BR', last: true })
+      expect((await app.status()).services[0]).toMatchObject({ on: true, profile: 'Perfil Um' })
+    })
+
+    it('offers the login when there is no session', async () => {
+      firefox.granted.add(ORIGIN)
+      await connected()
+      const app = run({ check: () => Promise.reject(new NeedsLogin()) })
+
+      await app.handle({ from: 'popup', request: { type: 'enable', service: 'exemplo' } }, fromPopup)
+      await app.finishEnabling()
+
+      expect((await app.status()).services[0]).toMatchObject({ turning: true, checking: false, state: 'needs_login' })
+    })
+
+    it('gives up without the permission, never looking', async () => {
+      await connected()
+      const check = vi.fn(async () => SESSION)
+      const app = run({ check })
+
+      await app.handle({ from: 'popup', request: { type: 'enable', service: 'exemplo' } }, fromPopup)
+      await app.finishEnabling()
+
+      expect(check).not.toHaveBeenCalled()
+      expect((await app.status()).services[0]).toMatchObject({ on: false, turning: false })
+    })
+
+    it('stops everything on turning off', async () => {
+      await turnedOn()
+      const app = run()
+
+      await app.handle({ from: 'popup', request: { type: 'turn-off', service: 'exemplo' } }, fromPopup)
+
+      expect((await app.status()).services[0]).toMatchObject({ on: false, turning: false })
+      expect(firefox.granted).not.toContain(ORIGIN)
+      await app.sync(true)
+      expect(server.sendPart).not.toHaveBeenCalled()
+    })
+
+    it('stays on when the browser is connected again', async () => {
+      await turnedOn()
+      await save({ key: undefined, problem: 'refused_key' })
+      const app = run()
+
+      await app.pair(ADDRESS, 'ABCD')
+
+      expect((await app.status()).services[0]).toMatchObject({ on: true })
+    })
+
+    it('turns off a service whose permission Firefox took back', async () => {
+      await connected({ setup: ON })
+      const app = run()
+
+      await app.sync(true)
+
+      expect((await app.status()).services[0]).toMatchObject({ on: false })
+    })
+  })
+
+  describe('sync', () => {
+    it('sends what was read, with progress on the page', async () => {
+      await turnedOn()
+      server.stoppedAt.mockResolvedValue('2026-12-01T00:00:00Z')
+      const history = vi.fn(() => chunks([viewing(1), viewing(2)], [viewing(3)]))
+
+      await run({ history }).sync(true)
+
+      expect(server.stoppedAt).toHaveBeenCalledWith('exemplo', SESSION.profile)
+      expect(history).toHaveBeenCalledWith(SESSION, expect.objectContaining({ since: '2026-12-01T00:00:00Z' }))
+      expect(parts.map((part) => [part.viewings.length, part.last])).toEqual([[3, true]])
+      expect(told()).toContainEqual({ type: 'progress', service: 'exemplo', read: 2 })
+      expect(told()).toContainEqual({ type: 'progress', service: 'exemplo', read: 3 })
       expect(told()).toContainEqual({ type: 'done', ok: true })
-      expect(told().at(-1)).toMatchObject({ type: 'state', running: false })
-      expect((await load()).services?.trial).toMatchObject({ state: 'ok', lastSyncAt: '2026-12-23T12:00:00.000Z' })
+      expect(await record()).toMatchObject({ state: 'ok', lastSyncAt: '2026-12-23T12:00:00.000Z' })
     })
 
     it('tells only the pages of the connected address', async () => {
-      await connected()
+      await turnedOn()
 
-      await background().sync(true)
+      await run().sync(true)
 
       expect(new Set(firefox.said.map((one) => one.tab))).toEqual(new Set([1]))
     })
 
     it('runs one at a time', async () => {
-      await connected()
-      const app = background()
+      await turnedOn()
+      const app = run()
 
       await Promise.all([app.sync(true), app.sync(true)])
 
@@ -180,16 +277,10 @@ describe('background', () => {
     })
 
     it('splits a long history in parts of one sync', async () => {
-      await connected()
-      const long: Service = {
-        ...trial,
-        history: async () => {
-          const { viewings } = await trial.history(null)
-          return { language: 'pt-BR', viewings: Array.from({ length: 450 }, () => viewings[0]!) }
-        },
-      }
+      await turnedOn()
+      const many = Array.from({ length: 450 }, (_, number) => viewing(number))
 
-      await background({ services: [long] }).sync(true)
+      await run({ history: () => chunks(many) }).sync(true)
 
       expect(parts.map((part) => [part.viewings.length, part.last])).toEqual([
         [200, false],
@@ -200,19 +291,30 @@ describe('background', () => {
     })
 
     it('tries a part again when the connection drops', async () => {
-      await connected()
+      await turnedOn()
       server.sendPart.mockRejectedValueOnce(new Unreachable())
 
-      await background().sync(true)
+      await run().sync(true)
+
+      expect(server.sendPart).toHaveBeenCalledTimes(2)
+      expect(told()).toContainEqual({ type: 'done', ok: true })
+    })
+
+    it('asks again when the server answers 500', async () => {
+      await turnedOn()
+      server.stoppedAt.mockRejectedValueOnce(new Rejected(500, ''))
+      server.sendPart.mockRejectedValueOnce(new Rejected(503, ''))
+
+      await run().sync(true)
 
       expect(server.sendPart).toHaveBeenCalledTimes(2)
       expect(told()).toContainEqual({ type: 'done', ok: true })
     })
 
     it('erases a refused key, stops and shows a mark', async () => {
-      await connected()
+      await turnedOn()
       server.stoppedAt.mockRejectedValue(new Refused())
-      const app = background()
+      const app = run()
 
       await app.sync(true)
 
@@ -221,61 +323,216 @@ describe('background', () => {
       expect(firefox.calls.badge).toHaveBeenLastCalledWith({ text: '!' })
     })
 
+    it('reads nothing with another profile active', async () => {
+      await turnedOn()
+      const history = vi.fn(() => chunks([viewing(1)]))
+
+      await run({ check: async () => ({ ...SESSION, profile: 'outro' }), history }).sync(true)
+
+      expect(history).not.toHaveBeenCalled()
+      expect(server.sendPart).not.toHaveBeenCalled()
+      expect(server.report).toHaveBeenCalledWith('exemplo', SESSION.profile, 'other_profile')
+    })
+
     it('tells the page and the server when a service needs a new login', async () => {
-      await connected()
-      const service: Service = { ...trial, check: () => Promise.reject(new NeedsLogin()) }
+      await turnedOn()
 
-      await background({ services: [service] }).sync(true)
+      await run({ check: () => Promise.reject(new NeedsLogin()) }).sync(true)
 
-      expect(server.report).toHaveBeenCalledWith('trial', '', 'needs_login')
-      expect(told()).toContainEqual({ type: 'needs-login', service: 'trial' })
+      expect(server.report).toHaveBeenCalledWith('exemplo', SESSION.profile, 'needs_login')
+      expect(told()).toContainEqual({ type: 'needs-login', service: 'exemplo' })
       expect(firefox.calls.badge).toHaveBeenLastCalledWith({ text: '!' })
+    })
+
+    it.each([
+      [new Changed(), 'changed'],
+      [new ServiceRefused(), 'refused'],
+    ])('says why the service failed (%#)', async (error, state) => {
+      await turnedOn()
+
+      await run(failing(error)).sync(true)
+
+      expect(await record()).toMatchObject({ state })
+      expect(server.report).toHaveBeenCalledWith('exemplo', SESSION.profile, state)
+      expect(server.sendPart).not.toHaveBeenCalled()
+      expect(told()).toContainEqual({ type: 'done', ok: false })
+    })
+
+    it('does not tell the server about no internet, and tries again within the hour', async () => {
+      await turnedOn()
+
+      await run(failing(new Offline())).sync(false)
+
+      expect(await record()).toMatchObject({ state: 'offline' })
+      expect((await record())?.triedAt).toBeUndefined()
+      expect(server.report).not.toHaveBeenCalled()
+    })
+
+    it('does not look for the service with the server away', async () => {
+      await turnedOn()
+      server.stoppedAt.mockRejectedValue(new Unreachable())
+      const check = vi.fn(async () => SESSION)
+
+      await run({ check }).sync(true)
+
+      expect(check).not.toHaveBeenCalled()
+    })
+
+    it('cancels without ending the sync, and does not start the first one again by itself', async () => {
+      await turnedOn()
+      let app: ReturnType<typeof background>
+      const history = vi.fn(async function* () {
+        yield Array.from({ length: 250 }, (_, number) => viewing(number))
+        app.cancel()
+        yield [viewing(999)]
+      })
+      app = run({ history })
+
+      await app.sync(true)
+
+      expect(parts.map((part) => part.last)).toEqual([false])
+      expect(await record()).toMatchObject({ state: 'ok', lastSyncAt: null, paused: true })
+      clock += 48 * HOUR
+      await app.tick()
+      expect(history).toHaveBeenCalledOnce()
     })
   })
 
   describe('schedule', () => {
-    const automatic: Service = { ...trial, automatic: true }
-
     it.each([
       [23, 0],
       [25, 1],
     ])('after %i hours, syncs %i time(s)', async (hours, times) => {
-      await connected({ lastRunAt: clock - hours * HOUR })
+      const at = clock - hours * HOUR
+      await turnedOn({ lastRunAt: at, services: { exemplo: { state: 'ok', lastSyncAt: null, triedAt: at } } })
 
-      await background({ services: [automatic] }).tick()
+      await run().tick()
 
       expect(server.sendPart).toHaveBeenCalledTimes(times)
     })
 
-    it.each([
-      [5, 0],
-      [7, 1],
-    ])('opening the page after %i hours, syncs %i time(s)', async (hours, times) => {
-      await connected({ lastRunAt: clock - hours * HOUR })
+    it('opening the page does not sync a service twice a day', async () => {
+      const at = clock - 7 * HOUR
+      await turnedOn({ lastRunAt: at, services: { exemplo: { state: 'ok', lastSyncAt: null, triedAt: at } } })
 
-      await background({ services: [automatic] }).handle({ from: 'bridge', request: { type: 'hello' } }, fromPage())
+      await run().handle({ from: 'bridge', request: { type: 'hello' } }, fromPage())
 
-      await vi.waitFor(() => expect(server.sendPart).toHaveBeenCalledTimes(times))
+      await vi.waitFor(() => expect(server.stoppedAt).toHaveBeenCalled())
+      await vi.waitFor(() => expect(told()).toContainEqual({ type: 'done', ok: true }))
+      expect(server.sendPart).not.toHaveBeenCalled()
     })
 
-    it('never sends invented data by itself, but still shows it is alive', async () => {
+    it('waits for the next day after a refusal, even when asked', async () => {
+      await turnedOn()
+      const history = vi.fn(failing(new ServiceRefused()).history)
+      const app = run({ history })
+
+      await app.sync(true)
+      clock += HOUR
+      await app.sync(true)
+
+      expect(history).toHaveBeenCalledOnce()
+      clock += 24 * HOUR
+      await app.sync(true)
+      expect(history).toHaveBeenCalledTimes(2)
+    })
+
+    it('after three days of refusals, only when asked', async () => {
+      await turnedOn()
+      const history = vi.fn(failing(new ServiceRefused()).history)
+      const app = run({ history })
+
+      for (let day = 0; day < 4; day++) {
+        await app.tick()
+        clock += 25 * HOUR
+      }
+
+      expect(history).toHaveBeenCalledTimes(3)
+      await app.sync(true)
+      expect(history).toHaveBeenCalledTimes(4)
+    })
+
+    it('with no service on, still shows it is alive', async () => {
       await connected()
 
-      await background().tick()
+      await run().tick()
 
-      expect(server.stoppedAt).toHaveBeenCalledOnce()
+      expect(server.stoppedAt).toHaveBeenCalledExactlyOnceWith('exemplo', '')
       expect(server.sendPart).not.toHaveBeenCalled()
       expect((await load()).lastRunAt).toBe(clock)
     })
 
     it('tries again soon when the server was away', async () => {
-      await connected()
+      await turnedOn()
       server.stoppedAt.mockRejectedValue(new Unreachable())
 
-      await background().tick()
+      await run().tick()
 
       expect(await load()).toMatchObject({ key: KEY, problem: 'unreachable' })
       expect((await load()).lastRunAt).toBeUndefined()
+    })
+  })
+
+  describe('the login window', () => {
+    const open = async (app: ReturnType<typeof background>) => {
+      await app.handle({ from: 'bridge', request: { type: 'open-login', service: 'exemplo' } }, fromPage())
+    }
+
+    it('opens the real page, closes after the login and the sync goes on', async () => {
+      await turnedOn()
+      const app = run()
+
+      await open(app)
+      await app.pageLoaded(7, 'https://exemplo.test/login')
+
+      expect(firefox.calls.openWindow).toHaveBeenCalledWith(
+        expect.objectContaining({ url: 'https://exemplo.test/login', type: 'popup' }),
+      )
+      expect(firefox.calls.closeWindow).not.toHaveBeenCalled()
+
+      await app.pageLoaded(7, 'https://exemplo.test/browse')
+
+      expect(firefox.calls.closeWindow).toHaveBeenCalledWith(7)
+      await vi.waitFor(() => expect(server.sendPart).toHaveBeenCalled())
+    })
+
+    it('stays open with another profile', async () => {
+      await turnedOn()
+      const app = run({ check: async () => ({ ...SESSION, profile: 'outro' }) })
+
+      await open(app)
+      await app.pageLoaded(7, 'https://exemplo.test/browse')
+
+      expect(firefox.calls.closeWindow).not.toHaveBeenCalled()
+    })
+
+    it('ignores other windows', async () => {
+      await turnedOn()
+      const app = run()
+
+      await open(app)
+      await app.pageLoaded(8, 'https://exemplo.test/browse')
+
+      expect(firefox.calls.closeWindow).not.toHaveBeenCalled()
+    })
+
+    it('does nothing when closed without signing in', async () => {
+      await turnedOn()
+      const app = run()
+
+      await open(app)
+      await app.windowClosed(7)
+
+      expect(await loginWindow.get()).toBeUndefined()
+      expect(server.sendPart).not.toHaveBeenCalled()
+    })
+
+    it('is not opened for a service without permission', async () => {
+      await connected()
+
+      await open(run())
+
+      expect(firefox.calls.openWindow).not.toHaveBeenCalled()
     })
   })
 
@@ -304,7 +561,7 @@ describe('background', () => {
     })
 
     it('never gives the key to the page', async () => {
-      await connected()
+      await turnedOn()
       const app = background()
 
       const answers = [

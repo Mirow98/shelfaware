@@ -1,44 +1,57 @@
 // Um serviço, do histórico às partes que o servidor recebe.
-import { Unreachable, type Part, type Server } from './api'
-import type { Service } from './services/types'
+import { Rejected, Unreachable, type Server, type Viewing } from './api'
+import type { Service, Session } from './services/types'
 
 export const PART_SIZE = 200
-/** Esperas antes de mandar de novo uma parte: repetir não duplica nada. */
+/** Esperas antes de pedir de novo ao Shelfaware: repetir não duplica nada. */
 const RETRIES = [1_000, 3_000]
 
 export const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms))
 
-async function send(api: Server, part: Part, wait: typeof sleep) {
+// Um 500 pode ser passageiro, como o banco ocupado com outra importação.
+const passing = (error: unknown) => error instanceof Unreachable || (error instanceof Rejected && error.status >= 500)
+
+export async function retrying<T>(call: () => Promise<T>, wait: typeof sleep) {
   for (const delay of RETRIES) {
     try {
-      return await api.sendPart(part)
+      return await call()
     } catch (error) {
-      if (!(error instanceof Unreachable)) throw error
+      if (!passing(error)) throw error
       await wait(delay)
     }
   }
-  return api.sendPart(part)
+  return call()
 }
 
-type Options = { profile: string; progress: (sent: number, total: number) => void; wait?: typeof sleep }
+type Options = {
+  session: Session
+  /** Onde o servidor disse que parou. */
+  since: string | null
+  signal: AbortSignal
+  /** Quantos itens do histórico já foram lidos. */
+  progress: (read: number) => void
+  wait?: typeof sleep
+}
 
-export async function syncService(api: Server, service: Service, { profile, progress, wait = sleep }: Options) {
-  const since = await api.stoppedAt(service.id, profile)
-  const { language, viewings } = await service.history(since)
+export async function syncService(api: Server, service: Service, options: Options) {
+  const { session, since, signal, progress, wait = sleep } = options
   const sync_id = crypto.randomUUID()
-  // Mesmo sem nada, uma última parte vazia diz que a sincronização terminou.
-  for (let at = 0; at === 0 || at < viewings.length; at += PART_SIZE) {
-    const sent = Math.min(at + PART_SIZE, viewings.length)
-    const part: Part = {
-      format: 1,
-      sync_id,
-      service: service.id,
-      profile,
-      language,
-      last: sent === viewings.length,
-      viewings: viewings.slice(at, sent),
-    }
-    await send(api, part, wait)
-    progress(sent, viewings.length)
+  const waiting: Viewing[] = []
+  let read = 0
+  const part = (viewings: Viewing[], last: boolean) =>
+    retrying(() => {
+      const { profile, language } = session
+      return api.sendPart({ format: 1, sync_id, service: service.id, profile, language, last, viewings })
+    }, wait)
+
+  for await (const viewings of service.history(session, { since, signal })) {
+    signal.throwIfAborted()
+    waiting.push(...viewings)
+    read += viewings.length
+    progress(read)
+    while (waiting.length > PART_SIZE) await part(waiting.splice(0, PART_SIZE), false)
   }
+  signal.throwIfAborted()
+  // A última diz que terminou, mesmo sem nada.
+  await part(waiting, true)
 }

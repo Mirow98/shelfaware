@@ -16,6 +16,15 @@ export default defineBackground(() => {
     void schedule()
     void background.restore()
   })
-  browser.permissions.onAdded.addListener(() => void background.finishPairing().then(background.restore))
+  browser.permissions.onAdded.addListener(() => {
+    void background.finishPairing().then(background.restore)
+    void background.finishEnabling()
+  })
+  // A janela de login: ao terminar de entrar, fecha e a sincronização segue.
+  browser.tabs.onUpdated.addListener((_, change, tab) => {
+    if ((change.status !== 'complete' && !change.url) || tab.windowId === undefined || !tab.url) return
+    void background.pageLoaded(tab.windowId, tab.url)
+  })
+  browser.windows.onRemoved.addListener((window) => void background.windowClosed(window))
   browser.permissions.onRemoved.addListener(() => void background.announce())
 })

@@ -54,6 +54,9 @@ function Import({ id }: { id: number }) {
       {batch.data ? (
         <>
           <h2 className={HEADING}>{name(batch.data)}</h2>
+          {batch.data.origin === 'extension' && batch.data.service === 'netflix' && (
+            <p className="text-sm text-quiet">{t('sync.netflixProgress')}</p>
+          )}
           <Summary batch={batch.data} changing={changing} />
           <TitleList batch={batch.data} />
         </>
