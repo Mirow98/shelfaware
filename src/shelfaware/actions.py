@@ -528,7 +528,7 @@ def remove_entry(user, media_type, entry_id):
     """Delete one viewing, or take back a title just added.
 
     The only viewing of a title can only be taken back right after it was added:
-    removing a title from the library stays in Yamtrack.
+    taking a title out of the library is `remove_title`, which asks by its name.
     """
     if media_type not in LIBRARY_TYPES:
         msg = "entry not found"
@@ -545,6 +545,19 @@ def remove_entry(user, media_type, entry_id):
         msg = "entry not found"
         raise Http404(msg)
     media.delete()
+
+
+@transaction.atomic
+def remove_title(user, item_id):
+    """Take a title out of the library: every viewing of it, with its episodes.
+
+    Lists, tags and the favourite mark are about the title, not about having
+    watched it: they stay.
+    """
+    entry = entry_for(user, item_id)
+    for one in type(entry).objects.filter(user=user, item_id=item_id):
+        # One by one, as Yamtrack does: history and what hangs from it follow.
+        one.delete()
 
 
 # --- Imports of streaming history ----------------------------------------

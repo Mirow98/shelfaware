@@ -1,10 +1,12 @@
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useRemoveTitle } from '../../app/recording'
 import { STATUSES, type Status } from '../../routes/library-search'
+import { RemoveConfirm } from '../RemoveConfirm'
 import type { Title } from '../title'
 import { DialogPanel, DialogRoot } from '../ui/dialog'
-import { MenuContent, MenuRadioGroup, MenuRadioItem, MenuRoot, MenuTrigger } from '../ui/menu'
+import { MenuContent, MenuItem, MenuRadioGroup, MenuRadioItem, MenuRoot, MenuSeparator, MenuTrigger } from '../ui/menu'
 import { STATUS_ICONS } from './statusIcons'
 
 type Props = { title: Title; saving: boolean; onChange: (status: Status) => void }
@@ -13,6 +15,8 @@ type Props = { title: Title; saving: boolean; onChange: (status: Status) => void
 export function StatusMenu({ title, saving, onChange }: Props) {
   const { t } = useTranslation()
   const [confirming, setConfirming] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  const remove = useRemoveTitle()
   const Icon = STATUS_ICONS[title.status]
 
   const choose = (status: string) => {
@@ -42,8 +46,14 @@ export function StatusMenu({ title, saving, onChange }: Props) {
               </MenuRadioItem>
             ))}
           </MenuRadioGroup>
+          <MenuSeparator />
+          <MenuItem onSelect={() => setRemoving(true)}>
+            <Trash2 size={16} aria-hidden="true" />
+            {t('remove.action')}
+          </MenuItem>
         </MenuContent>
       </MenuRoot>
+      <RemoveConfirm title={title.title} open={removing} onClose={() => setRemoving(false)} onConfirm={() => remove.mutate(title)} />
       <DialogRoot open={confirming} onOpenChange={setConfirming}>
         <DialogPanel title={title.title} description={t('card.completeSeries')} closeLabel={t('common.close')}>
           <div className="flex flex-wrap gap-2">

@@ -128,6 +128,25 @@ afterEach(() => {
 })
 
 describe('title page', () => {
+  it('removes the title from the library only after asking', async () => {
+    const { sent } = server()
+    const user = userEvent.setup()
+    await renderApp(PATH)
+
+    await user.click(await screen.findByRole('button', { name: /^Status:/ }))
+    await user.click(screen.getByRole('menuitem', { name: 'Remover da biblioteca' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Remover O Farol Sete da biblioteca?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Cancelar' }))
+    expect(sent).toEqual([])
+
+    await user.click(screen.getByRole('button', { name: /^Status:/ }))
+    await user.click(screen.getByRole('menuitem', { name: 'Remover da biblioteca' }))
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remover' }))
+
+    await screen.findByText('O Farol Sete saiu da biblioteca.')
+    expect(sent).toEqual([['DELETE', '/api/shelfaware/v1/items/5/', null]])
+  })
+
   it('shows the facts, the numbers and what comes next', async () => {
     server()
     await renderApp(PATH)

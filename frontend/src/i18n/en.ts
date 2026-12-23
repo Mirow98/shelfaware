@@ -940,6 +940,13 @@ const en: typeof ptBR = {
       ignored: 'Ignored ({{total}})',
     },
   },
+  remove: {
+    action: 'Remove from library',
+    ask: 'Remove {{title}} from your library?',
+    help: 'Deletes what you recorded about this title: dates, score, notes, progress and watched episodes. Lists and tags stay. This cannot be undone.',
+    confirm: 'Remove',
+    done: '{{title}} left your library.',
+  },
   discover: {
     featured: 'Featured suggestion',
     want: 'Want to watch',

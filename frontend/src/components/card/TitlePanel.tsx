@@ -1,7 +1,10 @@
 import { ExternalLink, Heart, Trash2 } from 'lucide-react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { components } from '../../api/schema'
+import { useRemoveTitle } from '../../app/recording'
 import { yamtrackUrl } from '../../app/yamtrack'
+import { RemoveConfirm } from '../RemoveConfirm'
 import { formatScore, type Title } from '../title'
 import { ListPicker } from './ListPicker'
 import { QuickSection } from './QuickSection'
@@ -26,6 +29,8 @@ type Props = {
 export function TitlePanel({ title, saving, recording, focusAmount, onRecord, onSave }: Props) {
   const { t, i18n } = useTranslation()
   const score = title.score === null ? null : formatScore(title.score, i18n.language)
+  const [removing, setRemoving] = useState(false)
+  const remove = useRemoveTitle()
 
   return (
     <>
@@ -68,6 +73,12 @@ export function TitlePanel({ title, saving, recording, focusAmount, onRecord, on
         <ExternalLink size={18} aria-hidden="true" />
         {t('common.openInYamtrack')}
       </a>
+
+      <button type="button" onClick={() => setRemoving(true)} className={ROW}>
+        <Trash2 size={18} aria-hidden="true" />
+        {t('remove.action')}
+      </button>
+      <RemoveConfirm title={title.title} open={removing} onClose={() => setRemoving(false)} onConfirm={() => remove.mutate(title)} />
     </>
   )
 }

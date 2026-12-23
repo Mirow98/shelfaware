@@ -801,6 +801,23 @@ paths:
               schema:
                 $ref: '#/components/schemas/Title'
           description: ''
+    delete:
+      operationId: items_destroy
+      description: Take the title out of the library, with all that was recorded.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - items
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/shelfaware/v1/items/{item_id}/lists/:
     get:
       operationId: items_lists_retrieve

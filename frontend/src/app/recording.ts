@@ -204,6 +204,24 @@ export function useDeleteEntry() {
   })
 }
 
+/** Tira o título da biblioteca, com tudo o que se registrou dele. */
+export function useRemoveTitle() {
+  const notify = useNotify()
+  const refresh = useRefreshLibrary()
+  const failed = useFailure()
+  const { t } = useTranslation()
+
+  return useMutation({
+    mutationFn: async (title: Title) =>
+      check(await api.DELETE('/api/shelfaware/v1/items/{item_id}/', { params: { path: { item_id: title.id } } })),
+    onSuccess: (_, title) => {
+      refresh()
+      notify(t('remove.done', { title: title.title }))
+    },
+    onError: (error, title) => failed(error, title.title),
+  })
+}
+
 export function useEditEntry() {
   const notify = useNotify()
   const refresh = useRefreshLibrary()

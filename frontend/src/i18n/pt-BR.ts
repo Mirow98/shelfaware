@@ -937,6 +937,13 @@ export default {
       ignored: 'Ignorados ({{total}})',
     },
   },
+  remove: {
+    action: 'Remover da biblioteca',
+    ask: 'Remover {{title}} da biblioteca?',
+    help: 'Apaga o que você registrou deste título: datas, nota, anotações, progresso e episódios marcados. As listas e as etiquetas ficam. Não dá para desfazer.',
+    confirm: 'Remover',
+    done: '{{title}} saiu da biblioteca.',
+  },
   discover: {
     featured: 'Sugestão em destaque',
     want: 'Quero ver',

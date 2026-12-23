@@ -291,7 +291,8 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete?: never;
+        /** @description Take the title out of the library, with all that was recorded. */
+        delete: operations["items_destroy"];
         options?: never;
         head?: never;
         /** @description Change the status, score, mark or tags of a title. */
@@ -2792,6 +2793,26 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Releases"];
                 };
+            };
+        };
+    };
+    items_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -373,6 +373,12 @@ class TitleView(APIView):
             return _provider_down()
         return Response(TitleSerializer(_title(request.user, item_id)).data)
 
+    @extend_schema(responses={204: None})
+    def delete(self, request, item_id):
+        """Take the title out of the library, with all that was recorded."""
+        actions.remove_title(request.user, item_id)
+        return Response(status=204)
+
 
 @method_decorator(login_not_required, name="dispatch")
 class ProgressView(APIView):

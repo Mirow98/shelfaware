@@ -201,3 +201,48 @@ class ListTests(RecordTestCase):
 
         self.assertEqual(stranger.get(self.url(movie)).status_code, 404)
         self.assertEqual(stranger.put(self.url(movie, self.theirs)).status_code, 404)
+
+
+@patch(METADATA, side_effect=series_metadata)
+class RemoveTitleTests(RecordTestCase):
+    def remove(self, entry):
+        return self.client.delete(title_url(entry))
+
+    def test_every_viewing_leaves_and_lists_stay(self, _):
+        first = self.add(Movie, "movie", "Filme", status=Status.IN_PROGRESS)
+        Movie.objects.create(
+            item=first.item,
+            user=self.user,
+            status=Status.COMPLETED.value,
+        )
+        theirs = Movie.objects.create(
+            item=first.item,
+            user=self.other,
+            status=Status.PLANNING.value,
+        )
+        mine = CustomList.objects.create(name="Minha", owner=self.user)
+        mine.items.add(first.item)
+
+        self.assertEqual(self.remove(first).status_code, 204)
+
+        self.assertEqual(list(Movie.objects.all()), [theirs])
+        self.assertTrue(mine.items.filter(id=first.item_id).exists())
+
+    def test_a_series_takes_its_episodes(self, _):
+        show = self.add(TV, "tv", "Série", status=Status.IN_PROGRESS)
+        self.change(show, status="Completed")
+        self.assertTrue(Episode.objects.exists())
+
+        self.assertEqual(self.remove(show).status_code, 204)
+
+        self.assertFalse(TV.objects.exists())
+        self.assertFalse(Season.objects.exists())
+        self.assertFalse(Episode.objects.exists())
+
+    def test_only_from_the_own_library(self, _):
+        movie = self.add(Movie, "movie", "Filme")
+        stranger = Client()
+        stranger.force_login(self.other)
+
+        self.assertEqual(stranger.delete(title_url(movie)).status_code, 404)
+        self.assertEqual(Movie.objects.count(), 1)

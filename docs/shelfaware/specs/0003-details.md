@@ -272,6 +272,12 @@ Added after the owner tried part B, on 2026-12-23 [Decision].
 - **AND** removing the only viewing of an episode is the same as "Desmarcar"
 - **AND** the only viewing of a movie, anime or game cannot be deleted here, because that removes the title from the library
 
+#### Scenario: Removing the title (added 2026-12-23)
+- **WHEN** "Remover da biblioteca" is chosen, in the status menu of the page or in the panel of a card, and confirmed
+- **THEN** every viewing of the title leaves the library, with its score, notes, progress and, for a series, its episodes
+- **AND** lists, tags and the favourite mark stay, and the title can be added again [Decision: the owner asked for an "unwatch"]
+- **AND** there is no "Desfazer": the confirmation says so
+
 #### Scenario: Removing only the date
 
 - **WHEN** the user clears a date field and saves
@@ -350,7 +356,7 @@ A title is addressed by `media type / source / provider id`, which exists before
 | Marking all released | Set the season to "Concluído" / record each missing one | Each one | Yamtrack's completion fills only after the last watched [Evidence: src/app/models.py:1676] | [Assumption] |
 | Watch providers | Yamtrack's filter / our own | Our own | Its filter drops rent and buy [Evidence: src/app/providers/tmdb.py:674] | [Assumption] |
 | Score of a new viewing | Start empty, as Yamtrack / copy the previous one | Copy | The library shows the latest viewing, so the score would vanish from the card | [Decision] |
-| Unmarking an episode | Here / only in Yamtrack | Here, latest viewing only | Corrects a mistap; removing a title stays in Yamtrack | [Decision] |
+| Unmarking an episode | Here / only in Yamtrack | Here, latest viewing only | Corrects a mistap; removing the whole title came later (see "Removing the title") | [Decision] |
 | Correcting hours | In "Editar" / only in Yamtrack | In "Editar", games only | "Desfazer" lasts only a while | [Decision] |
 | Completed status | Yamtrack's rule / never taken back by watching | Never, except by a new season | Rewatching must not reopen what was finished | [Decision] |
 | Undo of episode marks | Only "Desmarcar" / also "Desfazer" | Also "Desfazer" | It puts the statuses back too, which unmarking does not always do | [Assumption] |

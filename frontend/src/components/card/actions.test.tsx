@@ -215,6 +215,20 @@ describe('score', () => {
 })
 
 describe('status', () => {
+  it('takes a title out of the library after asking', async () => {
+    const { calls } = server()
+    await renderApp('/biblioteca')
+    await screen.findByText('1 título')
+    await userEvent.click(more())
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Remover da biblioteca' }))
+    const confirm = await screen.findByRole('dialog', { name: 'Remover Alien da biblioteca?' })
+    await userEvent.click(within(confirm).getByRole('button', { name: 'Remover' }))
+
+    await waitFor(() => expect(calls).toContain('DELETE /api/shelfaware/v1/items/7/'))
+    expect(await screen.findByText('Alien saiu da biblioteca.')).toBeInTheDocument()
+  })
+
   it('asks before completing a series', async () => {
     const { sent } = server({ start: { ...ALIEN, media_type: 'tv', status: 'Planning' } })
     await renderApp('/biblioteca')
