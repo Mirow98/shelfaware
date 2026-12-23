@@ -1,6 +1,6 @@
 # Spec 0002: Biblioteca (slice 2)
 
-- **Status:** Approved (2026-12-22), including the three proposals under "Open questions"
+- **Status:** Implemented (2026-12-22); the last acceptance criterion waits for the owner's use
 - **Date:** 2026-12-22
 - **Owner:** Project owner
 - **Related:** [spec 0001](0001-front-base.md), [direcionamento.md](../direcionamento.md), [interface mock](../mock/README.md) (`Biblioteca.dc.html`, `Card.dc.html`)
@@ -338,14 +338,14 @@ Reads extend the library endpoint from slice 1. Writes go through one module, `a
 
 ## Acceptance criteria
 
-- [ ] All titles can be reached, on desktop and phone, in rows of shelves with no sideways scrolling.
-- [ ] Each filter and sort behaves as described, alone and combined, and survives the back button.
-- [ ] Each quick action leaves the data as the same action in Yamtrack would (automated tests per media type), and "Desfazer" restores it.
-- [ ] Score, status, favourite, tags and lists can be changed from the card by mouse, keyboard and touch.
-- [ ] A title found online can be added once, and undone.
-- [ ] Two users cannot read or change each other's titles, tags or lists (automated test).
-- [ ] The library answers within 300 ms with the copied library.
-- [ ] Tests, type check, build and image pass.
+- [x] All titles can be reached, on desktop and phone, in rows of shelves with no sideways scrolling.
+- [x] Each filter and sort behaves as described, alone and combined, and survives the back button.
+- [x] Each quick action leaves the data as the same action in Yamtrack would (automated tests per media type), and "Desfazer" restores it.
+- [x] Score, status, favourite, tags and lists can be changed from the card by mouse, keyboard and touch.
+- [x] A title found online can be added once, and undone.
+- [x] Two users cannot read or change each other's titles, tags or lists (automated test).
+- [x] The library answers within 300 ms with the copied library.
+- [x] Tests, type check, build and image pass.
 - [ ] The owner has used the screen for real records and noted what to change.
 
 ## Tasks
@@ -379,6 +379,16 @@ One commit each. Part A can be tried before part B starts.
 ## Open questions
 
 None. Answered on 2026-12-22 by approving the proposals: online search covers one media type at a time, starting with the last used; completed titles offer no rewatch (games still log hours); a title is not removed from the new front, except by "Desfazer" right after adding.
+
+## As built
+
+Measured and changed during implementation:
+
+- A page of 40 titles answers in 80 to 95 ms through HTTP with 1155 titles, filtered or not.
+- One panel (Radix dialog) holds the card's actions on desktop and phone; the popover was not needed.
+- Undo of an addition is `DELETE entries/{media_type}/{entry}/`, accepted for 5 minutes. Undo of a quick action is a signed token, accepted for 15 minutes and only if nothing changed since; it is exact for series too, so it is always offered.
+- "Desfazer" can also be reached with Ctrl+Z while the notice is on screen.
+- Adding a series as "Concluído" asks for the same confirmation as changing its status.
 
 ## Later
 

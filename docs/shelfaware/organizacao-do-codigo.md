@@ -19,7 +19,9 @@ src/
 │   ├── static/shelfaware/       # CSS, JS, imagens próprias
 │   ├── locale/                  # traduções das strings próprias
 │   ├── api/                     # endpoints DRF do front novo (/api/shelfaware/v1/)
-│   ├── library.py               # consultas da biblioteca: as chamadas ao Yamtrack ficam aqui
+│   ├── library.py               # consultas da biblioteca: as leituras do Yamtrack ficam aqui
+│   ├── actions.py               # tudo que grava, pelas regras dos modelos do Yamtrack
+│   ├── catalogue.py             # busca no catálogo online (provedores do Yamtrack)
 │   ├── covers.py, tasks.py      # cores das lombadas, calculadas em segundo plano
 │   ├── management/commands/     # comandos próprios (compute_cover_colors)
 │   ├── spa.py                   # serve o build do front na rota /app/
@@ -32,7 +34,7 @@ src/
 frontend/                            # front novo: React + TypeScript + Vite (ver direcionamento.md)
 ├── src/api/                         # cliente tipado (schema.d.ts gerado), CSRF e login headless
 ├── src/app/                         # casca: sessão, menus, barra superior, consultas
-├── src/components/                  # peças: pôster, card, estante (shelf/), ícones
+├── src/components/                  # peças: pôster, card (card/), estante (shelf/), catálogo (catalogue/), ícones
 ├── src/i18n/                        # textos em pt-BR e en
 ├── src/routes/                      # telas
 ├── openapi.yaml                     # schema da API, gerado do backend
@@ -110,6 +112,8 @@ Revalidado em 2026-12-22 com o setup do front (DRF, allauth headless, rota `/app
 
 Revalidado em 2026-12-22 com a base do front novo (spec 0001): 769 testes passando e 1 falha (`test_hardcover_book`, a mesma de rede de antes); nenhum arquivo do Yamtrack alterado.
 
+Revalidado em 2026-12-22 com a Biblioteca (spec 0002): 837 testes passando e 1 falha (`test_hardcover_book`, a mesma); nenhum arquivo do Yamtrack alterado. Imagem `shelfaware:spec-0002` testada em contêiner descartável.
+
 **Testes que dependem de rede:** alguns testes do Yamtrack (provedores, importações do Goodreads e do Yamtrack) consultam APIs reais. Sem chaves próprias no `.env`, eles usam as chaves padrão do Yamtrack, compartilhadas e com limite baixo. Quando o provedor responde 429, o `api_request` do Yamtrack espera e tenta de novo, sem limite de tentativas, e a suíte parece travada. Para rodar a suíte inteira sem esse risco:
 
 ```bash
@@ -153,6 +157,14 @@ Como as peças se encaixam:
 - **Links para o Yamtrack:** sempre por `yamtrackUrl()`, porque no dev as telas dele ficam em outra porta.
 - **Capas:** pedir o tamanho reduzido (`components/cover.ts`).
 - **Texto só para leitor de tela (`sr-only`)** é absoluto: dentro de uma fileira que rola, o contêiner precisa de `relative`, ou a página inteira alarga.
+
+### Como se grava
+
+- **No backend, só em `actions.py`.** Cada função faz o que a tela do Yamtrack faria: carrega a entrada da pessoa e salva pelo modelo, para conclusão, histórico, calendário e avisos valerem igual. A exceção é o "Desfazer" da ação rápida, que devolve os valores antigos sem passar pelas regras, para não recalculá-los.
+- **Uma ação, uma transação.** Se o provedor falhar no meio, nada fica gravado e a API responde 503.
+- **Tudo limitado à pessoa logada.** Título, lista ou entrada de outra pessoa respondem 404. Um id que vai para o endereço de um provedor é validado antes (`AddSerializer.media_id`).
+- **Desfazer.** A ação rápida devolve um token assinado com o estado de antes e de depois. Só é aceito por 15 minutos e se nada mudou desde então. Acrescentar um título pode ser desfeito por 5 minutos.
+- **No front**, as gravações passam por `app/changes.ts`, `app/record.ts` e `app/catalogue.ts`: a tela muda na hora quando o resultado é certo (nota, favorito, tags) e espera a resposta quando depende do servidor (status, ação rápida, adicionar).
 
 ## Cores das lombadas
 
