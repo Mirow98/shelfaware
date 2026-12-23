@@ -4,7 +4,14 @@ import { ensureCsrfToken } from './csrf'
 // Esses endpoints são do allauth, fora do OpenAPI do Shelfaware.
 const BASE = '/_allauth/browser/v1/auth'
 
-export class LoginError extends Error {}
+export class LoginError extends Error {
+  readonly status: number
+
+  constructor(status: number) {
+    super(`login: HTTP ${status}`)
+    this.status = status
+  }
+}
 
 export async function login(username: string, password: string): Promise<void> {
   const response = await fetch(`${BASE}/login`, {
@@ -13,10 +20,7 @@ export async function login(username: string, password: string): Promise<void> {
     headers: { 'Content-Type': 'application/json', 'X-CSRFToken': await ensureCsrfToken() },
     body: JSON.stringify({ username, password }),
   })
-  if (!response.ok) {
-    const body = await response.json().catch(() => null)
-    throw new LoginError(body?.errors?.[0]?.message ?? 'Não foi possível entrar.')
-  }
+  if (!response.ok) throw new LoginError(response.status)
 }
 
 export async function logout(): Promise<void> {

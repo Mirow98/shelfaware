@@ -10,6 +10,8 @@ const proxied = ['/api', '/_allauth', '/accounts', '/static']
 
 export default defineConfig(({ command }) => ({
   plugins: [react(), tailwindcss()],
+  // Links para telas do Yamtrack: no dev elas ficam no Django, em outra porta.
+  define: { __YAMTRACK_URL__: JSON.stringify(command === 'serve' ? DJANGO : '') },
   // Dev: http://127.0.0.1:5173/app/. Build: arquivos servidos pelo Django em
   // /static/shelfaware/app/ e index.html servido na rota /app/ (src/shelfaware/spa.py).
   base: command === 'build' ? '/static/shelfaware/app/' : '/app/',

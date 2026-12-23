@@ -13,6 +13,8 @@ const en: typeof ptBR = {
     password: 'Password',
     submit: 'Sign in',
     failed: 'Could not sign in.',
+    wrong: 'Wrong username or password.',
+    tooMany: 'Too many attempts. Wait a moment and try again.',
     server: 'Could not reach the server.',
     other: 'Create an account or sign in another way',
   },

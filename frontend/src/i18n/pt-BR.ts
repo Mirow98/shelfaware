@@ -10,6 +10,8 @@ export default {
     password: 'Senha',
     submit: 'Entrar',
     failed: 'Não foi possível entrar.',
+    wrong: 'Usuário ou senha incorretos.',
+    tooMany: 'Muitas tentativas. Espere um pouco e tente de novo.',
     server: 'Não foi possível falar com o servidor.',
     other: 'Criar conta ou entrar de outra forma',
   },

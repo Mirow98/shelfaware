@@ -1,17 +1,26 @@
-import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router'
+import { createRootRoute, createRoute, createRouter, Outlet, type RouterHistory } from '@tanstack/react-router'
+import { SessionGate } from './app/SessionGate'
 import { Home } from './routes/home'
 
-const rootRoute = createRootRoute({ component: Outlet })
+const rootRoute = createRootRoute({
+  component: () => (
+    <SessionGate>
+      <Outlet />
+    </SessionGate>
+  ),
+})
 
 const homeRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: Home })
 
-export const router = createRouter({
-  routeTree: rootRoute.addChildren([homeRoute]),
-  basepath: '/app',
-})
+const routeTree = rootRoute.addChildren([homeRoute])
+
+/** O histórico só é trocado nos testes. */
+export function createAppRouter(history?: RouterHistory) {
+  return createRouter({ routeTree, basepath: '/app', history })
+}
 
 declare module '@tanstack/react-router' {
   interface Register {
-    router: typeof router
+    router: ReturnType<typeof createAppRouter>
   }
 }
