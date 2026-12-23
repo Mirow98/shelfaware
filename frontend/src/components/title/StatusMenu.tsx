@@ -1,18 +1,11 @@
-import { ChevronDown, Bookmark, Check, CircleSlash, Pause, Play, type LucideIcon } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { STATUSES, type Status } from '../../routes/library-search'
 import type { Title } from '../title'
 import { DialogPanel, DialogRoot } from '../ui/dialog'
 import { MenuContent, MenuRadioGroup, MenuRadioItem, MenuRoot, MenuTrigger } from '../ui/menu'
-
-const ICONS: Record<Status, LucideIcon> = {
-  'In progress': Play,
-  Planning: Bookmark,
-  Completed: Check,
-  Paused: Pause,
-  Dropped: CircleSlash,
-}
+import { STATUS_ICONS } from './statusIcons'
 
 type Props = { title: Title; saving: boolean; onChange: (status: Status) => void }
 
@@ -20,7 +13,7 @@ type Props = { title: Title; saving: boolean; onChange: (status: Status) => void
 export function StatusMenu({ title, saving, onChange }: Props) {
   const { t } = useTranslation()
   const [confirming, setConfirming] = useState(false)
-  const Icon = ICONS[title.status]
+  const Icon = STATUS_ICONS[title.status]
 
   const choose = (status: string) => {
     if (saving || status === title.status) return

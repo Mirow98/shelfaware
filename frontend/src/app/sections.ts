@@ -52,7 +52,6 @@ export const DASHBOARD: Section = {
   path: '/dashboard',
   label: 'nav.dashboard',
   icon: BarChart3,
-  yamtrack: () => '/statistics',
 }
 export const LISTS: Section = { id: 'lists', path: '/listas', label: 'nav.lists', icon: List, yamtrack: () => '/lists' }
 export const CREATE: Section = {
