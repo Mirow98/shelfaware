@@ -1088,8 +1088,12 @@ paths:
       - cookieAuth: []
       - XSessionTokenAuth: []
       responses:
-        '204':
-          description: No response body
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Undone'
+          description: ''
   /api/shelfaware/v1/sync/batches/{batch_id}/confirm/:
     post:
       operationId: sync_batches_confirm_create
@@ -1161,6 +1165,53 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Review'
+          description: ''
+  /api/shelfaware/v1/sync/search/:
+    get:
+      operationId: sync_search_retrieve
+      description: Return the movies or series a name finds.
+      parameters:
+      - in: query
+        name: language
+        schema:
+          enum:
+          - pt-BR
+          - en
+          type: string
+          minLength: 1
+        description: |-
+          * `pt-BR` - pt-BR
+          * `en` - en
+      - in: query
+        name: media
+        schema:
+          enum:
+          - movie
+          - tv
+          type: string
+          minLength: 1
+        description: |-
+          * `movie` - movie
+          * `tv` - tv
+        required: true
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 200
+          minLength: 1
+        required: true
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CandidateList'
           description: ''
   /api/shelfaware/v1/sync/titles/{title_id}/:
     post:
@@ -1758,6 +1809,16 @@ components:
       - original_title
       - title
       - year
+    CandidateList:
+      type: object
+      description: Titles of the catalogue, the most relevant first.
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Candidate'
+      required:
+      - results
     Cast:
       type: object
       description: Someone in the cast.
@@ -3716,6 +3777,15 @@ components:
           type: string
       required:
       - token
+    Undone:
+      type: object
+      description: The result of taking an import back.
+      properties:
+        kept:
+          type: integer
+          description: Later edits left as they are.
+      required:
+      - kept
     UpNext:
       type: object
       description: The episode the quick action would record.

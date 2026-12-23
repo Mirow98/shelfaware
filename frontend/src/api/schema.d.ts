@@ -505,6 +505,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/sync/search/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the movies or series a name finds. */
+        get: operations["sync_search_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/sync/titles/{title_id}/": {
         parameters: {
             query?: never;
@@ -784,6 +801,10 @@ export interface components {
             original_title: string;
             year: number | null;
             image: string | null;
+        };
+        /** @description Titles of the catalogue, the most relevant first. */
+        CandidateList: {
+            results: components["schemas"]["Candidate"][];
         };
         /** @description Someone in the cast. */
         Cast: {
@@ -1605,6 +1626,11 @@ export interface components {
         /** @description Body of an undo. */
         Undo: {
             token: string;
+        };
+        /** @description The result of taking an import back. */
+        Undone: {
+            /** @description Later edits left as they are. */
+            kept: number;
         };
         /** @description The episode the quick action would record. */
         UpNext: {
@@ -2541,12 +2567,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No response body */
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Undone"];
+                };
             };
         };
     };
@@ -2627,6 +2654,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Review"];
+                };
+            };
+        };
+    };
+    sync_search_retrieve: {
+        parameters: {
+            query: {
+                /**
+                 * @description * `pt-BR` - pt-BR
+                 *     * `en` - en
+                 */
+                language?: "pt-BR" | "en";
+                /**
+                 * @description * `movie` - movie
+                 *     * `tv` - tv
+                 */
+                media: "movie" | "tv";
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CandidateList"];
                 };
             };
         };

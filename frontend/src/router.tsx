@@ -1,6 +1,6 @@
 import { createRootRoute, createRoute, createRouter, Outlet, redirect, type RouterHistory } from '@tanstack/react-router'
 import { NoticeProvider } from './app/notices'
-import { ALL_SECTIONS, CALENDAR, DASHBOARD, HOME, LIBRARY, SEARCH } from './app/sections'
+import { ALL_SECTIONS, CALENDAR, DASHBOARD, HOME, LIBRARY, SEARCH, SYNC } from './app/sections'
 import { SessionGate } from './app/SessionGate'
 import { Shell } from './app/Shell'
 import { CalendarPage } from './routes/calendar'
@@ -11,6 +11,7 @@ import { Home } from './routes/home'
 import { Library } from './routes/library'
 import { parseLibrarySearch } from './routes/library-search'
 import { Pending } from './routes/pending'
+import { Sync } from './routes/sync'
 import { TitlePage } from './routes/title'
 
 const rootRoute = createRootRoute({
@@ -26,7 +27,7 @@ const rootRoute = createRootRoute({
 })
 
 // As rotas prontas usam o caminho escrito por extenso: é dele que saem os tipos.
-const BUILT = [HOME, LIBRARY, SEARCH, CALENDAR, DASHBOARD]
+const BUILT = [HOME, LIBRARY, SEARCH, CALENDAR, DASHBOARD, SYNC]
 
 const routes = [
   createRoute({
@@ -64,6 +65,15 @@ const routes = [
       season: Number.isInteger(raw.season) ? (raw.season as number) : undefined,
     }),
     component: TitlePage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/sincronizacao',
+    // Sem `batch`, a visão geral; com ele, uma importação.
+    validateSearch: (raw: Record<string, unknown>): { batch?: number } => ({
+      batch: Number.isInteger(raw.batch) ? (raw.batch as number) : undefined,
+    }),
+    component: Sync,
   }),
   // "Buscar" é a Biblioteca com o campo de busca em foco.
   createRoute({

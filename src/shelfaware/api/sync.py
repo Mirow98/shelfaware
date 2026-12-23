@@ -16,18 +16,27 @@ from rest_framework.views import APIView
 
 from app.models import MediaTypes, Sources
 from app.providers import services
-from app.providers.services import ProviderAPIError
 from shelfaware.library import LIBRARY_TYPES
 from shelfaware.models import (
     StreamingTitle,
     StreamingViewing,
     SyncBatch,
 )
-from shelfaware.streaming import decisions, intake, netflix_file, summary
+from shelfaware.streaming import (
+    decisions,
+    intake,
+    netflix_file,
+    processing,
+    summary,
+    tmdb_data,
+)
 
 # What a name of a service can be chosen to be; anime follows from these.
 CHOICES = (MediaTypes.MOVIE.value, MediaTypes.TV.value)
 NETFLIX = "netflix"
+LANGUAGES = ["pt-BR", "en"]
+# How many titles a search of the catalogue shows.
+SEARCH_RESULTS = 8
 # Named in SPECTACULAR_SETTINGS, as two fields use it.
 DATE_ORDERS = [("dmy", "dmy"), ("mdy", "mdy")]
 
@@ -176,6 +185,20 @@ class TitleAnswerSerializer(serializers.Serializer):
         return data
 
 
+class SearchQuerySerializer(serializers.Serializer):
+    """What to look for in the catalogue."""
+
+    media = serializers.ChoiceField(choices=CHOICES)
+    q = serializers.CharField(max_length=200)
+    language = serializers.ChoiceField(choices=LANGUAGES, required=False)
+
+
+class CandidateListSerializer(serializers.Serializer):
+    """Titles of the catalogue, the most relevant first."""
+
+    results = CandidateSerializer(many=True)
+
+
 class ViewingsAnswerSerializer(serializers.Serializer):
     """What to do with viewings in doubt."""
 
@@ -212,7 +235,7 @@ class UploadSerializer(serializers.Serializer):
     )
     date_order = serializers.ChoiceField(choices=DATE_ORDERS, required=False)
     language = serializers.ChoiceField(
-        choices=["pt-BR", "en"],
+        choices=LANGUAGES,
         required=False,
         help_text="The language of the app, used when the file does not show one.",
     )
@@ -289,7 +312,8 @@ class BatchView(APIView):
         data["titles"] = summary.batch_titles(batch)
         return Response(BatchDetailSerializer(data).data)
 
-    @extend_schema(responses=UndoneSerializer)
+    # A DELETE is documented as having no body unless the status is named.
+    @extend_schema(responses={200: UndoneSerializer})
     def delete(self, request, batch_id):
         """Take the whole import back."""
         try:
@@ -345,7 +369,7 @@ class SyncTitleView(APIView):
                 decisions.bring_back(title)
         except decisions.NotAvailableError:
             return _not_available()
-        except ProviderAPIError:
+        except processing.PROVIDER_ERRORS:
             return _provider_down()
         return Response(SyncTitleSerializer(summary.title_data(title)).data)
 
@@ -365,6 +389,32 @@ class SyncTitleView(APIView):
                 "image": data["image"],
             },
         )
+
+
+@method_decorator(login_not_required, name="dispatch")
+class CatalogueView(APIView):
+    """The search for the title a name is.
+
+    Yamtrack's search gives neither year nor original name, which tell apart two
+    titles of the same name.
+    """
+
+    @extend_schema(
+        parameters=[SearchQuerySerializer],
+        responses=CandidateListSerializer,
+    )
+    def get(self, request):
+        """Return the movies or series a name finds."""
+        query = SearchQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        asked = query.validated_data
+        language = tmdb_data.languages(asked.get("language", ""))[0]
+        try:
+            found = tmdb_data.search(asked["media"], asked["q"], language)
+        except processing.PROVIDER_ERRORS:
+            return _provider_down()
+        data = {"results": found[:SEARCH_RESULTS]}
+        return Response(CandidateListSerializer(data).data)
 
 
 @method_decorator(login_not_required, name="dispatch")
@@ -475,6 +525,7 @@ urlpatterns = [
         name="shelfaware_api_sync_confirm",
     ),
     path("review/", ReviewView.as_view(), name="shelfaware_api_sync_review"),
+    path("search/", CatalogueView.as_view(), name="shelfaware_api_sync_search"),
     path(
         "titles/<int:title_id>/",
         SyncTitleView.as_view(),

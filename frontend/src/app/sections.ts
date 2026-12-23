@@ -5,6 +5,7 @@ import {
   LibraryBig,
   List,
   Plus,
+  RefreshCw,
   Search,
   Sparkles,
   TrendingUp,
@@ -24,6 +25,7 @@ export type Section = {
     | 'nav.dashboard'
     | 'nav.lists'
     | 'nav.create'
+    | 'nav.sync'
   icon: LucideIcon
   /** Tela equivalente do Yamtrack, enquanto a nova não existe. */
   yamtrack?: () => string
@@ -62,11 +64,13 @@ export const CREATE: Section = {
   yamtrack: () => '/create',
 }
 
+export const SYNC: Section = { id: 'sync', path: '/sincronizacao', label: 'nav.sync', icon: RefreshCw }
+
 /** Menu lateral: dois grupos separados por uma linha, como no mock. */
 export const SIDEBAR_GROUPS = [
   [HOME, LIBRARY, RECOMMENDATIONS, CALENDAR, TRENDING, DASHBOARD],
-  [LISTS, CREATE],
+  [LISTS, CREATE, SYNC],
 ]
 export const BOTTOM_BAR = [HOME, LIBRARY, SEARCH, CALENDAR]
-export const BOTTOM_MORE = [RECOMMENDATIONS, TRENDING, DASHBOARD, LISTS, CREATE]
+export const BOTTOM_MORE = [RECOMMENDATIONS, TRENDING, DASHBOARD, LISTS, CREATE, SYNC]
 export const ALL_SECTIONS = [...SIDEBAR_GROUPS.flat(), SEARCH]

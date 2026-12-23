@@ -183,6 +183,20 @@ class ReviewTests(ApiTestCase):
         self.post(f"batches/{batch['id']}/confirm/")
         self.assertEqual(Movie.objects.count(), 2)
 
+    def test_searching_the_catalogue_tells_titles_of_one_name_apart(self):
+        found = self.client.get(f"{API}/search/?media=movie&q=Retorno").json()
+
+        self.assertEqual([one["year"] for one in found["results"]], [1990, 2020])
+        self.assertEqual(
+            self.client.get(f"{API}/search/?media=game&q=Retorno").status_code,
+            400,
+        )
+        self.catalogue.down = True
+        self.assertEqual(
+            self.client.get(f"{API}/search/?media=movie&q=Outro").status_code,
+            503,
+        )
+
     def test_choosing_an_id_that_does_not_exist_changes_nothing(self):
         self.imported(("Retorno", day(5)))
         title = StreamingTitle.objects.get()

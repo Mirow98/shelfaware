@@ -1,0 +1,185 @@
+// "Sincronização": o que veio dos serviços de streaming e o que se faz com isso.
+import { useEffect, useRef } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { api } from '../api/client'
+import type { components } from '../api/schema'
+import { useRefreshLibrary } from './changes'
+import { useNotify } from './notify'
+import { HttpError, SessionExpired, unwrap } from './session'
+
+type Schemas = components['schemas']
+export type Batch = Schemas['Batch']
+export type BatchDetail = Schemas['BatchDetail']
+export type BatchTitle = Schemas['BatchTitle']
+export type SyncTitle = Schemas['SyncTitle']
+export type Doubt = Schemas['Doubt']
+export type TitleViewings = Schemas['TitleViewings']
+export type DateOrder = Schemas['DateOrderEnum']
+export type Candidate = Schemas['Candidate']
+
+/** O servidor ainda está trabalhando nesta importação. */
+export const working = (batch: Pick<Batch, 'stage'>) =>
+  batch.stage === 'recognising' || batch.stage === 'recording' || batch.stage === 'undoing'
+
+// Com o provedor fora do ar, o servidor só volta a tentar em alguns minutos.
+function every(batches: Batch[]) {
+  const running = batches.filter(working)
+  if (!running.length) return false
+  return running.every((batch) => batch.error) ? 15_000 : 1_500
+}
+
+export function useBatches() {
+  return useQuery({
+    queryKey: ['sync', 'batches'],
+    queryFn: async () => unwrap(await api.GET('/api/shelfaware/v1/sync/batches/')).results,
+    refetchInterval: (query) => every(query.state.data ?? []),
+  })
+}
+
+export function useBatch(id: number) {
+  return useQuery({
+    queryKey: ['sync', 'batch', id],
+    queryFn: async () =>
+      unwrap(await api.GET('/api/shelfaware/v1/sync/batches/{batch_id}/', { params: { path: { batch_id: id } } })),
+    refetchInterval: (query) => every(query.state.data ? [query.state.data] : []),
+  })
+}
+
+export function useReview() {
+  return useQuery({
+    queryKey: ['sync', 'review'],
+    queryFn: async () => unwrap(await api.GET('/api/shelfaware/v1/sync/review/')),
+  })
+}
+
+/**
+ * O catálogo, com ano e nome original: é o que separa dois títulos de mesmo nome.
+ * Só busca depois de enviado o texto.
+ */
+export function useSyncSearch(media: 'movie' | 'tv', query: string) {
+  const { i18n } = useTranslation()
+  const language = i18n.language === 'pt-BR' ? 'pt-BR' : 'en'
+  return useQuery({
+    queryKey: ['sync-search', media, query, language],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/shelfaware/v1/sync/search/', { params: { query: { media, q: query, language } } }),
+      ).results,
+    enabled: !!query,
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+/** Quando uma importação muda de etapa, as dúvidas e a biblioteca mudam junto. */
+export function useFollow(batches: Batch[] | undefined) {
+  const client = useQueryClient()
+  const refresh = useRefreshLibrary()
+  const stages = batches?.map((batch) => `${batch.id}:${batch.stage}`).join()
+  const before = useRef(stages)
+  useEffect(() => {
+    const was = before.current
+    before.current = stages
+    if (was === undefined || was === stages) return
+    void client.invalidateQueries({ queryKey: ['sync', 'review'] })
+    void client.invalidateQueries({ queryKey: ['sync', 'batch'] })
+    refresh()
+  })
+}
+
+/** Respostas sem corpo (204) não passam pelo `unwrap`. */
+function accepted({ response }: { response: Response }) {
+  if (response.status === 401 || response.status === 403) throw new SessionExpired()
+  if (!response.ok) throw new HttpError(response.status)
+}
+
+/** O que toda gravação desta tela faz quando termina, bem ou mal. */
+function useAfter() {
+  const client = useQueryClient()
+  const refresh = useRefreshLibrary()
+  const notify = useNotify()
+  const { t } = useTranslation()
+  return {
+    onError: (error: Error) => {
+      if (error instanceof SessionExpired) return
+      const status = error instanceof HttpError ? error.status : 0
+      notify(t(`sync.failed.${status === 503 ? 'provider' : status === 409 ? 'notAvailable' : 'other'}`))
+    },
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: ['sync'] })
+      refresh()
+    },
+  }
+}
+
+export function useConfirm() {
+  return useMutation({
+    mutationFn: async (id: number) =>
+      unwrap(
+        await api.POST('/api/shelfaware/v1/sync/batches/{batch_id}/confirm/', { params: { path: { batch_id: id } } }),
+      ),
+    ...useAfter(),
+  })
+}
+
+export function useUndo() {
+  const notify = useNotify()
+  const { t } = useTranslation()
+  return useMutation({
+    mutationFn: async (id: number) =>
+      unwrap(await api.DELETE('/api/shelfaware/v1/sync/batches/{batch_id}/', { params: { path: { batch_id: id } } })),
+    onSuccess: ({ kept }) => notify(kept ? t('sync.undoneKept', { count: kept }) : t('sync.undone')),
+    ...useAfter(),
+  })
+}
+
+export function useTitleAnswer() {
+  return useMutation({
+    mutationFn: async ({ id, ...body }: Schemas['TitleAnswer'] & { id: number }) =>
+      unwrap(
+        await api.POST('/api/shelfaware/v1/sync/titles/{title_id}/', { params: { path: { title_id: id } }, body }),
+      ),
+    ...useAfter(),
+  })
+}
+
+export function useViewingsAnswer() {
+  return useMutation({
+    mutationFn: async (body: Schemas['ViewingsAnswer']) =>
+      accepted(await api.POST('/api/shelfaware/v1/sync/viewings/', { body })),
+    ...useAfter(),
+  })
+}
+
+export function useErase() {
+  const notify = useNotify()
+  const { t } = useTranslation()
+  return useMutation({
+    mutationFn: async () => accepted(await api.DELETE('/api/shelfaware/v1/sync/data/')),
+    onSuccess: () => notify(t('sync.erased')),
+    ...useAfter(),
+  })
+}
+
+export type Upload = { file: File; profiles: string[]; dateOrder?: DateOrder }
+
+/** Envia o arquivo; a resposta é a importação criada ou o que falta dizer. */
+export function useUpload() {
+  const client = useQueryClient()
+  const { i18n } = useTranslation()
+  return useMutation({
+    mutationFn: async ({ file, profiles, dateOrder }: Upload) => {
+      const form = new FormData()
+      form.append('file', file)
+      for (const profile of profiles) form.append('profiles', profile)
+      if (dateOrder) form.append('date_order', dateOrder)
+      form.append('language', i18n.language === 'pt-BR' ? 'pt-BR' : 'en')
+      // O cliente passa um FormData como está; o tipo gerado descreve os campos.
+      const body = form as unknown as Schemas['Upload']
+      return unwrap(await api.POST('/api/shelfaware/v1/sync/files/netflix/', { body }))
+    },
+    onSuccess: (answer) => {
+      if (answer.batch) void client.invalidateQueries({ queryKey: ['sync'] })
+    },
+  })
+}

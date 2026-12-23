@@ -29,7 +29,8 @@ export function mockServer(server: Server) {
       calls.push(`${method} ${url.pathname}${url.search}`)
       const sent = request ? await request.clone().text() : String(init?.body ?? '')
       const [status, body = {}] = server(url.pathname, method, url, sent)
-      return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+      const answer = status === 204 ? null : JSON.stringify(body)
+      return new Response(answer, { status, headers: { 'Content-Type': 'application/json' } })
     }),
   )
   return calls

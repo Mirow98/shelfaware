@@ -1,0 +1,125 @@
+// O que uma importação é agora, em números, e o que dá para fazer com ela.
+import { useState } from 'react'
+import { Link } from '@tanstack/react-router'
+import { useTranslation } from 'react-i18next'
+import { useConfirm, useUndo, working, type Batch } from '../../app/sync'
+import { ConfirmDialog } from '../ui/confirm'
+import { CARD, PRIMARY, SECONDARY } from './shared'
+
+const GROUPS = ['present', 'review', 'rewatch', 'unfinished', 'ignored', 'disabled'] as const
+
+/** "3 filmes · 10 episódios". */
+function useAmount() {
+  const { t } = useTranslation()
+  return (all: number, movies: number) =>
+    [movies && t('sync.movies', { count: movies }), all - movies && t('sync.episodes', { count: all - movies })]
+      .filter(Boolean)
+      .join(' · ') || t('sync.counts.nothing')
+}
+
+export function Progress({ batch }: { batch: Batch }) {
+  const { t } = useTranslation()
+  const { done, total } = batch.progress
+  return (
+    <div className="flex flex-col gap-2">
+      <p role="status" className="font-bold">
+        {t(`sync.stage.${batch.stage}`)}
+      </p>
+      <progress
+        aria-label={t(`sync.stage.${batch.stage}`)}
+        value={done}
+        max={total || 1}
+        className="h-2 w-full accent-ink"
+      />
+      <p className="text-sm text-quiet">{t('sync.progress', { done, total })}</p>
+      <p className="text-sm text-soft">{t(batch.error ? 'sync.providerDown' : 'sync.canClose')}</p>
+    </div>
+  )
+}
+
+function Counts({ batch }: { batch: Batch }) {
+  const { t } = useTranslation()
+  const amount = useAmount()
+  const { counts } = batch
+  const done = batch.stage === 'done'
+  const rows: [string, string | number][] = [
+    done
+      ? [t('sync.counts.recorded'), amount(counts.recorded, counts.recorded_movies)]
+      : [t('sync.counts.ready'), amount(counts.ready, counts.movies)],
+    ...GROUPS.filter((group) => counts[group]).map((group): [string, number] => [
+      t(`sync.counts.${group}`),
+      counts[group],
+    ]),
+  ]
+  if (batch.repeated) rows.push([t('sync.counts.repeated'), batch.repeated])
+  if (batch.invalid) rows.push([t('sync.counts.invalid'), batch.invalid])
+
+  return (
+    <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-sm">
+      {rows.map(([label, value]) => (
+        <div key={label} className="contents">
+          <dt className="text-soft">{label}</dt>
+          <dd className="text-right font-semibold">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+export function Summary({ batch, changing }: { batch: Batch; changing: number }) {
+  const { t } = useTranslation()
+  const confirm = useConfirm()
+  const undo = useUndo()
+  const [asking, setAsking] = useState(false)
+  const preview = batch.stage === 'preview'
+  const busy = confirm.isPending || undo.isPending
+
+  if (batch.stage === 'undone') return <p className={`${CARD} text-soft`}>{t('sync.undone')}</p>
+
+  return (
+    <div className={`${CARD} flex flex-col gap-4`}>
+      {working(batch) ? (
+        <Progress batch={batch} />
+      ) : (
+        <>
+          <p className="font-bold">{t(`sync.stage.${batch.stage}`)}</p>
+          <Counts batch={batch} />
+        </>
+      )}
+      {preview && (
+        <>
+          {changing > 0 && <p className="text-sm">{t('sync.statusChanges', { count: changing })}</p>}
+          {batch.origin === 'file' && <p className="text-sm text-soft">{t('sync.quickWarning')}</p>}
+          {batch.counts.review + batch.counts.rewatch > 0 && (
+            <p className="text-sm text-soft">
+              {t('sync.doubtsWait')}{' '}
+              <Link to="/sincronizacao" search={{}} className="font-semibold text-ink underline">
+                {t('sync.reviewNow')}
+              </Link>
+            </p>
+          )}
+        </>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {preview && (
+          <button type="button" disabled={busy} onClick={() => confirm.mutate(batch.id)} className={PRIMARY}>
+            {t(batch.counts.ready ? 'sync.confirm' : 'sync.finish')}
+          </button>
+        )}
+        <button type="button" disabled={busy} onClick={() => setAsking(true)} className={SECONDARY}>
+          {t(batch.confirmed ? 'sync.undo' : 'sync.discard')}
+        </button>
+      </div>
+      <ConfirmDialog
+        open={asking}
+        title={t(batch.confirmed ? 'sync.undoAsk' : 'sync.discardAsk')}
+        description={t(batch.confirmed ? 'sync.undoHint' : 'sync.discardHint')}
+        confirm={t(batch.confirmed ? 'sync.undo' : 'sync.discard')}
+        cancel={t('common.cancel')}
+        closeLabel={t('common.close')}
+        onConfirm={() => undo.mutate(batch.id)}
+        onClose={() => setAsking(false)}
+      />
+    </div>
+  )
+}
