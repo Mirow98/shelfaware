@@ -228,6 +228,7 @@ export default {
     paused: '{{status}} · {{what}}',
     upToDate: 'Em dia',
     played: '{{time}} jogadas',
+    left: 'faltam {{time}}',
     progress: '{{percent}}% feito',
     next: {
       episode: 'T{{season}} E{{number}} a seguir',

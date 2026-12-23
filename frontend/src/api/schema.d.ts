@@ -586,7 +586,7 @@ export interface components {
         NextStep: {
             state: components["schemas"]["StateEnum"];
             season: number | null;
-            /** @description The one to watch or read; when unknown, the last one done. */
+            /** @description The one to watch or read; minutes to go on time_left; when unknown, the last one done. */
             number: number | null;
             /**
              * Format: double
@@ -769,12 +769,13 @@ export interface components {
         };
         /**
          * @description * `next` - next
+         *     * `time_left` - time_left
          *     * `up_to_date` - up_to_date
          *     * `unknown` - unknown
          *     * `done` - done
          * @enum {string}
          */
-        StateEnum: "next" | "up_to_date" | "unknown" | "done";
+        StateEnum: "next" | "time_left" | "up_to_date" | "unknown" | "done";
         /**
          * @description * `Completed` - Completed
          *     * `In progress` - In progress

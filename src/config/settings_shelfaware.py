@@ -40,10 +40,15 @@ SPECTACULAR_SETTINGS = {
 HEADLESS_ONLY = False
 
 # Cores das lombadas (shelfaware/covers.py): capas novas ou trocadas.
+# Durações (shelfaware/durations.py): o que foi visto ou jogado e ainda não tem.
 CELERY_BEAT_SCHEDULE = {
     **CELERY_BEAT_SCHEDULE,  # noqa: F405
     "shelfaware_cover_colors": {
         "task": "Compute cover colors",
+        "schedule": 60 * 5,
+    },
+    "shelfaware_durations": {
+        "task": "Fetch durations",
         "schedule": 60 * 5,
     },
 }

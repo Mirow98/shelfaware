@@ -17,9 +17,11 @@ function stepText({ media_type, status, progress, next }: ContinueTitle, t: TFun
   const known = next.state === 'next'
   if (media_type === 'game') {
     // No Yamtrack, o progresso de um jogo é contado em minutos.
+    const time = (minutes: number) =>
+      minutes < 60 ? t('card.minutes', { n: minutes }) : t('card.hours', { n: Math.floor(minutes / 60) })
+    if (next.state === 'time_left' && number !== null) return t('home.left', { time: time(number) })
     if (!progress) return null
-    const time = progress < 60 ? t('card.minutes', { n: progress }) : t('card.hours', { n: Math.floor(progress / 60) })
-    return t('home.played', { time })
+    return t('home.played', { time: time(progress) })
   }
   if (number === null) return null
   switch (media_type) {

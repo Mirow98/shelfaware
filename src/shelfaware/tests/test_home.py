@@ -18,6 +18,7 @@ from app.models import (
 )
 from events.models import Event
 from lists.models import CustomList, CustomListItem
+from shelfaware.models import ItemDuration
 from shelfaware.tests.base import LIBRARY_URL, LibraryTestCase
 
 LAYOUT_URL = "/api/shelfaware/v1/home/layout/"
@@ -234,6 +235,23 @@ class NextStepTests(LibraryTestCase):
         self.release(anime.item, [3], days=-60)
         Anime.objects.filter(pk=anime.pk).update(progress=4)
         self.assertEqual(self.next_step()["state"], "up_to_date")
+
+    def test_a_game_says_what_is_left_to_beat_it(self, _):
+        game = self.add(
+            Game, "game", "Jogo", status=Status.IN_PROGRESS, progress=300
+        )
+        ItemDuration.objects.create(item=game.item, minutes=1200)
+
+        self.assertEqual(
+            self.next_step(),
+            {"state": "time_left", "season": None, "number": 900, "ratio": 0.25},
+        )
+
+        Game.objects.filter(pk=game.pk).update(progress=1500)
+        self.assertEqual(
+            self.next_step(),
+            {"state": "unknown", "season": None, "number": 1500, "ratio": 1.0},
+        )
 
     def test_games_and_books_without_data_say_what_was_done(self, _):
         for model, media_type, done in ((Game, "game", 840), (Book, "book", 120)):

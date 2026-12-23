@@ -167,12 +167,15 @@ class NextStepSerializer(serializers.Serializer):
     """What comes next on a title, and how far the user is."""
 
     state = serializers.ChoiceField(
-        choices=["next", "up_to_date", "unknown", "done"],
+        choices=["next", "time_left", "up_to_date", "unknown", "done"],
     )
     season = serializers.IntegerField(allow_null=True)
     number = serializers.IntegerField(
         allow_null=True,
-        help_text="The one to watch or read; when unknown, the last one done.",
+        help_text=(
+            "The one to watch or read; minutes to go on time_left; when "
+            "unknown, the last one done."
+        ),
     )
     ratio = serializers.FloatField(allow_null=True, help_text="From 0 to 1.")
 

@@ -157,8 +157,9 @@ describe('home', () => {
       { ...title(3, 'tv', 'Em dia'), next: step('up_to_date', { ratio: 1 }) },
       { ...title(4, 'game', 'Jogo'), status: 'Paused', progress: 840 },
       { ...title(5, 'tv', 'Sem calendário'), next: step('unknown', { season: 2, number: 3 }) },
+      { ...title(6, 'game', 'Longo'), progress: 300, next: step('time_left', { number: 1080, ratio: 0.22 }) },
     ]
-    shelfOf(() => ({ results, total: 5 }))
+    shelfOf(() => ({ results, total: 6 }))
     vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1600)
     await renderApp('/')
 
@@ -170,6 +171,7 @@ describe('home', () => {
     expect(await card('Jogo')).toHaveTextContent('Pausado · 14 h jogadas')
     expect(within(await card('Jogo')).queryByRole('img')).not.toBeInTheDocument()
     expect(await card('Sem calendário')).toHaveTextContent('T2 E3 visto')
+    expect(await card('Longo')).toHaveTextContent('faltam 18 h')
     expect(screen.queryByRole('link', { name: /Ver todos/ })).not.toBeInTheDocument()
   })
 

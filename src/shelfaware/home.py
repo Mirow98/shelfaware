@@ -13,7 +13,7 @@ from app.models import Episode, Item, MediaTypes, Season, Status
 from events.models import Event, SentinelDatetime
 from lists.models import CustomList
 from shelfaware.library import enabled_types, library, types_with_titles
-from shelfaware.models import HomeLayout
+from shelfaware.models import HomeLayout, ItemDuration
 
 # The sections that always exist; the user's lists add one each, "list:<id>".
 SECTIONS = ("continue", "releases", "planned", "recent", "favorites")
@@ -203,8 +203,9 @@ def _step(state, *, season=None, number=None, ratio=None):
 def _next_steps(user, titles):
     """Return, per title, what comes next and how far the user is.
 
-    `state` is "next" (`number` is the one to watch or read), "up_to_date",
-    "done" or "unknown" (`number` is the last one done, when there is one).
+    `state` is "next" (`number` is the one to watch or read), "time_left"
+    (`number` is the minutes of a game still to go), "up_to_date", "done" or
+    "unknown" (`number` is the last one done, when there is one).
     """
     steps = {
         title["id"]: _step("unknown", number=title["progress"] or None)
@@ -221,6 +222,33 @@ def _next_steps(user, titles):
     steps.update(_series_steps(user, series))
     counted = [t for t in open_titles if t["media_type"] in COUNTED_TYPES]
     steps.update(_counted_steps(counted))
+    games = [t for t in open_titles if t["media_type"] == MediaTypes.GAME.value]
+    steps.update(_game_steps(games))
+    return steps
+
+
+def _game_steps(titles):
+    """Games: the minutes played against the normal time to beat them."""
+    if not titles:
+        return {}
+    to_beat = dict(
+        ItemDuration.objects.filter(
+            item_id__in=[title["id"] for title in titles],
+            minutes__isnull=False,
+        ).values_list("item_id", "minutes"),
+    )
+    steps = {}
+    for title in titles:
+        total = to_beat.get(title["id"])
+        if not total:
+            continue
+        played = title["progress"]
+        steps[title["id"]] = (
+            _step("time_left", number=total - played, ratio=played / total)
+            if played < total
+            # Past the normal time: all there is to say is how long it has been.
+            else _step("unknown", number=played, ratio=1)
+        )
     return steps
 
 

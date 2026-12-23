@@ -231,6 +231,7 @@ const en: typeof ptBR = {
     paused: '{{status}} · {{what}}',
     upToDate: 'Up to date',
     played: '{{time}} played',
+    left: '{{time}} left',
     progress: '{{percent}}% done',
     next: {
       episode: 'S{{season}} E{{number}} next',

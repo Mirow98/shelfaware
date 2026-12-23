@@ -28,6 +28,7 @@ from app.providers import services, tmdb
 from shelfaware import igdb_series
 from shelfaware.actions import season_in_progress
 from shelfaware.catalogue import default_source, owned
+from shelfaware.durations import read_minutes, time_to_beat
 from shelfaware.library import describe, quick_action
 from users.models import WATCH_PROVIDER_REGION_UNSET
 
@@ -233,15 +234,6 @@ def _image(url):
     return url if url and url != settings.IMG_NONE else None
 
 
-def _minutes(duration):
-    """Read the providers' duration texts: "1h 58m", "58m", "24 min"."""
-    found = re.fullmatch(r"(?:(\d+)h)?\s*(?:(\d+)\s*m(?:in)?)?", str(duration or ""))
-    if not found or not any(found.groups()):
-        return None
-    hours, minutes = (int(value or 0) for value in found.groups())
-    return hours * 60 + minutes or None
-
-
 def _cards(user, related):
     """Describe related titles, saying what the user already has of each."""
     related = related or []
@@ -328,13 +320,6 @@ def _services(user, providers):
                 service["kinds"].append(kind)
     ordered = sorted(found.values(), key=lambda service: service["priority"])
     return {"region": region, "services": ordered}
-
-
-def _time_to_beat(times):
-    """Turn IGDB's seconds into minutes, under names that say what they are."""
-    names = (("hastily", "story"), ("normally", "normal"), ("completely", "complete"))
-    found = {name: round(times[key] / 60) for key, name in names if times.get(key)}
-    return {name: found.get(name) for _, name in names} if found else None
 
 
 def _season(source, media_id, number):
@@ -493,8 +478,8 @@ def _series(user, source, media_id, data):
         "seasons": seasons,
         "up_next": _up_next(show, number, season_data) if number is not None else None,
         "next_airing": _next_airing(data, source, media_id, loaded),
-        "runtime_minutes": _minutes((data.get("details") or {}).get("runtime"))
-        or _minutes((season_data.get("details") or {}).get("runtime")),
+        "runtime_minutes": read_minutes((data.get("details") or {}).get("runtime"))
+        or read_minutes((season_data.get("details") or {}).get("runtime")),
     }
 
 
@@ -631,7 +616,7 @@ def info(user, media_type, source, media_id):
             for name, url in (data.get("external_links") or {}).items()
         ],
         "release_date": _day(release),
-        "runtime_minutes": _minutes(details.get("runtime")),
+        "runtime_minutes": read_minutes(details.get("runtime")),
         "episodes": details.get("episodes"),
         "format": details.get("format"),
         "airing_status": details.get("status"),
@@ -666,7 +651,7 @@ def info(user, media_type, source, media_id):
         result |= _series(user, source, media_id, data)
     elif media_type == MediaTypes.GAME.value:
         result["extras"] = _extras(user, related)
-        result["time_to_beat"] = _time_to_beat(data.get("time_to_beat") or {})
+        result["time_to_beat"] = time_to_beat(data.get("time_to_beat") or {})
         if not manual:
             result |= _game_series(user, media_id)
     elif media_type == MediaTypes.MOVIE.value:

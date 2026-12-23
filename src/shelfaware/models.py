@@ -38,6 +38,26 @@ class ItemLook(models.Model):
         return f"{self.item}: {self.background or 'unreadable'}"
 
 
+class ItemDuration(models.Model):
+    """How long a title or an episode takes, which Yamtrack does not store.
+
+    The runtime of a movie or episode (for an anime, of one episode), or a
+    game's normal time to beat. Empty means the provider does not know.
+    """
+
+    item = models.OneToOneField(
+        "app.Item",
+        on_delete=models.CASCADE,
+        related_name="shelfaware_duration",
+    )
+    minutes = models.PositiveIntegerField(null=True, blank=True)
+    checked_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        """Return the item and its minutes."""
+        return f"{self.item}: {self.minutes or 'unknown'}"
+
+
 class Favorite(models.Model):
     """A title the user marked as favourite. Yamtrack has no such thing."""
 
