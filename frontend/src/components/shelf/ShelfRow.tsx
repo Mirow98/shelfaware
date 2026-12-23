@@ -43,7 +43,7 @@ export function ShelfRow({ titles, width, first, onPage }: Props) {
     <div className="flex items-end" style={rowStyle(rowHeight(coverWidth))}>
       {layout.paged && (
         <div className="flex flex-none flex-col">
-          <Arrow label={t('shelf.previous')} icon={ChevronLeft} off={page === 0} onClick={() => turn(-1)} />
+          <Arrow side="ml-2 mr-0.5" label={t('shelf.previous')} icon={ChevronLeft} off={page === 0} onClick={() => turn(-1)} />
           <div style={{ height: FOOT + 6 }} />
         </div>
       )}
@@ -53,7 +53,8 @@ export function ShelfRow({ titles, width, first, onPage }: Props) {
         </div>
       ))}
       {shown && (
-        <div data-slot="display" className="flex-none rounded-t-md bg-panel pt-2" style={{ width: coverWidth }}>
+        <div data-slot="display" className="relative flex-none pt-2" style={{ width: coverWidth }}>
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 rounded-t-md bg-ink/10" style={{ bottom: FOOT }} />
           <Card key={shown.id} title={shown} />
         </div>
       )}
@@ -75,7 +76,7 @@ export function ShelfRow({ titles, width, first, onPage }: Props) {
       ))}
       {layout.paged && (
         <div className="ml-auto flex flex-none flex-col">
-          <Arrow label={t('shelf.next')} icon={ChevronRight} off={page === pages - 1} onClick={() => turn(1)} />
+          <Arrow side="mr-2 ml-0.5" label={t('shelf.next')} icon={ChevronRight} off={page === pages - 1} onClick={() => turn(1)} />
           <p
             aria-live="polite"
             className="pt-4 text-center text-xs leading-5 font-semibold text-quiet"
@@ -89,9 +90,9 @@ export function ShelfRow({ titles, width, first, onPage }: Props) {
   )
 }
 
-type ArrowProps = { label: string; icon: typeof ChevronLeft; off: boolean; onClick: () => void }
+type ArrowProps = { side: string; label: string; icon: typeof ChevronLeft; off: boolean; onClick: () => void }
 
-function Arrow({ label, icon: Icon, off, onClick }: ArrowProps) {
+function Arrow({ side, label, icon: Icon, off, onClick }: ArrowProps) {
   // aria-disabled em vez de disabled: na última página o foco não se perde.
   return (
     <button
@@ -100,7 +101,7 @@ function Arrow({ label, icon: Icon, off, onClick }: ArrowProps) {
       title={label}
       aria-disabled={off}
       onClick={onClick}
-      className="mx-[3px] grid h-36 w-[30px] flex-none place-items-center rounded-lg bg-panel aria-disabled:cursor-default aria-disabled:opacity-40"
+      className={`grid h-36 w-[26px] flex-none place-items-center rounded-lg bg-panel aria-disabled:cursor-default aria-disabled:opacity-40 ${side}`}
     >
       <Icon size={20} aria-hidden="true" />
     </button>

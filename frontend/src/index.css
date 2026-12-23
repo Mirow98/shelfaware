@@ -12,7 +12,12 @@
   --color-panel: #25282f;
   --color-control: #30343d;
   --color-selected: #454a56;
-  --color-board: #3b404b;
+  --color-board: #3b404b; /* divisórias */
+  /* A estante: madeira escura, para não disputar com as capas. */
+  --color-shelf-back: #141519;
+  --color-shelf-side: #3b2e25;
+  --color-shelf-front: #6a503d;
+  --color-shelf-edge: #93755a;
   --color-ink: #eeeff1;
   --color-soft: #c3c7d0;
   --color-quiet: #a9aeba;

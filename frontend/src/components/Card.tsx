@@ -6,11 +6,12 @@ import { mediaColor } from './media'
 import { Poster } from './Poster'
 import { detailText, type Title } from './title'
 
-/** Pedaço da tábua da estante sob a capa, com a cor da mídia. */
+/** Altura da frente da tábua, com a etiqueta da cor da mídia. A tábua em si é
+    desenhada pela estante, de ponta a ponta. */
 export function Board({ color }: { color?: string }) {
   return (
-    <div className="h-1.5 bg-board px-[9px]">
-      {color && <div className="h-1.5 opacity-60" style={{ background: color }} />}
+    <div className="h-3.5 px-[9px]">
+      {color && <div className="relative top-[5px] mx-3 h-1 rounded-full" style={{ background: color }} />}
     </div>
   )
 }

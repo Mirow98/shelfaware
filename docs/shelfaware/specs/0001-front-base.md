@@ -316,8 +316,11 @@ One layout route checks the session once and renders the shell; sections are its
 | Background | `#1C1E24` | Text | `#EEEFF1` |
 | Sidebar | `#17191E` | Secondary text | `#C3C7D0` |
 | Panel | `#25282F` | Quiet text | `#A9AEBA` |
-| Control | `#30343D` | Shelf board, dividers | `#3B404B` |
-| Selected in menu | `#454A56` | | |
+| Control | `#30343D` | Dividers | `#3B404B` |
+| Selected in menu | `#454A56` | Shelf back | `#141519` |
+| Shelf sides | `#3B2E25` | Shelf plank | `#6A503D`, edge `#93755A` |
+
+**The shelf as furniture** (changed on 2026-12-22 after the owner's first use: a 6 px line read as a page divider): a recessed back, two sides and a dark wooden plank with thickness and shadow, drawn by the shelf from end to end. The media colour is a tag on the front of the plank. The shelf board colour of the mock (`#3B404B`) is no longer used.
 
 **Media colours:** film `#6891FD`, series `#BD551B`, anime `#B34EAE`, game `#24A880`. They replace the mock's set, whose orange and yellow are too close for colour-blind readers. Other media types use neutral grey plus their icon, since nine colours cannot all be told apart. `[Assumption]`
 
