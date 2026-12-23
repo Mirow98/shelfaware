@@ -19,6 +19,9 @@ src/
 │   ├── static/shelfaware/       # CSS, JS, imagens próprias
 │   ├── locale/                  # traduções das strings próprias
 │   ├── api/                     # endpoints DRF do front novo (/api/shelfaware/v1/)
+│   ├── library.py               # consultas da biblioteca: as chamadas ao Yamtrack ficam aqui
+│   ├── covers.py, tasks.py      # cores das lombadas, calculadas em segundo plano
+│   ├── management/commands/     # comandos próprios (compute_cover_colors)
 │   ├── spa.py                   # serve o build do front na rota /app/
 │   ├── static/shelfaware/app/   # build do front (gerado, fora do git)
 │   └── tests/
@@ -28,6 +31,9 @@ src/
     └── test_settings_shelfaware.py  # o mesmo para os testes
 frontend/                            # front novo: React + TypeScript + Vite (ver direcionamento.md)
 ├── src/api/                         # cliente tipado (schema.d.ts gerado), CSRF e login headless
+├── src/app/                         # casca: sessão, menus, barra superior, consultas
+├── src/components/                  # peças: pôster, card, estante (shelf/), ícones
+├── src/i18n/                        # textos em pt-BR e en
 ├── src/routes/                      # telas
 ├── openapi.yaml                     # schema da API, gerado do backend
 └── vite.config.ts                   # proxy para o Django no dev, saída do build
@@ -102,6 +108,8 @@ O esqueleto em `src/shelfaware/` é um "canário": cada ponto de extensão acima
 
 Revalidado em 2026-12-22 com o setup do front (DRF, allauth headless, rota `/app/`): 716 testes passando. As 3 falhas, em `ImportYamtrackPartials`, estouram o tempo também com os settings originais do Yamtrack.
 
+Revalidado em 2026-12-22 com a base do front novo (spec 0001): 769 testes passando e 1 falha (`test_hardcover_book`, a mesma de rede de antes); nenhum arquivo do Yamtrack alterado.
+
 **Testes que dependem de rede:** alguns testes do Yamtrack (provedores, importações do Goodreads e do Yamtrack) consultam APIs reais. Sem chaves próprias no `.env`, eles usam as chaves padrão do Yamtrack, compartilhadas e com limite baixo. Quando o provedor responde 429, o `api_request` do Yamtrack espera e tenta de novo, sem limite de tentativas, e a suíte parece travada. Para rodar a suíte inteira sem esse risco:
 
 ```bash
@@ -136,6 +144,24 @@ Como as peças se encaixam:
 - **Login:** pelo allauth headless. No navegador, `/_allauth/browser/v1/auth/login` com cookie de sessão e o cabeçalho `X-CSRFToken`. Para um app desktop, `/_allauth/app/v1/auth/login` devolve um token, enviado depois no cabeçalho `X-Session-Token`. A API aceita os dois.
 - **TypeScript 5.9, não 7:** o template do Vite traz o TypeScript 7 (compilador nativo), mas o `openapi-typescript` ainda depende da API em JavaScript do 5.x.
 - **Testes com IP:** fora do `runserver` e do `manage.py test`, o Yamtrack confia no cabeçalho `X-Real-IP` posto pelo nginx, e o rate limit do allauth precisa do IP do cliente. No pytest essa regra também vale, então os testes de login mandam o cabeçalho (ver `src/shelfaware/tests/test_api.py`).
+
+### Peças e regras do front
+
+- **Textos:** nenhum texto fixo nas telas. Todos entram em `src/i18n/pt-BR.ts` e `en.ts` (um teste confere que as chaves são as mesmas).
+- **Cores e fonte:** pelos nomes definidos em `src/index.css` (`bg-panel`, `text-quiet`, `bg-film`...), não por código de cor. A fonte vem junto no build: nada é pedido ao Google.
+- **Estante:** `components/shelf/` recebe uma lista de títulos e não sabe de onde eles vêm. Quantas capas e livros cabem é decidido pela função pura de `layout.ts`.
+- **Links para o Yamtrack:** sempre por `yamtrackUrl()`, porque no dev as telas dele ficam em outra porta.
+- **Capas:** pedir o tamanho reduzido (`components/cover.ts`).
+- **Texto só para leitor de tela (`sr-only`)** é absoluto: dentro de uma fileira que rola, o contêiner precisa de `relative`, ou a página inteira alarga.
+
+## Cores das lombadas
+
+As cores saem da capa e ficam numa tabela própria (`ItemLook`). O Celery Beat procura, a cada 5 minutos, capas novas ou trocadas. Depois de uma importação grande, ou na primeira vez numa instância, dá para preencher tudo de uma vez:
+
+```bash
+uv run python src/manage.py compute_cover_colors          # no dev (com as variáveis do dev.sh)
+docker exec yamtrack python manage.py compute_cover_colors   # na instância
+```
 
 ## Desenvolvimento diário
 

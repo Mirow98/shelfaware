@@ -1,6 +1,6 @@
 # Spec 0001: Front base (slice 1)
 
-- **Status:** Approved (2026-12-22)
+- **Status:** Approved (2026-12-22). Implemented on 2026-12-22; waiting for the owner to use it (last criterion)
 - **Date:** 2026-12-22
 - **Owner:** Project owner
 - **Related:** [direcionamento.md](../direcionamento.md) (decisions 3 to 7), [organizacao-do-codigo.md](../organizacao-do-codigo.md), [interface mock](../mock/README.md)
@@ -395,15 +395,15 @@ One layout route checks the session once and renders the shell; sections are its
 
 ## Acceptance criteria
 
-- [ ] Login, wrong password, expired session, logout and return address behave as described.
-- [ ] Every section opens on desktop and phone, and unfinished ones link to Yamtrack when there is an equivalent.
-- [ ] At 1024, 1440 and 1920 px the shelf stays in a single row, with at least as many covers at each larger width.
-- [ ] Switching media on the shelf changes the page height by 0 px.
-- [ ] The shelf is fully usable by keyboard, and with reduced motion on.
-- [ ] No IGDB `t_original` address is requested by the shelf.
-- [ ] Two users see different libraries (automated test).
-- [ ] No request leaves the app except for covers.
-- [ ] Front and `src/shelfaware` tests, type check and build pass; the Docker image builds and serves `/app/`.
+- [x] Login, wrong password, expired session, logout and return address behave as described.
+- [x] Every section opens on desktop and phone, and unfinished ones link to Yamtrack when there is an equivalent.
+- [x] At 1024, 1440 and 1920 px the shelf stays in a single row, with at least as many covers at each larger width.
+- [x] Switching media on the shelf changes the page height by 0 px.
+- [x] The shelf is fully usable by keyboard, and with reduced motion on.
+- [x] No IGDB `t_original` address is requested by the shelf.
+- [x] Two users see different libraries (automated test).
+- [x] No request leaves the app except for covers.
+- [x] Front and `src/shelfaware` tests, type check and build pass; the Docker image builds and serves `/app/`.
 - [ ] The owner has used the shelf on desktop and phone and recorded what to change.
 
 ## Tasks
