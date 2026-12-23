@@ -1,1 +1,51 @@
 @import "tailwindcss";
+@import "@fontsource-variable/archivo/wdth.css";
+
+/* Cores do mock (docs/shelfaware/mock). Usar sempre pelos nomes: bg-panel,
+   text-quiet, bg-film... As cores por mídia foram escolhidas para serem
+   distinguíveis também por quem tem daltonismo. */
+@theme {
+  --font-sans: "Archivo Variable", "Helvetica Neue", Arial, sans-serif;
+
+  --color-bg: #1c1e24;
+  --color-sidebar: #17191e;
+  --color-panel: #25282f;
+  --color-control: #30343d;
+  --color-selected: #454a56;
+  --color-board: #3b404b;
+  --color-ink: #eeeff1;
+  --color-soft: #c3c7d0;
+  --color-quiet: #a9aeba;
+
+  --color-film: #6891fd;
+  --color-series: #bd551b;
+  --color-anime: #b34eae;
+  --color-game: #24a880;
+  --color-other: #8d93a1;
+}
+
+@layer base {
+  body {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

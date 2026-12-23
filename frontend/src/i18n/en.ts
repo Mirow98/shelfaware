@@ -1,0 +1,87 @@
+import type ptBR from './pt-BR'
+
+// O tipo garante, na compilação, as mesmas chaves do pt-BR.
+const en: typeof ptBR = {
+  common: {
+    loading: 'Loading…',
+    retry: 'Try again',
+    openInYamtrack: 'Open in Yamtrack',
+  },
+  login: {
+    title: 'Sign in',
+    username: 'Username',
+    password: 'Password',
+    submit: 'Sign in',
+    failed: 'Could not sign in.',
+    server: 'Could not reach the server.',
+    other: 'Create an account or sign in another way',
+  },
+  nav: {
+    main: 'Main menu',
+    home: 'Home',
+    library: 'Library',
+    recommendations: 'Recommendations',
+    calendar: 'Calendar',
+    trending: 'Trending',
+    dashboard: 'Dashboard',
+    lists: 'Lists',
+    journal: 'Diary',
+    create: 'Add a title manually',
+    search: 'Search',
+    more: 'More',
+    collapse: 'Collapse menu',
+    expand: 'Expand menu',
+  },
+  media: {
+    select: 'Media',
+    all: 'All media',
+    allShort: 'All',
+    tv: 'TV shows',
+    movie: 'Films',
+    anime: 'Anime',
+    manga: 'Manga',
+    game: 'Games',
+    book: 'Books',
+    comic: 'Comics',
+    boardgame: 'Board games',
+  },
+  profile: {
+    menu: 'Profile menu',
+    preferences: 'Preferences',
+    notifications: 'Notifications',
+    integrations: 'Integrations',
+    importExport: 'Import and export',
+    language: 'Language',
+    signOut: 'Sign out',
+  },
+  status: {
+    Completed: 'Completed',
+    'In progress': 'In progress',
+    Planning: 'Planned',
+    Paused: 'Paused',
+    Dropped: 'Dropped',
+  },
+  card: {
+    episode: 'Ep. {{n}}',
+    hours: '{{n}} h',
+    score: 'Score {{score}}',
+  },
+  shelf: {
+    library: 'Your library',
+    menu: 'Media on the shelf',
+    previous: 'Previous page',
+    next: 'Next page',
+    page: '{{page}}/{{pages}}',
+    open: 'Show {{title}}',
+    empty: 'Nothing here yet.',
+    add: 'Add a title',
+    error: 'Could not load the shelf.',
+  },
+  pending: {
+    title: 'This screen is not built yet.',
+    hint: 'Meanwhile it is still available in Yamtrack.',
+    noYet: 'It comes in a later step.',
+  },
+}
+
+export default en
