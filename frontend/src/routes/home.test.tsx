@@ -12,6 +12,8 @@ const title = (id: number, media_type: string, name: string) => ({
   progress: 0,
   yamtrack_url: `/details/${id}`,
   colors: null,
+  favorite: false,
+  tags: [],
 })
 
 const LIBRARIES: Record<string, unknown> = {

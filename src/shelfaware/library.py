@@ -12,6 +12,7 @@ from django.db.models import Case, F, IntegerField, Max, Value, When
 
 from app.models import BasicMedia, MediaTypes, Status
 from app.templatetags.app_tags import media_url
+from shelfaware.models import Favorite, TaggedItem
 from users.models import MediaStatusChoices
 
 # Seasons and episodes are represented by their series.
@@ -75,8 +76,39 @@ def _colors(item):
     return {"background": look.background, "accent": look.accent, "text": look.text}
 
 
+def _marks(user, item_ids):
+    """Return the user's favourites and tags among these titles."""
+    favorites = set(
+        Favorite.objects.filter(user=user, item_id__in=item_ids).values_list(
+            "item_id",
+            flat=True,
+        ),
+    )
+    tags = {}
+    tagged = TaggedItem.objects.filter(tag__user=user, item_id__in=item_ids)
+    for item_id, name in tagged.order_by("tag__key").values_list(
+        "item_id",
+        "tag__name",
+    ):
+        tags.setdefault(item_id, []).append(name)
+    return favorites, tags
+
+
+def describe(user, entries):
+    """Describe media entries the way the front shows them."""
+    favorites, tags = _marks(user, [entry.item_id for entry in entries])
+    return [
+        _title(entry)
+        | {
+            "favorite": entry.item_id in favorites,
+            "tags": tags.get(entry.item_id, []),
+        }
+        for entry in entries
+    ]
+
+
 def _title(media):
-    """Describe one media entry the way the front shows it."""
+    """Describe what Yamtrack knows about one media entry."""
     item = media.item
     image = item.image if item.image and item.image != settings.IMG_NONE else None
     return {
@@ -102,4 +134,4 @@ def library_titles(user, media_type=None, limit=40):
     types = [value for value in allowed if media_type in (None, value)]
     per_type = [_media_of_type(user, value, limit) for value in types]
     mixed = [media for turn in zip_longest(*per_type) for media in turn if media]
-    return [_title(media) for media in mixed[:limit]]
+    return describe(user, mixed[:limit])

@@ -48,6 +48,8 @@ class TitleSerializer(serializers.Serializer):
     progress = serializers.IntegerField()
     yamtrack_url = serializers.CharField()
     colors = CoverColorsSerializer(allow_null=True)
+    favorite = serializers.BooleanField()
+    tags = serializers.ListField(child=serializers.CharField())
 
 
 class LibrarySerializer(serializers.Serializer):
@@ -58,3 +60,20 @@ class LibrarySerializer(serializers.Serializer):
         child=serializers.ChoiceField(choices=LIBRARY_TYPES),
         help_text="Enabled types that have at least one title.",
     )
+
+
+class TitleChangeSerializer(serializers.Serializer):
+    """What can be changed on a title; only the fields sent are touched."""
+
+    favorite = serializers.BooleanField(required=False)
+    tags = serializers.ListField(
+        child=serializers.CharField(max_length=40),
+        max_length=20,
+        required=False,
+    )
+
+
+class TagListSerializer(serializers.Serializer):
+    """The user's tags."""
+
+    results = serializers.ListField(child=serializers.CharField())

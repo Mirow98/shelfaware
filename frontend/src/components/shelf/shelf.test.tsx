@@ -14,6 +14,8 @@ const titles = (count: number, prefix = 'Título'): Title[] =>
     progress: 0,
     yamtrack_url: `/details/${index + 1}`,
     colors: null,
+    favorite: false,
+    tags: [],
   }))
 
 // 1036 px: 4 capas, a vitrine e 4 livros.

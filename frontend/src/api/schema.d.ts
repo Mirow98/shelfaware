@@ -21,6 +21,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/items/{item_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Change the mark or the tags of a title. */
+        patch: operations["items_partial_update"];
+        trace?: never;
+    };
     "/api/shelfaware/v1/library/": {
         parameters: {
             query?: never;
@@ -47,6 +64,23 @@ export interface paths {
         };
         /** @description Return the authenticated user. */
         get: operations["me_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/tags/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the tags in use. */
+        get: operations["tags_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -103,6 +137,11 @@ export interface components {
          * @enum {string}
          */
         MediaTypesEnum: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
+        /** @description What can be changed on a title; only the fields sent are touched. */
+        PatchedTitleChange: {
+            favorite?: boolean;
+            tags?: string[];
+        };
         /**
          * @description * `Completed` - Completed
          *     * `In progress` - In progress
@@ -112,6 +151,10 @@ export interface components {
          * @enum {string}
          */
         StatusEnum: "Completed" | "In progress" | "Planning" | "Paused" | "Dropped";
+        /** @description The user's tags. */
+        TagList: {
+            results: string[];
+        };
         /** @description One title of the library. */
         Title: {
             id: number;
@@ -125,6 +168,8 @@ export interface components {
             progress: number;
             yamtrack_url: string;
             colors: components["schemas"]["CoverColors"] | null;
+            favorite: boolean;
+            tags: string[];
         };
     };
     responses: never;
@@ -150,6 +195,33 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    items_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedTitleChange"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedTitleChange"];
+                "multipart/form-data": components["schemas"]["PatchedTitleChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Title"];
+                };
             };
         };
     };
@@ -200,6 +272,25 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    tags_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TagList"];
                 };
             };
         };

@@ -36,3 +36,78 @@ class ItemLook(models.Model):
     def __str__(self):
         """Return the item and its background colour."""
         return f"{self.item}: {self.background or 'unreadable'}"
+
+
+class Favorite(models.Model):
+    """A title the user marked as favourite. Yamtrack has no such thing."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    item = models.ForeignKey(
+        "app.Item",
+        on_delete=models.CASCADE,
+        related_name="shelfaware_favorites",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        """One mark per user and title."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "item"],
+                name="shelfaware_favorite_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return who favourited what."""
+        return f"{self.user}: {self.item}"
+
+
+class Tag(models.Model):
+    """A label the user invented; private to them."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    name = models.CharField(max_length=40)
+    # The name without case and accents, so "Rever" and "rever" are one tag.
+    key = models.CharField(max_length=80)
+
+    class Meta:
+        """One tag per name for each user."""
+
+        ordering = ["key"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "key"],
+                name="shelfaware_tag_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return the name of the tag."""
+        return self.name
+
+
+class TaggedItem(models.Model):
+    """A tag on a title (on the title itself, not on one viewing of it)."""
+
+    tag = models.ForeignKey(Tag, on_delete=models.CASCADE, related_name="tagged")
+    item = models.ForeignKey(
+        "app.Item",
+        on_delete=models.CASCADE,
+        related_name="shelfaware_tags",
+    )
+
+    class Meta:
+        """A title has each tag once."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tag", "item"],
+                name="shelfaware_tagged_item_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return the tag and the title."""
+        return f"{self.tag}: {self.item}"

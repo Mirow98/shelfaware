@@ -15,6 +15,8 @@ const TITLE: Title = {
   progress: 1,
   yamtrack_url: '/details/tmdb/movie/1/um-filme',
   colors: null,
+  favorite: false,
+  tags: [],
 }
 
 beforeAll(async () => {

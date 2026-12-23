@@ -16,6 +16,39 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/shelfaware/v1/items/{item_id}/:
+    patch:
+      operationId: items_partial_update
+      description: Change the mark or the tags of a title.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - items
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedTitleChange'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedTitleChange'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedTitleChange'
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Title'
+          description: ''
   /api/shelfaware/v1/library/:
     get:
       operationId: library_retrieve
@@ -78,6 +111,22 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Me'
+          description: ''
+  /api/shelfaware/v1/tags/:
+    get:
+      operationId: tags_retrieve
+      description: Return the tags in use.
+      tags:
+      - tags
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagList'
           description: ''
 components:
   schemas:
@@ -174,6 +223,18 @@ components:
         * `book` - book
         * `comic` - comic
         * `boardgame` - boardgame
+    PatchedTitleChange:
+      type: object
+      description: What can be changed on a title; only the fields sent are touched.
+      properties:
+        favorite:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
+            maxLength: 40
+          maxItems: 20
     StatusEnum:
       enum:
       - Completed
@@ -188,6 +249,16 @@ components:
         * `Planning` - Planning
         * `Paused` - Paused
         * `Dropped` - Dropped
+    TagList:
+      type: object
+      description: The user's tags.
+      properties:
+        results:
+          type: array
+          items:
+            type: string
+      required:
+      - results
     Title:
       type: object
       description: One title of the library.
@@ -216,14 +287,22 @@ components:
           allOf:
           - $ref: '#/components/schemas/CoverColors'
           nullable: true
+        favorite:
+          type: boolean
+        tags:
+          type: array
+          items:
+            type: string
       required:
       - colors
+      - favorite
       - id
       - image
       - media_type
       - progress
       - score
       - status
+      - tags
       - title
       - yamtrack_url
   securitySchemes:

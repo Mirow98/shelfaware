@@ -1,62 +1,22 @@
-from datetime import timedelta
 from unittest.mock import patch
 
 from django.conf import settings
-from django.contrib.auth import get_user_model
 from django.db import connection
-from django.test import Client, TestCase
+from django.test import Client
 from django.test.utils import CaptureQueriesContext
-from django.utils import timezone
 
-from app.models import Anime, Game, Item, MediaTypes, Movie, Sources, Status
+from app.models import Anime, Game, MediaTypes, Movie, Status
 from shelfaware.models import ItemLook
+from shelfaware.tests.base import IMAGE, LIBRARY_URL, LibraryTestCase
 
-URL = "/api/shelfaware/v1/library/"
-IMAGE = "https://image.tmdb.org/t/p/w500/a.jpg"
+URL = LIBRARY_URL
 
 
 @patch(
     "app.models.providers.services.get_media_metadata", return_value={"max_progress": 0}
 )
-class LibraryApiTests(TestCase):
+class LibraryApiTests(LibraryTestCase):
     """GET /api/shelfaware/v1/library/."""
-
-    def setUp(self):
-        self.user = get_user_model().objects.create_user(
-            username="ana", password="x-1234567"
-        )
-        self.other = get_user_model().objects.create_user(
-            username="bia", password="x-1234567"
-        )
-        self.client = Client()
-        self.client.force_login(self.user)
-        self.count = 0
-
-    def add(
-        self,
-        model,
-        media_type,
-        title,
-        *,
-        user=None,
-        status=Status.COMPLETED,
-        days=None,
-        image=IMAGE,
-    ):
-        self.count += 1
-        item = Item.objects.create(
-            media_id=str(self.count),
-            source=Sources.TMDB.value
-            if media_type == MediaTypes.MOVIE.value
-            else Sources.MANUAL.value,
-            media_type=media_type,
-            title=title,
-            image=image,
-        )
-        end_date = None if days is None else timezone.now() - timedelta(days=days)
-        return model.objects.create(
-            item=item, user=user or self.user, status=status.value, end_date=end_date
-        )
 
     def titles(self, query=""):
         response = self.client.get(URL + query)
