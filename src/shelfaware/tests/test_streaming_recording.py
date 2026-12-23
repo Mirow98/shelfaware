@@ -40,6 +40,18 @@ def episode(season, number, day=None, series="Escuro", **more):
     }
 
 
+def chosen(media_id):
+    """A movie of the catalogue, as the answer in review brings it."""
+    return {
+        "media_type": "movie",
+        "source": "tmdb",
+        "media_id": str(media_id),
+        "title": f"Filme {media_id}",
+        "year": 2000,
+        "image": None,
+    }
+
+
 class RecordingTestCase(StreamingTestCase):
     def setUp(self):
         super().setUp()
@@ -582,7 +594,7 @@ class UndoTests(RecordingTestCase):
         title = batch.viewings.get().title
 
         with self.captureOnCommitCallbacks(execute=True):
-            decisions.choose(title, "movie", "2")
+            decisions.choose(title, chosen(2))
 
         self.assertEqual(self.movies().get().item.media_id, "2")
         self.assertEqual(self.states(batch), [STATE.RECORDED])
@@ -600,7 +612,7 @@ class AnswerTests(RecordingTestCase):
         self.assertEqual(title.state, StreamingTitle.State.REVIEW)
 
         with self.captureOnCommitCallbacks(execute=True):
-            decisions.choose(title, "movie", "4")
+            decisions.choose(title, chosen(4))
 
         self.assertEqual(self.states(batch), [STATE.RECORDED, STATE.REWATCH])
         later = self.receive(movie("Retorno", ago(39)), origin="extension")

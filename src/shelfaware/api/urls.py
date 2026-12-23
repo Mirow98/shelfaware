@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import include, path
 
 from shelfaware.api import views
 
@@ -110,4 +110,5 @@ urlpatterns = [
     path("search/", views.SearchView.as_view(), name="shelfaware_api_search"),
     path("tags/", views.TagListView.as_view(), name="shelfaware_api_tags"),
     path("csrf/", views.CsrfView.as_view(), name="shelfaware_api_csrf"),
+    path("sync/", include("shelfaware.api.sync")),
 ]

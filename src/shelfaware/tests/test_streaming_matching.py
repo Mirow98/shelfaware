@@ -45,6 +45,7 @@ class TitleTests(StreamingTestCase):
             (row.state, row.media_type, row.media_id),
             (STATE.MATCHED, "movie", "1"),
         )
+        self.assertEqual((row.matched_title, row.matched_year), ("Filme Raro", 2000))
 
     def test_two_of_one_name_go_to_review_with_the_candidates(self):
         self.catalogue.movie(1, "Retorno", year=1990)

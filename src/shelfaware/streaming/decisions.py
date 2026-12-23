@@ -6,7 +6,7 @@ from django.utils import timezone
 from app.models import TV, Anime, MediaTypes, Movie, Season, Sources
 from shelfaware import actions
 from shelfaware.models import StreamingTitle, StreamingViewing, SyncBatch
-from shelfaware.streaming import processing
+from shelfaware.streaming import matching, processing
 from shelfaware.tasks import process_streaming_import
 
 STATE = StreamingViewing.State
@@ -119,22 +119,22 @@ def _take_out(user, title):
 
 
 @transaction.atomic
-def choose(title, media_type, media_id):
+def choose(title, found):
     """Say which title of the catalogue a name is, right or in place of another.
 
-    What was recorded under a wrong one is removed, and recorded under this one.
+    `found` is the title chosen, as matching.matched_as() takes it. What was
+    recorded under a wrong one is removed, and recorded under this one.
     """
-    changed = (title.media_type, title.media_id) != (media_type, str(media_id))
+    changed = (title.media_type, title.media_id) != (
+        found["media_type"],
+        str(found["media_id"]),
+    )
     if title.state == StreamingTitle.State.MATCHED and changed:
         _take_out(title.user, title)
         viewings = title.viewings.all()
     else:
         viewings = title.viewings.exclude(state=STATE.RECORDED)
-    title.state = StreamingTitle.State.MATCHED
-    title.media_type = media_type
-    title.source = Sources.TMDB.value
-    title.media_id = str(media_id)
-    title.candidates = []
+    matching.matched_as(title, found)
     title.save()
     _again(viewings)
 
@@ -154,6 +154,8 @@ def bring_back(title):
         raise NotAvailableError
     title.state = StreamingTitle.State.NEW
     title.media_type = title.source = title.media_id = ""
+    title.matched_title = title.image = ""
+    title.matched_year = None
     title.save()
     _again(title.viewings.filter(state=STATE.IGNORED))
 

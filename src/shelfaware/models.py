@@ -255,6 +255,10 @@ class StreamingTitle(models.Model):
     media_type = models.CharField(max_length=10, blank=True)
     source = models.CharField(max_length=20, blank=True)
     media_id = models.CharField(max_length=20, blank=True)
+    # As the catalogue shows it, to be checked against the name of the service.
+    matched_title = models.CharField(max_length=500, blank=True)
+    matched_year = models.PositiveSmallIntegerField(null=True, blank=True)
+    image = models.TextField(blank=True)
     # What the user can choose from while in review.
     candidates = models.JSONField(default=list, blank=True)
     updated_at = models.DateTimeField(auto_now=True)

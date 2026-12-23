@@ -402,6 +402,143 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/sync/batches/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the latest imports. */
+        get: operations["shelfaware_sync_batches_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/batches/{batch_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the import and its titles. */
+        get: operations["sync_batches_retrieve"];
+        put?: never;
+        post?: never;
+        /** @description Take the whole import back. */
+        delete: operations["sync_batches_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/batches/{batch_id}/confirm/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record what was recognised. */
+        post: operations["sync_batches_confirm_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/data/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Erase it all; what was recorded in the library stays. */
+        delete: operations["sync_data_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/files/netflix/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Read the file and start its import; the file itself is not kept. */
+        post: operations["sync_files_netflix_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/review/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the doubts and what is ignored. */
+        get: operations["sync_review_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/titles/{title_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Choose which title it is, ignore it or bring it back. */
+        post: operations["sync_titles_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/viewings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Say what to do with rewatches and episodes not found. */
+        post: operations["sync_viewings_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/tags/": {
         parameters: {
             query?: never;
@@ -495,6 +632,65 @@ export interface components {
             known: number;
             minutes: number;
         };
+        /** @description One import. */
+        Batch: {
+            id: number;
+            service: string;
+            origin: components["schemas"]["OriginEnum"];
+            stage: components["schemas"]["StageEnum"];
+            /** @description Empty while all is well. */
+            error: string;
+            /** Format: date-time */
+            created_at: string;
+            confirmed: boolean;
+            repeated: number;
+            invalid: number;
+            counts: components["schemas"]["Counts"];
+            progress: components["schemas"]["SyncProgress"];
+        };
+        /** @description One import and its titles. */
+        BatchDetail: {
+            id: number;
+            service: string;
+            origin: components["schemas"]["OriginEnum"];
+            stage: components["schemas"]["StageEnum"];
+            /** @description Empty while all is well. */
+            error: string;
+            /** Format: date-time */
+            created_at: string;
+            confirmed: boolean;
+            repeated: number;
+            invalid: number;
+            counts: components["schemas"]["Counts"];
+            progress: components["schemas"]["SyncProgress"];
+            titles: components["schemas"]["BatchTitle"][];
+        };
+        /** @description The imports, newest first. */
+        BatchList: {
+            results: components["schemas"]["Batch"][];
+        };
+        /** @description A title of an import, with its counts. */
+        BatchTitle: {
+            id: number;
+            name: string;
+            named_kind: components["schemas"]["NamedKindEnum"];
+            match: components["schemas"]["MatchEnum"];
+            media_type: string | null;
+            media_id: string | null;
+            matched_title: string;
+            matched_year: number | null;
+            image: string | null;
+            ready: number;
+            recorded: number;
+            present: number;
+            rewatch: number;
+            review: number;
+            unfinished: number;
+            ignored: number;
+            disabled: number;
+            /** @description The status in the library that recording will change. */
+            status_change: string | null;
+        };
         /** @description A month of Calendário. */
         Calendar: {
             /**
@@ -580,6 +776,15 @@ export interface components {
             colors: components["schemas"]["CoverColors"] | null;
             yamtrack_url: string;
         };
+        /** @description A title of the catalogue that a name may be. */
+        Candidate: {
+            media_type: components["schemas"]["MediaTypeEnum"];
+            media_id: string;
+            title: string;
+            original_title: string;
+            year: number | null;
+            image: string | null;
+        };
         /** @description Someone in the cast. */
         Cast: {
             name: string;
@@ -626,6 +831,21 @@ export interface components {
             tags: string[];
             next: components["schemas"]["NextStep"];
         };
+        /** @description Viewings of an import by what became of them. */
+        Counts: {
+            total: number;
+            ready: number;
+            recorded: number;
+            present: number;
+            rewatch: number;
+            review: number;
+            unfinished: number;
+            ignored: number;
+            disabled: number;
+            /** @description Of the ready ones. */
+            movies: number;
+            recorded_movies: number;
+        };
         /** @description Colours taken from a cover, used to draw the book spine. */
         CoverColors: {
             background: string;
@@ -669,6 +889,36 @@ export interface components {
             issues: number;
             pages: number;
             plays: number;
+        };
+        /** @description A date as written and as it would be read. */
+        DateExample: {
+            written: string;
+            date: string;
+        };
+        /** @description One way of reading the dates. */
+        DateOrder: {
+            value: components["schemas"]["DateOrderEnum"];
+            examples: components["schemas"]["DateExample"][];
+        };
+        /**
+         * @description * `dmy` - dmy
+         *     * `mdy` - mdy
+         * @enum {string}
+         */
+        DateOrderEnum: "dmy" | "mdy";
+        /** @description A title waiting for the user to say which it is. */
+        Doubt: {
+            id: number;
+            name: string;
+            named_kind: components["schemas"]["NamedKindEnum"];
+            match: components["schemas"]["MatchEnum"];
+            media_type: string | null;
+            media_id: string | null;
+            matched_title: string;
+            matched_year: number | null;
+            image: string | null;
+            amount: number;
+            candidates: components["schemas"]["Candidate"][];
         };
         /** @description An episode and the user's viewings of it, the latest first. */
         Episode: {
@@ -764,6 +1014,12 @@ export interface components {
          * @enum {string}
          */
         KindsEnum: "subscription" | "free" | "rent" | "buy";
+        /**
+         * @description * `pt-BR` - pt-BR
+         *     * `en` - en
+         * @enum {string}
+         */
+        LanguageEnum: "pt-BR" | "en";
         /** @description Response of the library endpoint. */
         Library: {
             results: components["schemas"]["Title"][];
@@ -798,6 +1054,14 @@ export interface components {
         ListMembership: {
             results: components["schemas"]["List"][];
         };
+        /**
+         * @description * `new` - new
+         *     * `matched` - matched
+         *     * `review` - review
+         *     * `ignored` - ignored
+         * @enum {string}
+         */
+        MatchEnum: "new" | "matched" | "review" | "ignored";
         /** @description The authenticated user. */
         Me: {
             readonly id: number;
@@ -885,6 +1149,19 @@ export interface components {
             /** @description Time spent, of what has a known duration. */
             minutes: number;
         };
+        /**
+         * @description * `movie` - movie
+         *     * `series` - series
+         *     * `unknown` - unknown
+         * @enum {string}
+         */
+        NamedKindEnum: "movie" | "series" | "unknown";
+        /**
+         * @description * `profiles` - profiles
+         *     * `date_order` - date_order
+         * @enum {string}
+         */
+        NeedsEnum: "profiles" | "date_order";
         /** @description The next episode still to air. */
         NextAiring: {
             season: number;
@@ -936,6 +1213,12 @@ export interface components {
             this_week: number | null;
             last_session: components["schemas"]["Session"] | null;
         };
+        /**
+         * @description * `file` - file
+         *     * `extension` - extension
+         * @enum {string}
+         */
+        OriginEnum: "file" | "extension";
         /** @description Viewings of an episode the provider no longer lists. */
         Orphan: {
             number: number;
@@ -1031,6 +1314,13 @@ export interface components {
              */
             today: string;
             week_start: components["schemas"]["WeekStartEnum"];
+        };
+        /** @description Everything that waits for an answer. */
+        Review: {
+            titles: components["schemas"]["Doubt"][];
+            episodes: components["schemas"]["TitleViewings"][];
+            rewatches: components["schemas"]["TitleViewings"][];
+            ignored: components["schemas"]["SyncTitle"][];
         };
         /** @description Days in a row with consumption. */
         Run: {
@@ -1132,6 +1422,16 @@ export interface components {
             minutes: number;
         };
         /**
+         * @description * `recognising` - recognising
+         *     * `preview` - preview
+         *     * `recording` - recording
+         *     * `done` - done
+         *     * `undoing` - undoing
+         *     * `undone` - undone
+         * @enum {string}
+         */
+        StageEnum: "recognising" | "preview" | "recording" | "done" | "undoing" | "undone";
+        /**
          * @description * `next` - next
          *     * `time_left` - time_left
          *     * `up_to_date` - up_to_date
@@ -1154,6 +1454,33 @@ export interface components {
          * @enum {string}
          */
         StatusEnum: "Completed" | "In progress" | "Planning" | "Paused" | "Dropped";
+        /** @description How far the job is. */
+        SyncProgress: {
+            done: number;
+            total: number;
+        };
+        /** @description A title as the service names it and what it was recognised as. */
+        SyncTitle: {
+            id: number;
+            name: string;
+            named_kind: components["schemas"]["NamedKindEnum"];
+            match: components["schemas"]["MatchEnum"];
+            media_type: string | null;
+            media_id: string | null;
+            matched_title: string;
+            matched_year: number | null;
+            image: string | null;
+        };
+        /** @description A viewing waiting for an answer. */
+        SyncViewing: {
+            id: number;
+            /** Format: date */
+            day: string;
+            season_name: string;
+            episode_name: string;
+            season: number | null;
+            episode: number | null;
+        };
         /** @description The user's tags. */
         TagList: {
             results: string[];
@@ -1190,6 +1517,19 @@ export interface components {
             favorite: boolean;
             tags: string[];
         };
+        /** @description Which title a name is, or that it is left out. */
+        TitleAnswer: {
+            action: components["schemas"]["TitleAnswerActionEnum"];
+            media_type?: components["schemas"]["MediaTypeEnum"];
+            media_id?: string;
+        };
+        /**
+         * @description * `choose` - choose
+         *     * `ignore` - ignore
+         *     * `restore` - restore
+         * @enum {string}
+         */
+        TitleAnswerActionEnum: "choose" | "ignore" | "restore";
         /** @description A related title, with what the user already has of it. */
         TitleCard: {
             media_type: components["schemas"]["MediaTypeEnum"];
@@ -1249,6 +1589,19 @@ export interface components {
             next_airing: components["schemas"]["NextAiring"] | null;
             next_part: components["schemas"]["NextPart"] | null;
         };
+        /** @description Viewings waiting under one title. */
+        TitleViewings: {
+            id: number;
+            name: string;
+            named_kind: components["schemas"]["NamedKindEnum"];
+            match: components["schemas"]["MatchEnum"];
+            media_type: string | null;
+            media_id: string | null;
+            matched_title: string;
+            matched_year: number | null;
+            image: string | null;
+            viewings: components["schemas"]["SyncViewing"][];
+        };
         /** @description Body of an undo. */
         Undo: {
             token: string;
@@ -1263,6 +1616,28 @@ export interface components {
             /** @description Recording it would be a rewatch. */
             seen: boolean;
         };
+        /** @description A history file of Netflix and what the user was asked about it. */
+        Upload: {
+            /** Format: uri */
+            file: string;
+            profiles?: string[];
+            date_order?: components["schemas"]["DateOrderEnum"];
+            /**
+             * @description The language of the app, used when the file does not show one.
+             *
+             *     * `pt-BR` - pt-BR
+             *     * `en` - en
+             */
+            language?: components["schemas"]["LanguageEnum"];
+        };
+        /** @description The import started, or what has to be said before. */
+        Uploaded: {
+            batch: components["schemas"]["Batch"] | null;
+            needs: (components["schemas"]["NeedsEnum"] | components["schemas"]["NullEnum"]) | null;
+            profiles: string[];
+            date_orders: components["schemas"]["DateOrder"][];
+            unreadable_lines: number[];
+        };
         /** @description One entry of a title: one viewing or playthrough. */
         Viewing: {
             id: number;
@@ -1276,6 +1651,30 @@ export interface components {
             end_date: string | null;
             notes: string;
         };
+        /** @description What to do with viewings in doubt. */
+        ViewingsAnswer: {
+            /**
+             * @description count and discard answer rewatches; episode and skip, episodes.
+             *
+             *     * `count` - count
+             *     * `discard` - discard
+             *     * `episode` - episode
+             *     * `skip` - skip
+             */
+            action: components["schemas"]["ViewingsAnswerActionEnum"];
+            /** @description Left out, every viewing waiting for this answer. */
+            ids?: number[];
+            season?: number;
+            episode?: number;
+        };
+        /**
+         * @description * `count` - count
+         *     * `discard` - discard
+         *     * `episode` - episode
+         *     * `skip` - skip
+         * @enum {string}
+         */
+        ViewingsAnswerActionEnum: "count" | "discard" | "episode" | "skip";
         /** @description When something was watched. Absent means now; null, an unknown date. */
         WatchDate: {
             /** Format: date-time */
@@ -2088,6 +2487,198 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Search"];
                 };
+            };
+        };
+    };
+    shelfaware_sync_batches_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchList"];
+                };
+            };
+        };
+    };
+    sync_batches_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchDetail"];
+                };
+            };
+        };
+    };
+    sync_batches_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sync_batches_confirm_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Batch"];
+                };
+            };
+        };
+    };
+    sync_data_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sync_files_netflix_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Upload"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Uploaded"];
+                };
+            };
+        };
+    };
+    sync_review_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
+                };
+            };
+        };
+    };
+    sync_titles_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                title_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TitleAnswer"];
+                "application/x-www-form-urlencoded": components["schemas"]["TitleAnswer"];
+                "multipart/form-data": components["schemas"]["TitleAnswer"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncTitle"];
+                };
+            };
+        };
+    };
+    sync_viewings_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ViewingsAnswer"];
+                "application/x-www-form-urlencoded": components["schemas"]["ViewingsAnswer"];
+                "multipart/form-data": components["schemas"]["ViewingsAnswer"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

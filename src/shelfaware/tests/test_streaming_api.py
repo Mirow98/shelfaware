@@ -1,0 +1,285 @@
+"""The endpoints of "Sincronização". Every title here is invented."""
+
+from datetime import timedelta
+from unittest.mock import patch
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client
+from django.utils import timezone
+
+from app.models import TV, Item, Movie, Status
+from shelfaware.models import StreamingTitle, StreamingViewing, SyncBatch
+from shelfaware.tests.streaming_base import StreamingTestCase
+
+API = "/api/shelfaware/v1/sync"
+
+
+def day(days_ago):
+    return (timezone.localdate() - timedelta(days=days_ago)).strftime("%d/%m/%Y")
+
+
+def csv_file(*rows, name="NetflixViewingHistory.csv"):
+    lines = "".join(f'"{title}","{when}"\n' for title, when in rows)
+    return SimpleUploadedFile(name, f"Title,Date\n{lines}".encode())
+
+
+class ApiTestCase(StreamingTestCase):
+    def setUp(self):
+        super().setUp()
+        patcher = patch("shelfaware.streaming.processing.reload_calendar")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.catalogue.movie(1, "Filme Raro", year=2001)
+        self.catalogue.movie(2, "Retorno", year=1990)
+        self.catalogue.movie(3, "Retorno", year=2020)
+        self.catalogue.show(10, "Escuro", {1: ["Um", "Dois"]})
+        self.client = Client()
+        self.client.force_login(self.user)
+
+    def upload(self, *rows, client=None, **data):
+        with self.captureOnCommitCallbacks(execute=True):
+            return (client or self.client).post(
+                f"{API}/files/netflix/",
+                {"file": csv_file(*rows), **data},
+            )
+
+    def imported(self, *rows):
+        batch_id = self.upload(*rows).json()["batch"]["id"]
+        return self.batch(batch_id)
+
+    def batch(self, batch_id):
+        return self.client.get(f"{API}/batches/{batch_id}/").json()
+
+    def post(self, path, data=None, client=None):
+        with self.captureOnCommitCallbacks(execute=True):
+            return (client or self.client).post(
+                f"{API}/{path}",
+                data or {},
+                content_type="application/json",
+            )
+
+
+class UploadTests(ApiTestCase):
+    def test_a_file_becomes_a_preview(self):
+        response = self.upload(("Filme Raro", day(5)), ("Retorno", day(4)))
+
+        self.assertEqual(response.status_code, 201)
+        batch = self.batch(response.json()["batch"]["id"])
+        self.assertEqual(batch["stage"], "preview")
+        self.assertEqual(
+            (batch["counts"]["ready"], batch["counts"]["movies"]),
+            (1, 1),
+        )
+        self.assertEqual(batch["counts"]["review"], 1)
+        self.assertEqual(batch["progress"], {"done": 2, "total": 2})
+        rare = next(t for t in batch["titles"] if t["name"] == "Filme Raro")
+        self.assertEqual(
+            (rare["matched_title"], rare["matched_year"], rare["ready"]),
+            ("Filme Raro", 2001, 1),
+        )
+        self.assertFalse(Movie.objects.exists())
+
+    def test_the_labels_of_the_file_give_its_language(self):
+        self.upload(("Escuro: Temporada 1: Um", day(5)), language="en")
+
+        self.assertEqual(SyncBatch.objects.get().language, "pt-BR")
+
+    def test_without_labels_the_language_of_the_app_is_used(self):
+        self.upload(("Filme Raro", day(5)), language="pt-BR")
+
+        self.assertEqual(SyncBatch.objects.get().language, "pt-BR")
+
+    def test_a_wrong_file_stores_nothing(self):
+        for content, reason in ((b"PK\x03\x04", "zip"), (b"a,b\n1,2\n", "format")):
+            response = self.client.post(
+                f"{API}/files/netflix/",
+                {"file": SimpleUploadedFile("x", content)},
+            )
+
+            self.assertEqual(response.status_code, 400)
+            self.assertEqual(response.json(), {"detail": reason})
+        self.assertFalse(SyncBatch.objects.exists())
+
+    def test_asks_for_the_order_of_the_dates_and_takes_the_answer(self):
+        rows = (("Filme Raro", "03/04/2025"),)
+
+        asked = self.upload(*rows).json()
+
+        self.assertEqual(asked["needs"], "date_order")
+        self.assertEqual([one["value"] for one in asked["date_orders"]], ["dmy", "mdy"])
+        self.assertFalse(SyncBatch.objects.exists())
+        self.upload(*rows, date_order="mdy")
+        self.assertEqual(
+            StreamingViewing.objects.get().day.isoformat(),
+            "2025-03-04",
+        )
+
+
+class ConfirmAndUndoTests(ApiTestCase):
+    def test_confirming_records_and_undoing_takes_it_back(self):
+        batch = self.imported(("Filme Raro", day(5)))
+
+        confirmed = self.post(f"batches/{batch['id']}/confirm/")
+
+        # The answer comes before the job; the screen follows its progress.
+        self.assertEqual(confirmed.json()["stage"], "recording")
+        self.assertEqual(self.batch(batch["id"])["stage"], "done")
+        self.assertEqual(Movie.objects.count(), 1)
+        self.assertEqual(
+            self.post(f"batches/{batch['id']}/confirm/").status_code,
+            409,
+        )
+
+        undone = self.client.delete(f"{API}/batches/{batch['id']}/")
+
+        self.assertEqual(undone.json(), {"kept": 0})
+        self.assertFalse(Movie.objects.exists())
+        self.assertEqual(self.batch(batch["id"])["stage"], "undone")
+        self.assertEqual(
+            self.client.delete(f"{API}/batches/{batch['id']}/").status_code,
+            409,
+        )
+
+    def test_the_preview_says_which_statuses_will_change(self):
+        item = Item.objects.create(
+            media_id="10",
+            source="tmdb",
+            media_type="tv",
+            title="Escuro",
+            image="none",
+        )
+        TV.objects.bulk_create(
+            [TV(item=item, user=self.user, status=Status.PLANNING.value)],
+        )
+
+        batch = self.imported(("Escuro: Temporada 1: Um", day(-0)))
+
+        self.assertEqual(batch["titles"][0]["status_change"], "Planning")
+
+
+class ReviewTests(ApiTestCase):
+    def test_choosing_resolves_every_viewing_of_the_name(self):
+        batch = self.imported(("Retorno", day(40)), ("Retorno", day(5)))
+        review = self.client.get(f"{API}/review/").json()
+        doubt = review["titles"][0]
+        self.assertEqual((doubt["name"], doubt["amount"]), ("Retorno", 2))
+        self.assertEqual([c["year"] for c in doubt["candidates"]], [1990, 2020])
+
+        answer = self.post(
+            f"titles/{doubt['id']}/",
+            {"action": "choose", "media_type": "movie", "media_id": "3"},
+        )
+
+        self.assertEqual(answer.json()["matched_year"], 2020)
+        counts = self.batch(batch["id"])["counts"]
+        self.assertEqual((counts["ready"], counts["rewatch"]), (1, 1))
+        rewatches = self.client.get(f"{API}/review/").json()["rewatches"]
+        self.assertEqual(len(rewatches[0]["viewings"]), 1)
+
+        self.assertEqual(
+            self.post("viewings/", {"action": "count"}).status_code,
+            204,
+        )
+        self.post(f"batches/{batch['id']}/confirm/")
+        self.assertEqual(Movie.objects.count(), 2)
+
+    def test_choosing_an_id_that_does_not_exist_changes_nothing(self):
+        self.imported(("Retorno", day(5)))
+        title = StreamingTitle.objects.get()
+        self.catalogue.down = True
+
+        response = self.post(
+            f"titles/{title.pk}/",
+            {"action": "choose", "media_type": "movie", "media_id": "999"},
+        )
+
+        self.assertEqual(response.status_code, 503)
+        title.refresh_from_db()
+        self.assertEqual(title.state, "review")
+
+    def test_ignoring_and_bringing_back(self):
+        self.imported(("Retorno", day(5)))
+        title = StreamingTitle.objects.get()
+
+        self.post(f"titles/{title.pk}/", {"action": "ignore"})
+        ignored = self.client.get(f"{API}/review/").json()["ignored"]
+        self.assertEqual([one["name"] for one in ignored], ["Retorno"])
+
+        self.post(f"titles/{title.pk}/", {"action": "restore"})
+        self.assertEqual(
+            len(self.client.get(f"{API}/review/").json()["titles"]),
+            1,
+        )
+
+    def test_saying_which_episode_it_was(self):
+        self.imported(("Escuro: Temporada 1: Nome Trocado", day(5)))
+        found = self.client.get(f"{API}/review/").json()["episodes"][0]
+        viewing = found["viewings"][0]
+        self.assertEqual(viewing["episode_name"], "Nome Trocado")
+
+        self.post(
+            "viewings/",
+            {"action": "episode", "ids": [viewing["id"]], "season": 1, "episode": 2},
+        )
+
+        self.assertEqual(self.client.get(f"{API}/review/").json()["episodes"], [])
+        self.assertEqual(StreamingViewing.objects.get().state, "ready")
+
+    def test_answers_that_miss_something_are_refused(self):
+        title_id = 1
+        self.assertEqual(
+            self.post("viewings/", {"action": "episode"}).status_code,
+            400,
+        )
+        self.imported(("Retorno", day(5)))
+        title_id = StreamingTitle.objects.get().pk
+        self.assertEqual(
+            self.post(f"titles/{title_id}/", {"action": "choose"}).status_code,
+            400,
+        )
+
+
+class OwnershipTests(ApiTestCase):
+    def test_nobody_sees_or_touches_what_is_of_another(self):
+        batch = self.imported(("Filme Raro", day(5)), ("Retorno", day(4)))
+        title = StreamingTitle.objects.get(name="Retorno")
+        stranger = Client()
+        stranger.force_login(self.other)
+        url = f"{API}/batches/{batch['id']}/"
+
+        self.assertEqual(stranger.get(f"{API}/batches/").json(), {"results": []})
+        self.assertEqual(stranger.get(url).status_code, 404)
+        self.assertEqual(stranger.delete(url).status_code, 404)
+        self.assertEqual(
+            self.post(f"batches/{batch['id']}/confirm/", client=stranger).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.post(
+                f"titles/{title.pk}/",
+                {"action": "ignore"},
+                client=stranger,
+            ).status_code,
+            404,
+        )
+        self.assertEqual(stranger.get(f"{API}/review/").json()["titles"], [])
+        ids = list(StreamingViewing.objects.values_list("pk", flat=True))
+        self.post("viewings/", {"action": "skip", "ids": ids}, client=stranger)
+        stranger.delete(f"{API}/data/")
+
+        self.assertEqual(StreamingViewing.objects.count(), 2)
+        self.assertEqual(self.batch(batch["id"])["counts"]["ready"], 1)
+
+    def test_logged_out_gets_an_error_and_not_the_login_page(self):
+        for path in ("batches/", "review/"):
+            self.assertIn(Client().get(f"{API}/{path}").status_code, (401, 403))
+
+    def test_erasing_keeps_the_library(self):
+        batch = self.imported(("Filme Raro", day(5)))
+        self.post(f"batches/{batch['id']}/confirm/")
+
+        self.assertEqual(self.client.delete(f"{API}/data/").status_code, 204)
+
+        self.assertFalse(SyncBatch.objects.exists())
+        self.assertFalse(StreamingTitle.objects.exists())
+        self.assertEqual(Movie.objects.count(), 1)

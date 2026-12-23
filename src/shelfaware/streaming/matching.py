@@ -30,12 +30,27 @@ LIMITED = ("minisserie", "miniserie", "limited series")
 NUMBERED = re.compile(r"(?:episodio|episode|capitulo|chapter) (\d+)")
 
 
-def _match(media_type, media_id):
-    return {
-        "media_type": media_type,
-        "source": Sources.TMDB.value,
-        "media_id": str(media_id),
-    }
+# What a title keeps of the one it was recognised as.
+MATCH_FIELDS = (
+    "media_type",
+    "source",
+    "media_id",
+    "matched_title",
+    "matched_year",
+    "image",
+)
+
+
+def matched_as(row, found):
+    """Set on a title the one of the catalogue it is, without saving."""
+    row.state = StreamingTitle.State.MATCHED
+    row.media_type = found["media_type"]
+    row.source = found["source"]
+    row.media_id = found["media_id"]
+    row.matched_title = found["title"][:500]
+    row.matched_year = found["year"]
+    row.image = found["image"] or ""
+    row.candidates = []
 
 
 class Library:
@@ -49,17 +64,24 @@ class Library:
             rows = model.objects.filter(
                 user=user,
                 item__source=Sources.TMDB.value,
-            ).values_list("item__media_id", "item__title")
-            for media_id, title in rows:
-                found = self.by_name.setdefault((media_type, names.key(title)), set())
-                found.add(media_id)
+            ).values_list("item__media_id", "item__title", "item__image")
+            for media_id, title, image in rows:
+                same = self.by_name.setdefault((media_type, names.key(title)), {})
+                same[media_id] = {
+                    "media_type": media_type,
+                    "source": Sources.TMDB.value,
+                    "media_id": media_id,
+                    "title": title,
+                    "year": None,
+                    "image": image,
+                }
 
     def find(self, types, key):
         """Return the titles of these types with this name."""
         return [
-            (media_type, media_id)
+            title
             for media_type in types
-            for media_id in self.by_name.get((media_type, key), ())
+            for title in self.by_name.get((media_type, key), {}).values()
         ]
 
 
@@ -151,9 +173,8 @@ def recognise(row, library, language):
     before = _remembered(row)
     if before:
         row.state = before.state
-        row.media_type = before.media_type
-        row.source = before.source
-        row.media_id = before.media_id
+        for name in MATCH_FIELDS:
+            setattr(row, name, getattr(before, name))
         row.save()
         return
 
@@ -161,10 +182,11 @@ def recognise(row, library, language):
     found = None
     mine = library.find(types, row.key)
     if len(mine) == 1:
-        media_type, media_id = mine[0]
-        year = _release_year(media_type, media_id) if row.year else None
+        year = None
+        if row.year:
+            year = _release_year(mine[0]["media_type"], mine[0]["media_id"])
         if not year or abs(year - row.year) <= 1:
-            found = _match(media_type, media_id)
+            found = mine[0] | {"year": year}
 
     candidates = []
     if not found:
@@ -173,11 +195,7 @@ def recognise(row, library, language):
         found = _as_an_episode(row, language)
 
     if found:
-        row.state = StreamingTitle.State.MATCHED
-        row.media_type = found["media_type"]
-        row.source = found["source"]
-        row.media_id = found["media_id"]
-        row.candidates = []
+        matched_as(row, found)
     else:
         row.state = StreamingTitle.State.REVIEW
         row.candidates = candidates

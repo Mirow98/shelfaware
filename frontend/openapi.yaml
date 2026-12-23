@@ -1035,6 +1035,191 @@ paths:
               schema:
                 $ref: '#/components/schemas/Search'
           description: ''
+  /api/shelfaware/v1/sync/batches/:
+    get:
+      operationId: shelfaware_sync_batches_list
+      description: Return the latest imports.
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchList'
+          description: ''
+  /api/shelfaware/v1/sync/batches/{batch_id}/:
+    get:
+      operationId: sync_batches_retrieve
+      description: Return the import and its titles.
+      parameters:
+      - in: path
+        name: batch_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchDetail'
+          description: ''
+    delete:
+      operationId: sync_batches_destroy
+      description: Take the whole import back.
+      parameters:
+      - in: path
+        name: batch_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/shelfaware/v1/sync/batches/{batch_id}/confirm/:
+    post:
+      operationId: sync_batches_confirm_create
+      description: Record what was recognised.
+      parameters:
+      - in: path
+        name: batch_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Batch'
+          description: ''
+  /api/shelfaware/v1/sync/data/:
+    delete:
+      operationId: sync_data_destroy
+      description: Erase it all; what was recorded in the library stays.
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/shelfaware/v1/sync/files/netflix/:
+    post:
+      operationId: sync_files_netflix_create
+      description: Read the file and start its import; the file itself is not kept.
+      tags:
+      - sync
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Upload'
+        required: true
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Uploaded'
+          description: ''
+  /api/shelfaware/v1/sync/review/:
+    get:
+      operationId: sync_review_retrieve
+      description: Return the doubts and what is ignored.
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+          description: ''
+  /api/shelfaware/v1/sync/titles/{title_id}/:
+    post:
+      operationId: sync_titles_create
+      description: Choose which title it is, ignore it or bring it back.
+      parameters:
+      - in: path
+        name: title_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - sync
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TitleAnswer'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TitleAnswer'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TitleAnswer'
+        required: true
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SyncTitle'
+          description: ''
+  /api/shelfaware/v1/sync/viewings/:
+    post:
+      operationId: sync_viewings_create
+      description: Say what to do with rewatches and episodes not found.
+      tags:
+      - sync
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ViewingsAnswer'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ViewingsAnswer'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ViewingsAnswer'
+        required: true
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/shelfaware/v1/tags/:
     get:
       operationId: tags_retrieve
@@ -1203,6 +1388,166 @@ components:
       - known
       - minutes
       - planned
+    Batch:
+      type: object
+      description: One import.
+      properties:
+        id:
+          type: integer
+        service:
+          type: string
+        origin:
+          $ref: '#/components/schemas/OriginEnum'
+        stage:
+          $ref: '#/components/schemas/StageEnum'
+        error:
+          type: string
+          description: Empty while all is well.
+        created_at:
+          type: string
+          format: date-time
+        confirmed:
+          type: boolean
+        repeated:
+          type: integer
+        invalid:
+          type: integer
+        counts:
+          $ref: '#/components/schemas/Counts'
+        progress:
+          $ref: '#/components/schemas/SyncProgress'
+      required:
+      - confirmed
+      - counts
+      - created_at
+      - error
+      - id
+      - invalid
+      - origin
+      - progress
+      - repeated
+      - service
+      - stage
+    BatchDetail:
+      type: object
+      description: One import and its titles.
+      properties:
+        id:
+          type: integer
+        service:
+          type: string
+        origin:
+          $ref: '#/components/schemas/OriginEnum'
+        stage:
+          $ref: '#/components/schemas/StageEnum'
+        error:
+          type: string
+          description: Empty while all is well.
+        created_at:
+          type: string
+          format: date-time
+        confirmed:
+          type: boolean
+        repeated:
+          type: integer
+        invalid:
+          type: integer
+        counts:
+          $ref: '#/components/schemas/Counts'
+        progress:
+          $ref: '#/components/schemas/SyncProgress'
+        titles:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchTitle'
+      required:
+      - confirmed
+      - counts
+      - created_at
+      - error
+      - id
+      - invalid
+      - origin
+      - progress
+      - repeated
+      - service
+      - stage
+      - titles
+    BatchList:
+      type: object
+      description: The imports, newest first.
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Batch'
+      required:
+      - results
+    BatchTitle:
+      type: object
+      description: A title of an import, with its counts.
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        named_kind:
+          $ref: '#/components/schemas/NamedKindEnum'
+        match:
+          $ref: '#/components/schemas/MatchEnum'
+        media_type:
+          type: string
+          nullable: true
+        media_id:
+          type: string
+          nullable: true
+        matched_title:
+          type: string
+        matched_year:
+          type: integer
+          nullable: true
+        image:
+          type: string
+          nullable: true
+        ready:
+          type: integer
+        recorded:
+          type: integer
+        present:
+          type: integer
+        rewatch:
+          type: integer
+        review:
+          type: integer
+        unfinished:
+          type: integer
+        ignored:
+          type: integer
+        disabled:
+          type: integer
+        status_change:
+          type: string
+          nullable: true
+          description: The status in the library that recording will change.
+      required:
+      - disabled
+      - id
+      - ignored
+      - image
+      - match
+      - matched_title
+      - matched_year
+      - media_id
+      - media_type
+      - name
+      - named_kind
+      - present
+      - ready
+      - recorded
+      - review
+      - rewatch
+      - status_change
+      - unfinished
     Calendar:
       type: object
       description: A month of Calendário.
@@ -1388,6 +1733,31 @@ components:
       - source
       - title
       - yamtrack_url
+    Candidate:
+      type: object
+      description: A title of the catalogue that a name may be.
+      properties:
+        media_type:
+          $ref: '#/components/schemas/MediaTypeEnum'
+        media_id:
+          type: string
+        title:
+          type: string
+        original_title:
+          type: string
+        year:
+          type: integer
+          nullable: true
+        image:
+          type: string
+          nullable: true
+      required:
+      - image
+      - media_id
+      - media_type
+      - original_title
+      - title
+      - year
     Cast:
       type: object
       description: Someone in the cast.
@@ -1503,6 +1873,45 @@ components:
       - tags
       - title
       - yamtrack_url
+    Counts:
+      type: object
+      description: Viewings of an import by what became of them.
+      properties:
+        total:
+          type: integer
+        ready:
+          type: integer
+        recorded:
+          type: integer
+        present:
+          type: integer
+        rewatch:
+          type: integer
+        review:
+          type: integer
+        unfinished:
+          type: integer
+        ignored:
+          type: integer
+        disabled:
+          type: integer
+        movies:
+          type: integer
+          description: Of the ready ones.
+        recorded_movies:
+          type: integer
+      required:
+      - disabled
+      - ignored
+      - movies
+      - present
+      - ready
+      - recorded
+      - recorded_movies
+      - review
+      - rewatch
+      - total
+      - unfinished
     CoverColors:
       type: object
       description: Colours taken from a cover, used to draw the book spine.
@@ -1626,6 +2035,82 @@ components:
       - pages
       - plays
       - series_finished
+    DateExample:
+      type: object
+      description: A date as written and as it would be read.
+      properties:
+        written:
+          type: string
+        date:
+          type: string
+      required:
+      - date
+      - written
+    DateOrder:
+      type: object
+      description: One way of reading the dates.
+      properties:
+        value:
+          $ref: '#/components/schemas/DateOrderEnum'
+        examples:
+          type: array
+          items:
+            $ref: '#/components/schemas/DateExample'
+      required:
+      - examples
+      - value
+    DateOrderEnum:
+      enum:
+      - dmy
+      - mdy
+      type: string
+      description: |-
+        * `dmy` - dmy
+        * `mdy` - mdy
+    Doubt:
+      type: object
+      description: A title waiting for the user to say which it is.
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        named_kind:
+          $ref: '#/components/schemas/NamedKindEnum'
+        match:
+          $ref: '#/components/schemas/MatchEnum'
+        media_type:
+          type: string
+          nullable: true
+        media_id:
+          type: string
+          nullable: true
+        matched_title:
+          type: string
+        matched_year:
+          type: integer
+          nullable: true
+        image:
+          type: string
+          nullable: true
+        amount:
+          type: integer
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/Candidate'
+      required:
+      - amount
+      - candidates
+      - id
+      - image
+      - match
+      - matched_title
+      - matched_year
+      - media_id
+      - media_type
+      - name
+      - named_kind
     Episode:
       type: object
       description: An episode and the user's viewings of it, the latest first.
@@ -1847,6 +2332,14 @@ components:
         * `free` - free
         * `rent` - rent
         * `buy` - buy
+    LanguageEnum:
+      enum:
+      - pt-BR
+      - en
+      type: string
+      description: |-
+        * `pt-BR` - pt-BR
+        * `en` - en
     Library:
       type: object
       description: Response of the library endpoint.
@@ -1929,6 +2422,18 @@ components:
             $ref: '#/components/schemas/List'
       required:
       - results
+    MatchEnum:
+      enum:
+      - new
+      - matched
+      - review
+      - ignored
+      type: string
+      description: |-
+        * `new` - new
+        * `matched` - matched
+        * `review` - review
+        * `ignored` - ignored
     Me:
       type: object
       description: The authenticated user.
@@ -2103,6 +2608,24 @@ components:
       - amount
       - media_type
       - minutes
+    NamedKindEnum:
+      enum:
+      - movie
+      - series
+      - unknown
+      type: string
+      description: |-
+        * `movie` - movie
+        * `series` - series
+        * `unknown` - unknown
+    NeedsEnum:
+      enum:
+      - profiles
+      - date_order
+      type: string
+      description: |-
+        * `profiles` - profiles
+        * `date_order` - date_order
     NextAiring:
       type: object
       description: The next episode still to air.
@@ -2229,6 +2752,14 @@ components:
       - this_week
       - times
       - watched
+    OriginEnum:
+      enum:
+      - file
+      - extension
+      type: string
+      description: |-
+        * `file` - file
+        * `extension` - extension
     Orphan:
       type: object
       description: Viewings of an episode the provider no longer lists.
@@ -2420,6 +2951,31 @@ components:
       - results
       - today
       - week_start
+    Review:
+      type: object
+      description: Everything that waits for an answer.
+      properties:
+        titles:
+          type: array
+          items:
+            $ref: '#/components/schemas/Doubt'
+        episodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/TitleViewings'
+        rewatches:
+          type: array
+          items:
+            $ref: '#/components/schemas/TitleViewings'
+        ignored:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncTitle'
+      required:
+      - episodes
+      - ignored
+      - rewatches
+      - titles
     Run:
       type: object
       description: Days in a row with consumption.
@@ -2656,6 +3212,22 @@ components:
       required:
       - date
       - minutes
+    StageEnum:
+      enum:
+      - recognising
+      - preview
+      - recording
+      - done
+      - undoing
+      - undone
+      type: string
+      description: |-
+        * `recognising` - recognising
+        * `preview` - preview
+        * `recording` - recording
+        * `done` - done
+        * `undoing` - undoing
+        * `undone` - undone
     StateEnum:
       enum:
       - next
@@ -2695,6 +3267,79 @@ components:
         * `Planning` - Planning
         * `Paused` - Paused
         * `Dropped` - Dropped
+    SyncProgress:
+      type: object
+      description: How far the job is.
+      properties:
+        done:
+          type: integer
+        total:
+          type: integer
+      required:
+      - done
+      - total
+    SyncTitle:
+      type: object
+      description: A title as the service names it and what it was recognised as.
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        named_kind:
+          $ref: '#/components/schemas/NamedKindEnum'
+        match:
+          $ref: '#/components/schemas/MatchEnum'
+        media_type:
+          type: string
+          nullable: true
+        media_id:
+          type: string
+          nullable: true
+        matched_title:
+          type: string
+        matched_year:
+          type: integer
+          nullable: true
+        image:
+          type: string
+          nullable: true
+      required:
+      - id
+      - image
+      - match
+      - matched_title
+      - matched_year
+      - media_id
+      - media_type
+      - name
+      - named_kind
+    SyncViewing:
+      type: object
+      description: A viewing waiting for an answer.
+      properties:
+        id:
+          type: integer
+        day:
+          type: string
+          format: date
+        season_name:
+          type: string
+        episode_name:
+          type: string
+        season:
+          type: integer
+          nullable: true
+        episode:
+          type: integer
+          nullable: true
+      required:
+      - day
+      - episode
+      - episode_name
+      - id
+      - season
+      - season_name
     TagList:
       type: object
       description: The user's tags.
@@ -2790,6 +3435,30 @@ components:
       - tags
       - title
       - yamtrack_url
+    TitleAnswer:
+      type: object
+      description: Which title a name is, or that it is left out.
+      properties:
+        action:
+          $ref: '#/components/schemas/TitleAnswerActionEnum'
+        media_type:
+          $ref: '#/components/schemas/MediaTypeEnum'
+        media_id:
+          type: string
+          maxLength: 20
+          pattern: ^[0-9]+$
+      required:
+      - action
+    TitleAnswerActionEnum:
+      enum:
+      - choose
+      - ignore
+      - restore
+      type: string
+      description: |-
+        * `choose` - choose
+        * `ignore` - ignore
+        * `restore` - restore
     TitleCard:
       type: object
       description: A related title, with what the user already has of it.
@@ -2998,6 +3667,47 @@ components:
       - time_to_beat
       - title
       - up_next
+    TitleViewings:
+      type: object
+      description: Viewings waiting under one title.
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        named_kind:
+          $ref: '#/components/schemas/NamedKindEnum'
+        match:
+          $ref: '#/components/schemas/MatchEnum'
+        media_type:
+          type: string
+          nullable: true
+        media_id:
+          type: string
+          nullable: true
+        matched_title:
+          type: string
+        matched_year:
+          type: integer
+          nullable: true
+        image:
+          type: string
+          nullable: true
+        viewings:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncViewing'
+      required:
+      - id
+      - image
+      - match
+      - matched_title
+      - matched_year
+      - media_id
+      - media_type
+      - name
+      - named_kind
+      - viewings
     Undo:
       type: object
       description: Body of an undo.
@@ -3031,6 +3741,62 @@ components:
       - season
       - seen
       - title
+    Upload:
+      type: object
+      description: A history file of Netflix and what the user was asked about it.
+      properties:
+        file:
+          type: string
+          format: uri
+        profiles:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+          maxItems: 20
+        date_order:
+          $ref: '#/components/schemas/DateOrderEnum'
+        language:
+          allOf:
+          - $ref: '#/components/schemas/LanguageEnum'
+          description: |-
+            The language of the app, used when the file does not show one.
+
+            * `pt-BR` - pt-BR
+            * `en` - en
+      required:
+      - file
+    Uploaded:
+      type: object
+      description: The import started, or what has to be said before.
+      properties:
+        batch:
+          allOf:
+          - $ref: '#/components/schemas/Batch'
+          nullable: true
+        needs:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/NeedsEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        profiles:
+          type: array
+          items:
+            type: string
+        date_orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/DateOrder'
+        unreadable_lines:
+          type: array
+          items:
+            type: integer
+      required:
+      - batch
+      - date_orders
+      - needs
+      - profiles
+      - unreadable_lines
     Viewing:
       type: object
       description: 'One entry of a title: one viewing or playthrough.'
@@ -3063,6 +3829,48 @@ components:
       - score
       - start_date
       - status
+    ViewingsAnswer:
+      type: object
+      description: What to do with viewings in doubt.
+      properties:
+        action:
+          allOf:
+          - $ref: '#/components/schemas/ViewingsAnswerActionEnum'
+          description: |-
+            count and discard answer rewatches; episode and skip, episodes.
+
+            * `count` - count
+            * `discard` - discard
+            * `episode` - episode
+            * `skip` - skip
+        ids:
+          type: array
+          items:
+            type: integer
+          description: Left out, every viewing waiting for this answer.
+          maxItems: 5000
+        season:
+          type: integer
+          maximum: 1000
+          minimum: 0
+        episode:
+          type: integer
+          maximum: 100000
+          minimum: 1
+      required:
+      - action
+    ViewingsAnswerActionEnum:
+      enum:
+      - count
+      - discard
+      - episode
+      - skip
+      type: string
+      description: |-
+        * `count` - count
+        * `discard` - discard
+        * `episode` - episode
+        * `skip` - skip
     WatchDate:
       type: object
       description: When something was watched. Absent means now; null, an unknown

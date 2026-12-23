@@ -34,6 +34,7 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "0.1.0",
     "SERVE_INCLUDE_SCHEMA": False,
     "SCHEMA_PATH_PREFIX": "/api/shelfaware/v[0-9]+",
+    "ENUM_NAME_OVERRIDES": {"DateOrderEnum": "shelfaware.api.sync.DATE_ORDERS"},
 }
 
 # As páginas de login do Yamtrack continuam funcionando ao lado da API headless.

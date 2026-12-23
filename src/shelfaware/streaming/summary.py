@@ -1,0 +1,191 @@
+"""What the screen of an import shows. Nothing here changes anything."""
+
+from django.apps import apps
+from django.db.models import Count, Max, Q
+
+from app.models import MediaTypes, Sources, Status
+from shelfaware import actions
+from shelfaware.models import StreamingTitle, StreamingViewing, SyncBatch
+
+STATE = StreamingViewing.State
+# Under a title in doubt they wait for the user, not for the job.
+WAITING = Q(state=STATE.PENDING, title__state=StreamingTitle.State.REVIEW)
+# The groups the screen counts viewings in.
+COUNTED = {
+    "ready": Q(state__in=(STATE.READY, STATE.AGAIN)),
+    "recorded": Q(state=STATE.RECORDED),
+    "present": Q(state=STATE.PRESENT),
+    "rewatch": Q(state=STATE.REWATCH),
+    "review": Q(state=STATE.REVIEW) | WAITING,
+    "unfinished": Q(state=STATE.UNFINISHED),
+    "ignored": Q(state=STATE.IGNORED),
+    "disabled": Q(state=STATE.DISABLED),
+}
+MOVIES = Q(title__kind=StreamingTitle.Kind.MOVIE) | Q(
+    media_type=MediaTypes.MOVIE.value,
+)
+
+
+def _counts(viewings):
+    wanted = {name: Count("id", filter=query) for name, query in COUNTED.items()}
+    wanted["total"] = Count("id")
+    wanted["movies"] = Count("id", filter=COUNTED["ready"] & MOVIES)
+    wanted["recorded_movies"] = Count("id", filter=COUNTED["recorded"] & MOVIES)
+    return viewings.aggregate(**wanted)
+
+
+def _progress(batch, counts):
+    """Say how far the job is, in viewings it has dealt with."""
+    if batch.state == SyncBatch.State.RECOGNISING:
+        left = batch.viewings.filter(state=STATE.PENDING).exclude(WAITING).count()
+    elif batch.state == SyncBatch.State.RECORDING:
+        left = counts["ready"]
+    else:
+        left = 0
+    return {"done": counts["total"] - left, "total": counts["total"]}
+
+
+def batch_summary(batch):
+    """Return the state of an import and how many viewings are in each group."""
+    counts = _counts(batch.viewings.all())
+    return {
+        "id": batch.pk,
+        "service": batch.service,
+        "origin": batch.origin,
+        "stage": batch.state,
+        "error": batch.error,
+        "created_at": batch.created_at,
+        "confirmed": batch.confirmed_at is not None,
+        "repeated": batch.repeated,
+        "invalid": batch.invalid,
+        "counts": counts,
+        "progress": _progress(batch, counts),
+    }
+
+
+def title_data(title):
+    """Return a title as the service names it and what it was recognised as."""
+    return {
+        "id": title.pk,
+        "name": title.name,
+        "named_kind": title.kind,
+        "match": title.state,
+        "media_type": title.media_type or None,
+        "media_id": title.media_id or None,
+        "matched_title": title.matched_title,
+        "matched_year": title.matched_year,
+        "image": title.image or None,
+    }
+
+
+def _status_change(user, latest):
+    """Return the status a title of the library will leave, if it will."""
+    media_type = latest["media_type"]
+    if not media_type:
+        return None
+    source = (
+        Sources.MAL.value
+        if media_type == MediaTypes.ANIME.value
+        else Sources.TMDB.value
+    )
+    entry = (
+        apps.get_model("app", media_type)
+        .objects.filter(
+            user=user,
+            item__media_id=latest["media_id"],
+            item__source=source,
+        )
+        .order_by("-created_at", "-id")
+        .first()
+    )
+    unchanging = entry is None or entry.status == Status.COMPLETED.value
+    if unchanging or not actions.moves_status(entry, latest["watched_at"]):
+        return None
+    return entry.status
+
+
+def batch_titles(batch):
+    """Return every title of an import with its counts, in alphabetical order."""
+    rows = batch.viewings.values("title_id").annotate(
+        **{name: Count("id", filter=query) for name, query in COUNTED.items()},
+    )
+    counts = {row.pop("title_id"): row for row in rows.order_by("title_id")}
+    # What the latest viewing to be recorded of each title points at.
+    latest = {}
+    ready = batch.viewings.filter(COUNTED["ready"]).values("title_id")
+    newest = dict(
+        ready.annotate(newest=Max("watched_at"))
+        .order_by("title_id")
+        .values_list("title_id", "newest"),
+    )
+    for viewing in batch.viewings.filter(COUNTED["ready"]).values(
+        "title_id",
+        "media_type",
+        "media_id",
+        "watched_at",
+    ):
+        if viewing["watched_at"] == newest[viewing["title_id"]]:
+            latest[viewing["title_id"]] = viewing
+
+    titles = StreamingTitle.objects.filter(pk__in=counts).order_by("key", "id")
+    return [
+        title_data(title)
+        | counts[title.pk]
+        | {
+            "status_change": _status_change(batch.user, latest[title.pk])
+            if title.pk in latest
+            else None,
+        }
+        for title in titles
+    ]
+
+
+def _viewing(row):
+    return {
+        "id": row.pk,
+        "day": row.day,
+        "season_name": row.season_name,
+        "episode_name": row.episode_name,
+        "season": row.season_number,
+        "episode": row.episode_number,
+    }
+
+
+def _with_viewings(viewings):
+    """Group viewings under their titles, the ones with most first."""
+    groups = {}
+    for row in viewings.select_related("title").order_by("watched_at", "id"):
+        group = groups.setdefault(row.title_id, (row.title, []))
+        group[1].append(_viewing(row))
+    return [
+        title_data(title) | {"viewings": found}
+        for title, found in sorted(
+            groups.values(),
+            key=lambda group: (-len(group[1]), group[0].key),
+        )
+    ]
+
+
+def review(user):
+    """Return everything of a user that waits for an answer, and what is ignored."""
+    mine = StreamingViewing.objects.filter(title__user=user)
+    doubts = (
+        StreamingTitle.objects.filter(user=user, state=StreamingTitle.State.REVIEW)
+        .annotate(amount=Count("viewings"))
+        .order_by("-amount", "key")
+    )
+    return {
+        "titles": [
+            title_data(title) | {"amount": title.amount, "candidates": title.candidates}
+            for title in doubts
+        ],
+        "episodes": _with_viewings(mine.filter(state=STATE.REVIEW)),
+        "rewatches": _with_viewings(mine.filter(state=STATE.REWATCH)),
+        "ignored": [
+            title_data(title)
+            for title in StreamingTitle.objects.filter(
+                user=user,
+                state=StreamingTitle.State.IGNORED,
+            ).order_by("key")
+        ],
+    }
