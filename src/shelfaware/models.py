@@ -290,6 +290,8 @@ class StreamingViewing(models.Model):
         PRESENT = "present"
         # The library has it from before: the user says whether it counts.
         REWATCH = "rewatch"
+        # The user said it does count: to be recorded as one more viewing.
+        AGAIN = "again"
         # The episode was not found.
         REVIEW = "review"
         UNFINISHED = "unfinished"

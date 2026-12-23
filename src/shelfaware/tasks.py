@@ -4,6 +4,7 @@ from celery import shared_task
 
 from shelfaware import durations, info
 from shelfaware.covers import compute_pending
+from shelfaware.streaming import processing
 
 # The worker runs one task at a time: imports and notifications must not wait
 # behind a long batch. What is left goes in the next run.
@@ -24,3 +25,20 @@ def fetch_durations():
     _, _, down = durations.fetch_pending(seconds=SECONDS_PER_RUN)
     # What is left of the minute; who did not answer is not asked again.
     info.fetch_pending(seconds=max(0, end - time.monotonic()), skip=down)
+
+
+# Only the number of the batch goes in the arguments: Celery keeps them for days,
+# and what a person watches does not belong there.
+@shared_task(name="Process streaming import", ignore_result=True, track_started=False)
+def process_streaming_import(batch_id):
+    """Recognise and record an import, in short runs."""
+    if processing.run(batch_id, seconds=SECONDS_PER_RUN):
+        # To the back of the queue, so other jobs are not held back.
+        process_streaming_import.delay(batch_id)
+
+
+@shared_task(name="Resume streaming imports", ignore_result=True, track_started=False)
+def resume_streaming_imports():
+    """Take up again what stopped: a provider down or a restart."""
+    for batch_id in processing.stalled():
+        process_streaming_import.delay(batch_id)

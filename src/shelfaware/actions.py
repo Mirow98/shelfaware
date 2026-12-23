@@ -10,15 +10,17 @@ from django.db.models import Count, F, Max, Q
 from django.http import Http404
 from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
-from simple_history.utils import bulk_update_with_history
+from simple_history.utils import bulk_create_with_history, bulk_update_with_history
 
 from app.helpers import is_released_date
 from app.models import (
     TV,
+    Anime,
     BasicMedia,
     Episode,
     Item,
     MediaTypes,
+    Movie,
     Season,
     Sources,
     Status,
@@ -47,6 +49,11 @@ AGAIN_STATUS = {
 # The media types whose viewings can be edited here.
 EDITABLE_TYPES = (MediaTypes.TV.value, *AGAIN_STATUS)
 DATE_FIELDS = ("progressed_at", "start_date", "end_date")
+# A series taken up by an import, and not watched since, comes in as paused.
+STALE_AFTER = timedelta(days=182)
+# What an import may change on an entry, to notice later edits and to restore.
+IMPORTED_FIELDS = ("status", "score", "notes")
+IMPORTED_DATED_FIELDS = (*IMPORTED_FIELDS, "progress", "start_date", "end_date")
 
 
 class QuickActionError(Exception):
@@ -512,3 +519,276 @@ def remove_entry(user, media_type, entry_id):
         msg = "entry not found"
         raise Http404(msg)
     media.delete()
+
+
+# --- Imports of streaming history ----------------------------------------
+
+
+def status_since(entry):
+    """Return when the status of an entry last changed."""
+    records = entry.history.order_by("history_date", "history_id")
+    since = entry.created_at
+    previous = None
+    for status, recorded_at in records.values_list("status", "history_date"):
+        if status != previous:
+            since, previous = recorded_at, status
+    return since
+
+
+def moves_status(entry, when):
+    """Tell whether a viewing is recent enough to change the status of an entry.
+
+    What happened before the status was last chosen does not undo the choice.
+    """
+    return timezone.localdate(when) >= timezone.localdate(status_since(entry))
+
+
+def _snapshot(media):
+    # A series and a season take progress and dates from their episodes.
+    fields = (
+        IMPORTED_FIELDS if isinstance(media, TV | Season) else IMPORTED_DATED_FIELDS
+    )
+    row = type(media).objects.values(*fields).get(pk=media.pk)
+    return {
+        key: value.isoformat()
+        if isinstance(value, datetime)
+        else str(value)
+        if isinstance(value, Decimal)
+        else value
+        for key, value in row.items()
+    }
+
+
+class Changes:
+    """What an import added to the library or changed in it, to take it back."""
+
+    def __init__(self, stored):
+        """Continue from what earlier runs of the import wrote down."""
+        self.log = dict(stored)
+        self.touched = {}
+
+    def added(self, media):
+        """Note an entry the import created."""
+        self._note(media, {"added": True})
+
+    def before(self, media):
+        """Note how an entry was before the import touched it."""
+        self._note(media, {"before": _snapshot(media)})
+
+    def _note(self, media, change):
+        key = f"{media._meta.model_name}:{media.pk}"
+        self.log.setdefault(key, change)
+        self.touched[key] = media
+
+    def settle(self):
+        """Note how each entry was left, and return everything to be stored."""
+        for key, media in self.touched.items():
+            self.log[key]["after"] = _snapshot(media)
+            if self.log[key].get("before") == self.log[key]["after"]:
+                del self.log[key]
+        self.touched = {}
+        return self.log
+
+
+def _latest(model, user, item):
+    return (
+        model.objects.filter(user=user, item=item)
+        .select_related("item", "user")
+        .order_by("-created_at", "-id")
+        .first()
+    )
+
+
+def _catalogue_item(media_type, source, media_id):
+    """Return the title and what the provider says of it."""
+    metadata = services.get_media_metadata(media_type, media_id, source)
+    item, _ = Item.objects.get_or_create(
+        media_id=media_id,
+        source=source,
+        media_type=media_type,
+        season_number=None,
+        defaults={"title": metadata["title"], "image": metadata["image"]},
+    )
+    return item, metadata
+
+
+@transaction.atomic
+def record_movie(user, media_id, when, changes, *, again=False):
+    """Record that a movie was watched on a date; return the entry's id.
+
+    A title waiting in the library is completed; `again` adds one more viewing.
+    """
+    item, _ = _catalogue_item(
+        MediaTypes.MOVIE.value,
+        Sources.TMDB.value,
+        media_id,
+    )
+    entry = _latest(Movie, user, item)
+    if entry and not again:
+        if entry.status == Status.COMPLETED.value:
+            return None
+        changes.before(entry)
+        entry.status = Status.COMPLETED.value
+        entry.end_date = when
+        entry.progress = 1
+        entry._history_date = when
+        entry.save()
+        return entry.pk
+
+    media = Movie(
+        item=item,
+        user=user,
+        status=Status.COMPLETED.value,
+        progress=1,
+        end_date=when,
+        score=entry.score if entry else None,
+    )
+    media._history_date = when
+    if entry:
+        media._change_reason = REWATCH
+    media.save()
+    changes.added(media)
+    return media.pk
+
+
+def _set_anime(user, media, when, **values):
+    for field, value in values.items():
+        setattr(media, field, value)
+    media._history_date = when
+    # Anime.save() would complete it and date it today on its own.
+    bulk_update_with_history([media], Anime, list(values), default_user=user)
+
+
+def _anime_status(media, max_progress, when, *, new):
+    """Return what an import leaves as the status and dates of an anime."""
+    if max_progress and media.progress >= max_progress:
+        return {"status": Status.COMPLETED.value, "end_date": when}
+    if media.status == Status.COMPLETED.value:
+        return {}
+    if new and timezone.now() - when > STALE_AFTER:
+        return {"status": Status.PAUSED.value}
+    return {"status": Status.IN_PROGRESS.value}
+
+
+@transaction.atomic
+def record_anime(user, media_id, viewings, changes, *, again=False):
+    """Advance an anime by (episode, moment) pairs; return the entry's id.
+
+    Each episode counts on the day it was watched. None when nothing is new.
+    """
+    item, metadata = _catalogue_item(
+        MediaTypes.ANIME.value,
+        Sources.MAL.value,
+        media_id,
+    )
+    ordered = sorted(viewings, key=lambda viewing: (viewing[1], viewing[0]))
+    first, last = ordered[0][1], ordered[-1][1]
+    media = _latest(Anime, user, item)
+    # One more time through starts its own entry, then advances it.
+    new = not media or (again and media.status == Status.COMPLETED.value)
+
+    if new:
+        rewatch = bool(media)
+        media = Anime(
+            item=item,
+            user=user,
+            status=Status.IN_PROGRESS.value,
+            progress=0,
+            start_date=first,
+            score=media.score if media else None,
+        )
+        media._history_date = first
+        if rewatch:
+            media._change_reason = REWATCH
+        bulk_create_with_history([media], Anime, default_user=user)
+        changes.added(media)
+    elif max(number for number, _ in ordered) <= media.progress:
+        return None
+    else:
+        changes.before(media)
+
+    moves = new or moves_status(media, last)
+    for number, when in ordered:
+        if number > media.progress:
+            _set_anime(user, media, when, progress=number, progressed_at=when)
+    if moves:
+        status = _anime_status(media, metadata.get("max_progress"), last, new=new)
+        if status:
+            _set_anime(user, media, last, **status)
+    return media.pk
+
+
+def _used(user, item):
+    """Tell whether the user did something with a title besides watching it."""
+    return (
+        Favorite.objects.filter(user=user, item=item).exists()
+        or TaggedItem.objects.filter(tag__user=user, item=item).exists()
+        or item.customlistitem_set.filter(custom_list__owner=user).exists()
+    )
+
+
+def _restore(user, media, before):
+    for field, value in before.items():
+        restored = value
+        if value and field in DATE_FIELDS:
+            restored = parse_datetime(value)
+        elif value and field == "score":
+            restored = Decimal(value)
+        setattr(media, field, restored)
+    bulk_update_with_history([media], type(media), list(before), default_user=user)
+
+
+def _take_back(user, media, change):
+    """Undo one change to an entry; tell whether it had to be kept."""
+    if _snapshot(media) != change["after"]:
+        return True
+    if not change.get("added"):
+        _restore(user, media, change["before"])
+        return False
+    if isinstance(media, TV) and media.seasons.exists():
+        return True
+    if isinstance(media, Season) and media.episodes.exists():
+        return True
+    # Only the last entry takes the title with it, and then its marks matter.
+    if (
+        not isinstance(media, Season)
+        and not type(media)
+        .objects.filter(user=user, item=media.item)
+        .exclude(pk=media.pk)
+        .exists()
+        and _used(user, media.item)
+    ):
+        return True
+    media.delete()
+    return False
+
+
+@transaction.atomic
+def undo_import(user, changes, episodes):
+    """Take back what an import did; return how many later edits were kept.
+
+    `changes` is what Changes wrote down; `episodes` are (id, moment) of the
+    viewings the import recorded.
+    """
+    dates = dict(episodes)
+    recorded = Episode.objects.filter(pk__in=dates, related_season__user=user)
+    unchanged = [one.pk for one in recorded if one.end_date == dates[one.pk]]
+    kept = len(recorded) - len(unchanged)
+    # A queryset delete, so Yamtrack does not move statuses on its own.
+    Episode.objects.filter(pk__in=unchanged).delete()
+
+    # Seasons first, so a series added by the import is left empty.
+    for model in (Season, TV, Movie, Anime):
+        prefix = f"{model._meta.model_name}:"
+        for key, change in changes.items():
+            if not key.startswith(prefix):
+                continue
+            entry_id = int(key.removeprefix(prefix))
+            media = (
+                model.objects.filter(pk=entry_id, user=user)
+                .select_related("item")
+                .first()
+            )
+            if media:
+                kept += _take_back(user, media, change)
+    return kept

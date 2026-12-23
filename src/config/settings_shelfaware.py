@@ -41,6 +41,7 @@ HEADLESS_ONLY = False
 
 # Cores das lombadas (shelfaware/covers.py): capas novas ou trocadas.
 # Durações (shelfaware/durations.py): o que foi visto ou jogado e ainda não tem.
+# Importações de streaming (shelfaware/streaming/): retoma as que pararam.
 CELERY_BEAT_SCHEDULE = {
     **CELERY_BEAT_SCHEDULE,  # noqa: F405
     "shelfaware_cover_colors": {
@@ -49,6 +50,10 @@ CELERY_BEAT_SCHEDULE = {
     },
     "shelfaware_durations": {
         "task": "Fetch durations",
+        "schedule": 60 * 5,
+    },
+    "shelfaware_streaming": {
+        "task": "Resume streaming imports",
         "schedule": 60 * 5,
     },
 }

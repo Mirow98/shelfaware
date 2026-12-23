@@ -1,0 +1,202 @@
+"""What the user decides about an import: confirm, answer, correct, undo."""
+
+from django.db import transaction
+from django.utils import timezone
+
+from app.models import TV, Anime, MediaTypes, Movie, Season, Sources
+from shelfaware import actions
+from shelfaware.models import StreamingTitle, StreamingViewing, SyncBatch
+from shelfaware.streaming import processing
+from shelfaware.tasks import process_streaming_import
+
+STATE = StreamingViewing.State
+# The record kinds an import writes down, by the media type of a viewing.
+ENTRY_MODELS = {
+    MediaTypes.MOVIE.value: (Movie,),
+    MediaTypes.TV.value: (Season, TV),
+    MediaTypes.ANIME.value: (Anime,),
+}
+
+
+class NotAvailableError(Exception):
+    """The import is not in a state that allows what was asked."""
+
+
+def _start(batch_id):
+    transaction.on_commit(lambda: process_streaming_import.delay(batch_id))
+
+
+def _wake(batches, state):
+    """Put batches back to work, for the job to go over what changed."""
+    for batch in batches:
+        if batch.state == SyncBatch.State.UNDONE:
+            continue
+        batch.state = state
+        batch.save(update_fields=["state", "updated_at"])
+        _start(batch.pk)
+
+
+def process(batch):
+    """Start the job of a batch that has just arrived."""
+    _start(batch.pk)
+
+
+@transaction.atomic
+def confirm(batch):
+    """Record what the preview showed; doubts stay for later."""
+    batch.refresh_from_db()
+    if batch.state != SyncBatch.State.PREVIEW:
+        raise NotAvailableError
+    batch.confirmed_at = timezone.now()
+    batch.state = SyncBatch.State.RECORDING
+    batch.save(update_fields=["confirmed_at", "state", "updated_at"])
+    _start(batch.pk)
+
+
+def _batches_of(viewings):
+    return SyncBatch.objects.filter(pk__in=viewings.values("batch_id"))
+
+
+def _again(viewings):
+    """Send viewings through recognition once more, as if just arrived."""
+    ids = list(viewings.values_list("pk", flat=True))
+    StreamingViewing.objects.filter(pk__in=ids).update(
+        state=STATE.PENDING,
+        media_type="",
+        media_id="",
+        season_number=None,
+        episode_number=None,
+        entry_type="",
+        entry_id=None,
+    )
+    batches = _batches_of(StreamingViewing.objects.filter(pk__in=ids))
+    _wake(batches, SyncBatch.State.RECOGNISING)
+
+
+def _entries_of(targets, change_keys):
+    """Return the logged changes that belong to these titles."""
+    found = set()
+    for media_type, media_id in targets:
+        for model in ENTRY_MODELS[media_type]:
+            prefix = f"{model._meta.model_name}:"
+            ids = [
+                int(key.removeprefix(prefix))
+                for key in change_keys
+                if key.startswith(prefix)
+            ]
+            source = (
+                Sources.MAL.value
+                if media_type == MediaTypes.ANIME.value
+                else Sources.TMDB.value
+            )
+            found |= {
+                f"{prefix}{pk}"
+                for pk in model.objects.filter(
+                    pk__in=ids,
+                    item__media_id=media_id,
+                    item__source=source,
+                ).values_list("pk", flat=True)
+            }
+    return found
+
+
+def _take_out(user, title):
+    """Remove from the library what was recorded under a title."""
+    recorded = title.viewings.filter(state=STATE.RECORDED)
+    targets = set(recorded.values_list("media_type", "media_id"))
+    for batch in _batches_of(recorded):
+        mine = recorded.filter(batch=batch)
+        keys = _entries_of(targets, batch.changes)
+        actions.undo_import(
+            user,
+            {key: batch.changes[key] for key in keys},
+            list(
+                mine.filter(entry_type="episode").values_list("entry_id", "watched_at")
+            ),
+        )
+        batch.changes = {k: v for k, v in batch.changes.items() if k not in keys}
+        batch.save(update_fields=["changes", "updated_at"])
+
+
+@transaction.atomic
+def choose(title, media_type, media_id):
+    """Say which title of the catalogue a name is, right or in place of another.
+
+    What was recorded under a wrong one is removed, and recorded under this one.
+    """
+    changed = (title.media_type, title.media_id) != (media_type, str(media_id))
+    if title.state == StreamingTitle.State.MATCHED and changed:
+        _take_out(title.user, title)
+        viewings = title.viewings.all()
+    else:
+        viewings = title.viewings.exclude(state=STATE.RECORDED)
+    title.state = StreamingTitle.State.MATCHED
+    title.media_type = media_type
+    title.source = Sources.TMDB.value
+    title.media_id = str(media_id)
+    title.candidates = []
+    title.save()
+    _again(viewings)
+
+
+@transaction.atomic
+def ignore(title):
+    """Leave a title out, now and in the next syncs."""
+    title.state = StreamingTitle.State.IGNORED
+    title.save(update_fields=["state", "updated_at"])
+    title.viewings.exclude(state=STATE.RECORDED).update(state=STATE.IGNORED)
+
+
+@transaction.atomic
+def bring_back(title):
+    """Stop ignoring a title, and look at its viewings again."""
+    if title.state != StreamingTitle.State.IGNORED:
+        raise NotAvailableError
+    title.state = StreamingTitle.State.NEW
+    title.media_type = title.source = title.media_id = ""
+    title.save()
+    _again(title.viewings.filter(state=STATE.IGNORED))
+
+
+@transaction.atomic
+def answer_rewatches(viewings, *, count):
+    """Say whether viewings of what was seen before count as seen once more."""
+    waiting = viewings.filter(state=STATE.REWATCH)
+    batches = list(_batches_of(waiting).filter(confirmed_at__isnull=False))
+    waiting.update(state=STATE.AGAIN if count else STATE.PRESENT)
+    # Before the confirmation, they are recorded together with the rest.
+    if count:
+        _wake(batches, SyncBatch.State.RECORDING)
+
+
+@transaction.atomic
+def answer_episodes(viewings, *, season=None, episode=None):
+    """Say which episode viewings in doubt are, or leave them out."""
+    waiting = viewings.filter(state=STATE.REVIEW)
+    if season is None or episode is None:
+        waiting.update(state=STATE.IGNORED)
+        return
+    ids = list(waiting.values_list("pk", flat=True))
+    StreamingViewing.objects.filter(pk__in=ids).update(season=season, episode=episode)
+    _again(StreamingViewing.objects.filter(pk__in=ids))
+
+
+@transaction.atomic
+def undo(batch):
+    """Take an import back; return how many later edits were kept."""
+    # The job may have recorded more since the batch was read.
+    processing.lock(batch)
+    if batch.state == SyncBatch.State.UNDONE:
+        raise NotAvailableError
+    recorded = batch.viewings.filter(entry_type="episode")
+    kept = actions.undo_import(
+        batch.user,
+        batch.changes,
+        list(recorded.values_list("entry_id", "watched_at")),
+    )
+    # So the same file can be imported again; the answers are remembered.
+    batch.viewings.all().delete()
+    batch.changes = {}
+    batch.state = SyncBatch.State.UNDONE
+    batch.save(update_fields=["changes", "state", "updated_at"])
+    return kept

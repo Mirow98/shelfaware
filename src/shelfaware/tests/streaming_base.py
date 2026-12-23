@@ -33,6 +33,8 @@ class Catalogue:
         self.mapping = {}
         self.asked = []
         self.down = False
+        # Ids the provider no longer has.
+        self.gone = set()
 
     def movie(self, media_id, title, *, year=2000, original=None, runtime=100):
         self.movies[str(media_id)] = {
@@ -78,6 +80,8 @@ class Catalogue:
         if path.startswith("search/"):
             return self._search(path.split("/")[1], params["query"], language)
         kind, media_id = path.split("/")
+        if media_id in self.gone:
+            raise ProviderAPIError(Sources.TMDB.value, _NotFound())
         if kind == "movie":
             one = self.movies[media_id]
             return {
@@ -211,6 +215,12 @@ class _Unavailable:
 
     class response:  # noqa: N801
         status_code = 503
+        text = ""
+
+
+class _NotFound(_Unavailable):
+    class response:  # noqa: N801
+        status_code = 404
         text = ""
 
 
