@@ -13,6 +13,9 @@ import { Chips, Facts, Highlights, Scores, Synopsis } from '../components/title/
 import { FavoriteButton, MoreSheet } from '../components/title/Actions'
 import { BackButton } from '../components/title/BackButton'
 import { StatusPanel } from '../components/title/StatusPanel'
+import { TimeToBeat } from '../components/title/TimeToBeat'
+import { TitleTabs } from '../components/title/TitleTabs'
+import { WatchProviders } from '../components/title/WatchProviders'
 import { formatScore } from '../components/title'
 
 const PHONE = '(max-width: 767px)'
@@ -176,6 +179,11 @@ function Page({ identity, name, data, info, error, retry }: PageProps) {
             </p>
           )
         )}
+        {info?.providers && <WatchProviders providers={info.providers} />}
+        {info?.time_to_beat && (
+          <TimeToBeat times={info.time_to_beat} played={data.numbers?.watched ?? null} accent={accent} />
+        )}
+        {info && <TitleTabs info={info} title={title} media={media} mediaId={identity.media_id} />}
       </div>
     </article>
   )

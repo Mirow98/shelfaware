@@ -1,0 +1,90 @@
+import * as Tabs from '@radix-ui/react-tabs'
+import { useNavigate, useSearch } from '@tanstack/react-router'
+import { Info, Layers, Play, Puzzle, Sparkles, Users, type LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import type { TitleInfo } from '../../app/titleData'
+import type { Title } from '../title'
+import { Cast } from './Cast'
+import { Details } from './Details'
+import { RelatedGrid } from './RelatedGrid'
+import { Seasons } from './Seasons'
+
+type Tab = { id: string; label: string; icon: LucideIcon; content: ReactNode }
+
+type Props = { info: TitleInfo; title: Title | null; media: string; mediaId: string }
+
+/** As abas do título. Só aparecem as que têm o que mostrar. */
+export function TitleTabs({ info, title, media, mediaId }: Props) {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const { tab } = useSearch({ from: '/titulo/$media/$source/$id' })
+  const tabs: Tab[] = []
+
+  if (media === 'tv' && info.seasons.length > 0) {
+    tabs.push({ id: 'episodes', label: t('title.tab.episodes'), icon: Play, content: <Seasons seasons={info.seasons} title={title} /> })
+  }
+  if (info.sequence) {
+    tabs.push({
+      id: 'sequence',
+      label: t('title.tab.sequence'),
+      icon: Layers,
+      content: <RelatedGrid items={info.sequence.items} numbered current={mediaId} />,
+    })
+  }
+  if (info.extras.length > 0) {
+    tabs.push({ id: 'extras', label: t('title.tab.extras'), icon: Puzzle, content: <RelatedGrid items={info.extras} /> })
+  }
+  if (info.cast.length > 0) {
+    tabs.push({ id: 'cast', label: t('title.tab.cast'), icon: Users, content: <Cast cast={info.cast} /> })
+  }
+  if (info.similar.length > 0 || info.related.length > 0) {
+    tabs.push({
+      id: 'similar',
+      label: t('title.tab.similar'),
+      icon: Sparkles,
+      content: (
+        <div className="flex flex-col gap-8">
+          {info.related.length > 0 && (
+            <section aria-labelledby="related" className="flex flex-col gap-4">
+              <h2 id="related" className="text-lg font-bold">
+                {t('title.related')}
+              </h2>
+              <RelatedGrid items={info.related} />
+            </section>
+          )}
+          {info.similar.length > 0 && <RelatedGrid items={info.similar} />}
+        </div>
+      ),
+    })
+  }
+  tabs.push({ id: 'details', label: t('title.tab.details'), icon: Info, content: <Details info={info} title={title} /> })
+
+  const current = tabs.some((one) => one.id === tab) ? tab! : tabs[0].id
+
+  return (
+    <Tabs.Root
+      value={current}
+      // No endereço: voltar de um título parecido cai na mesma aba.
+      onValueChange={(next) => void navigate({ to: '.', search: { tab: next }, replace: true, resetScroll: false })}
+    >
+      <Tabs.List className="flex overflow-x-auto border-b border-board">
+        {tabs.map(({ id, label, icon: Icon }) => (
+          <Tabs.Trigger
+            key={id}
+            value={id}
+            className="flex h-12 flex-none items-center gap-2 border-b-3 border-transparent px-3 font-semibold text-quiet data-[state=active]:border-ink data-[state=active]:text-ink md:px-4"
+          >
+            <Icon size={18} aria-hidden="true" />
+            {label}
+          </Tabs.Trigger>
+        ))}
+      </Tabs.List>
+      {tabs.map(({ id, content }) => (
+        <Tabs.Content key={id} value={id} className="pt-5">
+          {content}
+        </Tabs.Content>
+      ))}
+    </Tabs.Root>
+  )
+}

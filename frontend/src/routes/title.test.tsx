@@ -207,4 +207,69 @@ describe('title page', () => {
     expect(history.location.pathname).toBe('/app/biblioteca')
     expect(new URLSearchParams(history.location.search).get('tags')).toBe('["ver a dois"]')
   })
+
+  it('shows only the tabs that have content and keeps the chosen one in the address', async () => {
+    server({
+      info: [
+        200,
+        {
+          ...INFO,
+          similar: [
+            {
+              media_type: 'tv',
+              source: 'tmdb',
+              media_id: '9',
+              title: 'Maré Alta',
+              image: null,
+              item_id: null,
+              status: null,
+              progress: null,
+              finished_at: null,
+              release_date: null,
+            },
+          ],
+          providers: { region: null, services: [] },
+        },
+      ],
+    })
+    const { history } = await renderApp(PATH)
+
+    const tabs = await screen.findAllByRole('tab')
+    expect(tabs.map((tab) => tab.textContent)).toEqual(['Episódios', 'Parecidos', 'Detalhes'])
+    expect(screen.getByText('3 de 10 vistos')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Escolha sua região nas preferências do Yamtrack' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Parecidos' }))
+
+    expect(history.location.search).toBe('?tab=similar')
+    expect(screen.getByRole('link', { name: 'Maré Alta' })).toHaveAttribute('href', '/app/titulo/tv/tmdb/9')
+  })
+
+  it('puts a related title in the queue', async () => {
+    const extra = {
+      media_type: 'game',
+      source: 'igdb',
+      media_id: '2',
+      title: 'Abissal: Fundo',
+      image: null,
+      item_id: null,
+      status: null,
+      progress: null,
+      finished_at: null,
+      release_date: null,
+      kind: 'expansion',
+    }
+    const { sent } = server({ info: [200, { ...INFO, seasons: [], extras: [extra], time_to_beat: { story: 600, normal: 900, complete: null } }] })
+    await renderApp('/titulo/game/igdb/1')
+
+    expect(await screen.findByText('Só a história')).toBeInTheDocument()
+    expect(screen.queryByText('Completar tudo')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Pôr na fila: Abissal: Fundo' }))
+
+    expect(sent[0]).toEqual([
+      'POST',
+      '/api/shelfaware/v1/library/',
+      { media_type: 'game', source: 'igdb', media_id: '2', status: 'Planning' },
+    ])
+  })
 })

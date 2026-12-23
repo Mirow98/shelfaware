@@ -35,6 +35,9 @@ const routes = [
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/titulo/$media/$source/$id',
+    validateSearch: (raw: Record<string, unknown>): { tab?: string } => ({
+      tab: typeof raw.tab === 'string' ? raw.tab : undefined,
+    }),
     component: TitlePage,
   }),
   // "Buscar" é a Biblioteca com o campo de busca em foco.
