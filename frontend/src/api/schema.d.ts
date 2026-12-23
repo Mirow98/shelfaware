@@ -34,8 +34,43 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** @description Change the mark or the tags of a title. */
+        /** @description Change the status, score, mark or tags of a title. */
         patch: operations["items_partial_update"];
+        trace?: never;
+    };
+    "/api/shelfaware/v1/items/{item_id}/lists/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return every list the user may edit. */
+        get: operations["items_lists_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/items/{item_id}/lists/{list_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Add the title to the list. */
+        put: operations["items_lists_update"];
+        post?: never;
+        /** @description Take the title out of the list. */
+        delete: operations["items_lists_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/shelfaware/v1/library/": {
@@ -110,6 +145,16 @@ export interface components {
             /** @description Enabled types that have at least one title. */
             media_types: components["schemas"]["MediaTypesEnum"][];
         };
+        /** @description One of the user's lists, seen from a title. */
+        List: {
+            id: number;
+            name: string;
+            has_item: boolean;
+        };
+        /** @description The lists a title can be in. */
+        ListMembership: {
+            results: components["schemas"]["List"][];
+        };
         /** @description The authenticated user. */
         Me: {
             readonly id: number;
@@ -144,6 +189,12 @@ export interface components {
         MediaTypesEnum: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
         /** @description What can be changed on a title; only the fields sent are touched. */
         PatchedTitleChange: {
+            status?: components["schemas"]["StatusEnum"];
+            /**
+             * Format: double
+             * @description Null removes the score.
+             */
+            score?: number | null;
             favorite?: boolean;
             tags?: string[];
         };
@@ -229,6 +280,69 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Title"];
                 };
+            };
+        };
+    };
+    items_lists_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListMembership"];
+                };
+            };
+        };
+    };
+    items_lists_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+                list_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    items_lists_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+                list_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

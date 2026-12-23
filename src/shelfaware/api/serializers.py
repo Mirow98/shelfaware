@@ -84,12 +84,38 @@ class LibrarySerializer(serializers.Serializer):
 class TitleChangeSerializer(serializers.Serializer):
     """What can be changed on a title; only the fields sent are touched."""
 
+    status = serializers.ChoiceField(choices=Status.values, required=False)
+    score = serializers.FloatField(
+        required=False,
+        allow_null=True,
+        min_value=0,
+        max_value=10,
+        help_text="Null removes the score.",
+    )
     favorite = serializers.BooleanField(required=False)
     tags = serializers.ListField(
         child=serializers.CharField(max_length=40),
         max_length=20,
         required=False,
     )
+
+    def validate_score(self, value):
+        """Keep one decimal, what Yamtrack stores."""
+        return None if value is None else round(value, 1)
+
+
+class ListSerializer(serializers.Serializer):
+    """One of the user's lists, seen from a title."""
+
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    has_item = serializers.BooleanField()
+
+
+class ListMembershipSerializer(serializers.Serializer):
+    """The lists a title can be in."""
+
+    results = ListSerializer(many=True)
 
 
 class TagListSerializer(serializers.Serializer):

@@ -5,7 +5,7 @@ import { CardActions } from './card/CardActions'
 import { MediaIcon } from './icons'
 import { mediaColor } from './media'
 import { Poster } from './Poster'
-import { detailText, type Title } from './title'
+import { detailText, formatScore, type Title } from './title'
 
 /** Altura da frente da tábua, com a etiqueta da cor da mídia. A tábua em si é
     desenhada pela estante, de ponta a ponta. */
@@ -19,12 +19,7 @@ export function Board({ color }: { color?: string }) {
 
 export function Card({ title }: { title: Title }) {
   const { t, i18n } = useTranslation()
-  const score =
-    title.score === null
-      ? null
-      : new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(
-          title.score,
-        )
+  const score = title.score === null ? null : formatScore(title.score, i18n.language)
 
   // relative: os textos para leitor de tela são absolutos e, sem isto,
   // escapam de uma fileira que rola e alargam a página.

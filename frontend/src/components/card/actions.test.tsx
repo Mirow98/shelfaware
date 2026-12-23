@@ -21,15 +21,21 @@ const ALIEN: Title = {
 }
 
 /** Um servidor com um filme só, que guarda o que for gravado. */
-function server({ fail = false } = {}) {
-  let title = { ...ALIEN }
+function server({ fail = 0, start = ALIEN }: { fail?: number; start?: Title } = {}) {
+  let title = { ...start }
+  const lists = [{ id: 3, name: 'Favoritos da casa', has_item: false }]
   const sent: unknown[] = []
   const calls = mockServer((path, method, _url, body) => {
     if (path.endsWith('/me/')) return [200, ME]
     if (path.endsWith('/tags/')) return [200, { results: ['rever', 'clássico'] }]
+    if (path.endsWith('/lists/')) return [200, { results: lists }]
+    if (path.endsWith('/lists/3/')) {
+      lists[0].has_item = method === 'PUT'
+      return [200, {}]
+    }
     if (method === 'PATCH') {
       sent.push(JSON.parse(body))
-      if (fail) return [500]
+      if (fail) return [fail]
       title = { ...title, ...JSON.parse(body) }
       return [200, title]
     }
@@ -66,7 +72,7 @@ describe('favourite', () => {
   })
 
   it('goes back and says so when saving fails', async () => {
-    server({ fail: true })
+    server({ fail: 500 })
     await renderApp('/biblioteca')
     await screen.findByText('1 título')
 
@@ -156,5 +162,112 @@ describe('title panel', () => {
     await userEvent.keyboard('{Escape}')
 
     await waitFor(() => expect(reads()).toBe(before + 1))
+  })
+})
+
+describe('score', () => {
+  it('is given from the bar, in half points', async () => {
+    const { sent } = server()
+    await renderApp('/biblioteca')
+    await screen.findByText('1 título')
+    const star = () => screen.getByRole('button', { name: 'Nota: Alien' })
+
+    await userEvent.click(star())
+    expect(screen.getByRole('button', { name: 'Aumentar nota' })).toHaveFocus()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar nota' }))
+
+    await waitFor(() => expect(sent).toEqual([{ score: 7.5 }]))
+    expect(star()).toHaveFocus()
+    expect(screen.getByText('7,5', { selector: '[aria-hidden]' })).toBeInTheDocument()
+  })
+
+  it('leaves a finer score alone until another is saved', async () => {
+    const { sent } = server({ start: { ...ALIEN, score: 7.3 } })
+    await renderApp('/biblioteca')
+    await screen.findByText('1 título')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Nota: Alien' }))
+    const stepper = screen.getByRole('group', { name: 'Nota: Alien' })
+    expect(within(stepper).getByText('7,3')).toBeInTheDocument()
+    await userEvent.click(within(stepper).getByRole('button', { name: 'Diminuir nota' }))
+    expect(within(stepper).getByText('7,0')).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+
+    expect(screen.queryByRole('group', { name: 'Nota: Alien' })).not.toBeInTheDocument()
+    expect(sent).toEqual([])
+  })
+
+  it('is removed from the panel', async () => {
+    const { sent } = server({ start: { ...ALIEN, score: 9 } })
+    await renderApp('/biblioteca')
+    await screen.findByText('1 título')
+    await userEvent.click(more())
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Remover nota' }))
+
+    await waitFor(() => expect(sent).toEqual([{ score: null }]))
+  })
+})
+
+describe('status', () => {
+  it('asks before completing a series', async () => {
+    const { sent } = server({ start: { ...ALIEN, media_type: 'tv', status: 'Planning' } })
+    await renderApp('/biblioteca')
+    await screen.findByText('1 título')
+    await userEvent.click(more())
+    const panel = await screen.findByRole('dialog')
+
+    await userEvent.click(within(panel).getByRole('button', { name: 'Concluído' }))
+    expect(sent).toEqual([])
+    expect(within(panel).getByRole('button', { name: 'Marcar como concluída' })).toHaveFocus()
+    await userEvent.click(within(panel).getByRole('button', { name: 'Marcar como concluída' }))
+
+    await waitFor(() => expect(sent).toEqual([{ status: 'Completed' }]))
+    expect(await screen.findByText('Status salvo.')).toBeInTheDocument()
+  })
+
+  it('changes a film at once', async () => {
+    const { sent } = server()
+    await renderApp('/biblioteca')
+    await screen.findByText('1 título')
+    await userEvent.click(more())
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Pausado' }))
+
+    await waitFor(() => expect(sent).toEqual([{ status: 'Paused' }]))
+  })
+
+  it('says when the provider did not answer, changing nothing', async () => {
+    server({ fail: 503 })
+    await renderApp('/biblioteca')
+    await screen.findByText('1 título')
+    await userEvent.click(more())
+    const panel = await screen.findByRole('dialog')
+
+    await userEvent.click(within(panel).getByRole('button', { name: 'Pausado' }))
+
+    expect(await screen.findByText('O provedor não respondeu. Nada mudou em Alien.')).toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: 'Concluído' })).toHaveAttribute('aria-pressed', 'true')
+  })
+})
+
+describe('lists', () => {
+  it('adds the title and takes it out', async () => {
+    const { calls } = server()
+    await renderApp('/biblioteca')
+    await screen.findByText('1 título')
+    await userEvent.click(more())
+    const list = () => screen.findByRole('button', { name: 'Favoritos da casa' })
+
+    await userEvent.click(await list())
+    expect(await screen.findByText('Adicionado à lista Favoritos da casa.')).toBeInTheDocument()
+    expect(await list()).toHaveAttribute('aria-pressed', 'true')
+
+    await userEvent.click(await list())
+    expect(await screen.findByText('Removido da lista Favoritos da casa.')).toBeInTheDocument()
+
+    expect(calls).toContain('PUT /api/shelfaware/v1/items/7/lists/3/')
+    expect(calls).toContain('DELETE /api/shelfaware/v1/items/7/lists/3/')
   })
 })

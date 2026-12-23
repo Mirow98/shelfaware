@@ -1,15 +1,21 @@
-import { Ellipsis, ExternalLink, Heart } from 'lucide-react'
-import { useRef } from 'react'
+import { Ellipsis, Heart, Star } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { useRefreshLibrary, useTitleChange } from '../../app/changes'
 import { useNotify } from '../../app/notify'
-import { yamtrackUrl } from '../../app/yamtrack'
+import type { components } from '../../api/schema'
 import { DialogPanel, DialogRoot, DialogTrigger } from '../ui/dialog'
 import type { Title } from '../title'
-import { TagEditor } from './TagEditor'
+import { ScoreStepper } from './ScoreStepper'
+import { TitlePanel } from './TitlePanel'
+
+type Change = components['schemas']['PatchedTitleChange']
 
 const ROUND = 'grid size-11 place-items-center rounded-full bg-black/75 text-ink hover:bg-black'
-const ROW = 'flex h-11 items-center gap-3 rounded-lg bg-control px-4 text-sm font-semibold hover:bg-selected'
+// Com mouse ou teclado cabem quatro botões sobre a capa.
+const SMALL = 'grid size-9 flex-none place-items-center rounded-full bg-black/75 text-ink hover:bg-black'
+const HOVER_ONLY = `${SMALL} [@media(hover:none)]:hidden`
 
 /**
  * A barra sobre a capa e o painel do título. Com mouse ou teclado a barra
@@ -20,57 +26,108 @@ export function CardActions({ title }: { title: Title }) {
   const notify = useNotify()
   const change = useTitleChange()
   const refresh = useRefreshLibrary()
+  const [scoring, setScoring] = useState(false)
+  const star = useRef<HTMLButtonElement>(null)
+  const open = useRef(false)
   const changed = useRef(false)
 
-  const toggleFavorite = () => change.mutate({ title, change: { favorite: !title.favorite } })
+  /** Gravação feita na barra: a lista se refaz em seguida. */
+  const save = (patch: Change) => change.mutate({ title, change: patch }, { onSuccess: refresh })
+
+  /** Gravação feita no painel: a lista só se refaz quando ele fecha, senão um
+      filtro ligado poderia sumir com o card e com o painel junto. */
+  const saveFromPanel = (patch: Change, message?: string) => {
+    changed.current = true
+    change.mutate(
+      { title, change: patch },
+      {
+        onSuccess: () => {
+          if (message) notify(message)
+          // Resposta que chegou depois de fechar.
+          if (!open.current) refresh()
+        },
+      },
+    )
+  }
+
+  const closeScore = () => {
+    flushSync(() => setScoring(false))
+    star.current?.focus()
+  }
 
   return (
     <DialogRoot
-      onOpenChange={(open) => {
-        // Só ao fechar: com um filtro ligado, o card poderia sumir com o painel aberto.
-        if (!open && changed.current) refresh()
+      onOpenChange={(next) => {
+        open.current = next
+        if (!next && changed.current) refresh()
         changed.current = false
       }}
     >
-      <div className="absolute inset-x-0 bottom-0 flex justify-end gap-2 p-1.5 [@media(hover:hover)]:justify-center [@media(hover:hover)]:bg-linear-to-t [@media(hover:hover)]:from-black/80 [@media(hover:hover)]:pt-8 [@media(hover:hover)]:pb-2.5 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:transition-opacity [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-has-[:focus-visible]:opacity-100">
-        <button
-          type="button"
-          aria-pressed={title.favorite}
-          aria-label={t('card.favoriteOf', { title: title.title })}
-          title={t('card.favorite')}
-          onClick={() => change.mutate({ title, change: { favorite: !title.favorite } }, { onSuccess: refresh })}
-          className={`${ROUND} [@media(hover:none)]:hidden`}
-        >
-          <Heart size={19} aria-hidden="true" fill={title.favorite ? 'currentColor' : 'none'} />
-        </button>
-        <DialogTrigger aria-label={t('card.moreOf', { title: title.title })} title={t('card.more')} className={ROUND}>
-          <Ellipsis size={20} aria-hidden="true" />
-        </DialogTrigger>
+      <div
+        className={`absolute inset-x-0 bottom-0 flex justify-end gap-1 p-1.5 [@media(hover:hover)]:justify-center [@media(hover:hover)]:bg-linear-to-t [@media(hover:hover)]:from-black/80 [@media(hover:hover)]:pt-8 [@media(hover:hover)]:pb-2.5 [@media(hover:hover)]:transition-opacity ${
+          scoring
+            ? ''
+            : '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-has-[:focus-visible]:opacity-100'
+        }`}
+      >
+        {scoring ? (
+          <div
+            role="group"
+            aria-label={t('card.scoreOf', { title: title.title })}
+            className="flex gap-1"
+            onKeyDown={(event) => event.key === 'Escape' && closeScore()}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setScoring(false)
+            }}
+          >
+            <ScoreStepper
+              value={title.score}
+              button={SMALL}
+              autoFocus
+              onSave={(score) => {
+                closeScore()
+                save({ score })
+              }}
+            />
+          </div>
+        ) : (
+          <>
+            <button
+              ref={star}
+              type="button"
+              aria-label={t('card.scoreOf', { title: title.title })}
+              title={t('card.giveScore')}
+              onClick={() => setScoring(true)}
+              className={HOVER_ONLY}
+            >
+              <Star size={18} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              aria-pressed={title.favorite}
+              aria-label={t('card.favoriteOf', { title: title.title })}
+              title={t('card.favorite')}
+              onClick={() => save({ favorite: !title.favorite })}
+              className={HOVER_ONLY}
+            >
+              <Heart size={18} aria-hidden="true" fill={title.favorite ? 'currentColor' : 'none'} />
+            </button>
+            <DialogTrigger
+              aria-label={t('card.moreOf', { title: title.title })}
+              title={t('card.more')}
+              className={`${ROUND} [@media(hover:hover)]:size-9`}
+            >
+              <Ellipsis size={20} aria-hidden="true" />
+            </DialogTrigger>
+          </>
+        )}
       </div>
       <DialogPanel title={title.title} description={t(`mediaOne.${title.media_type}`)} closeLabel={t('common.close')}>
-        <button
-          type="button"
-          aria-pressed={title.favorite}
-          onClick={() => {
-            changed.current = true
-            toggleFavorite()
-          }}
-          className={ROW}
-        >
-          <Heart size={18} aria-hidden="true" fill={title.favorite ? 'currentColor' : 'none'} />
-          {t('card.favorite')}
-        </button>
-        <TagEditor
-          tags={title.tags}
-          onChange={(tags, message) => {
-            changed.current = true
-            change.mutate({ title, change: { tags } }, { onSuccess: () => notify(message) })
-          }}
+        <TitlePanel
+          title={title}
+          saving={change.isPending && change.variables.change.status !== undefined}
+          onSave={saveFromPanel}
         />
-        <a href={yamtrackUrl(title.yamtrack_url)} className={ROW}>
-          <ExternalLink size={18} aria-hidden="true" />
-          {t('common.openInYamtrack')}
-        </a>
       </DialogPanel>
     </DialogRoot>
   )

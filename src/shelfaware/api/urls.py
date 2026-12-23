@@ -10,6 +10,16 @@ urlpatterns = [
         views.TitleView.as_view(),
         name="shelfaware_api_title",
     ),
+    path(
+        "items/<int:item_id>/lists/",
+        views.TitleListsView.as_view(),
+        name="shelfaware_api_title_lists",
+    ),
+    path(
+        "items/<int:item_id>/lists/<int:list_id>/",
+        views.TitleListView.as_view(),
+        name="shelfaware_api_title_list",
+    ),
     path("tags/", views.TagListView.as_view(), name="shelfaware_api_tags"),
     path("csrf/", views.CsrfView.as_view(), name="shelfaware_api_csrf"),
 ]

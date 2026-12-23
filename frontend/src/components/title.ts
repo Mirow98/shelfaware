@@ -3,6 +3,11 @@ import type { components } from '../api/schema'
 
 export type Title = components['schemas']['Title']
 
+/** A nota sempre com uma casa: 7,0 e não 7. */
+export function formatScore(score: number, language: string): string {
+  return new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(score)
+}
+
 /** A linha curta sob o título: onde a pessoa está, ou o status. */
 export function detailText(title: Title, t: TFunction): string {
   const { media_type, status, progress } = title

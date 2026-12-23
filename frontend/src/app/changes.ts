@@ -5,7 +5,7 @@ import { api } from '../api/client'
 import type { components } from '../api/schema'
 import type { Title } from '../components/title'
 import { useNotify } from './notify'
-import { SessionExpired, unwrap } from './session'
+import { HttpError, SessionExpired, unwrap } from './session'
 
 type Change = components['schemas']['PatchedTitleChange']
 type Titles = { results: Title[] }
@@ -48,7 +48,10 @@ export function useTitleChange() {
     onMutate: async ({ title, change }) => {
       // Uma leitura em andamento traria o valor antigo por cima.
       await client.cancelQueries({ queryKey: ['library'] })
-      patchTitles(client, title.id, change)
+      // O status espera a resposta: pode depender do provedor, e mexe em
+      // progresso e datas.
+      const { status: _, ...now } = change
+      patchTitles(client, title.id, now)
     },
     onSuccess: (saved) => {
       patchTitles(client, saved.id, saved)
@@ -58,10 +61,12 @@ export function useTitleChange() {
       if (error instanceof SessionExpired) return
       // Volta só o que esta gravação mudou.
       patchTitles(client, title.id, {
+        ...('score' in change && { score: title.score }),
         ...('favorite' in change && { favorite: title.favorite }),
         ...('tags' in change && { tags: title.tags }),
       })
-      notify(t('card.saveFailed', { title: title.title }))
+      const provider = error instanceof HttpError && error.status === 503
+      notify(t(provider ? 'card.providerFailed' : 'card.saveFailed', { title: title.title }))
       // O título pode ter sido removido em outro lugar.
       refresh()
     },

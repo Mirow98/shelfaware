@@ -8,10 +8,20 @@ export type Me = components['schemas']['Me']
 /** A sessão acabou no meio do uso: o app volta para o login. */
 export class SessionExpired extends Error {}
 
+/** O servidor respondeu, mas com um erro. */
+export class HttpError extends Error {
+  readonly status: number
+
+  constructor(status: number) {
+    super(`HTTP ${status}`)
+    this.status = status
+  }
+}
+
 /** Devolve o corpo da resposta, ou o erro que o app sabe tratar. */
 export function unwrap<T>({ data, response }: { data?: T; response: Response }): T {
   if (response.status === 401 || response.status === 403) throw new SessionExpired()
-  if (data === undefined) throw new Error(`HTTP ${response.status}`)
+  if (data === undefined) throw new HttpError(response.status)
   return data
 }
 
