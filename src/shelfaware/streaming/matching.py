@@ -7,14 +7,19 @@ here writes anything.
 import re
 
 from django.apps import apps
+from django.utils import timezone
 
-from app.models import MediaTypes, Sources
+from app.models import Anime, MediaTypes, Sources, Status
 from app.providers import services
 from integrations.webhooks import anime_mappings
 from shelfaware.models import StreamingTitle
 from shelfaware.streaming import names, tmdb_data
 
 MAX_CANDIDATES = 5
+# How many names under a series are tried, and how many of them must be episodes
+# of it, to take one that is not as an episode too.
+SIBLINGS_TRIED = 20
+SIBLINGS_NEEDED = 2
 # What each kind of title of a service may be here.
 TYPES = {
     StreamingTitle.Kind.MOVIE: (MediaTypes.MOVIE.value,),
@@ -152,17 +157,42 @@ def suffixes(name):
     ]
 
 
+def _lists_episodes(row, series, media_id, language):
+    """Tell whether other names under this series are episodes of it."""
+    prefix = f"{series}: "
+    others = (
+        StreamingTitle.objects.filter(
+            user=row.user,
+            service=row.service,
+            name__startswith=prefix,
+        )
+        .exclude(pk=row.pk)
+        .values_list("name", flat=True)[:SIBLINGS_TRIED]
+    )
+    found = 0
+    for name in others:
+        episode_names = [name.removeprefix(prefix)]
+        found += bool(find_episode(media_id, language, episode_names=episode_names))
+        if found == SIBLINGS_NEEDED:
+            return True
+    return False
+
+
 def _as_an_episode(row, language):
     """Read a name of unknown kind as "series: episode".
 
-    Only accepted when the series is sure and has an episode of that name.
+    Accepted when the series is sure and has an episode of that name. Without
+    one, only for a series all completed as anime whose other names are episodes:
+    a movie of the same franchise must not pass for one.
     """
     for series, episode_name in suffixes(row.name):
         found, _ = _search((MediaTypes.TV.value,), series, row.year, language)
-        if found and find_episode(
-            found["media_id"],
-            language,
-            episode_names=[episode_name],
+        if not found:
+            continue
+        media_id = found["media_id"]
+        if find_episode(media_id, language, episode_names=[episode_name]) or (
+            _lists_episodes(row, series, media_id, language)
+            and completed_as_anime(row.user, media_id, "", language)
         ):
             return found
     return None
@@ -301,9 +331,48 @@ def find_episode(
     return None
 
 
-def anime_episode(media_id, tvdb_id, season, episode):
-    """Return (MAL id, number) of a series episode that is an anime, or None."""
+def completed_as_anime(user, media_id, season_name, language):
+    """Tell whether the season a viewing is of is all completed as anime.
+
+    Then which episode it was makes no difference: the library has it. With no
+    label, or one that points to no season of the catalogue, every season counts.
+    """
+    if not user.anime_enabled:
+        return False
+    show = tmdb_data.show(media_id, tmdb_data.languages(language)[0])
+    regular = [one for one in show["seasons"] if one["number"]]
+    labelled = [one for one in _labelled(show, season_name) if one["number"]]
+    # Read once: it is large.
     mapping = anime_mappings.fetch_mapping_data()
+    today = timezone.localdate().isoformat()
+    wanted = set()
+    for season in labelled or regular:
+        for episode in season["episodes"]:
+            if not episode["air_date"] or episode["air_date"] > today:
+                continue
+            target = anime_episode(
+                media_id,
+                show["tvdb_id"],
+                season["number"],
+                episode["number"],
+                mapping,
+            )
+            if not target:
+                return False
+            wanted.add(target[0])
+    done = Anime.objects.filter(
+        user=user,
+        item__source=Sources.MAL.value,
+        item__media_id__in=wanted,
+        status=Status.COMPLETED.value,
+    ).values_list("item__media_id", flat=True)
+    return bool(wanted) and set(done) == wanted
+
+
+def anime_episode(media_id, tvdb_id, season, episode, mapping=None):
+    """Return (MAL id, number) of a series episode that is an anime, or None."""
+    if mapping is None:
+        mapping = anime_mappings.fetch_mapping_data()
     descriptors = [f"tmdb_show:{media_id}:s{season}"]
     if tvdb_id:
         descriptors.append(f"tvdb_show:{tvdb_id}:s{season}")

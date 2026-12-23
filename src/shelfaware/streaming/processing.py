@@ -106,7 +106,14 @@ def resolve(user, viewing, title, language):
     if title.media_type == MediaTypes.TV.value:
         found = _episode(viewing, title, language)
         if not found:
-            viewing.state = STATE.REVIEW
+            # A finished anime needs no episode: the library has all of them.
+            done = matching.completed_as_anime(
+                user,
+                title.media_id,
+                viewing.season_name,
+                language,
+            )
+            viewing.state = STATE.PRESENT if done else STATE.REVIEW
             return
         viewing.season_number = found["season"]
         viewing.episode_number = found["number"]
@@ -353,6 +360,25 @@ def _next_title(batch):
     return viewing and viewing.title
 
 
+def _new_items(batch):
+    """Return the titles the import added and the calendar was not asked about.
+
+    Marked as asked: answering a doubt finishes the import once more.
+    """
+    found = []
+    for model in (TV, Movie, Anime):
+        prefix = f"{model._meta.model_name}:"
+        ids = []
+        for key, change in batch.changes.items():
+            fresh = change.get("added") and not change.get("announced")
+            if key.startswith(prefix) and fresh:
+                change["announced"] = True
+                ids.append(int(key.removeprefix(prefix)))
+        entries = model.objects.filter(pk__in=ids).select_related("item")
+        found += [entry.item for entry in entries]
+    return found
+
+
 def _move_on(batch):
     """Go to the next state once the current one has nothing left."""
     if batch.state == SyncBatch.State.RECOGNISING:
@@ -369,10 +395,12 @@ def _move_on(batch):
         )
     else:
         batch.state = SyncBatch.State.DONE
-        # Once for the whole import, instead of once per title.
-        if batch.changes:
-            reload_calendar.delay()
-    batch.save(update_fields=["state", "confirmed_at", "updated_at"])
+        # Once for the whole import, and only about what is new: asking about
+        # the whole library keeps the one worker busy for minutes.
+        items = _new_items(batch)
+        if items:
+            reload_calendar.delay(items_to_process=items)
+    batch.save(update_fields=["changes", "state", "confirmed_at", "updated_at"])
 
 
 def _set_aside(batch, title):

@@ -451,6 +451,143 @@ class AnimeTests(RecordingTestCase):
         self.assertEqual(len(self.seen()), 1)
 
 
+class FinishedAnimeTests(RecordingTestCase):
+    """An episode the catalogue names another way, of an anime already watched."""
+
+    def setUp(self):
+        super().setUp()
+        self.catalogue.show(
+            20,
+            "Desenho Longo",
+            {1: ["Um", "Dois", "Três"], 2: ["Quatro", "Cinco"]},
+        )
+        self.catalogue.mapping = {
+            "tmdb_show:20:s1": {"mal:800": {}},
+            "tmdb_show:20:s2": {"mal:801": {}},
+        }
+        self.catalogue.anime = {"800": 3, "801": 2}
+
+    def completed(self, *mal_ids):
+        entries = []
+        for mal_id in mal_ids:
+            item = Item.objects.create(
+                media_id=mal_id,
+                source="mal",
+                media_type="anime",
+                title=f"Anime {mal_id}",
+                image="none",
+            )
+            entries.append(
+                Anime(
+                    item=item,
+                    user=self.user,
+                    status=Status.COMPLETED.value,
+                    progress=self.catalogue.anime[mal_id],
+                ),
+            )
+        Anime.objects.bulk_create(entries)
+
+    def named(self, name, season="Temporada 2", series="Desenho Longo"):
+        return {
+            "kind": "episode",
+            "title": series,
+            "watched_at": ago(10),
+            "season_name": season,
+            "episode_name": name,
+        }
+
+    def test_the_season_completed_is_all_it_takes(self):
+        self.completed("801")
+
+        batch = self.imported(self.named("Outra Tradução"))
+
+        self.assertEqual(self.states(batch), [STATE.PRESENT])
+        self.assertFalse(TV.objects.exists())
+
+    def test_a_season_not_completed_is_still_asked_about(self):
+        self.completed("800")
+
+        batch = self.imported(self.named("Outra Tradução"))
+
+        self.assertEqual(self.states(batch), [STATE.REVIEW])
+
+    def test_a_label_the_catalogue_does_not_have_asks_for_every_season(self):
+        self.completed("800")
+        partly = self.imported(self.named("Outra Tradução", season="Temporada 9"))
+        self.assertEqual(self.states(partly), [STATE.REVIEW])
+
+        self.completed("801")
+        whole = self.imported(self.named("Mais Outra", season="Temporada 9"))
+
+        self.assertEqual(self.states(whole), [STATE.PRESENT])
+
+    def test_with_anime_off_it_is_asked_about(self):
+        self.completed("800", "801")
+        self.user.anime_enabled = False
+        self.user.save()
+
+        batch = self.imported(self.named("Outra Tradução"))
+
+        self.assertEqual(self.states(batch), [STATE.REVIEW])
+
+    def test_names_without_a_season_are_read_as_its_episodes(self):
+        self.completed("800", "801")
+        names = ["Um", "Dois", "Outra Tradução"]
+
+        batch = self.imported(
+            *[
+                {
+                    "kind": "unknown",
+                    "title": f"Desenho Longo: {name}",
+                    "watched_at": ago(10),
+                }
+                for name in names
+            ],
+        )
+
+        self.assertEqual(self.states(batch), [STATE.PRESENT] * 3)
+
+    def test_a_lone_name_under_it_may_be_a_movie_and_is_asked_about(self):
+        self.completed("800", "801")
+
+        batch = self.imported(
+            {
+                "kind": "unknown",
+                "title": "Desenho Longo: O Filme",
+                "watched_at": ago(10),
+            },
+        )
+
+        title = batch.viewings.get().title
+        self.assertEqual(title.state, StreamingTitle.State.REVIEW)
+
+
+class CalendarTests(RecordingTestCase):
+    def asked(self):
+        return [
+            sorted(item.media_id for item in call.kwargs["items_to_process"])
+            for call in self.calendar.delay.call_args_list
+        ]
+
+    def test_only_what_is_new_to_the_library_is_asked_about(self):
+        self.own_show(Status.IN_PROGRESS)
+
+        self.imported(movie(), episode(1, 1))
+
+        self.assertEqual(self.asked(), [["1"]])
+
+    def test_an_answer_after_the_import_does_not_ask_again(self):
+        batch = self.imported(movie(), episode(1, 9))
+        with self.captureOnCommitCallbacks(execute=True):
+            decisions.answer_episodes(
+                batch.viewings.filter(state=STATE.REVIEW),
+                season=2,
+                episode=1,
+            )
+
+        self.assertEqual(self.asked(), [["1"], ["10"]])
+
+
 class JobTests(RecordingTestCase):
     def test_a_provider_down_stops_it_and_the_next_run_goes_on(self):
         batch = receive(self.user, "netflix", "file", [movie(), episode(1, 1)])
