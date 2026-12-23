@@ -13,7 +13,7 @@ def default_source(media_type):
     return config.get_default_source_name(media_type).value
 
 
-def _owned(user, media_type, source, media_ids):
+def owned(user, media_type, source, media_ids):
     """Return the user's latest entry of each result already in the library."""
     model = apps.get_model("app", media_type)
     entries = model.objects.filter(
@@ -34,10 +34,10 @@ def search(user, media_type, query, page=1):
     user.update_preference("last_search_type", media_type)
 
     results = data.get("results") or []
-    owned = _owned(user, media_type, source, [str(one["media_id"]) for one in results])
+    mine = owned(user, media_type, source, [str(one["media_id"]) for one in results])
     found = []
     for one in results:
-        entry = owned.get(str(one["media_id"]))
+        entry = mine.get(str(one["media_id"]))
         image = one.get("image")
         found.append(
             {

@@ -3,6 +3,7 @@ from rest_framework import serializers
 
 from app.models import Status
 from shelfaware.catalogue import default_source
+from shelfaware.details import EXTRAS
 from shelfaware.library import (
     LIBRARY_TYPES,
     QUICK_ACTIONS,
@@ -63,6 +64,8 @@ class TitleSerializer(serializers.Serializer):
 
     id = serializers.IntegerField()
     media_type = serializers.ChoiceField(choices=LIBRARY_TYPES)
+    source = serializers.CharField()
+    media_id = serializers.CharField()
     title = serializers.CharField()
     image = serializers.URLField(allow_null=True)
     status = serializers.ChoiceField(choices=Status.values)
@@ -225,3 +228,184 @@ class TagListSerializer(serializers.Serializer):
     """The user's tags."""
 
     results = serializers.ListField(child=serializers.CharField())
+
+
+class ViewingSerializer(serializers.Serializer):
+    """One entry of a title: one viewing or playthrough."""
+
+    id = serializers.IntegerField()
+    status = serializers.ChoiceField(choices=Status.values)
+    score = serializers.FloatField(allow_null=True)
+    progress = serializers.IntegerField()
+    start_date = serializers.DateTimeField(allow_null=True)
+    end_date = serializers.DateTimeField(allow_null=True)
+    notes = serializers.CharField(allow_blank=True)
+
+
+class SessionSerializer(serializers.Serializer):
+    """The last time a game was played."""
+
+    date = serializers.DateTimeField()
+    minutes = serializers.IntegerField()
+
+
+class NumbersSerializer(serializers.Serializer):
+    """What the user did with a title, summed up. Games count in minutes."""
+
+    times = serializers.IntegerField(help_text="Completed viewings.")
+    watched = serializers.IntegerField(
+        help_text="Episodes, or minutes played, this time around.",
+    )
+    consumed = serializers.IntegerField(help_text="The same, repeats included.")
+    first = serializers.DateTimeField(allow_null=True)
+    last = serializers.DateTimeField(allow_null=True)
+    this_week = serializers.IntegerField(allow_null=True)
+    last_session = SessionSerializer(allow_null=True)
+
+
+class TitleDataSerializer(serializers.Serializer):
+    """What the user did with a title."""
+
+    track_time = serializers.BooleanField(
+        help_text="Whether dates carry a time of day.",
+    )
+    title = TitleSerializer(
+        allow_null=True,
+        help_text="Null when not in the library.",
+    )
+    viewings = ViewingSerializer(many=True, help_text="Latest first.")
+    numbers = NumbersSerializer(allow_null=True)
+
+
+class TitleCardSerializer(serializers.Serializer):
+    """A related title, with what the user already has of it."""
+
+    media_type = serializers.ChoiceField(choices=LIBRARY_TYPES)
+    source = serializers.CharField()
+    media_id = serializers.CharField()
+    title = serializers.CharField()
+    image = serializers.URLField(allow_null=True)
+    item_id = serializers.IntegerField(allow_null=True)
+    status = serializers.ChoiceField(choices=Status.values, allow_null=True)
+    progress = serializers.IntegerField(allow_null=True)
+    finished_at = serializers.DateTimeField(allow_null=True)
+    release_date = serializers.CharField(allow_null=True)
+
+
+class ExtraSerializer(TitleCardSerializer):
+    """An expansion or another edition of a game."""
+
+    kind = serializers.ChoiceField(choices=[kind for _, kind in EXTRAS])
+
+
+class SequenceSerializer(serializers.Serializer):
+    """A collection or series of titles, in release order."""
+
+    name = serializers.CharField()
+    items = TitleCardSerializer(many=True)
+
+
+class LinkSerializer(serializers.Serializer):
+    """A page about the title elsewhere."""
+
+    name = serializers.CharField()
+    url = serializers.URLField()
+
+
+class CastSerializer(serializers.Serializer):
+    """Someone in the cast."""
+
+    name = serializers.CharField()
+    character = serializers.CharField(allow_blank=True)
+    image = serializers.URLField(allow_null=True)
+
+
+class ServiceSerializer(serializers.Serializer):
+    """A service where the title can be watched."""
+
+    name = serializers.CharField()
+    logo = serializers.URLField(allow_null=True)
+    kinds = serializers.ListField(
+        child=serializers.ChoiceField(
+            choices=["subscription", "free", "rent", "buy"],
+        ),
+    )
+
+
+class ProvidersSerializer(serializers.Serializer):
+    """Where to watch; a null region means the user has not chosen one."""
+
+    region = serializers.CharField(allow_null=True)
+    services = ServiceSerializer(many=True)
+
+
+class TimeToBeatSerializer(serializers.Serializer):
+    """Minutes to finish a game."""
+
+    story = serializers.IntegerField(allow_null=True)
+    normal = serializers.IntegerField(allow_null=True)
+    complete = serializers.IntegerField(allow_null=True)
+
+
+class SeasonSerializer(serializers.Serializer):
+    """A season and how much of it was watched."""
+
+    number = serializers.IntegerField(help_text="0 holds the specials.")
+    name = serializers.CharField(allow_blank=True)
+    episodes = serializers.IntegerField()
+    watched = serializers.IntegerField()
+    first_air_date = serializers.CharField(allow_null=True)
+
+
+class NextAiringSerializer(serializers.Serializer):
+    """The next episode still to air."""
+
+    season = serializers.IntegerField()
+    episode = serializers.IntegerField()
+    title = serializers.CharField(allow_blank=True)
+    air_date = serializers.CharField(allow_null=True)
+
+
+class UpNextSerializer(NextAiringSerializer):
+    """The episode the quick action would record."""
+
+    released = serializers.BooleanField()
+    seen = serializers.BooleanField(help_text="Recording it would be a rewatch.")
+
+
+class NextPartSerializer(TitleCardSerializer):
+    """The movie that continues this one."""
+
+
+class TitleInfoSerializer(serializers.Serializer):
+    """What the provider says about a title."""
+
+    title = serializers.CharField()
+    image = serializers.URLField(allow_null=True)
+    synopsis = serializers.CharField(allow_null=True)
+    genres = serializers.ListField(child=serializers.CharField())
+    score = serializers.FloatField(allow_null=True)
+    score_count = serializers.IntegerField(allow_null=True)
+    source_name = serializers.CharField()
+    source_url = serializers.CharField(allow_null=True)
+    external_links = LinkSerializer(many=True)
+    release_date = serializers.CharField(allow_null=True)
+    runtime_minutes = serializers.IntegerField(allow_null=True)
+    episodes = serializers.IntegerField(allow_null=True)
+    format = serializers.CharField(allow_null=True)
+    airing_status = serializers.CharField(allow_null=True)
+    studios = serializers.ListField(child=serializers.CharField())
+    languages = serializers.ListField(child=serializers.CharField())
+    platforms = serializers.ListField(child=serializers.CharField())
+    country = serializers.CharField(allow_null=True)
+    cast = CastSerializer(many=True)
+    sequence = SequenceSerializer(allow_null=True)
+    extras = ExtraSerializer(many=True)
+    related = TitleCardSerializer(many=True)
+    similar = TitleCardSerializer(many=True)
+    providers = ProvidersSerializer(allow_null=True)
+    time_to_beat = TimeToBeatSerializer(allow_null=True)
+    seasons = SeasonSerializer(many=True)
+    up_next = UpNextSerializer(allow_null=True)
+    next_airing = NextAiringSerializer(allow_null=True)
+    next_part = NextPartSerializer(allow_null=True)

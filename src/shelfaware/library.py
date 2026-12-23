@@ -315,6 +315,8 @@ def _title(media):
     return {
         "id": item.id,
         "media_type": item.media_type,
+        "source": item.source,
+        "media_id": item.media_id,
         "title": item.title,
         "image": image,
         "status": media.status,

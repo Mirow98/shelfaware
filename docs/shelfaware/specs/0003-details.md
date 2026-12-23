@@ -286,7 +286,7 @@ No Yamtrack file changes.
 | `src/shelfaware/api/` | extend | `urls.py` | Endpoints below, with `login_not_required` |
 | Yamtrack `get_media_metadata` | call | src/app/providers/services.py:205 | All catalogue data |
 | Yamtrack `movie`, `tv`, `tv_with_seasons`, `game`, `anime` | call (indirect) | src/app/providers/tmdb.py:154, :387, :359, igdb.py:268, mal.py:94 | Fields differ per type |
-| Yamtrack `enrich_items_with_user_data` | call | src/app/helpers.py:189 | User status of related titles, and their preference to hide completed recommendations |
+| `src/shelfaware/catalogue.py` `owned()` | call | | User status of related titles; Yamtrack's preference to hide completed recommendations is applied as its `enrich_items_with_user_data` does [Evidence: src/app/helpers.py:189] |
 | Yamtrack `igdb.get_access_token`, `services.api_request` | call | src/app/providers/igdb.py:80 | Sequence query |
 | Yamtrack `Season.watch`, `unwatch` | call | src/app/models.py:1577, :1595 | Episodes |
 | Yamtrack `media_save`, `episode_save` logic | mirror | src/app/views.py:619 | Creating viewings, seasons |

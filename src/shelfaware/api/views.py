@@ -1,3 +1,5 @@
+from http import HTTPStatus
+
 import requests
 from django.contrib.auth.decorators import login_not_required
 from django.utils.decorators import method_decorator
@@ -9,7 +11,7 @@ from rest_framework.views import APIView
 
 from app.models import Sources
 from app.providers.services import ProviderAPIError
-from shelfaware import actions, catalogue
+from shelfaware import actions, catalogue, details
 from shelfaware.api.serializers import (
     AddedSerializer,
     AddSerializer,
@@ -23,6 +25,8 @@ from shelfaware.api.serializers import (
     SearchSerializer,
     TagListSerializer,
     TitleChangeSerializer,
+    TitleDataSerializer,
+    TitleInfoSerializer,
     TitleSerializer,
     UndoSerializer,
 )
@@ -175,6 +179,33 @@ class UndoView(APIView):
         except PROVIDER_ERRORS:
             return _provider_down()
         return Response(TitleSerializer(_title(request.user, item_id)).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class TitleDataView(APIView):
+    """What the user did with a title, in the library or not."""
+
+    @extend_schema(responses=TitleDataSerializer)
+    def get(self, request, media_type, source, media_id):
+        """Return viewings and numbers; reads the database only."""
+        data = details.title_data(request.user, media_type, source, media_id)
+        return Response(TitleDataSerializer(data).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class TitleInfoView(APIView):
+    """What the provider says about a title."""
+
+    @extend_schema(responses=TitleInfoSerializer)
+    def get(self, request, media_type, source, media_id):
+        """Return facts, synopsis and related titles."""
+        try:
+            data = details.info(request.user, media_type, source, media_id)
+        except PROVIDER_ERRORS as error:
+            if getattr(error, "status_code", None) == HTTPStatus.NOT_FOUND:
+                return Response({"detail": "not_found"}, status=HTTPStatus.NOT_FOUND)
+            return _provider_down(error)
+        return Response(TitleInfoSerializer(data).data)
 
 
 @method_decorator(login_not_required, name="dispatch")

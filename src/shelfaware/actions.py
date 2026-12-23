@@ -217,7 +217,7 @@ def _watch_movie(user, media):
     media.save()
 
 
-def _season_in_progress(show):
+def season_in_progress(show):
     """Return the season being watched, the most recently watched one first."""
     seasons = Season.objects.filter(
         related_tv=show,
@@ -238,9 +238,9 @@ def _watch_next_episode(show):
     if show.status != Status.IN_PROGRESS.value:
         show.status = Status.IN_PROGRESS.value
         show.save()
-    season = _season_in_progress(show)
+    season = season_in_progress(show)
     if not season and show._start_next_available_season():
-        season = _season_in_progress(show)
+        season = season_in_progress(show)
 
     number = episode = None
     if season:

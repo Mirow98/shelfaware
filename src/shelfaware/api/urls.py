@@ -35,6 +35,16 @@ urlpatterns = [
         views.EntryView.as_view(),
         name="shelfaware_api_entry",
     ),
+    path(
+        "titles/<str:media_type>/<str:source>/<str:media_id>/",
+        views.TitleDataView.as_view(),
+        name="shelfaware_api_title_data",
+    ),
+    path(
+        "titles/<str:media_type>/<str:source>/<str:media_id>/info/",
+        views.TitleInfoView.as_view(),
+        name="shelfaware_api_title_info",
+    ),
     path("search/", views.SearchView.as_view(), name="shelfaware_api_search"),
     path("tags/", views.TagListView.as_view(), name="shelfaware_api_tags"),
     path("csrf/", views.CsrfView.as_view(), name="shelfaware_api_csrf"),
