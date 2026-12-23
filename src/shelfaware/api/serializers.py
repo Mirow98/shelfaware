@@ -35,7 +35,7 @@ class LibraryQuerySerializer(serializers.Serializer):
     media = serializers.ChoiceField(choices=LIBRARY_TYPES, required=False)
     limit = serializers.IntegerField(min_value=1, max_value=60, default=40)
     offset = serializers.IntegerField(min_value=0, default=0)
-    sort = serializers.ChoiceField(choices=SORTS, default="shelf")
+    sort = serializers.ChoiceField(choices=SORTS, default="touched")
     q = serializers.CharField(required=False, allow_blank=True, max_length=200)
     status = serializers.ListField(
         child=serializers.ChoiceField(choices=Status.values),
@@ -93,6 +93,32 @@ class LibrarySerializer(serializers.Serializer):
         child=serializers.ChoiceField(choices=LIBRARY_TYPES),
         help_text="Enabled types that have at least one title.",
     )
+
+
+class HomeLayoutSerializer(serializers.Serializer):
+    """The sections of Início."""
+
+    sections = serializers.ListField(
+        child=serializers.CharField(),
+        help_text="In the order they are shown.",
+    )
+    media_types = serializers.ListField(
+        child=serializers.ChoiceField(choices=LIBRARY_TYPES),
+        help_text="Enabled types that have at least one title.",
+    )
+
+
+class MediaQuerySerializer(serializers.Serializer):
+    """The media chosen for a section of Início; all when absent."""
+
+    media = serializers.ChoiceField(choices=LIBRARY_TYPES, required=False)
+
+
+class ContinueSerializer(serializers.Serializer):
+    """What to continue."""
+
+    results = TitleSerializer(many=True)
+    total = serializers.IntegerField(help_text="Including those left out.")
 
 
 class TitleChangeSerializer(serializers.Serializer):

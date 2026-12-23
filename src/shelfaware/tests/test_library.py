@@ -1,11 +1,14 @@
+from datetime import timedelta
 from unittest.mock import patch
 
 from django.conf import settings
 from django.db import connection
 from django.test import Client
 from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
+from django.utils.dateparse import parse_datetime
 
-from app.models import Anime, Game, MediaTypes, Movie, Status
+from app.models import Game, MediaTypes, Movie, Status
 from shelfaware.models import ItemLook
 from shelfaware.tests.base import IMAGE, LIBRARY_URL, LibraryTestCase
 
@@ -31,32 +34,27 @@ class LibraryApiTests(LibraryTestCase):
         self.add(Movie, "movie", "Theirs", user=self.other)
         self.assertEqual(self.titles(), ["Mine"])
 
-    def test_order_in_progress_then_finished_then_added(self, _):
-        self.add(Movie, "movie", "Old finish", days=30)
-        self.add(Movie, "movie", "No date first", status=Status.PLANNING)
-        self.add(Movie, "movie", "New finish", days=1)
-        self.add(Movie, "movie", "No date last", status=Status.PLANNING)
-        self.add(Movie, "movie", "Watching", status=Status.IN_PROGRESS)
-        self.assertEqual(
-            self.titles("?media=movie"),
-            ["Watching", "New finish", "Old finish", "No date last", "No date first"],
-        )
-
-    def test_media_types_take_turns(self, _):
-        for n in range(4):
-            self.add(Game, "game", f"Game {n}")
-        self.add(Movie, "movie", "Film")
-        self.add(Anime, "anime", "Show")
-        types = [title.split()[0] for title in self.titles("?limit=4")]
-        self.assertEqual(sorted(types[:3]), ["Film", "Game", "Show"])
-        self.assertEqual(types[3], "Game")
-
     def test_repeated_entries_appear_once(self, _):
         first = self.add(Movie, "movie", "Rewatched", days=10)
         Movie.objects.create(
             item=first.item, user=self.user, status=Status.COMPLETED.value
         )
         self.assertEqual(self.titles(), ["Rewatched"])
+
+    def test_finish_date_is_the_latest_of_all_viewings(self, _):
+        first = self.add(Movie, "movie", "Rewatched", days=10)
+        self.add(Movie, "movie", "Other", days=30)
+        # Logged later, but watched long before, and another with no date.
+        for end_date in (timezone.now() - timedelta(days=900), None):
+            Movie.objects.create(
+                item=first.item,
+                user=self.user,
+                status=Status.COMPLETED.value,
+                end_date=end_date,
+            )
+        self.assertEqual(self.titles("?sort=finished"), ["Rewatched", "Other"])
+        shown = self.client.get(URL + "?sort=finished").json()["results"][0]
+        self.assertEqual(parse_datetime(shown["finished_at"]), first.end_date)
 
     def test_disabled_media_is_left_out(self, _):
         self.add(Game, "game", "Hidden")

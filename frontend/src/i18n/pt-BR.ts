@@ -177,9 +177,14 @@ export default {
     watched: '{{n}} ep.',
     score: 'Nota {{score}}',
   },
+  home: {
+    continue: 'Continuar',
+    nothingToContinue: 'Nada em andamento nem pausado.',
+    emptyLibrary: 'Sua biblioteca ainda está vazia.',
+    error: 'Não foi possível carregar o Início.',
+  },
   shelf: {
     openFavorite: 'Mostrar {{title}} (favorito)',
-    library: 'Sua biblioteca',
     menu: 'Mídia na estante',
     previous: 'Página anterior',
     next: 'Próxima página',

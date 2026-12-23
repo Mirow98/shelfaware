@@ -5,13 +5,15 @@ import { MediaIcon } from '../icons'
 export type Menu = { options: string[]; value: string; onChange: (value: string) => void }
 
 /** Troca a mídia só desta estante: em coluna no computador, em linha no celular. */
-export function MediaMenu({ menu, inline }: { menu: Menu; inline: boolean }) {
+export function MediaMenu({ menu, inline, height }: { menu: Menu; inline: boolean; height?: number }) {
   const { t } = useTranslation()
   return (
     <div
       role="group"
       aria-label={t('shelf.menu')}
-      className={inline ? 'flex gap-1 overflow-x-auto p-1' : 'flex w-[104px] flex-none flex-col gap-1 pt-4'}
+      className={inline ? 'flex gap-1 overflow-x-auto p-1' : 'flex w-[104px] flex-none flex-col gap-1 overflow-y-auto pt-4'}
+      // Com muitas mídias a coluna rola: a seção não pode crescer por causa dela.
+      style={{ maxHeight: inline ? undefined : height }}
     >
       {menu.options.map((type) => {
         const full = t(type === 'all' ? 'media.allShort' : `media.${type}`)

@@ -180,9 +180,14 @@ const en: typeof ptBR = {
     watched: '{{n}} ep.',
     score: 'Score {{score}}',
   },
+  home: {
+    continue: 'Continue',
+    nothingToContinue: 'Nothing in progress or paused.',
+    emptyLibrary: 'Your library is still empty.',
+    error: 'Could not load the home page.',
+  },
   shelf: {
     openFavorite: 'Show {{title}} (favourite)',
-    library: 'Your library',
     menu: 'Media on the shelf',
     previous: 'Previous page',
     next: 'Next page',

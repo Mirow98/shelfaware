@@ -1,7 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { useState } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Card } from '../Card'
 import type { Title } from '../title'
 import { Book } from './Book'
 import { layoutShelf } from './layout'
@@ -14,18 +13,20 @@ const BOOK_HEIGHTS = [1, 0.94, 1.04, 0.97, 0.91, 1.02]
 type Props = {
   titles: Title[]
   width: number
+  coverWidth: number
   first: number
   onPage: (first: number) => void
+  renderCard: (title: Title) => ReactNode
 }
 
 /** A fileira de telas largas: capas, a vitrine e os livros. */
-export function ShelfRow({ titles, width, first, onPage }: Props) {
+export function ShelfRow({ titles, width, coverWidth, first, onPage, renderCard }: Props) {
   const { t } = useTranslation()
   const [chosen, setChosen] = useState<number | null>(null)
   const rest = useRest(setChosen)
 
-  const layout = layoutShelf(width, titles.length, first)
-  const { start, perPage, coverWidth, page, pages } = layout
+  const layout = layoutShelf(width, titles.length, first, coverWidth)
+  const { start, perPage, page, pages } = layout
   const covers = titles.slice(start, start + layout.covers)
   const books = titles.slice(start + perPage, start + perPage + layout.books)
   const shown = books.find((book) => book.id === chosen) ?? books[0]
@@ -49,13 +50,13 @@ export function ShelfRow({ titles, width, first, onPage }: Props) {
       )}
       {covers.map((title) => (
         <div key={title.id} data-slot="cover" className="flex-none pt-2" style={{ width: coverWidth }}>
-          <Card title={title} />
+          {renderCard(title)}
         </div>
       ))}
       {shown && (
         <div data-slot="display" className="relative flex-none pt-2" style={{ width: coverWidth }}>
           <div aria-hidden="true" className="absolute inset-x-0 top-0 rounded-t-md bg-ink/10" style={{ bottom: FOOT }} />
-          <Card key={shown.id} title={shown} />
+          <Fragment key={shown.id}>{renderCard(shown)}</Fragment>
         </div>
       )}
       {books.map((book, index) => (

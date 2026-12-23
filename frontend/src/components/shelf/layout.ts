@@ -5,6 +5,8 @@ export const COVER_MIN = 150
 export const COVER_MAX = 200
 export const BOOK = 52
 export const ARROWS = 72
+/** A coluna do menu de mídia e o espaço até a fileira. */
+export const MENU_COLUMN = 116
 /** Margem de cada lado da capa dentro da sua vaga. */
 export const COVER_PADDING = 9
 
@@ -26,15 +28,20 @@ export type ShelfLayout = {
 
 /**
  * `first` é o título que deve continuar à vista: ao mudar a largura, a página
- * é recalculada a partir dele.
+ * é recalculada a partir dele. `cover` impõe o tamanho da capa: a largura que
+ * sobra vira mais capas e livros.
  */
-export function layoutShelf(width: number, total: number, first: number): ShelfLayout {
+export function layoutShelf(width: number, total: number, first: number, cover?: number): ShelfLayout {
   const usable = width - ARROWS
 
   // O tamanho da capa depende só da largura, para não mudar ao trocar de mídia.
   let perPage = Math.floor((usable - COVER_MIN) / (COVER_MIN + BOOK))
   if (perPage < 2) perPage = (usable - 2 * BOOK) / 3 >= COVER_FLOOR ? 2 : 1
-  const coverWidth = Math.min(COVER_MAX, Math.floor((usable - perPage * BOOK) / (perPage + 1)))
+  let coverWidth = Math.min(COVER_MAX, Math.floor((usable - perPage * BOOK) / (perPage + 1)))
+  if (cover !== undefined) {
+    coverWidth = cover
+    perPage = Math.max(1, Math.floor((usable - cover) / (cover + BOOK)))
+  }
 
   if (total * coverWidth <= width) {
     return { paged: false, page: 0, pages: 1, start: 0, perPage: total, covers: total, books: 0, coverWidth }

@@ -11,7 +11,6 @@ in full only the titles of the page asked for.
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
-from itertools import zip_longest
 
 from django.apps import apps
 from django.conf import settings
@@ -26,8 +25,7 @@ from shelfaware.text import fold
 HIDDEN_TYPES = (MediaTypes.SEASON.value, MediaTypes.EPISODE.value)
 LIBRARY_TYPES = [value for value in MediaTypes.values if value not in HIDDEN_TYPES]
 
-# "shelf" is the order of the provisional shelf on Início (spec 0001).
-SORTS = ("shelf", "touched", "added", "finished", "score", "title")
+SORTS = ("touched", "added", "finished", "score", "title")
 
 
 @dataclass(frozen=True)
@@ -108,8 +106,18 @@ def _rows(user, media_type, *, with_touched):
         "finished",
         *extra,
     )
-    # Repeats of a title: the newest entry, which comes last, wins.
-    by_item = {value["item_id"]: value for value in values}
+    # Repeats of a title: the newest entry, which comes last, wins. Only the
+    # finish date is the latest of all of them: a rewatch can be logged with an
+    # old date, or none.
+    by_item = {}
+    finished = {}
+    for value in values:
+        item_id = value["item_id"]
+        by_item[item_id] = value
+        if value["finished"]:
+            finished[item_id] = max(
+                value["finished"], finished.get(item_id, value["finished"])
+            )
     return [
         Row(
             media_type=media_type,
@@ -119,7 +127,7 @@ def _rows(user, media_type, *, with_touched):
             status=value["status"],
             score=value["score"],
             created_at=value["created_at"],
-            finished=value["finished"],
+            finished=finished.get(item_id),
             touched=max(
                 date
                 for date in (
@@ -141,17 +149,14 @@ def _newest_first(date):
     return (date is None, -date.timestamp() if date else 0)
 
 
-def _shelf_key(row):
-    return (
-        row.status != Status.IN_PROGRESS.value,
-        _newest_first(row.finished),
-        _newest_first(row.created_at),
-        -row.entry_id,
-    )
-
-
 KEYS = {
     "touched": lambda row: (_newest_first(row.touched), -row.entry_id),
+    # "Continuar": what is in progress, then what is paused.
+    "continue": lambda row: (
+        row.status != Status.IN_PROGRESS.value,
+        _newest_first(row.touched),
+        -row.entry_id,
+    ),
     "added": lambda row: (_newest_first(row.created_at), -row.entry_id),
     "finished": lambda row: (
         _newest_first(row.finished),
@@ -161,16 +166,6 @@ KEYS = {
     "score": lambda row: (row.score is None, -(row.score or 0), fold(row.title)),
     "title": lambda row: (fold(row.title), row.entry_id),
 }
-
-
-def _sort(rows_by_type, sort):
-    if sort != "shelf":
-        rows = [row for rows in rows_by_type for row in rows]
-        return sorted(rows, key=KEYS[sort])
-    # With all types, they take turns: a large import of one of them (games
-    # with no dates, for instance) would otherwise fill the whole shelf.
-    ordered = [sorted(rows, key=_shelf_key) for rows in rows_by_type]
-    return [row for turn in zip_longest(*ordered) for row in turn if row]
 
 
 def _matcher(user, filters):
@@ -218,21 +213,21 @@ def _load(user, rows):
     return [entries[row.media_type, row.entry_id] for row in rows]
 
 
-def library(user, *, media=None, sort="shelf", offset=0, limit=40, **filters):
+def library(user, *, media=None, sort="touched", offset=0, limit=40, **filters):
     """Return one page of the library.
 
     `library_total` counts what the media choice alone would list, so the front
     can say "7 of 19".
     """
     types = [value for value in enabled_types(user) if media in (None, value)]
-    rows_by_type = [
-        _rows(user, value, with_touched=sort == "touched") for value in types
+    with_touched = sort in ("touched", "continue")
+    rows = [
+        row for value in types for row in _rows(user, value, with_touched=with_touched)
     ]
-    library_total = sum(len(rows) for rows in rows_by_type)
+    library_total = len(rows)
 
     matches = _matcher(user, filters)
-    rows_by_type = [[row for row in rows if matches(row)] for rows in rows_by_type]
-    ordered = _sort(rows_by_type, sort)
+    ordered = sorted(filter(matches, rows), key=KEYS[sort])
 
     end = offset + limit
     return {
@@ -241,11 +236,6 @@ def library(user, *, media=None, sort="shelf", offset=0, limit=40, **filters):
         "library_total": library_total,
         "next_offset": end if end < len(ordered) else None,
     }
-
-
-def library_titles(user, media_type=None, limit=40):
-    """Return the first titles in the order of the provisional shelf."""
-    return library(user, media=media_type, limit=limit)["results"]
 
 
 def _colors(item):
@@ -295,17 +285,41 @@ def quick_action(media_type, status):
     return QUICK_ACTIONS.get(media_type)
 
 
+def _finish_dates(user, entries):
+    """Return the latest finish date among all viewings of each title.
+
+    Series are left out: they have one entry, dated by its episodes.
+    """
+    wanted = {}
+    for entry in entries:
+        if entry.item.media_type != MediaTypes.TV.value:
+            wanted.setdefault(entry.item.media_type, []).append(entry.item_id)
+    dates = {}
+    for media_type, item_ids in wanted.items():
+        model = apps.get_model("app", media_type)
+        rows = model.objects.filter(user=user, item_id__in=item_ids).order_by()
+        dates.update(
+            rows.values("item_id")
+            .annotate(latest=Max("end_date"))
+            .values_list("item_id", "latest"),
+        )
+    return dates
+
+
 def describe(user, entries):
     """Describe media entries the way the front shows them."""
     favorites, tags = _marks(user, [entry.item_id for entry in entries])
-    return [
-        _title(entry)
-        | {
+    finished = _finish_dates(user, entries)
+    described = []
+    for entry in entries:
+        title = _title(entry) | {
             "favorite": entry.item_id in favorites,
             "tags": tags.get(entry.item_id, []),
         }
-        for entry in entries
-    ]
+        if entry.item_id in finished:
+            title["finished_at"] = finished[entry.item_id]
+        described.append(title)
+    return described
 
 
 def _title(media):

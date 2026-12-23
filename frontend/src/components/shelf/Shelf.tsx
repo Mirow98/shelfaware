@@ -3,11 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { useDelayed } from '../../app/useDelayed'
 import { useElementWidth } from '../../app/useElementWidth'
 import { useMediaQuery } from '../../app/useMediaQuery'
-import { yamtrackUrl } from '../../app/yamtrack'
 import { Card } from '../Card'
 import { CardPlaceholder, Notice } from '../states'
 import type { Title } from '../title'
-import { layoutShelf } from './layout'
+import { layoutShelf, MENU_COLUMN } from './layout'
 import { MediaMenu, type Menu } from './MediaMenu'
 import { ShelfRow } from './ShelfRow'
 import { rowHeight, rowStyle } from './size'
@@ -23,21 +22,46 @@ type Props = {
   failed?: boolean
   onRetry?: () => void
   menu?: Menu
+  /**
+   * Com "Todas" no topo esta estante teria o menu de mídia. A capa é medida como
+   * se ele estivesse lá, para não mudar de tamanho quando ele sai.
+   */
+  menuColumn?: boolean
+  /** O que dizer quando não há nada. */
+  emptyMessage?: string
+  renderCard?: (title: Title) => ReactNode
+  /** À direita do nome da estante. */
+  action?: ReactNode
 }
 
-export function Shelf({ label, icon, titles, failed, onRetry, menu }: Props) {
+const card = (title: Title) => <Card title={title} />
+
+export function Shelf({
+  label,
+  icon,
+  titles,
+  failed,
+  onRetry,
+  menu,
+  menuColumn = !!menu,
+  emptyMessage,
+  renderCard = card,
+  action,
+}: Props) {
   const { t } = useTranslation()
   const headingId = useId()
   const phone = useMediaQuery(PHONE)
-  const [ref, width] = useElementWidth()
+  const [ref, rowWidth] = useElementWidth()
   const slow = useDelayed(!titles && !failed)
   // Cada mídia do menu começa na primeira página.
   const [position, setPosition] = useState({ media: menu?.value, first: 0 })
   const first = position.media === menu?.value ? position.first : 0
 
-  const { coverWidth } = layoutShelf(width, 0, 0)
+  const beside = (there: boolean) => Math.max(0, rowWidth - (there && !phone ? MENU_COLUMN : 0))
+  const width = beside(!!menu)
+  const { coverWidth } = layoutShelf(beside(menuColumn), 0, 0)
   const slot = phone ? PHONE_COVER : coverWidth
-  const height = width === 0 ? undefined : rowHeight(slot)
+  const height = rowWidth === 0 ? undefined : rowHeight(slot)
 
   let content: ReactNode = null
   if (!titles && failed) {
@@ -49,14 +73,8 @@ export function Shelf({ label, icon, titles, failed, onRetry, menu }: Props) {
       </Notice>
     )
   } else if (titles && titles.length === 0) {
-    content = (
-      <Notice message={t('shelf.empty')}>
-        <a href={yamtrackUrl('/create')} className="flex h-11 items-center rounded-lg bg-ink px-5 font-bold text-sidebar">
-          {t('shelf.add')}
-        </a>
-      </Notice>
-    )
-  } else if (width > 0 && (titles || slow)) {
+    content = <Notice message={emptyMessage ?? t('shelf.empty')} />
+  } else if (rowWidth > 0 && (titles || slow)) {
     if (!titles) {
       const count = Math.max(1, Math.floor(width / slot))
       content = (
@@ -74,7 +92,7 @@ export function Shelf({ label, icon, titles, failed, onRetry, menu }: Props) {
         <div className="flex snap-x items-end overflow-x-auto" style={rowStyle(height!)}>
           {titles.map((title) => (
             <div key={title.id} data-slot="cover" className="flex-none snap-start pt-2" style={{ width: slot }}>
-              <Card title={title} />
+              {renderCard(title)}
             </div>
           ))}
         </div>
@@ -84,8 +102,10 @@ export function Shelf({ label, icon, titles, failed, onRetry, menu }: Props) {
         <ShelfRow
           titles={titles}
           width={width}
+          coverWidth={coverWidth}
           first={first}
           onPage={(next) => setPosition({ media: menu?.value, first: next })}
+          renderCard={renderCard}
         />
       )
     }
@@ -93,13 +113,18 @@ export function Shelf({ label, icon, titles, failed, onRetry, menu }: Props) {
 
   return (
     <section aria-labelledby={headingId} aria-busy={!titles && !failed} className="px-3 py-4 md:px-7">
-      <h2 id={headingId} className="mb-3 flex items-center gap-2.5 text-xl leading-7 font-bold">
-        {icon}
-        {label}
-      </h2>
-      <div className={phone ? 'flex flex-col gap-2' : 'flex items-start gap-3'}>
-        {menu && <MediaMenu menu={menu} inline={phone} />}
-        <div ref={ref} className="min-w-0 flex-1" style={{ minHeight: height }}>
+      <div className="mb-3 flex min-h-10 flex-wrap items-center gap-x-4 gap-y-2">
+        <h2 id={headingId} className="mr-auto flex items-center gap-2.5 text-xl leading-7 font-bold">
+          {icon}
+          {label}
+        </h2>
+        {action}
+      </div>
+      <div ref={ref} className={phone ? 'flex flex-col gap-2' : 'flex items-start gap-3'}>
+        {menu && <MediaMenu menu={menu} inline={phone} height={height} />}
+        {/* No celular o menu é uma linha: o lugar dele fica, para nada subir. */}
+        {phone && menuColumn && !menu && <div aria-hidden="true" className="h-13" />}
+        <div className="min-w-0 flex-1" style={{ minHeight: height }}>
           {content}
         </div>
       </div>

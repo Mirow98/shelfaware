@@ -122,14 +122,25 @@ describe('shelf', () => {
     expect(screen.getByRole('button', { name: 'Jogos' })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('says when the library is empty and where to add titles', () => {
-    render(<Shelf label="Sua biblioteca" titles={[]} />)
+  it('says when it has nothing', () => {
+    render(<Shelf label="Sua biblioteca" titles={[]} emptyMessage="Nada em andamento." />)
 
-    expect(screen.getByText('Nada aqui ainda.')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Adicionar um título' })).toHaveAttribute(
-      'href',
-      expect.stringContaining('/create'),
-    )
+    expect(screen.getByText('Nada em andamento.')).toBeInTheDocument()
+  })
+
+  it('keeps the cover size when the media menu leaves', () => {
+    const widths = () =>
+      Array.from(document.querySelectorAll<HTMLElement>('[data-slot="cover"]'), (node) => node.style.width)
+    const menu = { options: ['all', 'movie'], value: 'all', onChange: () => {} }
+    const { rerender } = render(<Shelf label="Sua biblioteca" titles={titles(20)} menu={menu} />)
+    const [size] = widths()
+    expect(widths()).toHaveLength(3)
+
+    rerender(<Shelf label="Sua biblioteca" titles={titles(20)} menuColumn />)
+
+    // A mesma capa; a coluna que o menu deixou vira mais um livro.
+    expect(widths()[0]).toBe(size)
+    expect(screen.queryByRole('group', { name: 'Mídia na estante' })).not.toBeInTheDocument()
   })
 
   it('explains a failure, offers to retry and keeps the menu', () => {

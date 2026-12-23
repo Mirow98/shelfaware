@@ -1,39 +1,49 @@
-import { Library } from 'lucide-react'
-import { useState } from 'react'
+import { Link } from '@tanstack/react-router'
+import type { ComponentType } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useLibrary } from '../app/library'
-import { useMedia } from '../app/media'
-import { useMe } from '../app/session'
-import { Shelf } from '../components/shelf/Shelf'
+import { useHomeLayout } from '../app/home'
+import { ContinueSection } from '../components/home/ContinueSection'
+import { Notice } from '../components/states'
 
-export function Home() {
-  return <ProvisionalLibraryShelf />
+const BUTTON = 'flex h-11 items-center rounded-lg bg-ink px-5 font-bold text-sidebar'
+
+// Cada seção pede os próprios dados: uma lenta ou quebrada não segura as outras.
+const SECTIONS: Record<string, ComponentType<{ types: string[] }>> = {
+  continue: ContinueSection,
 }
 
-// PROVISÓRIO (spec 0001): existe para a estante ser julgada em uso, com a
-// biblioteca real. Sai na fatia 4, quando entram as seções do Início.
-function ProvisionalLibraryShelf() {
+export function Home() {
   const { t } = useTranslation()
-  const me = useMe()
-  const { media: chosen } = useMedia()
-  const [own, setOwn] = useState('all')
-  // A mídia do topo manda; o menu da estante só vale quando o topo é "Todas".
-  const media = chosen === 'all' ? own : chosen
-  const library = useLibrary(media)
-  const types = library.data?.media_types ?? me.media_types
+  const layout = useHomeLayout()
 
-  return (
-    <Shelf
-      label={t('shelf.library')}
-      icon={<Library size={20} aria-hidden="true" />}
-      titles={library.data?.results}
-      failed={library.isError}
-      onRetry={() => void library.refetch()}
-      menu={
-        chosen === 'all' && types.length > 1
-          ? { options: ['all', ...types], value: own, onChange: setOwn }
-          : undefined
-      }
-    />
-  )
+  if (!layout.data) {
+    if (!layout.isError) return null
+    return (
+      <div className="px-3 py-4 md:px-7">
+        <Notice role="alert" message={t('home.error')}>
+          <button type="button" onClick={() => void layout.refetch()} className={BUTTON}>
+            {t('common.retry')}
+          </button>
+        </Notice>
+      </div>
+    )
+  }
+
+  const { sections, media_types: types } = layout.data
+  if (types.length === 0) {
+    return (
+      <div className="px-3 py-4 md:px-7">
+        <Notice message={t('home.emptyLibrary')}>
+          <Link to="/biblioteca" search={{ online: true, focus: true }} className={BUTTON}>
+            {t('online.search')}
+          </Link>
+        </Notice>
+      </div>
+    )
+  }
+
+  return sections.map((id) => {
+    const Section = SECTIONS[id]
+    return Section && <Section key={id} types={types} />
+  })
 }

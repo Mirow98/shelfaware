@@ -21,6 +21,7 @@ export function patchTitles(client: QueryClient, id: number, change: Partial<Tit
     if (!data) return data
     return 'pages' in data ? { ...data, pages: data.pages.map(patch) } : patch(data)
   })
+  client.setQueriesData<Titles>({ queryKey: ['continuing'] }, (data) => data && patch(data))
   client.setQueriesData<TitleData>({ queryKey: ['title'] }, (data) =>
     data?.title?.id === id ? { ...data, title: { ...data.title, ...change } } : data,
   )
@@ -31,6 +32,8 @@ export function useRefreshLibrary() {
   const client = useQueryClient()
   return () => {
     void client.invalidateQueries({ queryKey: ['library'] })
+    void client.invalidateQueries({ queryKey: ['continuing'] })
+    void client.invalidateQueries({ queryKey: ['home-layout'] })
     void client.invalidateQueries({ queryKey: ['tags'] })
     void client.invalidateQueries({ queryKey: ['title'] })
     void client.invalidateQueries({ queryKey: ['title-info'] })
@@ -55,6 +58,7 @@ export function useTitleChange() {
     onMutate: async ({ title, change }) => {
       // Uma leitura em andamento traria o valor antigo por cima.
       await client.cancelQueries({ queryKey: ['library'] })
+      await client.cancelQueries({ queryKey: ['continuing'] })
       await client.cancelQueries({ queryKey: ['title'] })
       // O status espera a resposta: pode depender do provedor, e mexe em
       // progresso e datas.

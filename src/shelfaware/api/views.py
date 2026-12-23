@@ -12,15 +12,18 @@ from rest_framework.views import APIView
 
 from app.models import MediaTypes, Sources
 from app.providers.services import ProviderAPIError
-from shelfaware import actions, catalogue, details, episodes
+from shelfaware import actions, catalogue, details, episodes, home
 from shelfaware.api.serializers import (
     AddedSerializer,
     AddSerializer,
+    ContinueSerializer,
     EntryChangeSerializer,
     EpisodeDateSerializer,
+    HomeLayoutSerializer,
     LibraryQuerySerializer,
     LibrarySerializer,
     ListMembershipSerializer,
+    MediaQuerySerializer,
     MeSerializer,
     ProgressSerializer,
     RecordedSerializer,
@@ -127,6 +130,29 @@ class LibraryView(APIView):
             "entry_id": media.id if media else None,
         }
         return Response(AddedSerializer(data).data, status=201 if media else 200)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class HomeLayoutView(APIView):
+    """The sections of Início."""
+
+    @extend_schema(responses=HomeLayoutSerializer)
+    def get(self, request):
+        """Return the sections in their order."""
+        return Response(HomeLayoutSerializer(home.layout(request.user)).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class ContinueView(APIView):
+    """What to continue."""
+
+    @extend_schema(parameters=[MediaQuerySerializer], responses=ContinueSerializer)
+    def get(self, request):
+        """Return what is in progress and then what is paused."""
+        query = MediaQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        data = home.continuing(request.user, **query.validated_data)
+        return Response(ContinueSerializer(data).data)
 
 
 @method_decorator(login_not_required, name="dispatch")

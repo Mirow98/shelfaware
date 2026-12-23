@@ -70,6 +70,16 @@ urlpatterns = [
         views.EpisodeDateView.as_view(),
         name="shelfaware_api_episode_date",
     ),
+    path(
+        "home/layout/",
+        views.HomeLayoutView.as_view(),
+        name="shelfaware_api_home_layout",
+    ),
+    path(
+        "home/continue/",
+        views.ContinueView.as_view(),
+        name="shelfaware_api_home_continue",
+    ),
     path("search/", views.SearchView.as_view(), name="shelfaware_api_search"),
     path("tags/", views.TagListView.as_view(), name="shelfaware_api_tags"),
     path("csrf/", views.CsrfView.as_view(), name="shelfaware_api_csrf"),

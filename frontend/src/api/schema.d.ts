@@ -57,6 +57,40 @@ export interface paths {
         patch: operations["episodes_partial_update"];
         trace?: never;
     };
+    "/api/shelfaware/v1/home/continue/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return what is in progress and then what is paused. */
+        get: operations["home_continue_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/home/layout/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the sections in their order. */
+        get: operations["home_layout_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/items/{item_id}/": {
         parameters: {
             query?: never;
@@ -340,6 +374,12 @@ export interface components {
             /** Format: uri */
             image: string | null;
         };
+        /** @description What to continue. */
+        Continue: {
+            results: components["schemas"]["Title"][];
+            /** @description Including those left out. */
+            total: number;
+        };
         /** @description Colours taken from a cover, used to draw the book spine. */
         CoverColors: {
             background: string;
@@ -379,6 +419,13 @@ export interface components {
             finished_at: string | null;
             release_date: string | null;
             kind: components["schemas"]["KindEnum"];
+        };
+        /** @description The sections of Início. */
+        HomeLayout: {
+            /** @description In the order they are shown. */
+            sections: string[];
+            /** @description Enabled types that have at least one title. */
+            media_types: components["schemas"]["MediaTypesEnum"][];
         };
         /**
          * @description * `parent` - parent
@@ -875,6 +922,56 @@ export interface operations {
             };
         };
     };
+    home_continue_retrieve: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `tv` - tv
+                 *     * `movie` - movie
+                 *     * `anime` - anime
+                 *     * `manga` - manga
+                 *     * `game` - game
+                 *     * `book` - book
+                 *     * `comic` - comic
+                 *     * `boardgame` - boardgame
+                 */
+                media?: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Continue"];
+                };
+            };
+        };
+    };
+    home_layout_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeLayout"];
+                };
+            };
+        };
+    };
     items_partial_update: {
         parameters: {
             query?: never;
@@ -1140,14 +1237,13 @@ export interface operations {
                 offset?: number;
                 q?: string;
                 /**
-                 * @description * `shelf` - shelf
-                 *     * `touched` - touched
+                 * @description * `touched` - touched
                  *     * `added` - added
                  *     * `finished` - finished
                  *     * `score` - score
                  *     * `title` - title
                  */
-                sort?: "shelf" | "touched" | "added" | "finished" | "score" | "title";
+                sort?: "touched" | "added" | "finished" | "score" | "title";
                 status?: ("Completed" | "In progress" | "Planning" | "Paused" | "Dropped")[];
                 /** @description Titles must have every tag given. */
                 tag?: string[];

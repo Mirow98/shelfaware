@@ -118,6 +118,62 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/shelfaware/v1/home/continue/:
+    get:
+      operationId: home_continue_retrieve
+      description: Return what is in progress and then what is paused.
+      parameters:
+      - in: query
+        name: media
+        schema:
+          enum:
+          - tv
+          - movie
+          - anime
+          - manga
+          - game
+          - book
+          - comic
+          - boardgame
+          type: string
+          minLength: 1
+        description: |-
+          * `tv` - tv
+          * `movie` - movie
+          * `anime` - anime
+          * `manga` - manga
+          * `game` - game
+          * `book` - book
+          * `comic` - comic
+          * `boardgame` - boardgame
+      tags:
+      - home
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Continue'
+          description: ''
+  /api/shelfaware/v1/home/layout/:
+    get:
+      operationId: home_layout_retrieve
+      description: Return the sections in their order.
+      tags:
+      - home
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HomeLayout'
+          description: ''
   /api/shelfaware/v1/items/{item_id}/:
     patch:
       operationId: items_partial_update
@@ -480,17 +536,15 @@ paths:
         name: sort
         schema:
           enum:
-          - shelf
           - touched
           - added
           - finished
           - score
           - title
           type: string
-          default: shelf
+          default: touched
           minLength: 1
         description: |-
-          * `shelf` - shelf
           * `touched` - touched
           * `added` - added
           * `finished` - finished
@@ -805,6 +859,20 @@ components:
       - character
       - image
       - name
+    Continue:
+      type: object
+      description: What to continue.
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Title'
+        total:
+          type: integer
+          description: Including those left out.
+      required:
+      - results
+      - total
     CoverColors:
       type: object
       description: Colours taken from a cover, used to draw the book spine.
@@ -915,6 +983,23 @@ components:
       - source
       - status
       - title
+    HomeLayout:
+      type: object
+      description: The sections of Início.
+      properties:
+        sections:
+          type: array
+          items:
+            type: string
+          description: In the order they are shown.
+        media_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/MediaTypesEnum'
+          description: Enabled types that have at least one title.
+      required:
+      - media_types
+      - sections
     KindEnum:
       enum:
       - parent

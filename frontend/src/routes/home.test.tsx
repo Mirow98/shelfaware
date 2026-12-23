@@ -7,7 +7,7 @@ const title = (id: number, media_type: string, name: string) => ({
   media_type,
   title: name,
   image: null,
-  status: 'Completed',
+  status: 'In progress',
   score: null,
   progress: 0,
   finished_at: null,
@@ -20,15 +20,23 @@ const title = (id: number, media_type: string, name: string) => ({
   tags: [],
 })
 
-const LIBRARIES: Record<string, unknown> = {
-  all: { media_types: ['movie', 'game'], results: [title(1, 'movie', 'Um filme'), title(2, 'game', 'Um jogo')] },
-  game: { media_types: ['movie', 'game'], results: [title(2, 'game', 'Um jogo')] },
+const SHELVES: Record<string, ReturnType<typeof title>[]> = {
+  all: [title(1, 'movie', 'Um filme'), title(2, 'game', 'Um jogo')],
+  game: [title(2, 'game', 'Um jogo')],
+  movie: [],
 }
 
-function server(libraries = LIBRARIES) {
+type Options = { types?: string[]; layoutFails?: boolean; shelfFails?: boolean }
+
+function server({ types = ['movie', 'game'], layoutFails, shelfFails }: Options = {}) {
   return mockServer((path, _method, url) => {
     if (path.endsWith('/me/')) return [200, ME]
-    return [200, libraries[url.searchParams.get('media') ?? 'all']]
+    if (path.endsWith('/home/layout/')) {
+      return layoutFails ? [500] : [200, { sections: ['continue', 'unknown'], media_types: types }]
+    }
+    if (shelfFails) return [500]
+    const results = SHELVES[url.searchParams.get('media') ?? 'all']
+    return [200, { results, total: results.length }]
   })
 }
 
@@ -42,14 +50,16 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-describe('home shelf', () => {
-  it('lists in its menu only the media that have titles', async () => {
+const menu = () => screen.queryByRole('group', { name: 'Mídia na estante' })
+
+describe('home', () => {
+  it('shows each section with a menu of the media that have titles', async () => {
     server()
     await renderApp('/')
 
     expect(await screen.findByRole('link', { name: 'Um filme' })).toBeInTheDocument()
-    const menu = screen.getByRole('group', { name: 'Mídia na estante' })
-    expect(menu).toHaveTextContent('TodasFilmesJogos')
+    expect(screen.getByRole('region', { name: 'Continuar' })).toBeInTheDocument()
+    expect(menu()).toHaveTextContent('TodasFilmesJogos')
   })
 
   it('switches only the shelf when its menu is used', async () => {
@@ -58,7 +68,7 @@ describe('home shelf', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Jogos' }))
 
     await waitFor(() => expect(screen.queryByRole('link', { name: 'Um filme' })).not.toBeInTheDocument())
-    expect(calls).toContain('GET /api/shelfaware/v1/library/?media=game')
+    expect(calls).toContain('GET /api/shelfaware/v1/home/continue/?media=game')
     expect(screen.getByRole('button', { name: /Todas as mídias/ })).toBeInTheDocument()
   })
 
@@ -68,15 +78,49 @@ describe('home shelf', () => {
     await renderApp('/')
 
     expect(await screen.findByRole('link', { name: 'Um jogo' })).toBeInTheDocument()
-    expect(screen.queryByRole('group', { name: 'Mídia na estante' })).not.toBeInTheDocument()
-    expect(calls).not.toContain('GET /api/shelfaware/v1/library/')
+    expect(menu()).not.toBeInTheDocument()
+    expect(calls).not.toContain('GET /api/shelfaware/v1/home/continue/')
   })
 
   it('has no menu when there is only one media', async () => {
-    server({ all: { media_types: ['movie'], results: [title(1, 'movie', 'Um filme')] } })
+    server({ types: ['movie'] })
     await renderApp('/')
 
     await screen.findByRole('link', { name: 'Um filme' })
-    expect(screen.queryByRole('group', { name: 'Mídia na estante' })).not.toBeInTheDocument()
+    expect(menu()).not.toBeInTheDocument()
+  })
+
+  it('says when a section has nothing', async () => {
+    localStorage.setItem('shelfaware.media', 'movie')
+    server()
+    await renderApp('/')
+
+    expect(await screen.findByText('Nada em andamento nem pausado.')).toBeInTheDocument()
+  })
+
+  it('lets a section that failed be tried again', async () => {
+    const calls = server({ shelfFails: true })
+    await renderApp('/')
+    await userEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }))
+
+    await waitFor(() => expect(calls.filter((call) => call.includes('/home/continue/'))).toHaveLength(2))
+  })
+
+  it('offers the online catalogue when the library is empty', async () => {
+    const calls = server({ types: [] })
+    await renderApp('/')
+
+    expect(await screen.findByRole('link', { name: 'Buscar no catálogo online' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/app/biblioteca'),
+    )
+    expect(calls.some((call) => call.includes('/home/continue/'))).toBe(false)
+  })
+
+  it('says when the page itself cannot be loaded', async () => {
+    server({ layoutFails: true })
+    await renderApp('/')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível carregar o Início.')
   })
 })
