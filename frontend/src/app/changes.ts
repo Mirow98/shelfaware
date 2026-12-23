@@ -37,6 +37,7 @@ export function useRefreshLibrary() {
     void client.invalidateQueries({ queryKey: ['month'] })
     void client.invalidateQueries({ queryKey: ['calendar'] })
     void client.invalidateQueries({ queryKey: ['dashboard'] })
+    void client.invalidateQueries({ queryKey: ['discover'] })
     void client.invalidateQueries({ queryKey: ['home-layout'] })
     void client.invalidateQueries({ queryKey: ['tags'] })
     void client.invalidateQueries({ queryKey: ['title'] })

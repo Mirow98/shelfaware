@@ -8,7 +8,6 @@ import {
   RefreshCw,
   Search,
   Sparkles,
-  TrendingUp,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -19,9 +18,8 @@ export type Section = {
     | 'nav.home'
     | 'nav.library'
     | 'nav.search'
-    | 'nav.recommendations'
+    | 'nav.discover'
     | 'nav.calendar'
-    | 'nav.trending'
     | 'nav.dashboard'
     | 'nav.lists'
     | 'nav.create'
@@ -36,10 +34,10 @@ export const HOME: Section = { id: 'home', path: '/', label: 'nav.home', icon: H
 export const LIBRARY: Section = { id: 'library', path: '/biblioteca', label: 'nav.library', icon: LibraryBig }
 export const SEARCH: Section = { id: 'search', path: '/buscar', label: 'nav.search', icon: Search }
 
-export const RECOMMENDATIONS: Section = {
-  id: 'recommendations',
-  path: '/recomendacoes',
-  label: 'nav.recommendations',
+export const DISCOVER: Section = {
+  id: 'discover',
+  path: '/descobrir',
+  label: 'nav.discover',
   icon: Sparkles,
 }
 export const CALENDAR: Section = {
@@ -48,7 +46,6 @@ export const CALENDAR: Section = {
   label: 'nav.calendar',
   icon: Calendar,
 }
-export const TRENDING: Section = { id: 'trending', path: '/em-alta', label: 'nav.trending', icon: TrendingUp }
 export const DASHBOARD: Section = {
   id: 'dashboard',
   path: '/dashboard',
@@ -68,9 +65,9 @@ export const SYNC: Section = { id: 'sync', path: '/sincronizacao', label: 'nav.s
 
 /** Menu lateral: dois grupos separados por uma linha, como no mock. */
 export const SIDEBAR_GROUPS = [
-  [HOME, LIBRARY, RECOMMENDATIONS, CALENDAR, TRENDING, DASHBOARD],
+  [HOME, LIBRARY, DISCOVER, CALENDAR, DASHBOARD],
   [LISTS, CREATE, SYNC],
 ]
 export const BOTTOM_BAR = [HOME, LIBRARY, SEARCH, CALENDAR]
-export const BOTTOM_MORE = [RECOMMENDATIONS, TRENDING, DASHBOARD, LISTS, CREATE, SYNC]
+export const BOTTOM_MORE = [DISCOVER, DASHBOARD, LISTS, CREATE, SYNC]
 export const ALL_SECTIONS = [...SIDEBAR_GROUPS.flat(), SEARCH]

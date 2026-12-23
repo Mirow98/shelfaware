@@ -1,12 +1,14 @@
 import { createRootRoute, createRoute, createRouter, Outlet, redirect, type RouterHistory } from '@tanstack/react-router'
 import { NoticeProvider } from './app/notices'
-import { ALL_SECTIONS, CALENDAR, DASHBOARD, HOME, LIBRARY, SEARCH, SYNC } from './app/sections'
+import { ALL_SECTIONS, CALENDAR, DASHBOARD, DISCOVER, HOME, LIBRARY, SEARCH, SYNC } from './app/sections'
 import { SessionGate } from './app/SessionGate'
 import { Shell } from './app/Shell'
 import { CalendarPage } from './routes/calendar'
 import { parseCalendarSearch } from './routes/calendar-search'
 import { DashboardPage } from './routes/dashboard'
 import { parseDashboardSearch } from './routes/dashboard-search'
+import { DiscoverPage } from './routes/discover'
+import { parseDiscoverSearch } from './routes/discover-search'
 import { Home } from './routes/home'
 import { Library } from './routes/library'
 import { parseLibrarySearch } from './routes/library-search'
@@ -27,7 +29,7 @@ const rootRoute = createRootRoute({
 })
 
 // As rotas prontas usam o caminho escrito por extenso: é dele que saem os tipos.
-const BUILT = [HOME, LIBRARY, SEARCH, CALENDAR, DASHBOARD, SYNC]
+const BUILT = [HOME, LIBRARY, SEARCH, CALENDAR, DASHBOARD, DISCOVER, SYNC]
 
 const routes = [
   createRoute({
@@ -59,6 +61,12 @@ const routes = [
   }),
   createRoute({
     getParentRoute: () => rootRoute,
+    path: '/descobrir',
+    validateSearch: parseDiscoverSearch,
+    component: DiscoverPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
     path: '/titulo/$media/$source/$id',
     validateSearch: (raw: Record<string, unknown>): { tab?: string; season?: number } => ({
       tab: typeof raw.tab === 'string' ? raw.tab : undefined,
@@ -83,6 +91,16 @@ const routes = [
       throw redirect({ to: '/biblioteca', search: { focus: true }, replace: true })
     },
   }),
+  // "Recomendações" e "Em alta" viraram uma tela só.
+  ...['/recomendacoes', '/em-alta'].map((path) =>
+    createRoute({
+      getParentRoute: () => rootRoute,
+      path,
+      beforeLoad: () => {
+        throw redirect({ to: '/descobrir', replace: true })
+      },
+    }),
+  ),
   // O "Diário" é uma visão do Calendário.
   createRoute({
     getParentRoute: () => rootRoute,

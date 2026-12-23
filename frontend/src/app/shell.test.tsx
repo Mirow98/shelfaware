@@ -33,11 +33,11 @@ describe('shell', () => {
     )
   })
 
-  it('says when there is no Yamtrack equivalent', async () => {
+  it.each(['/app/recomendacoes', '/app/em-alta'])('opens Descobrir at the old address %s', async (path) => {
     loggedIn()
-    await renderApp('/app/em-alta')
-    expect(await screen.findByText('Ela vem numa próxima etapa.')).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Abrir no Yamtrack' })).not.toBeInTheDocument()
+    const { history } = await renderApp(path)
+    expect(await screen.findByRole('heading', { name: 'Descobrir' })).toBeInTheDocument()
+    expect(history.location.pathname).toBe('/app/descobrir')
   })
 
   it('lists only enabled media and remembers the choice', async () => {
