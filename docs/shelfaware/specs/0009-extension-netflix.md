@@ -1,6 +1,6 @@
 # Spec 0009: Netflix, by itself
 
-- **Status:** Draft, waiting for the owner's review and for the probe of spec 0008
+- **Status:** Approved by the owner on 2026-12-23; not built yet
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0005](0005-streaming-intake.md) (lists the whole series of specs), [spec 0008](0008-extension-base.md) (required)
@@ -10,6 +10,26 @@ Labels: `[Evidence: path:line]` fact from the code · `[Decision]` confirmed by 
 ## Summary
 
 The extension reads the user's Netflix history once a day, or when asked, and sends what is new to Shelfaware. Since the history belongs to the account, what was watched on the TV or phone comes too.
+
+## What the probe showed
+
+2026-12-23, one page of the history and one series of the owner's account (task 1 of spec 0008). The background script reaches the history with the user's session, in V3: **yes**. With containers: not tested.
+
+| Item | Finding |
+|---|---|
+| History page `/settings/viewed/` | Gives `authURL`, the profile name and `userGuid` |
+| History call | Works. One page brought 20 items although 50 were asked |
+| Each item | Identifier and moment of viewing; series identifier when it is an episode |
+| How far it was watched | **Not given** by the history call (no `bookmark` or `duration` in any item of the page) |
+| Series details | Seasons and their episodes, each with its number (`seq`), matched to the history by identifier |
+
+Not measured yet `[Confirm]`: the field with the number of the season, and whether the details say how far each episode was watched and how long it is.
+
+The calls, as tried:
+
+- `GET /settings/viewed/`; the profile is in `"userInfo":{"data":{"name", "userGuid"`.
+- `POST /api/aui/pathEvaluator/web/%5E2.0.0?method=call&callPath=["aui","viewingActivity",<page>,<size>]&falcor_server=0.1.0`, form body `param={"guid": <userGuid>}`, header `x-netflix.request.routing: {"path":"/nq/aui/endpoint/%5E1.0.0-web/pathEvaluator","control_tag":"auinqweb"}`. Items are in `jsonGraph.aui.viewingActivity.value.viewedItems`; episodes have `series`, and `movieID` identifies the item.
+- `GET /nq/website/memberapi/release/metadata?languages=<language>&movieid=<series>`; episodes are in `video.seasons[].episodes[]`, with `id` and `seq`.
 
 ## Problem and goal
 
@@ -61,13 +81,29 @@ The extension reads the user's Netflix history once a day, or when asked, and se
 #### Scenario: Numbers of the episodes
 
 - **WHEN** an episode is read
-- **THEN** its season and episode numbers are obtained from Netflix, once per series, and the name goes along
+- **THEN** its season and episode numbers, and how many episodes that season has, are obtained from Netflix, once per series, and the names go along
 - **AND** when Netflix hides the numbers, only the names are sent
+
+#### Scenario: Numbers that differ from the catalogue
+
+Netflix may split or join seasons in another way than TMDB, and the code built for spec 0005 takes a number that exists there without looking at the name [Evidence: src/shelfaware/streaming/matching.py, `find_episode`].
+
+- **WHEN** an episode arrives with numbers
+- **THEN** the name is looked for first; the numbers are used only when the name finds none, or several of which they pick one, and the season has as many episodes in TMDB as Netflix says
+- **AND** otherwise it goes to review [Decision, 2026-12-23]
+
+#### Scenario: Language
+
+- **WHEN** the history is read
+- **THEN** the details of series are asked in the language of the profile, so that all names are in one language, and that language goes with what is sent
 
 #### Scenario: Not finished
 
 - **WHEN** Netflix says how far the user got
-- **THEN** the percentage is sent, and spec 0005 decides; the same item comes again when it is finished
+- **THEN** the time watched or the percentage is sent, and spec 0005 decides; the same item comes again when it is finished
+- **AND** when it does not say, the item counts as watched, as with the file, and the screen says that abandoned titles may be among them
+
+The history call does not say it. It is sent only if the details of series do, which costs no extra request for episodes [Assumption].
 
 ### Requirement: Expired session
 
@@ -114,7 +150,7 @@ The extension reads the user's Netflix history once a day, or when asked, and se
 ### Non-functional requirements
 
 - **Moderation:** one request at a time, at least 1 s apart, one automatic sync a day.
-- **First sync:** `[Confirm]` how long the owner's history takes; at 50 items per page and one request per series, a few minutes are expected.
+- **First sync:** `[Confirm]` how long the owner's history takes; at 20 items per page and one request per series, a few minutes are expected.
 
 ## Affected modules
 
@@ -126,7 +162,8 @@ The extension reads the user's Netflix history once a day, or when asked, and se
 | `extension/src/login.ts` | new | | Small window and noticing the login |
 | `frontend/src/components/sync/` | extend | spec 0008 | Profile, login notice, conditions |
 | `NOTICE.md` | extend | | Credit and MIT license of Universal Trakt Scrobbler |
-| `src/shelfaware/` | not changed | specs 0005 and 0007 | The server does not know how Netflix works |
+| `src/shelfaware/streaming/intake.py`, `models.py`, `migrations/` | extend | spec 0005 | Keeps how many episodes the season has |
+| `src/shelfaware/streaming/matching.py` | extend | `find_episode` | Name before number; nothing in it is particular to Netflix |
 
 ## Design
 
@@ -135,7 +172,7 @@ The extension reads the user's Netflix history once a day, or when asked, and se
 Follow the open extension [Universal Trakt Scrobbler](https://github.com/trakt-tools/universal-trakt-scrobbler), MIT licensed, which does this today and works in Firefox. Its code, read on 2026-12-23, does the following in `src/services/netflix/NetflixApi.ts`:
 
 1. Opens `/settings/viewed/` with the user's session and takes from the page the name and identifier of the profile. No name means no session.
-2. Asks for the history, 50 items at a time, at the internal address `/api/aui/pathEvaluator/...` (`viewingActivity`). Each item has the identifier, the series, the date and time and, in part of the cases, how far it was watched.
+2. Asks for the history, in pages, at the internal address `/api/aui/pathEvaluator/...` (`viewingActivity`). Each item has the identifier, the series and the date and time; that project also reads how far it was watched, which the probe did not receive.
 3. For each series, asks for its details at `/nq/website/memberapi/...`, which gives season and episode numbers.
 
 Parts may be adapted with the credit, not copied whole: the rest of that project is about Trakt.
@@ -151,17 +188,18 @@ Parts may be adapted with the credit, not copied whole: the rest of that project
 
 ### Data, configuration and interfaces
 
-- To the server, in the format of spec 0005: `external_id`, `external_series_id`, names, numbers, year, moment and percentage. Nothing about the account, the device or the profile besides its identifier, which is sent as a digest [Assumption].
+- To the server, in the format of spec 0005: `external_id`, `external_series_id`, names, numbers, `season_size` (new), year, moment and percentage or time watched. Nothing about the account, the device or the profile besides its identifier, which is sent as a digest [Assumption].
 - What each service offers: `check()` (session and profile), `history(until)` in pages, and the address of its login.
 
 ### Errors and edge cases
 
 | Case | Behaviour |
 |---|---|
-| Netflix opened inside a container | Outside the first version unless the probe of spec 0008 shows it is needed; the screen explains |
+| Netflix opened inside a container | Outside the first version; the screen explains |
 | An item continued days later changes its date | The unfinished one is replaced, by spec 0005 |
 | Item hidden or removed from the history by the user | Never reaches Shelfaware; one already sent stays |
 | Firefox closed in the middle | The parts sent are kept; the next sync completes it |
+| An episode the file left in doubt arrives with its numbers | It is recorded; the old doubt from the file stays in review until answered or ignored, and answering it records nothing twice |
 | Account without a subscription | Treated as needing login, and the window shows what Netflix says |
 | Several Netflix profiles of the same person | One per connection, for now |
 
@@ -191,7 +229,7 @@ Parts may be adapted with the credit, not copied whole: the rest of that project
 ## Tasks
 
 1. Session, profile and the text of conditions. **Verify:** tests with invented pages, with and without session; the owner's browser.
-2. History and numbers of episodes. **Verify:** tests with invented answers: movie, series, hidden numbers, other format.
+2. History and numbers of episodes; measure the two items marked `[Confirm]` in "What the probe showed"; name before number on the server. **Verify:** tests with invented answers: movie, series, hidden numbers, other format; a season split differently goes to review.
 3. Sending, where it stopped, cancelling, moderation. **Verify:** closing Firefox in the middle; count of requests per sync.
 4. Login window, notices and failures. **Verify:** ending the session of the browser on Netflix; closing the window; each failure simulated.
 5. Credits, signed file and the owner's two weeks. **Verify:** acceptance criteria.
@@ -209,6 +247,8 @@ Parts may be adapted with the credit, not copied whole: the rest of that project
 For the owner:
 
 1. **Next service**, after two weeks of Netflix: which one do you and your friends use most? Crunchyroll, Prime Video and HBO Max have a readable history.
+
+Answered on 2026-12-23: the name of an episode is trusted first, and its number only when the season has the same size on both sides.
 
 ## References
 

@@ -1,6 +1,6 @@
 # Spec 0008: The Firefox extension, installed and connected
 
-- **Status:** Probe (task 1) asked by the owner on 2026-12-23; the rest waits for its result
+- **Status:** Approved by the owner on 2026-12-23. Probe (task 1) done: viable; the rest not built yet
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0005](0005-streaming-intake.md) (lists the whole series of specs), [spec 0007](0007-sync-api.md) (required, except for task 1), [spec 0009](0009-extension-netflix.md)
@@ -10,6 +10,19 @@ Labels: `[Evidence: path:line]` fact from the code · `[Decision]` confirmed by 
 ## Summary
 
 A Firefox extension that can be developed, tested, signed and installed, and that talks with the open Shelfaware page in both directions. It does not read any service yet; it ends with a trial sync of invented data.
+
+## Probe result (task 1)
+
+Run on 2026-12-23 in the owner's Firefox, with a temporary extension (Manifest V3, permission for `www.netflix.com` only) that was removed afterwards.
+
+| Check | Answer |
+|---|---|
+| The background script reaches the history page with the user's session | Yes, with no Netflix tab needed for the request |
+| It works in V3 | Yes |
+| With the permissions `cookies` | Not needed: Firefox attaches them to the request |
+| With Netflix opened in a container | Not tested, and not needed to begin: the session was found outside any container |
+
+What the answers of Netflix contain is in [spec 0009](0009-extension-netflix.md).
 
 ## Problem and goal
 
@@ -154,7 +167,7 @@ Shelfaware page ◄── messages ──► page script ◄──► background
 | Tool | WXT / web-ext with Vite / no tool | WXT | Same Vite and TypeScript as the front, and generates Chrome later | [Assumption] |
 | Manifest | V2 / V3 | V3 | Firefox accepts both, Chrome only V3. WXT uses V2 for Firefox by default, so `--mv3` is needed | [Assumption] |
 | Talking to the page | Direct channel between site and extension / page script | Page script | Firefox does not have the first | [Assumption] |
-| Updates | By hand / file checked by Firefox | By hand | Few users; see question 1 | [Open] |
+| Updates | By hand / file checked by Firefox | By hand | Few users | [Decision] |
 
 ### Data, configuration and interfaces
 
@@ -187,6 +200,7 @@ No message carries the key, a cookie or what was watched. The page gets the resu
 | Extension updated with the page open | The page notices the silence and asks to reload |
 | Permission for the address removed in Firefox | Asked again at the next use |
 | Private window | Does not work there, by Firefox's default |
+| Invented data of the trial sync confirmed by mistake | The trial uses a service name of its own, `trial`, and never `netflix`, so it does not count as the first import of Netflix |
 
 ## Security and privacy
 
@@ -223,17 +237,15 @@ No message carries the key, a cookie or what was watched. The page gets the resu
 
 | Risk | Likelihood | Impact | Mitigation |
 |---|---|---|---|
-| Firefox isolates the session, and the background script does not see it | Low | High | Task 1; another open extension already does this in Firefox. Alternative: read from a Netflix tab opened in the background |
+| Firefox isolates the session, and the background script does not see it | Low | High | The probe read it without containers. Alternative: read from a Netflix tab opened in the background |
 | Mozilla refuses to sign | Low | Medium | Firefox Developer Edition and ESR can accept unsigned files, by a setting |
 | Rules for extensions change | Medium | Low | Little code depends on them |
 
 ## Open questions
 
-For the owner:
+None for the owner.
 
-1. **Updates:** is installing each new file by hand fine to begin with (recommended)? Automatic updates need a public address for the file.
-2. **Mozilla account:** signing needs one, free, created by you.
-3. **Containers:** do you open Netflix inside a container of Firefox?
+Answered on 2026-12-23: each new file is installed by hand to begin with; the owner creates the free Mozilla account that signing needs (before task 6); containers are left out of the first version.
 
 ## References
 
