@@ -90,7 +90,10 @@ describe('library screen', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Na fila' }))
     await userEvent.click(screen.getByRole('button', { name: '7 ou mais' }))
-    await userEvent.click(await screen.findByRole('button', { name: 'rever' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Escolher tags' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'rever' }))
+    await userEvent.keyboard('{Escape}')
+    expect(screen.getByRole('button', { name: 'Tirar rever' })).toBeInTheDocument()
 
     const filters = screen.getByRole('button', { name: /Filtros/ })
     expect(within(filters).getByText('3')).toBeInTheDocument()

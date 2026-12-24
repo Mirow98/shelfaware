@@ -284,13 +284,16 @@ describe('lists', () => {
     await renderApp('/biblioteca')
     await screen.findByText('1 título')
     await userEvent.click(more())
-    const list = () => screen.findByRole('button', { name: 'Favoritos da casa' })
 
-    await userEvent.click(await list())
+    await userEvent.click(await screen.findByRole('button', { name: 'Escolher listas' }))
+    const option = () => screen.findByRole('option', { name: 'Favoritos da casa' })
+    await userEvent.click(await option())
     expect(await screen.findByText('Adicionado à lista Favoritos da casa.')).toBeInTheDocument()
-    expect(await list()).toHaveAttribute('aria-pressed', 'true')
+    // Continua aberto, com a escolhida marcada.
+    expect(await option()).toHaveAttribute('aria-selected', 'true')
+    await userEvent.keyboard('{Escape}')
 
-    await userEvent.click(await list())
+    await userEvent.click(screen.getByRole('button', { name: 'Tirar Favoritos da casa' }))
     expect(await screen.findByText('Removido da lista Favoritos da casa.')).toBeInTheDocument()
 
     expect(calls).toContain('PUT /api/shelfaware/v1/items/7/lists/3/')

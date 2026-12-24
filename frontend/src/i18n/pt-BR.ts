@@ -2,6 +2,14 @@ export default {
   stars: {
     value: '{{score}} de 10',
   },
+  choice: {
+    lists: 'Escolher listas',
+    tags: 'Escolher tags',
+    search: 'Buscar',
+    hint: 'Marque quantas quiser.',
+    none: 'Nada encontrado.',
+    remove: 'Tirar {{name}}',
+  },
   common: {
     undo: 'Desfazer',
     cancel: 'Cancelar',

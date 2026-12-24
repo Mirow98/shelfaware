@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../api/client'
 import type { components } from '../../api/schema'
@@ -7,7 +6,7 @@ import { useNotify } from '../../app/notify'
 import { SessionExpired, unwrap } from '../../app/session'
 import { yamtrackUrl } from '../../app/yamtrack'
 import type { Title } from '../title'
-import { Chip } from '../ui/chip'
+import { MultiChoice } from '../ui/MultiChoice'
 
 type List = components['schemas']['List']
 
@@ -60,17 +59,12 @@ export function ListPicker({ title }: { title: Title }) {
         </p>
       )}
       {!!lists.data?.length && (
-        <div role="group" aria-label={t('card.lists')} className="flex flex-wrap gap-2">
-          {lists.data.map((list) => {
-            const Icon = list.has_item ? Check : Plus
-            return (
-              <Chip key={list.id} on={list.has_item} onClick={() => toggle.mutate(list)}>
-                <Icon size={15} aria-hidden="true" />
-                {list.name}
-              </Chip>
-            )
-          })}
-        </div>
+        <MultiChoice
+          label={t('card.lists')}
+          button={t('choice.lists')}
+          options={lists.data.map((list) => ({ key: String(list.id), label: list.name, chosen: list.has_item }))}
+          onToggle={(key) => toggle.mutate(lists.data.find((list) => String(list.id) === key)!)}
+        />
       )}
     </section>
   )

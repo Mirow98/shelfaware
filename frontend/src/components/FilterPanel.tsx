@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MIN_SCORES, STATUSES, type LibrarySearch } from '../routes/library-search'
 import { Chip } from './ui/chip'
+import { MultiChoice } from './ui/MultiChoice'
 import { StatusIcon } from './title/StatusIcon'
 
 type Props = {
@@ -23,13 +24,18 @@ export function FilterPanel({ id, search, tags, onChange }: Props) {
   return (
     <div id={id} className="flex flex-col gap-5 rounded-xl bg-panel p-4 md:p-5">
       <Group label={t('library.tags')}>
-        {tags.length === 0 && <p className="text-sm text-quiet">{t('library.noTags')}</p>}
-        {tags.map((tag) => (
-          <Chip key={tag} on={!!search.tags?.includes(tag)} onClick={() => onChange({ tags: toggle(search.tags, tag) })}>
-            <Tag size={15} aria-hidden="true" />
-            {tag}
-          </Chip>
-        ))}
+        {tags.length === 0 ? (
+          <p className="text-sm text-quiet">{t('library.noTags')}</p>
+        ) : (
+          <MultiChoice
+            label={t('library.tags')}
+            button={t('choice.tags')}
+            icon={<Tag size={15} aria-hidden="true" />}
+            // Uma tag no endereço que já não existe continua podendo ser tirada.
+            options={[...new Set([...tags, ...(search.tags ?? [])])].map((tag) => ({ key: tag, label: tag, chosen: !!search.tags?.includes(tag) }))}
+            onToggle={(tag) => onChange({ tags: toggle(search.tags, tag) })}
+          />
+        )}
       </Group>
       <Group label={t('library.status')}>
         {STATUSES.map((status) => (

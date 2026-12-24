@@ -3,14 +3,11 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useTags } from '../../app/library'
 import { useNotify } from '../../app/notify'
+import { fold } from '../../app/text'
 import { Chip } from '../ui/chip'
 
 const MAX_LENGTH = 40
 const MAX_TAGS = 20
-
-/** Comparação sem caixa nem acentos, como o servidor faz. */
-const fold = (text: string) =>
-  text.normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase().replace(/\s+/g, ' ').trim()
 
 type Props = { tags: string[]; onChange: (tags: string[], message: string) => void }
 

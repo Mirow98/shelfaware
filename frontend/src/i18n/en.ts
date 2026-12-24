@@ -5,6 +5,14 @@ const en: typeof ptBR = {
   stars: {
     value: '{{score}} out of 10',
   },
+  choice: {
+    lists: 'Choose lists',
+    tags: 'Choose tags',
+    search: 'Search',
+    hint: 'Pick as many as you like.',
+    none: 'Nothing found.',
+    remove: 'Remove {{name}}',
+  },
   common: {
     undo: 'Undo',
     cancel: 'Cancel',
