@@ -20,3 +20,11 @@ TODO.txt
 # Shelfaware: local Docker data and overrides
 /db/
 docker-compose.override.yml
+# Shelfaware: copies of the database, and anyone's streaming history
+/src/db/
+*.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+*.sqlite3.*
+*NetflixViewingHistory*.csv
+*ViewingActivity*.csv
