@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import type { Season, TitleData, TitleInfo } from '../app/titleData'
 import { ME, mockServer, renderApp } from '../test-app'
 import type { Title } from '../components/title'
+import { STATUSES } from './library-search'
 
 const SHOW: Title = {
   id: 5,
@@ -236,6 +237,18 @@ describe('title page', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Sem data' }))
 
     expect(sent).toEqual([['PATCH', '/api/shelfaware/v1/items/5/', { status: 'Completed', date: null }]])
+  })
+
+  it('draws each status beside its name', async () => {
+    server()
+    await renderApp(PATH)
+
+    await userEvent.click(await screen.findByRole('button', { name: /^Status: / }))
+
+    const options = await screen.findAllByRole('menuitemradio')
+    expect(options.map((option) => option.querySelector('[data-status]')?.getAttribute('data-status'))).toEqual(
+      [...STATUSES],
+    )
   })
 
   it('saves the own score only after the check', async () => {

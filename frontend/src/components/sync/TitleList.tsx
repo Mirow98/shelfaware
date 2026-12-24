@@ -8,6 +8,7 @@ import { ChooseTitle } from './ChooseTitle'
 import { Thumb } from './parts'
 import { CARD, HEADING, matchOf, SECONDARY } from './shared'
 import { useSlice } from './useSlice'
+import { StatusIcon } from '../title/StatusIcon'
 
 const GROUPS = ['ready', 'rewatch', 'recorded', 'present', 'review', 'unfinished', 'ignored', 'disabled'] as const
 
@@ -36,7 +37,8 @@ function Row({ title, editable, onCorrect }: { title: BatchTitle; editable: bool
         </p>
         {counts && <p className="text-sm text-quiet">{counts}</p>}
         {title.status_change && (
-          <p className="text-sm">
+          <p className="flex items-center gap-1.5 text-sm">
+            <StatusIcon status={title.status_change as Status} size={14} />
             {t('sync.statusChange', { status: t(`status.${title.status_change as Status}`) })}
           </p>
         )}

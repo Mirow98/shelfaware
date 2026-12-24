@@ -1,12 +1,13 @@
-import { Check } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { Result } from '../../app/catalogue'
+import type { Status } from '../../routes/library-search'
 import { Board } from '../Card'
 import { CoverLink } from '../CoverLink'
 import { MediaIcon } from '../icons'
 import { mediaColor } from '../media'
 import { Poster } from '../Poster'
 import { AddMenu } from './AddMenu'
+import { StatusIcon } from '../title/StatusIcon'
 
 /** Um resultado do catálogo: entra na biblioteca ou diz que já está nela. */
 export function CatalogueCard({ result }: { result: Result }) {
@@ -37,7 +38,7 @@ export function CatalogueCard({ result }: { result: Result }) {
         <p className="mt-[3px] flex items-center gap-1.5 text-[13px] leading-[18px] text-quiet">
           {result.status ? (
             <>
-              <Check size={14} aria-hidden="true" className="flex-none text-ink" />
+              <StatusIcon status={result.status as Status} size={14} className="flex-none text-ink" />
               <span className="truncate text-ink">
                 <span className="sr-only">{t('online.inLibrary')} </span>
                 {t(`status.${result.status}`)}

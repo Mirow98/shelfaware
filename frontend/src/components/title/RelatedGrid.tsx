@@ -1,5 +1,5 @@
 // Títulos ligados a este: sequência, expansões e parecidos.
-import { Bookmark, Check, CircleSlash, Pause, Play, Plus, type LucideIcon } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAdd } from '../../app/catalogue'
 import { formatDay, formatRelease, isFuture } from '../../app/format'
@@ -10,14 +10,7 @@ import { Board } from '../Card'
 import { CoverLink } from '../CoverLink'
 import { mediaColor } from '../media'
 import { Poster } from '../Poster'
-
-const ICONS: Record<Status, LucideIcon> = {
-  'In progress': Play,
-  Planning: Bookmark,
-  Completed: Check,
-  Paused: Pause,
-  Dropped: CircleSlash,
-}
+import { StatusIcon } from './StatusIcon'
 
 export type Related = TitleCard & { kind?: string }
 
@@ -94,10 +87,9 @@ function CardStatus({ item }: { item: Related }) {
     status === 'Completed' && item.finished_at ? formatDay(item.finished_at, i18n.language) : null,
     released && t('title.outOn', { date: released }),
   ]
-  const Icon = status && ICONS[status]
   return (
     <p className="flex items-center gap-1.5 text-[13px] text-soft">
-      {Icon && <Icon size={14} aria-hidden="true" className="flex-none" />}
+      {status && <StatusIcon status={status} size={14} />}
       <span>{parts.filter(Boolean).join(', ')}</span>
     </p>
   )

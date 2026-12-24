@@ -6,6 +6,7 @@ import { STATUSES, type Status } from '../../routes/library-search'
 import { useAskWhen } from '../title/useAskWhen'
 import { DialogPanel, DialogRoot } from '../ui/dialog'
 import { MenuContent, MenuItem, MenuLabel, MenuRoot, MenuTrigger } from '../ui/menu'
+import { StatusIcon } from '../title/StatusIcon'
 
 // "Na fila" primeiro: é o que mais se faz com um título que se acabou de achar.
 const ADD_AS: Status[] = ['Planning', ...STATUSES.filter((status) => status !== 'Planning')]
@@ -46,6 +47,7 @@ export function AddMenu({ result, className }: { result: Addable; className: str
           <MenuLabel>{t('online.addAs')}</MenuLabel>
           {ADD_AS.map((status) => (
             <MenuItem key={status} onSelect={() => choose(status)}>
+              <StatusIcon status={status} />
               {t(`status.${status}`)}
             </MenuItem>
           ))}

@@ -6,6 +6,7 @@ import { MediaIcon } from './icons'
 import { mediaColor } from './media'
 import { Poster } from './Poster'
 import { detailText, formatScore, type Title } from './title'
+import { StatusIcon } from './title/StatusIcon'
 
 /** Altura da frente da tábua, com a etiqueta da cor da mídia. A tábua em si é
     desenhada pela estante, de ponta a ponta. */
@@ -42,6 +43,7 @@ type Props = {
 export function Card({ title, line, progress }: Props) {
   const { t, i18n } = useTranslation()
   const score = title.score === null ? null : formatScore(title.score, i18n.language)
+  const text = line ?? detailText(title, t)
 
   // relative: os textos para leitor de tela são absolutos e, sem isto,
   // escapam de uma fileira que rola e alargam a página.
@@ -64,8 +66,10 @@ export function Card({ title, line, progress }: Props) {
         <div className="mt-[3px] flex items-center gap-1.5 text-[13px] leading-[18px] text-quiet">
           <MediaIcon type={title.media_type} size={14} className="flex-none" />
           <span className="sr-only">{t(`mediaOne.${title.media_type}`)}</span>
+          {/* A linha nem sempre diz o status; quando diz, o desenho dele vem junto. */}
+          {text.startsWith(t(`status.${title.status}`)) && <StatusIcon status={title.status} size={13} />}
           <span className="min-w-0 flex-1 truncate" title={line}>
-            {line ?? detailText(title, t)}
+            {text}
           </span>
           {title.favorite && (
             <span className="flex flex-none text-ink">

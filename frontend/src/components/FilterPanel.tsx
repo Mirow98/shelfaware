@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MIN_SCORES, STATUSES, type LibrarySearch } from '../routes/library-search'
 import { Chip } from './ui/chip'
+import { StatusIcon } from './title/StatusIcon'
 
 type Props = {
   id: string
@@ -37,6 +38,7 @@ export function FilterPanel({ id, search, tags, onChange }: Props) {
             on={!!search.status?.includes(status)}
             onClick={() => onChange({ status: toggle(search.status, status) })}
           >
+            <StatusIcon status={status} size={15} />
             {t(`status.${status}`)}
           </Chip>
         ))}

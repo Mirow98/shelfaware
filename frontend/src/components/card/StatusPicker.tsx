@@ -4,6 +4,7 @@ import { STATUSES, type Status } from '../../routes/library-search'
 import type { Title } from '../title'
 import { useAskWhen } from '../title/useAskWhen'
 import { Chip } from '../ui/chip'
+import { StatusIcon } from '../title/StatusIcon'
 
 type Props = { title: Title; saving: boolean; onChange: (status: Status, date?: string | null) => void }
 
@@ -29,6 +30,7 @@ export function StatusPicker({ title, saving, onChange }: Props) {
       <div role="group" aria-label={t('card.status')} aria-busy={saving} className="flex flex-wrap gap-2">
         {STATUSES.map((status) => (
           <Chip key={status} on={title.status === status} aria-disabled={saving} onClick={() => choose(status)}>
+            <StatusIcon status={status} size={15} />
             {t(`status.${status}`)}
           </Chip>
         ))}

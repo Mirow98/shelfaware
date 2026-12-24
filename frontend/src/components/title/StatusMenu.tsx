@@ -9,6 +9,7 @@ import { DialogPanel, DialogRoot } from '../ui/dialog'
 import { MenuContent, MenuItem, MenuRadioGroup, MenuRadioItem, MenuRoot, MenuSeparator, MenuTrigger } from '../ui/menu'
 import { STATUS_ICONS } from './statusIcons'
 import { useAskWhen } from './useAskWhen'
+import { StatusIcon } from './StatusIcon'
 
 type Props = { title: Title; saving: boolean; onChange: (status: Status, date?: string | null) => void }
 
@@ -52,6 +53,7 @@ export function StatusMenu({ title, saving, onChange }: Props) {
           <MenuRadioGroup value={title.status} onValueChange={choose}>
             {STATUSES.map((status) => (
               <MenuRadioItem key={status} value={status}>
+                <StatusIcon status={status} />
                 {t(`status.${status}`)}
               </MenuRadioItem>
             ))}
