@@ -5,12 +5,14 @@ import { useAnimeProgress } from '../../app/recording'
 import type { Title } from '../title'
 import { Chip } from '../ui/chip'
 import { ConfirmDialog } from '../ui/confirm'
+import { useAskWhen } from './useAskWhen'
 
 const BLOCK = 100
 
 export function AnimeGrid({ title, total }: { title: Title; total: number | null }) {
   const { t } = useTranslation()
   const save = useAnimeProgress()
+  const { ask, dialog } = useAskWhen()
   const watched = title.progress
   // Sem o total, a grade vai até o próximo.
   const last = Math.max(total ?? watched + 1, watched, 1)
@@ -21,7 +23,13 @@ export function AnimeGrid({ title, total }: { title: Title; total: number | null
 
   const press = (number: number) => {
     if (save.isPending) return
-    if (number > watched) return save.mutate({ title, to: number })
+    if (number > watched) {
+      return ask({
+        heading: title.title,
+        question: t('when.number', { n: number }),
+        run: (date) => save.mutate({ title, to: number, date }),
+      })
+    }
     // No último visto, desmarca; antes dele, volta até o número apertado.
     setLowering(number === watched ? number - 1 : number)
   }
@@ -64,6 +72,7 @@ export function AnimeGrid({ title, total }: { title: Title; total: number | null
         onConfirm={() => save.mutate({ title, to: lowering! })}
         onClose={() => setLowering(null)}
       />
+      {dialog}
     </div>
   )
 }

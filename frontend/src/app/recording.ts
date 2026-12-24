@@ -106,11 +106,11 @@ export function useWatchReleased() {
 export function useAnimeProgress() {
   const { t } = useTranslation()
   return useRecorded(
-    async ({ title, to }: { title: Marked; to: number }) =>
+    async ({ title, to, date }: { title: Marked; to: number; date?: string | null }) =>
       unwrap(
         await api.POST('/api/shelfaware/v1/items/{item_id}/progress/', {
           params: { path: { item_id: title.id } },
-          body: { to },
+          body: { to, date },
         }),
       ),
     (done) => t('episode.progress', { title: done.title.title, episode: done.episode }),

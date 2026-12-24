@@ -326,18 +326,20 @@ describe('quick action', () => {
     await show()
 
     await userEvent.click(screen.getByRole('button', { name: 'Próximo episódio: Alien' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar' }))
 
     expect(await screen.findByText('Alien: T1 E4 visto.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
 
     expect(await screen.findByText('Alien: desfeito.')).toBeInTheDocument()
-    expect(sent).toEqual([{}, { token: 'token' }])
+    expect(sent).toEqual([{ date: expect.any(String) }, { token: 'token' }])
   })
 
   it('undoes with Ctrl+Z too', async () => {
     const { sent } = quickServer({ media_type: 'anime', quick_action: 'episode' })
     await show()
     await userEvent.click(screen.getByRole('button', { name: 'Próximo episódio: Alien' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar' }))
     await screen.findByText('Alien: episódio 4 visto.')
 
     await userEvent.keyboard('{Control>}z{/Control}')
@@ -365,6 +367,7 @@ describe('quick action', () => {
     await show()
 
     await userEvent.click(screen.getByRole('button', { name: 'Próximo episódio: Alien' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar' }))
 
     expect(await screen.findByText('Ainda não há episódio lançado para ver em Alien.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Desfazer' })).not.toBeInTheDocument()

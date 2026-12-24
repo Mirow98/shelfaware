@@ -1,5 +1,5 @@
 import { ChevronDown, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useRemoveTitle } from '../../app/recording'
 import { STATUSES, type Status } from '../../routes/library-search'
@@ -8,8 +8,9 @@ import type { Title } from '../title'
 import { DialogPanel, DialogRoot } from '../ui/dialog'
 import { MenuContent, MenuItem, MenuRadioGroup, MenuRadioItem, MenuRoot, MenuSeparator, MenuTrigger } from '../ui/menu'
 import { STATUS_ICONS } from './statusIcons'
+import { useAskWhen } from './useAskWhen'
 
-type Props = { title: Title; saving: boolean; onChange: (status: Status) => void }
+type Props = { title: Title; saving: boolean; onChange: (status: Status, date?: string | null) => void }
 
 /** O status atual, que se troca num menu. */
 export function StatusMenu({ title, saving, onChange }: Props) {
@@ -17,12 +18,20 @@ export function StatusMenu({ title, saving, onChange }: Props) {
   const [confirming, setConfirming] = useState(false)
   const [removing, setRemoving] = useState(false)
   const remove = useRemoveTitle()
+  const { ask, dialog } = useAskWhen()
+  const trigger = useRef<HTMLButtonElement>(null)
   const Icon = STATUS_ICONS[title.status]
 
   const choose = (status: string) => {
     if (saving || status === title.status) return
     // Concluir uma série marca todos os episódios lançados: pede confirmação.
     if (status === 'Completed' && title.media_type === 'tv') return setConfirming(true)
+    if (status === 'Completed') {
+      return ask(
+        { heading: title.title, question: t('when.question'), run: (date) => onChange('Completed', date) },
+        trigger,
+      )
+    }
     onChange(status as Status)
   }
 
@@ -30,6 +39,7 @@ export function StatusMenu({ title, saving, onChange }: Props) {
     <>
       <MenuRoot>
         <MenuTrigger
+          ref={trigger}
           aria-label={`${t('card.status')}: ${t(`status.${title.status}`)}`}
           aria-busy={saving}
           className="flex h-12 w-full items-center gap-3 rounded-lg bg-white/10 px-4 font-semibold hover:bg-white/15"
@@ -53,6 +63,7 @@ export function StatusMenu({ title, saving, onChange }: Props) {
           </MenuItem>
         </MenuContent>
       </MenuRoot>
+      {dialog}
       <RemoveConfirm title={title.title} open={removing} onClose={() => setRemoving(false)} onConfirm={() => remove.mutate(title)} />
       <DialogRoot open={confirming} onOpenChange={setConfirming}>
         <DialogPanel title={title.title} description={t('card.completeSeries')} closeLabel={t('common.close')}>

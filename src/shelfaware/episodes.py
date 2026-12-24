@@ -7,7 +7,6 @@ season not completed yet, that is, a new season; rewatches, specials and holes
 in old seasons change nothing.
 """
 
-
 from django.db import transaction
 from django.db.models import F
 from django.http import Http404

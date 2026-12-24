@@ -21,7 +21,7 @@ import { DialogPanel, DialogRoot } from '../ui/dialog'
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '../ui/menu'
 import { DateInput } from './DateInput'
 import { dateValue, SAVE } from './fields'
-import { WhenDialog } from './WhenDialog'
+import { useAskWhen } from './useAskWhen'
 
 type Props = {
   identity: Identity
@@ -182,7 +182,7 @@ function Row({ title, season, episode, next, trackTime }: RowProps) {
   const watch = useWatchEpisode()
   const unwatch = useUnwatchEpisode()
   const [editing, setEditing] = useState(false)
-  const [again, setAgain] = useState(false)
+  const { ask, dialog } = useAskWhen()
   const busy = watch.isPending || unwatch.isPending
   const times = episode.viewings.length
   const named = episode.title || t('episode.number', { n: episode.number })
@@ -197,13 +197,19 @@ function Row({ title, season, episode, next, trackTime }: RowProps) {
   }
 
   const record = () => {
-    if (title && !busy) watch.mutate({ title, season, episode: episode.number })
+    if (!title || busy) return
+    const code = t('title.code', { season, episode: episode.number })
+    ask({
+      heading: title.title,
+      question: t(times ? 'again.whenEpisode' : 'when.episode', { code }),
+      run: (date) => watch.mutate({ title, season, episode: episode.number, date }),
+    })
   }
   const Icon = times ? Check : CalendarDays
 
   return (
     <li className={`flex items-center gap-3 rounded-xl p-2 ${next ? 'bg-panel ring-2 ring-ink/70' : ''}`}>
-      <div className={`aspect-video w-24 flex-none overflow-hidden rounded-md bg-panel md:w-38 ${episode.released ? '' : 'opacity-50'}`}>
+      <div className={`aspect-video w-24 flex-none overflow-hidden rounded-md bg-panel md:w-38 ${episode.can_mark ? '' : 'opacity-50'}`}>
         {episode.image && <img src={episode.image} alt="" loading="lazy" className="size-full object-cover" />}
       </div>
       <div className="min-w-0 flex-1">
@@ -227,7 +233,7 @@ function Row({ title, season, episode, next, trackTime }: RowProps) {
             <Check size={20} aria-hidden="true" />
           </MenuTrigger>
           <MenuContent>
-            {episode.released && <MenuItem onSelect={() => setAgain(true)}>{t('episode.again')}</MenuItem>}
+            {episode.can_mark && <MenuItem onSelect={record}>{t('episode.again')}</MenuItem>}
             <MenuItem onSelect={() => setEditing(true)}>{t('episode.editDate')}</MenuItem>
             <MenuItem onSelect={() => !busy && unwatch.mutate({ title, season, episode: episode.number })}>
               {t('episode.unmark')}
@@ -235,7 +241,7 @@ function Row({ title, season, episode, next, trackTime }: RowProps) {
           </MenuContent>
         </MenuRoot>
       )}
-      {title && times === 0 && episode.released && (
+      {title && times === 0 && episode.can_mark && (
         <button
           type="button"
           aria-label={t('episode.mark', { n: episode.number })}
@@ -247,15 +253,7 @@ function Row({ title, season, episode, next, trackTime }: RowProps) {
           <Check size={20} aria-hidden="true" />
         </button>
       )}
-      {title && again && (
-        <WhenDialog
-          title={title}
-          question={t('again.whenEpisode', { code: t('title.code', { season, episode: episode.number }) })}
-          time={trackTime}
-          onConfirm={(date) => !busy && watch.mutate({ title, season, episode: episode.number, date })}
-          onClose={() => setAgain(false)}
-        />
-      )}
+      {dialog}
       {title && editing && times > 0 && (
         <Dates title={title} episode={episode} time={trackTime} onClose={() => setEditing(false)} />
       )}

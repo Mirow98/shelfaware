@@ -9,6 +9,7 @@ import type { components } from '../../api/schema'
 import { DialogPanel, DialogRoot, DialogTrigger } from '../ui/dialog'
 import type { Title } from '../title'
 import { asksAmount, QUICK_ICONS } from './quick'
+import { useAskWhen } from '../title/useAskWhen'
 import { ScoreStepper } from './ScoreStepper'
 import { TitlePanel } from './TitlePanel'
 
@@ -36,6 +37,7 @@ export function CardActions({ title }: { title: Title }) {
   const isOpen = useRef(false)
   const changed = useRef(false)
   const busy = useRef(false)
+  const { ask, dialog } = useAskWhen()
   const kind = title.quick_action
   const QuickIcon = kind && QUICK_ICONS[kind]
 
@@ -49,17 +51,23 @@ export function CardActions({ title }: { title: Title }) {
     changed.current = false
   }
 
-  const record = (amount?: number) => {
+  const send = (amount?: number, date?: string | null) => {
     // A trava segura o segundo toque antes mesmo de a tela redesenhar.
     if (busy.current) return
     busy.current = true
     quick.mutate(
-      { title, amount },
+      { title, amount, date },
       {
         onSuccess: () => isOpen.current && show(false),
         onSettled: () => (busy.current = false),
       },
     )
+  }
+
+  /** Horas e páginas já vêm de um formulário; o resto pergunta a data. */
+  const record = (amount?: number) => {
+    if (!kind || asksAmount(kind)) return send(amount)
+    ask({ heading: title.title, question: t('when.question'), run: (date) => send(undefined, date) })
   }
 
   /** Gravação feita na barra: a lista se refaz em seguida. */
@@ -174,6 +182,7 @@ export function CardActions({ title }: { title: Title }) {
           onSave={saveFromPanel}
         />
       </DialogPanel>
+      {dialog}
     </DialogRoot>
   )
 }

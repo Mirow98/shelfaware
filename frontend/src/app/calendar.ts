@@ -6,6 +6,7 @@ import { api } from '../api/client'
 import type { components } from '../api/schema'
 import { mediaQuery } from './home'
 import { useNotify } from './notify'
+import { useAskWhen } from '../components/title/useAskWhen'
 import { useAnimeProgress, useWatchEpisode } from './recording'
 import { SessionExpired, unwrap } from './session'
 
@@ -34,14 +35,26 @@ export function useCalendar(month: string | null, media: string) {
 export function useMarkRelease() {
   const series = useWatchEpisode()
   const anime = useAnimeProgress()
+  const { ask, dialog } = useAskWhen()
+  const { t } = useTranslation()
 
   return {
+    dialog,
     pending: series.isPending || anime.isPending,
     mark: (title: CalendarTitle, { season, number, status }: CalendarRelease) => {
       // O servidor só deixa marcar o que tem número e um título na biblioteca.
       const marked = { id: title.id, title: title.title, status: status! }
-      if (title.media_type === 'anime') anime.mutate({ title: marked, to: number! })
-      else series.mutate({ title: marked, season: season!, episode: number! })
+      const isAnime = title.media_type === 'anime'
+      ask({
+        heading: title.title,
+        question: isAnime
+          ? t('when.number', { n: number })
+          : t('when.episode', { code: t('title.code', { season, episode: number }) }),
+        run: (date) =>
+          isAnime
+            ? anime.mutate({ title: marked, to: number!, date })
+            : series.mutate({ title: marked, season: season!, episode: number!, date }),
+      })
     },
   }
 }

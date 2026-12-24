@@ -26,7 +26,7 @@ export function Diary({ days, today, titles }: Props) {
 
 function Day({ day, today, titles }: { day: DiaryDay; today: string; titles: Map<number, CalendarTitle> }) {
   const { t, i18n } = useTranslation()
-  const { mark, pending } = useMarkRelease()
+  const { mark, pending, dialog } = useMarkRelease()
   const { date, done, releases, added } = day
   const moment = parseDay(date)
   const weekday = (length: 'long' | 'short') =>
@@ -71,6 +71,7 @@ function Day({ day, today, titles }: { day: DiaryDay; today: string; titles: Map
           {total > 0 && <span className="text-[13px] font-semibold text-quiet tabular-nums">{formatMinutes(total, t)}</span>}
         </div>
         <List>{rows}</List>
+        {dialog}
       </div>
     </section>
   )

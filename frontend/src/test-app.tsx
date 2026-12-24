@@ -15,6 +15,7 @@ export const ME = {
   username: 'ana',
   media_types: ['tv', 'movie', 'anime', 'game'],
   last_search_type: 'tv',
+  track_time: true,
 }
 
 export function mockServer(server: Server) {

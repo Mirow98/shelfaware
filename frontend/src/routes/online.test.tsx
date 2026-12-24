@@ -32,14 +32,15 @@ const added = {
   tags: [],
 }
 
-function server({ fail = false } = {}) {
+function server({ fail = false, movie = false } = {}) {
   const sent: unknown[] = []
   const calls = mockServer((path, method, _url, body) => {
     if (path.endsWith('/me/')) return [200, ME]
     if (path.endsWith('/tags/')) return [200, { results: [] }]
     if (path.endsWith('/search/')) {
       if (fail) return [503, { detail: 'provider_unavailable', provider: 'The Movie Database' }]
-      return [200, { page: 1, total_pages: 1, results: [result('1', 'Dark'), result('2', 'Severance', 'Completed')] }]
+      const results = [result('1', 'Dark'), result('2', 'Severance', 'Completed')]
+      return [200, { page: 1, total_pages: 1, results: movie ? results.map((one) => ({ ...one, media_type: 'movie' })) : results }]
     }
     if (method === 'POST') {
       sent.push(JSON.parse(body))
@@ -119,6 +120,20 @@ describe('online catalogue', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Marcar como concluída' }))
 
     await waitFor(() => expect(sent).toHaveLength(1))
+  })
+
+  it('asks when, on adding a movie as completed', async () => {
+    const { sent } = server({ movie: true })
+    await renderApp('/biblioteca?online=true&q=dark')
+    await userEvent.click(await screen.findByRole('button', { name: 'Adicionar: Dark' }))
+
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Concluído' }))
+    expect(sent).toEqual([])
+    await userEvent.click(await screen.findByRole('button', { name: 'Sem data' }))
+
+    await waitFor(() =>
+      expect(sent).toEqual([{ media_type: 'movie', source: 'tmdb', media_id: '1', status: 'Completed', date: null }]),
+    )
   })
 
   it('names the provider that failed and offers to try again', async () => {

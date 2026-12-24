@@ -67,7 +67,7 @@ export function useTitleChange() {
       await client.cancelQueries({ queryKey: ['title'] })
       // O status espera a resposta: pode depender do provedor, e mexe em
       // progresso e datas.
-      const { status: _, ...now } = change
+      const { status: _, date: __, ...now } = change
       patchTitles(client, title.id, now)
     },
     onSuccess: (saved) => {

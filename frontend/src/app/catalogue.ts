@@ -67,7 +67,7 @@ export function useAdd() {
   }
 
   return useMutation({
-    mutationFn: async ({ result, status }: { result: Addable; status: Status }) =>
+    mutationFn: async ({ result, status, date }: { result: Addable; status: Status; date?: string | null }) =>
       unwrap(
         await api.POST('/api/shelfaware/v1/library/', {
           body: {
@@ -75,6 +75,7 @@ export function useAdd() {
             source: result.source,
             media_id: result.media_id,
             status,
+            date,
           },
         }),
       ),

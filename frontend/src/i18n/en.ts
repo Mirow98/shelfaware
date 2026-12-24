@@ -552,6 +552,12 @@ const en: typeof ptBR = {
     watchedOf: '{{n}} of {{total}} watched',
     openSeason: '{{season}}: open in Yamtrack',
   },
+  when: {
+    none: 'No date',
+    question: 'When was it?',
+    episode: 'When did you watch {{code}}?',
+    number: 'When did you watch episode {{n}}?',
+  },
   again: {
     watch: 'Log a rewatch',
     play: 'Play again',

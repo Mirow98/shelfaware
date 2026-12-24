@@ -43,7 +43,7 @@ export function TitlePanel({ title, saving, recording, focusAmount, onRecord, on
         {t('card.favorite')}
       </button>
 
-      <StatusPicker title={title} saving={saving} onChange={(status) => onSave({ status }, t('card.statusSaved'))} />
+      <StatusPicker title={title} saving={saving} onChange={(status, date) => onSave({ status, date }, t('card.statusSaved'))} />
 
       <section aria-label={t('card.scoreLabel')} className="flex flex-col gap-3">
         <h3 className="text-sm font-semibold">{t('card.scoreLabel')}</h3>

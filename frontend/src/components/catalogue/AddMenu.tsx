@@ -1,8 +1,9 @@
 import { Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAdd, type Addable } from '../../app/catalogue'
 import { STATUSES, type Status } from '../../routes/library-search'
+import { useAskWhen } from '../title/useAskWhen'
 import { DialogPanel, DialogRoot } from '../ui/dialog'
 import { MenuContent, MenuItem, MenuLabel, MenuRoot, MenuTrigger } from '../ui/menu'
 
@@ -14,10 +15,18 @@ export function AddMenu({ result, className }: { result: Addable; className: str
   const { t } = useTranslation()
   const add = useAdd()
   const [confirming, setConfirming] = useState(false)
+  const { ask, dialog } = useAskWhen()
+  const trigger = useRef<HTMLButtonElement>(null)
 
   const choose = (status: Status) => {
     // Acrescentar uma série como concluída marca todos os episódios lançados.
     if (status === 'Completed' && result.media_type === 'tv') return setConfirming(true)
+    if (status === 'Completed') {
+      return ask(
+        { heading: result.title, question: t('when.question'), run: (date) => add.mutate({ result, status, date }) },
+        trigger,
+      )
+    }
     add.mutate({ result, status })
   }
 
@@ -25,6 +34,7 @@ export function AddMenu({ result, className }: { result: Addable; className: str
     <>
       <MenuRoot>
         <MenuTrigger
+          ref={trigger}
           aria-label={t('online.addOf', { title: result.title })}
           disabled={add.isPending}
           className={className}
@@ -41,6 +51,7 @@ export function AddMenu({ result, className }: { result: Addable; className: str
           ))}
         </MenuContent>
       </MenuRoot>
+      {dialog}
       <DialogRoot open={confirming} onOpenChange={setConfirming}>
         <DialogPanel title={result.title} description={t('card.completeSeries')} closeLabel={t('common.close')}>
           <div className="flex flex-wrap gap-2">

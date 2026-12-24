@@ -68,11 +68,11 @@ export function useQuickAction() {
   const { t } = useTranslation()
 
   return useMutation({
-    mutationFn: async ({ title, amount }: { title: Title; amount?: number }) =>
+    mutationFn: async ({ title, amount, date }: { title: Title; amount?: number; date?: string | null }) =>
       unwrap(
         await api.POST('/api/shelfaware/v1/items/{item_id}/progress/', {
           params: { path: { item_id: title.id } },
-          body: { amount },
+          body: { amount, date },
         }),
       ),
     onSuccess: (done, { title }) => {

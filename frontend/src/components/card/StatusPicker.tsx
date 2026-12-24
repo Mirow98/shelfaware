@@ -2,19 +2,24 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { STATUSES, type Status } from '../../routes/library-search'
 import type { Title } from '../title'
+import { useAskWhen } from '../title/useAskWhen'
 import { Chip } from '../ui/chip'
 
-type Props = { title: Title; saving: boolean; onChange: (status: Status) => void }
+type Props = { title: Title; saving: boolean; onChange: (status: Status, date?: string | null) => void }
 
 export function StatusPicker({ title, saving, onChange }: Props) {
   const { t } = useTranslation()
   const [confirming, setConfirming] = useState(false)
+  const { ask, dialog } = useAskWhen()
 
   const choose = (status: Status) => {
     if (saving || status === title.status) return setConfirming(false)
     // Concluir uma série marca todos os episódios lançados: pede confirmação.
     if (status === 'Completed' && title.media_type === 'tv') return setConfirming(true)
     setConfirming(false)
+    if (status === 'Completed') {
+      return ask({ heading: title.title, question: t('when.question'), run: (date) => onChange(status, date) })
+    }
     onChange(status)
   }
 
@@ -29,6 +34,7 @@ export function StatusPicker({ title, saving, onChange }: Props) {
         ))}
       </div>
       {saving && <p className="text-sm text-quiet">{t('card.saving')}</p>}
+      {dialog}
       {confirming && (
         <div role="group" aria-labelledby="confirm-series" className="flex flex-col gap-3 rounded-lg bg-bg p-3">
           <p id="confirm-series" className="text-sm">

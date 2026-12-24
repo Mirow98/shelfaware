@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Season, TitleData, TitleInfo } from '../app/titleData'
 import { ME, mockServer, renderApp } from '../test-app'
@@ -73,12 +73,17 @@ const INFO: TitleInfo = {
   next_part: null,
 }
 
+/** Responde a pergunta da data com o momento de agora. */
+const confirmDate = async () => userEvent.click(await screen.findByRole('button', { name: 'Registrar' }))
+const NOW = { date: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\dZ$/) }
+
 const episode = (number: number, seen: boolean, released = true): Season['episodes'][number] => ({
   number,
   title: `Capítulo ${number}`,
   overview: '',
   air_date: released ? '2025-12-01' : '2099-01-01',
   released,
+  can_mark: released,
   runtime_minutes: 48,
   image: null,
   viewings: seen ? [{ id: 100 + number, end_date: '2025-12-10T20:00:00-03:00' }] : [],
@@ -166,9 +171,12 @@ describe('title page', () => {
     await renderApp(PATH)
 
     await userEvent.click(await screen.findByRole('button', { name: 'Marcar T2 E4 como visto' }))
+    expect(await screen.findByText('Quando você viu o T2 E4?')).toBeInTheDocument()
+    expect(sent).toEqual([])
+    await confirmDate()
 
     expect(await screen.findByText('O Farol Sete: T2 E4 visto.')).toBeInTheDocument()
-    expect(sent[0]).toEqual(['POST', '/api/shelfaware/v1/items/5/progress/', {}])
+    expect(sent[0]).toEqual(['POST', '/api/shelfaware/v1/items/5/progress/', NOW])
   })
 
   it('says when there is nothing left to watch', async () => {
@@ -192,6 +200,42 @@ describe('title page', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Marcar como concluída' }))
 
     expect(sent).toEqual([['PATCH', '/api/shelfaware/v1/items/5/', { status: 'Completed' }]])
+  })
+
+  it('records an episode without a date in one press', async () => {
+    const { sent } = server()
+    await renderApp(PATH)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Marcar como visto: episódio 4' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Sem data' }))
+
+    expect(sent).toEqual([['POST', '/api/shelfaware/v1/items/5/seasons/2/episodes/4/', { date: null }]])
+  })
+
+  it('records nothing when the date is not answered, and gives the focus back', async () => {
+    const { sent } = server()
+    await renderApp(PATH)
+    const button = await screen.findByRole('button', { name: 'Marcar como visto: episódio 4' })
+
+    await userEvent.click(button)
+    await screen.findByRole('dialog')
+    await userEvent.keyboard('{Escape}')
+
+    await waitFor(() => expect(button).toHaveFocus())
+    expect(sent).toEqual([])
+  })
+
+  it('asks when a movie was seen on completing it by the status', async () => {
+    const movie: Title = { ...MOVIE, status: 'Planning' }
+    const { sent } = server({ data: { ...DATA, title: movie }, info: [200, { ...INFO, seasons: [], up_next: null }] })
+    await renderApp('/titulo/movie/tmdb/8')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Status: Na fila' }))
+    await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Concluído' }))
+    expect(sent).toEqual([])
+    await userEvent.click(await screen.findByRole('button', { name: 'Sem data' }))
+
+    expect(sent).toEqual([['PATCH', '/api/shelfaware/v1/items/5/', { status: 'Completed', date: null }]])
   })
 
   it('saves the own score only after the check', async () => {
@@ -321,9 +365,10 @@ describe('title page', () => {
     await renderApp(PATH)
 
     await userEvent.click(await screen.findByRole('button', { name: 'Marcar como visto: episódio 4' }))
+    await confirmDate()
 
     expect(await screen.findByText('O Farol Sete: T2 E4 visto.')).toBeInTheDocument()
-    expect(sent[0]).toEqual(['POST', '/api/shelfaware/v1/items/5/seasons/2/episodes/4/', null])
+    expect(sent[0]).toEqual(['POST', '/api/shelfaware/v1/items/5/seasons/2/episodes/4/', NOW])
     expect(screen.queryByRole('button', { name: 'Marcar como visto: episódio 5' })).not.toBeInTheDocument()
   })
 
@@ -363,8 +408,9 @@ describe('title page', () => {
     expect(sent).toEqual([])
     await userEvent.click(await screen.findByRole('button', { name: 'Voltar para 2' }))
     await userEvent.click(screen.getByRole('button', { name: 'Episódio 7' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Sem data' }))
 
-    expect(sent.map((one) => one[2])).toEqual([{ to: 2 }, { to: 7 }])
+    expect(sent.map((one) => one[2])).toEqual([{ to: 2 }, { to: 7, date: null }])
   })
 
   const MOVIE: Title = { ...SHOW, media_type: 'movie', status: 'Completed', quick_action: null }
@@ -384,8 +430,7 @@ describe('title page', () => {
     expect(sent).toEqual([])
     await userEvent.click(await screen.findByRole('button', { name: 'Registrar' }))
 
-    // Sem mexer na data, o servidor grava o momento dele.
-    expect(sent[0]).toEqual(['POST', '/api/shelfaware/v1/items/5/viewings/', null])
+    expect(sent[0]).toEqual(['POST', '/api/shelfaware/v1/items/5/viewings/', NOW])
   })
 
   it('asks when it was watched again, and accepts no date', async () => {

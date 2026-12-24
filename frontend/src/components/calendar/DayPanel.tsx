@@ -25,7 +25,7 @@ type Props = {
 /** O dia escolhido: o que sai nele e o que se viu ou jogou. */
 export function DayPanel({ date, today, content, titles }: Props) {
   const { t, i18n } = useTranslation()
-  const { mark, pending } = useMarkRelease()
+  const { mark, pending, dialog } = useMarkRelease()
   const { done, releases } = content
   const total = dayMinutes(done)
   const day = longDay(date, today, i18n.language)
@@ -67,6 +67,7 @@ export function DayPanel({ date, today, content, titles }: Props) {
           ))}
         </List>
       )}
+      {dialog}
     </section>
   )
 }

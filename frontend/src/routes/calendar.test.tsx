@@ -225,11 +225,13 @@ describe('calendar', () => {
     await userEvent.click(
       today.getByRole('button', { name: 'Marcar como assistido: Uma série, Temporada 2 · Episódio 5' }),
     )
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar' }))
     expect(await screen.findByText('Uma série: T2 E5 visto.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Desfazer' })).toBeInTheDocument()
     expect(calls).toContain('POST /api/shelfaware/v1/items/2/seasons/2/episodes/5/')
 
     await userEvent.click(today.getByRole('button', { name: 'Marcar como assistido: Um anime, Episódio 6' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Sem data' }))
     await waitFor(() => expect(calls).toContain('POST /api/shelfaware/v1/items/3/progress/'))
     // O mês é pedido de novo: o lançamento passa a ser visto.
     await waitFor(() => expect(calls.filter((call) => call.startsWith('GET /api/shelfaware/v1/calendar/')).length).toBeGreaterThan(1))

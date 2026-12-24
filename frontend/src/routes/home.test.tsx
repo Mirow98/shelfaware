@@ -183,6 +183,7 @@ describe('home', () => {
     await renderApp('/')
 
     await userEvent.click(await screen.findByRole('button', { name: 'Próximo episódio: Uma série' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Registrar' }))
 
     await waitFor(() => expect(calls).toContain('GET /api/shelfaware/v1/home/continue/?keep=1'))
     expect(calls.filter((call) => call.includes('/home/continue/'))[0]).toBe('GET /api/shelfaware/v1/home/continue/')

@@ -549,6 +549,12 @@ export default {
     watchedOf: '{{n}} de {{total}} vistos',
     openSeason: '{{season}}: abrir no Yamtrack',
   },
+  when: {
+    none: 'Sem data',
+    question: 'Quando foi?',
+    episode: 'Quando você viu o {{code}}?',
+    number: 'Quando você viu o episódio {{n}}?',
+  },
   again: {
     watch: 'Registrar que revi',
     play: 'Jogar de novo',
