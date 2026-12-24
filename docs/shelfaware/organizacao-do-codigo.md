@@ -47,7 +47,7 @@ frontend/                            # front novo: React + TypeScript + Vite (ve
 ├── openapi.yaml                     # schema da API, gerado do backend
 └── vite.config.ts                   # proxy para o Django no dev, saída do build
 extension/                           # extensão do Firefox: projeto próprio, ver extension/README.md
-scripts/                             # dev.sh, build-image.sh e build-extension.sh
+scripts/                             # dev.sh, build-image.sh, build-extension.sh e sign-extension.sh
 ```
 
 ## Onde cada tipo de mudança entra

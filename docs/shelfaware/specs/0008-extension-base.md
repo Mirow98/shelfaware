@@ -139,7 +139,7 @@ What the answers of Netflix contain is in [spec 0009](0009-extension-netflix.md)
 | `frontend/src/app/extension.ts` | new | | The page's side of the conversation |
 | `frontend/src/components/sync/` | extend | spec 0007 | Connect, sync now, progress, how to install |
 | `.dockerignore`, `.gitignore` | extend | .dockerignore:19 | `extension/node_modules` and builds. The image needs no other change: it copies only `src` and `frontend` [Evidence: Dockerfile:56, Dockerfile.shelfaware] |
-| `scripts/` | new | `build-image.sh` | `build-extension.sh`: build and sign |
+| `scripts/` | new | `build-image.sh` | `build-extension.sh`: build; `sign-extension.sh`: sign and install, step by step |
 | `docs/shelfaware/organizacao-do-codigo.md` | extend | | Structure, commands and points of contact |
 
 ## Design

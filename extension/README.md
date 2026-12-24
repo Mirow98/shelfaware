@@ -54,22 +54,22 @@ Uma sessão aberta só dentro de um contêiner do Firefox não é vista.
 O Firefox comum só instala extensão assinada pela Mozilla. A assinatura é gratuita, sem
 publicar na loja.
 
-1. Crie uma conta em <https://addons.mozilla.org> e gere as chaves de API em
-   <https://addons.mozilla.org/developers/addon/api/key/>.
-2. No terminal, coloque as chaves só no ambiente, sem gravar em arquivo nem deixar no
-   histórico (cada `read` espera você colar e apertar Enter):
+```sh
+./scripts/sign-extension.sh
+```
 
-   ```sh
-   read -r WEB_EXT_API_KEY && read -rs WEB_EXT_API_SECRET && export WEB_EXT_API_KEY WEB_EXT_API_SECRET
-   ./scripts/build-extension.sh --sign
-   ```
+O roteiro para em cada passo e diz o que fazer:
 
-   Essas chaves assinam em seu nome: não as coloque no repositório nem em conversas.
-3. No Firefox, abra `about:addons`, a engrenagem, **Instalar extensão de um arquivo…** e
-   escolha o `.xpi` de `extension/web-ext-artifacts/`.
+1. Constrói e testa a extensão, sozinho.
+2. Abre a [página das chaves](https://addons.mozilla.org/developers/addon/api/key/) da
+   Mozilla e pede as duas. Elas assinam em seu nome: não são gravadas, e não devem ir para
+   o repositório nem para conversas.
+3. Manda para a Mozilla assinar e espera; leva alguns minutos.
+4. Abre o `.xpi` assinado no Firefox, para você confirmar a instalação. Ele fica em
+   `extension/web-ext-artifacts/`; rodar de novo só instala.
 
 Para uma versão nova, aumente `version` em [package.json](package.json) (a Mozilla recusa
-assinar o mesmo número duas vezes), assine e instale o arquivo: a conexão continua.
+assinar o mesmo número duas vezes) e rode o roteiro outra vez: a conexão continua.
 
 Conectar de novo no mesmo endereço, sem desconectar antes, mantém a Netflix ligada. Em
 outro endereço ela é desligada: ligue e confirme o perfil de novo, porque o histórico
