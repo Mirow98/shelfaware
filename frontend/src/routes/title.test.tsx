@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Season, TitleData, TitleInfo } from '../app/titleData'
 import { ME, mockServer, renderApp } from '../test-app'
@@ -211,6 +211,17 @@ describe('title page', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Sem data' }))
 
     expect(sent).toEqual([['POST', '/api/shelfaware/v1/items/5/seasons/2/episodes/4/', { date: null }]])
+  })
+
+  it('records the day picked', async () => {
+    const { sent } = server()
+    await renderApp(PATH)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Marcar como visto: episódio 4' }))
+    fireEvent.change(await screen.findByLabelText('Data'), { target: { value: '2026-03-05T20:30' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Registrar' }))
+
+    expect(sent.map((one) => one[2])).toEqual([{ date: '2026-03-05T20:30' }])
   })
 
   it('records nothing when the date is not answered, and gives the focus back', async () => {

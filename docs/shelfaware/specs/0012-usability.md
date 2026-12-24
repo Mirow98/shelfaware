@@ -1,6 +1,6 @@
 # Spec 0012: Adjustments from real use
 
-- **Status:** Approved by the owner on 2026-12-24, with three changes (date asked on every screen, a whole season recorded undated, an "x" on each tag). Part A being implemented
+- **Status:** Approved by the owner on 2026-12-24, with three changes (date asked on every screen, a whole season recorded undated, an "x" on each tag). Part A implemented on `feat/usability`, waiting for the owner's trial
 - **Date:** 2026-12-24
 - **Owner:** Project owner
 - **Related:** [spec 0001](0001-front-base.md) (shelf), [spec 0002](0002-library.md) (card actions, filters, tags), [spec 0003](0003-details.md) (episodes), [spec 0011](0011-discover.md) (Descobrir)
@@ -299,12 +299,12 @@ Branch `feat/usability`. Part A goes first and can be used without part B. Rolli
 
 ## Acceptance criteria
 
-- [ ] An undated episode can be marked and undone; one with a future date cannot.
-- [ ] "Mark all" records the number it announces, with undated episodes in an ended series and in one still airing.
-- [ ] Marking asks the date on every screen; "Sem data" takes one press; a whole season is recorded undated without asking.
-- [ ] The notice closes by its button, and goes away by itself after a touch.
+- [x] An undated episode can be marked and undone; one with a future date cannot.
+- [x] "Mark all" records the number it announces, with undated episodes in an ended series and in one still airing.
+- [x] Marking asks the date on every screen; "Sem data" takes one press; a whole season is recorded undated without asking.
+- [x] The notice closes by its button, and goes away by itself after a touch.
 - [ ] On a real phone, covers do not pass over the furniture.
-- [ ] Every status shown has its icon.
+- [x] Every status shown has its icon.
 - [ ] A score with a half can be given by press, slide and keyboard, in every place that gives scores, and removed.
 - [ ] Lists and the tag filter use the same searchable choice.
 - [ ] A tag can be added beside the genres.
@@ -329,6 +329,25 @@ Branch `feat/usability`. Part A goes first and can be used without part B. Rolli
 8. "+" in the row of tags - **Verify:** tests for an existing tag, a new one, the limit, and a title with no tags.
 9. Sliding on desktop - **Verify:** in the browser: drag without opening the title, gesture, Shift with the wheel, ordinary wheel.
 10. Phone, translations, docs, image, and the outdated status lines of specs 0001 to 0011 - **Verify:** full tests, type check and build; 360 to 1440 px.
+
+## Part A verification
+
+2026-12-24. Server tests: 549 passed. Front tests: 252 passed. Type check and build pass; no migration.
+
+In headless Chromium with a touch phone of 360 px (390 px too for the shelf), against a scratch copy of the development database:
+
+| Checked | Result |
+|---|---|
+| A season with no air dates (39 episodes, ended series) | One marked with the filled-in date, "mark all" announced and recorded the other 38 |
+| "Sem data" on an episode | One press, sent with no date |
+| Notice after a touch | Gone 11 s later |
+| Notice with a card panel open | At the top, clear of the panel; its "x" closes it and leaves the panel open |
+| Shelf while sliding | Before, covers passed over the side walls; after, they go behind them. Same height, page does not scroll sideways |
+| Status icons | Card line, card panel, filter |
+
+Not checked in the browser, covered by front tests: Calendário, the anime grid, the status menu and the menu that adds a title.
+
+Left to the owner: the real phone, where the date field follows the device's language.
 
 ## Risks
 
