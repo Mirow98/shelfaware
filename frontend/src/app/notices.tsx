@@ -1,5 +1,7 @@
 // Avisos curtos sobre o resultado de uma ação, também lidos pelo leitor de tela.
+import { X } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { NotifyContext, type NoticeAction } from './notify'
 
 const TIME = 6000
@@ -9,6 +11,7 @@ const TIME_WITH_ACTION = 10000
 type Notice = { message: string; action?: NoticeAction; at: number }
 
 export function NoticeProvider({ children }: { children: ReactNode }) {
+  const { t } = useTranslation()
   const [notice, setNotice] = useState<Notice | null>(null)
   // Com o ponteiro ou o foco em cima, o aviso não some.
   const [held, setHeld] = useState(false)
@@ -49,17 +52,19 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
       <div
         role="status"
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-3 bottom-20 z-60 flex justify-center md:bottom-6"
+        // No celular, um painel sobe de baixo: o aviso vai para o alto e deixa os botões dele livres.
+        className="pointer-events-none fixed inset-x-3 bottom-20 z-60 flex justify-center md:bottom-6 max-md:[body:has([data-panel])_&]:top-3 max-md:[body:has([data-panel])_&]:bottom-auto"
       >
         {notice && (
           <div
             key={notice.at}
             data-notice
-            onPointerEnter={() => setHeld(true)}
+            // Um toque não "sai" de cima como o ponteiro: só o mouse segura o aviso.
+            onPointerEnter={(event) => event.pointerType === 'mouse' && setHeld(true)}
             onPointerLeave={() => setHeld(false)}
             onFocus={() => setHeld(true)}
             onBlur={() => setHeld(false)}
-            className="pointer-events-auto flex max-w-md items-center gap-3 rounded-xl bg-ink py-1.5 pr-1.5 pl-4 text-sm font-semibold text-sidebar shadow-2xl"
+            className="pointer-events-auto flex max-w-md items-center gap-2 rounded-xl bg-ink py-1.5 pr-1.5 pl-4 text-sm font-semibold text-sidebar shadow-2xl"
           >
             <p className="py-1.5">{notice.message}</p>
             {notice.action && (
@@ -67,11 +72,19 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={act}
                 aria-keyshortcuts="Control+Z"
-                className="h-10 flex-none rounded-lg bg-sidebar px-4 text-ink"
+                className="h-11 flex-none rounded-lg bg-sidebar px-4 text-ink"
               >
                 {notice.action.label}
               </button>
             )}
+            <button
+              type="button"
+              aria-label={t('common.dismiss')}
+              onClick={() => setNotice(null)}
+              className="grid size-11 flex-none place-items-center rounded-lg hover:bg-sidebar/10"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
           </div>
         )}
       </div>

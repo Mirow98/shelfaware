@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, Minus, Plus, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { HomeLayout } from '../../app/home'
+import { keepOpenForNotice } from '../../app/notify'
 import { useSectionInfo } from './sectionInfo'
 
 const ICON_BUTTON =
@@ -45,8 +46,8 @@ export function CustomizePanel({ open, onClose, layout, onChange, onRestore }: P
         {/* Claro: as mudanças aparecem na página, atrás. */}
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/30" />
         <Dialog.Content
-          // Usar o "Desfazer" do aviso não é sair do painel.
-          onInteractOutside={(event) => (event.target as Element).closest('[data-notice]') && event.preventDefault()}
+          data-panel
+          onInteractOutside={keepOpenForNotice}
           className="fixed inset-y-0 right-0 z-40 flex w-full max-w-[400px] flex-col gap-5 overflow-y-auto bg-panel p-4 text-ink shadow-2xl">
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">

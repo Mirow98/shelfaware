@@ -6,6 +6,7 @@ const en: typeof ptBR = {
     undo: 'Undo',
     cancel: 'Cancel',
     close: 'Close',
+    dismiss: 'Dismiss notice',
     loading: 'Loading…',
     retry: 'Try again',
     openInYamtrack: 'Open in Yamtrack',

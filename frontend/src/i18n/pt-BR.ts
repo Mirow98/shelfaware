@@ -3,6 +3,7 @@ export default {
     undo: 'Desfazer',
     cancel: 'Cancelar',
     close: 'Fechar',
+    dismiss: 'Fechar aviso',
     loading: 'Carregando…',
     retry: 'Tentar de novo',
     openInYamtrack: 'Abrir no Yamtrack',
