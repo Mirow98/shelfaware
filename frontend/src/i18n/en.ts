@@ -13,6 +13,10 @@ const en: typeof ptBR = {
     none: 'Nothing found.',
     remove: 'Remove {{name}}',
   },
+  slide: {
+    previous: 'Show previous',
+    next: 'Show next',
+  },
   common: {
     undo: 'Undo',
     cancel: 'Cancel',

@@ -9,6 +9,7 @@ import { Poster } from '../Poster'
 import { formatScore } from '../title'
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '../ui/menu'
 import { releaseText } from './text'
+import { SlideRow } from './SlideRow'
 import { useReplyWithNotice } from './useReplyWithNotice'
 
 export function Complete({ cards, answers }: { cards: Completion[]; answers: Answers }) {
@@ -16,24 +17,29 @@ export function Complete({ cards, answers }: { cards: Completion[]; answers: Ans
   const reply = useReplyWithNotice(answers)
   const heading = useId()
   const visible = cards.filter((card) => !answers.replies.has(keyOf(card)))
+  const title = (
+    <h2 id={heading} className="text-xl leading-[26px] font-bold">
+      {t('discover.complete')}
+    </h2>
+  )
 
   return (
     <section aria-labelledby={heading} className="min-w-0">
-      <h2 id={heading} className="text-xl leading-[26px] font-bold">
-        {t('discover.complete')}
-      </h2>
       {visible.length ? (
-        <div className="mt-3.5 overflow-x-auto">
-          <ul className="flex w-max min-w-full gap-4 pb-1">
+        <SlideRow heading={title}>
+          <ul className="mt-3.5 flex w-max min-w-full gap-4 pb-1">
             {visible.map((card) => (
               <li key={keyOf(card)} className="w-[316px] flex-none md:w-[372px] md:max-w-[460px] md:grow">
                 <CompletionCard card={card} reply={reply} />
               </li>
             ))}
           </ul>
-        </div>
+        </SlideRow>
       ) : (
-        <p className="mt-3.5 text-[15px] text-soft">{t('discover.nothingToComplete')}</p>
+        <>
+          {title}
+          <p className="mt-3.5 text-[15px] text-soft">{t('discover.nothingToComplete')}</p>
+        </>
       )}
     </section>
   )

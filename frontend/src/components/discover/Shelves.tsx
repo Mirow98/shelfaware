@@ -8,6 +8,7 @@ import { MediaIcon } from '../icons'
 import { Poster } from '../Poster'
 import { Chip } from '../ui/chip'
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '../ui/menu'
+import { SlideRow } from './SlideRow'
 import { agoText, durationText, reasonParts } from './text'
 import { useReplyWithNotice } from './useReplyWithNotice'
 
@@ -63,12 +64,15 @@ function ShelfRow({ shelf, reply }: { shelf: Shelf; reply: Send }) {
 
   return (
     <div className="min-w-0">
-      <h3 className="text-sm leading-5 text-soft md:text-base md:leading-[22px]">
-        {before}
-        <strong className="font-bold text-ink">{strong}</strong>
-        {after}
-      </h3>
-      <div className="overflow-x-auto">
+      <SlideRow
+        heading={
+          <h3 className="text-sm leading-5 text-soft md:text-base md:leading-[22px]">
+            {before}
+            <strong className="font-bold text-ink">{strong}</strong>
+            {after}
+          </h3>
+        }
+      >
         <ul aria-label={before + strong + after} className="flex w-max min-w-full pb-1">
           {shelf.cards.map((card) => (
             <li key={keyOf(card)} className="w-[122px] flex-none md:w-[150px]">
@@ -76,7 +80,7 @@ function ShelfRow({ shelf, reply }: { shelf: Shelf; reply: Send }) {
             </li>
           ))}
         </ul>
-      </div>
+      </SlideRow>
     </div>
   )
 }

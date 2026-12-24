@@ -5,6 +5,7 @@ import type { Title } from '../title'
 import { Book } from './Book'
 import { layoutShelf } from './layout'
 import { coverHeight, FOOT, rowHeight, rowStyle } from './size'
+import { usePageGesture } from './usePageGesture'
 import { useRest } from './useRest'
 
 // Alturas variadas, como livros de verdade numa estante.
@@ -39,9 +40,10 @@ export function ShelfRow<T extends Title>({ titles, width, coverWidth, first, on
     setChosen(null)
     onPage(next * perPage)
   }
+  const row = usePageGesture(turn)
 
   return (
-    <div className="flex items-end" style={rowStyle(rowHeight(coverWidth))}>
+    <div ref={row} className="flex items-end" style={rowStyle(rowHeight(coverWidth))}>
       {layout.paged && (
         <div className="flex flex-none flex-col">
           <Arrow side="ml-2 mr-0.5" label={t('shelf.previous')} icon={ChevronLeft} off={page === 0} onClick={() => turn(-1)} />

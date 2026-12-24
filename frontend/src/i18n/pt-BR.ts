@@ -10,6 +10,10 @@ export default {
     none: 'Nada encontrado.',
     remove: 'Tirar {{name}}',
   },
+  slide: {
+    previous: 'Ver os anteriores',
+    next: 'Ver os próximos',
+  },
   common: {
     undo: 'Desfazer',
     cancel: 'Cancelar',
