@@ -170,47 +170,55 @@ describe('title panel', () => {
 })
 
 describe('score', () => {
-  it('is given from the bar, in half points', async () => {
+  it('is given from the bar in half points, with undo', async () => {
     const { sent } = server()
     await renderApp('/biblioteca')
     await screen.findByText('1 título')
     const star = () => screen.getByRole('button', { name: 'Nota: Alien' })
 
     await userEvent.click(star())
-    expect(screen.getByRole('button', { name: 'Aumentar nota' })).toHaveFocus()
-    await userEvent.keyboard('{Enter}')
-    await userEvent.click(screen.getByRole('button', { name: 'Salvar nota' }))
+    expect(screen.getByRole('slider', { name: 'Nota: Alien' })).toHaveFocus()
+    await userEvent.keyboard('{End}{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}{Enter}')
 
     await waitFor(() => expect(sent).toEqual([{ score: 7.5 }]))
     expect(star()).toHaveFocus()
     expect(screen.getByText('7,5', { selector: '[aria-hidden]' })).toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Desfazer' }))
+
+    await waitFor(() => expect(sent).toEqual([{ score: 7.5 }, { score: null }]))
   })
 
-  it('leaves a finer score alone until another is saved', async () => {
+  it('leaves a finer score alone when given up', async () => {
     const { sent } = server({ start: { ...ALIEN, score: 7.3 } })
     await renderApp('/biblioteca')
     await screen.findByText('1 título')
 
     await userEvent.click(screen.getByRole('button', { name: 'Nota: Alien' }))
-    const stepper = screen.getByRole('group', { name: 'Nota: Alien' })
-    expect(within(stepper).getByText('7,3')).toBeInTheDocument()
-    await userEvent.click(within(stepper).getByRole('button', { name: 'Diminuir nota' }))
-    expect(within(stepper).getByText('7,0')).toBeInTheDocument()
-    await userEvent.keyboard('{Escape}')
+    const slider = screen.getByRole('slider', { name: 'Nota: Alien' })
+    expect(slider).toHaveAttribute('aria-valuetext', '7,3 de 10')
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(slider).toHaveAttribute('aria-valuetext', '7,0 de 10')
+    await userEvent.keyboard('{Escape}{Escape}')
 
-    expect(screen.queryByRole('group', { name: 'Nota: Alien' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('slider')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Nota: Alien' })).toHaveFocus()
     expect(sent).toEqual([])
   })
 
-  it('is removed from the panel', async () => {
+  it('is removed from the panel, with undo', async () => {
     const { sent } = server({ start: { ...ALIEN, score: 9 } })
     await renderApp('/biblioteca')
     await screen.findByText('1 título')
     await userEvent.click(more())
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Remover nota' }))
-
+    await userEvent.click(await screen.findByRole('button', { name: 'Tirar nota' }))
     await waitFor(() => expect(sent).toEqual([{ score: null }]))
+    // O jsdom não carrega o CSS que deixa o aviso clicável com um painel aberto.
+    await userEvent.click(await screen.findByRole('button', { name: 'Desfazer' }), { pointerEventsCheck: 0 })
+
+    await waitFor(() => expect(sent).toEqual([{ score: null }, { score: 9 }]))
+    // Usar o aviso não fecha o painel.
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 })
 

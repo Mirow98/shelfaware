@@ -1,5 +1,5 @@
 import { useRefreshLibrary, useTitleChange } from '../../app/changes'
-import { useNotify } from '../../app/notify'
+import { useNotify, type NoticeAction } from '../../app/notify'
 import type { components } from '../../api/schema'
 import type { Title } from '../title'
 
@@ -11,13 +11,13 @@ export function useTitleSave(title: Title) {
   const refresh = useRefreshLibrary()
   const notify = useNotify()
 
-  const save = (patch: Change, message?: string) =>
+  const save = (patch: Change, message?: string, action?: NoticeAction) =>
     change.mutate(
       { title, change: patch },
       {
         onSuccess: () => {
           refresh()
-          if (message) notify(message)
+          if (message) notify(message, action)
         },
       },
     )

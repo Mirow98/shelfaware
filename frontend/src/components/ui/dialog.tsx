@@ -3,6 +3,7 @@ import * as Dialog from '@radix-ui/react-dialog'
 import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { keepOpenForNotice } from '../../app/notify'
+import { keepOpenForDraft } from './draft'
 
 export const DialogRoot = Dialog.Root
 export const DialogTrigger = Dialog.Trigger
@@ -27,6 +28,7 @@ export function DialogPanel({ title, description, closeLabel, wide, onCloseAutoF
         data-panel
         onCloseAutoFocus={onCloseAutoFocus}
         onInteractOutside={keepOpenForNotice}
+        onEscapeKeyDown={keepOpenForDraft}
         className={`fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col gap-5 overflow-y-auto rounded-t-2xl bg-panel p-5 text-ink shadow-2xl md:inset-x-auto md:top-1/2 md:bottom-auto md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl ${wide ? 'md:w-[min(47.5rem,calc(100vw-2rem))]' : 'md:w-[26rem]'}`}
       >
         <div className="flex items-start gap-3">

@@ -1,4 +1,7 @@
 export default {
+  stars: {
+    value: '{{score}} de 10',
+  },
   common: {
     undo: 'Desfazer',
     cancel: 'Cancelar',
@@ -140,10 +143,7 @@ export default {
     giveScore: 'Dar nota',
     scoreOf: 'Nota: {{title}}',
     scoreLabel: 'Nota',
-    lower: 'Diminuir nota',
-    raise: 'Aumentar nota',
-    saveScore: 'Salvar nota',
-    removeScore: 'Remover nota',
+    removeScore: 'Tirar nota',
     scoreSaved: 'Nota salva.',
     scoreRemoved: 'Nota removida.',
     status: 'Status',
@@ -980,7 +980,6 @@ export default {
     day: 'Dia em que viu',
     dayGame: 'Dia em que jogou',
     score: 'Que nota?',
-    scoreOf: 'Nota {{n}}',
     noScore: 'Sem nota',
     done: {
       planned: 'foi para a sua fila',

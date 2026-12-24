@@ -1,16 +1,16 @@
 import { Ellipsis, Heart, Star } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { flushSync } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { useRefreshLibrary, useTitleChange } from '../../app/changes'
-import { useNotify } from '../../app/notify'
+import { useNotify, type NoticeAction } from '../../app/notify'
 import { useQuickAction } from '../../app/record'
+import { useScore } from '../../app/score'
 import type { components } from '../../api/schema'
 import { DialogPanel, DialogRoot, DialogTrigger } from '../ui/dialog'
 import type { Title } from '../title'
 import { asksAmount, QUICK_ICONS } from './quick'
 import { useAskWhen } from '../title/useAskWhen'
-import { ScoreStepper } from './ScoreStepper'
+import { ScorePopover } from './ScorePopover'
 import { TitlePanel } from './TitlePanel'
 
 type Change = components['schemas']['PatchedTitleChange']
@@ -34,6 +34,7 @@ export function CardActions({ title }: { title: Title }) {
   const [open, setOpen] = useState(false)
   const [focusAmount, setFocusAmount] = useState(false)
   const star = useRef<HTMLButtonElement>(null)
+  const bar = useRef<HTMLDivElement>(null)
   const isOpen = useRef(false)
   const changed = useRef(false)
   const busy = useRef(false)
@@ -75,56 +76,40 @@ export function CardActions({ title }: { title: Title }) {
 
   /** Gravação feita no painel: a lista só se refaz quando ele fecha, senão um
       filtro ligado poderia sumir com o card e com o painel junto. */
-  const saveFromPanel = (patch: Change, message?: string) => {
+  const saveFromPanel = (patch: Change, message?: string, action?: NoticeAction) => {
     changed.current = true
-    change.mutate(
-      { title, change: patch },
-      {
-        onSuccess: () => {
-          if (message) notify(message)
-          // Resposta que chegou depois de fechar.
-          if (!isOpen.current) refresh()
-        },
+    // Pela promessa, o "Desfazer" também vale depois de o card sair de cena.
+    change.mutateAsync({ title, change: patch }).then(
+      () => {
+        if (message) notify(message, action)
+        // Resposta que chegou depois de fechar.
+        if (!isOpen.current) refresh()
       },
+      // A falha já é avisada por quem grava.
+      () => {},
     )
   }
 
-  const closeScore = () => {
-    flushSync(() => setScoring(false))
-    star.current?.focus()
-  }
+  const scoreFromBar = useScore(title.score, (score, message, action) => {
+    change.mutateAsync({ title, change: { score } }).then(
+      () => {
+        refresh()
+        notify(message, action)
+      },
+      () => {},
+    )
+  })
 
   return (
     <DialogRoot open={open} onOpenChange={show}>
       <div
+        ref={bar}
         className={`absolute inset-x-0 bottom-0 flex justify-end gap-0.5 p-1.5 [@media(hover:hover)]:px-0.5 [@media(hover:hover)]:justify-center [@media(hover:hover)]:bg-linear-to-t [@media(hover:hover)]:from-black/80 [@media(hover:hover)]:pt-8 [@media(hover:hover)]:pb-2.5 [@media(hover:hover)]:transition-opacity ${
           scoring
             ? ''
             : '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-has-[:focus-visible]:opacity-100'
         }`}
       >
-        {scoring ? (
-          <div
-            role="group"
-            aria-label={t('card.scoreOf', { title: title.title })}
-            className="flex w-full min-w-0 justify-center gap-0.5"
-            onKeyDown={(event) => event.key === 'Escape' && closeScore()}
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget)) setScoring(false)
-            }}
-          >
-            <ScoreStepper
-              value={title.score}
-              button={SMALL}
-              autoFocus
-              onSave={(score) => {
-                closeScore()
-                save({ score })
-              }}
-            />
-          </div>
-        ) : (
-          <>
             {kind && QuickIcon && (
               <button
                 type="button"
@@ -169,9 +154,20 @@ export function CardActions({ title }: { title: Title }) {
             >
               <Ellipsis size={20} aria-hidden="true" />
             </DialogTrigger>
-          </>
-        )}
       </div>
+      {scoring && (
+        <ScorePopover
+          label={t('card.scoreOf', { title: title.title })}
+          value={title.score}
+          anchor={bar}
+          onClose={() => setScoring(false)}
+          onReturnFocus={() => star.current?.focus()}
+          onSave={(score) => {
+            setScoring(false)
+            scoreFromBar(score)
+          }}
+        />
+      )}
       <DialogPanel title={title.title} description={t(`mediaOne.${title.media_type}`)} closeLabel={t('common.close')}>
         <TitlePanel
           title={title}

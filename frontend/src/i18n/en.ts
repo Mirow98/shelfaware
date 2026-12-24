@@ -2,6 +2,9 @@ import type ptBR from './pt-BR'
 
 // O tipo garante, na compilação, as mesmas chaves do pt-BR.
 const en: typeof ptBR = {
+  stars: {
+    value: '{{score}} out of 10',
+  },
   common: {
     undo: 'Undo',
     cancel: 'Cancel',
@@ -143,9 +146,6 @@ const en: typeof ptBR = {
     giveScore: 'Score',
     scoreOf: 'Score: {{title}}',
     scoreLabel: 'Score',
-    lower: 'Lower score',
-    raise: 'Raise score',
-    saveScore: 'Save score',
     removeScore: 'Remove score',
     scoreSaved: 'Score saved.',
     scoreRemoved: 'Score removed.',
@@ -983,7 +983,6 @@ const en: typeof ptBR = {
     day: 'Day you watched it',
     dayGame: 'Day you played it',
     score: 'Score?',
-    scoreOf: 'Score {{n}}',
     noScore: 'No score',
     done: {
       planned: 'is in your queue',

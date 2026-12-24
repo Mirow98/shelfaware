@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { nowValue } from '../title/fields'
+import { Stars } from '../ui/Stars'
 
 type Props = {
   game: boolean
@@ -14,7 +15,6 @@ type Props = {
 const WHEN = ['none', 'today', 'other'] as const
 const CHIP =
   'h-10 flex-none rounded-full bg-current/15 px-3 text-[13px] font-semibold whitespace-nowrap @2xl:h-9 aria-pressed:bg-(--ink) aria-pressed:text-(--paper)'
-const NOTE = 'h-10 rounded-lg bg-current/15 text-[15px] font-bold hover:bg-current/30 @2xl:h-11 @2xl:text-sm'
 
 export function SeenForm({ game, onDone, onCancel }: Props) {
   const { t } = useTranslation()
@@ -75,28 +75,16 @@ export function SeenForm({ game, onDone, onCancel }: Props) {
           <X size={17} aria-hidden="true" />
         </button>
       </div>
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         <span className="hidden w-16 flex-none text-sm @2xl:block">{t('discover.score')}</span>
-        <div className="grid min-w-0 flex-1 grid-cols-6 gap-1 @2xl:flex">
-          {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((score) => (
-            <button
-              key={score}
-              type="button"
-              aria-label={t('discover.scoreOf', { n: score })}
-              onClick={() => done(score)}
-              className={`${NOTE} @2xl:max-w-9 @2xl:min-w-0 @2xl:flex-1`}
-            >
-              {score}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => done(null)}
-            className={`${NOTE} col-span-2 text-[13px] whitespace-nowrap @2xl:flex-none @2xl:bg-transparent @2xl:px-2`}
-          >
-            {t('discover.noScore')}
-          </button>
-        </div>
+        <Stars value={null} label={t('discover.score')} onChoose={done} className="min-w-[17.5rem] flex-1" />
+        <button
+          type="button"
+          onClick={() => done(null)}
+          className="h-10 flex-none rounded-lg bg-current/15 px-3 text-[13px] font-semibold whitespace-nowrap hover:bg-current/30 @2xl:h-9"
+        >
+          {t('discover.noScore')}
+        </button>
       </div>
     </div>
   )

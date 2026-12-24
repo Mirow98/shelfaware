@@ -1,12 +1,14 @@
 // O que o título é: nome, ficha, notas, etiquetas e sinopse.
 import { Link } from '@tanstack/react-router'
-import { CalendarDays, Check, Clock, Gamepad2, Globe, Layers, Minus, Monitor, Plus, Star, Tag, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Clock, Gamepad2, Globe, Layers, Monitor, Tag, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatDay, formatNumber, formatRelease, isFuture, toDay } from '../../app/format'
 import { formatMinutes } from '../../app/record'
+import { useScore } from '../../app/score'
 import type { TitleInfo } from '../../app/titleData'
-import { formatScore, stepScore, type Title } from '../title'
+import { ScoreField } from '../card/ScoreField'
+import { formatScore, type Title } from '../title'
 import { useTitleSave } from './useTitleSave'
 
 // O nome completo dos provedores não cabe na caixa da nota.
@@ -71,45 +73,11 @@ export function Scores({ source, title, info }: { source: string; title: Title |
   )
 }
 
-/** Sem nota ainda, os botões partem daqui. */
-const START = 7
-const STEP = 'grid size-9 flex-none place-items-center rounded-lg bg-white/10 hover:bg-white/20'
-
-/** A nota da pessoa: − e + mexem num rascunho, o ✓ aparece para gravar. */
+/** A nota da pessoa, gravada assim que as estrelas são soltas. */
 function OwnScore({ title }: { title: Title }) {
-  const { t, i18n } = useTranslation()
   const { save } = useTitleSave(title)
-  const [draft, setDraft] = useState<number | null>(null)
-  // Uma gravação feita em outro lugar não deixa um rascunho velho na tela.
-  const [seen, setSeen] = useState(title.score)
-  if (seen !== title.score) {
-    setSeen(title.score)
-    setDraft(null)
-  }
-  const value = draft ?? title.score
-  const changed = draft !== null && draft !== title.score
-  const step = (by: 1 | -1) => setDraft(value === null ? START : stepScore(value, by))
-
-  return (
-    <div role="group" aria-label={t('card.scoreLabel')} className={BOX}>
-      <Star size={20} aria-hidden="true" fill={title.score === null ? 'none' : 'currentColor'} />
-      <p aria-live="polite" className="min-w-14">
-        <span className="block text-xl font-bold tabular-nums">{value === null ? '–' : formatScore(value, i18n.language)}</span>
-        <span className="block text-xs text-soft">{t(value === null ? 'library.unrated' : 'title.yourScore')}</span>
-      </p>
-      <button type="button" aria-label={t('card.lower')} onClick={() => step(-1)} className={STEP}>
-        <Minus size={17} aria-hidden="true" />
-      </button>
-      <button type="button" aria-label={t('card.raise')} onClick={() => step(1)} className={STEP}>
-        <Plus size={17} aria-hidden="true" />
-      </button>
-      {changed && (
-        <button type="button" aria-label={t('card.saveScore')} onClick={() => save({ score: draft }, t('card.scoreSaved'))} className={STEP}>
-          <Check size={17} aria-hidden="true" />
-        </button>
-      )}
-    </div>
-  )
+  const score = useScore(title.score, (next, message, action) => save({ score: next }, message, action))
+  return <ScoreField value={title.score} onChange={score} className="w-full max-w-[24rem] rounded-lg bg-black/30 px-4 py-2.5" />
 }
 
 // No toque, do tamanho dos outros alvos.

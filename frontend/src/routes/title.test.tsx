@@ -262,16 +262,20 @@ describe('title page', () => {
     )
   })
 
-  it('saves the own score only after the check', async () => {
+  it('saves the own score on release of the stars, with undo', async () => {
     const { sent } = server()
     await renderApp(PATH)
-    const score = await screen.findByRole('group', { name: 'Nota' })
 
-    await userEvent.click(within(score).getByRole('button', { name: 'Aumentar nota' }))
+    const score = await screen.findByRole('group', { name: 'Nota' })
+    within(score).getByRole('slider', { name: 'Nota' }).focus()
+    await userEvent.keyboard('{ArrowRight}')
     expect(sent).toEqual([])
-    await userEvent.click(within(score).getByRole('button', { name: 'Salvar nota' }))
+    await userEvent.keyboard('{Enter}')
 
     expect(sent).toEqual([['PATCH', '/api/shelfaware/v1/items/5/', { score: 9 }]])
+    await userEvent.click(await screen.findByRole('button', { name: 'Desfazer' }))
+
+    await waitFor(() => expect(sent.map((one) => one[2])).toEqual([{ score: 9 }, { score: 8.5 }]))
   })
 
   it('keeps the user data when the provider fails', async () => {

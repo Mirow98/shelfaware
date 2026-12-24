@@ -1,8 +1,9 @@
 import { Ellipsis, Heart, History } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { TitleData, TitleInfo } from '../../app/titleData'
+import { useScore } from '../../app/score'
 import { yamtrackUrl } from '../../app/yamtrack'
-import { ScoreStepper } from '../card/ScoreStepper'
+import { ScoreField } from '../card/ScoreField'
 import type { Title } from '../title'
 import { DialogPanel, DialogRoot, DialogTrigger } from '../ui/dialog'
 import { EditDialog } from './EditDialog'
@@ -54,6 +55,7 @@ export function SecondaryActions({ title, data }: { title: Title; data: TitleDat
 export function MoreSheet({ title, data, info }: { title: Title; data: TitleData; info?: TitleInfo }) {
   const { t } = useTranslation()
   const { save } = useTitleSave(title)
+  const score = useScore(title.score, (next, message, action) => save({ score: next }, message, action))
   return (
     <DialogRoot>
       <DialogTrigger
@@ -63,17 +65,7 @@ export function MoreSheet({ title, data, info }: { title: Title; data: TitleData
         <Ellipsis size={22} aria-hidden="true" />
       </DialogTrigger>
       <DialogPanel title={title.title} description={t(`mediaOne.${title.media_type}`)} closeLabel={t('common.close')}>
-        <section aria-label={t('card.scoreLabel')} className="flex flex-col gap-3">
-          <h3 className="text-sm font-semibold">{t('card.scoreLabel')}</h3>
-          <div className="flex flex-wrap gap-2">
-            <ScoreStepper
-              key={title.score ?? 'none'}
-              value={title.score}
-              button="grid size-11 flex-none place-items-center rounded-lg bg-control hover:bg-selected"
-              onSave={(score) => save({ score }, t('card.scoreSaved'))}
-            />
-          </div>
-        </section>
+        <ScoreField value={title.score} onChange={score} />
         {data.numbers && <NumberRows title={title} data={data} info={info} />}
         <EditDialog title={title} data={data} className={ROW} />
         <ListsAndTags title={title} className={ROW} />

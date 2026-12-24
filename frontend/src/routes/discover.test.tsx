@@ -109,6 +109,12 @@ afterEach(() => {
   localStorage.clear()
 })
 
+/** Dá uma nota inteira nas estrelas, pelo teclado. */
+async function score(user: ReturnType<typeof userEvent.setup>, wanted: number) {
+  screen.getByRole('slider', { name: 'Que nota?' }).focus()
+  await user.keyboard(`{End}${'{ArrowLeft}'.repeat((10 - wanted) * 2)}{Enter}`)
+}
+
 describe('featured suggestion', () => {
   it('shows one title with its reason and passes without recording', async () => {
     const { sent } = server()
@@ -152,7 +158,7 @@ describe('featured suggestion', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Já vi' }))
     expect(screen.getByRole('button', { name: 'Sem data' })).toHaveAttribute('aria-pressed', 'true')
-    await user.click(screen.getByRole('button', { name: 'Nota 9' }))
+    await score(user, 9)
 
     expect(sent[0].body).toMatchObject({ status: 'Completed', score: 9, date: null })
     expect(await heading()).toHaveTextContent('Linha 9')
@@ -168,7 +174,7 @@ describe('featured suggestion', () => {
     expect(screen.getByRole('button', { name: 'Já vi' })).toHaveFocus()
 
     await user.keyboard('{Enter}')
-    await user.click(screen.getByRole('button', { name: 'Nota 7' }))
+    await score(user, 7)
     expect(screen.getByRole('button', { name: 'Já vi' })).toHaveFocus()
   })
 
