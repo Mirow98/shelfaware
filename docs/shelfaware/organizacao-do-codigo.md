@@ -25,6 +25,7 @@ src/
 │   ├── agenda.py                # um mês do Calendário: lançamentos, consumo e o que entrou em "Quero ver"
 │   ├── stats.py                 # os números do Dashboard (um ano ou tudo), com a mesma regra de tempo do mês
 │   ├── actions.py               # tudo que grava, pelas regras dos modelos do Yamtrack
+│   ├── release.py               # o que pode ser marcado e o que conta como lançado (episódios sem data)
 │   ├── catalogue.py             # busca no catálogo online (provedores do Yamtrack)
 │   ├── covers.py, durations.py  # cores das lombadas e durações, buscadas em segundo plano
 │   ├── info.py                  # gêneros e número de episódios, também em segundo plano
@@ -41,7 +42,7 @@ src/
 frontend/                            # front novo: React + TypeScript + Vite (ver direcionamento.md)
 ├── src/api/                         # cliente tipado (schema.d.ts gerado), CSRF e login headless
 ├── src/app/                         # casca: sessão, menus, barra superior, consultas
-├── src/components/                  # peças: pôster, card (card/), estante (shelf/), catálogo (catalogue/), calendário (calendar/), dashboard (dashboard/), ícones
+├── src/components/                  # peças: pôster, card (card/), estante (shelf/), catálogo (catalogue/), calendário (calendar/), dashboard (dashboard/), controles (ui/), ícones
 ├── src/i18n/                        # textos em pt-BR e en
 ├── src/routes/                      # telas
 ├── openapi.yaml                     # schema da API, gerado do backend
@@ -180,6 +181,8 @@ Como as peças se encaixam:
 - **Estante:** `components/shelf/` recebe uma lista de títulos e não sabe de onde eles vêm. Quantas capas e livros cabem é decidido pela função pura de `layout.ts`.
 - **Links para o Yamtrack:** sempre por `yamtrackUrl()`, porque no dev as telas dele ficam em outra porta.
 - **Capas:** pedir o tamanho reduzido (`components/cover.ts`).
+- **Nota, várias escolhas e data:** `ui/Stars.tsx` é o único controle de nota; `ui/MultiChoice.tsx`, a escolha múltipla com busca; `title/useAskWhen.tsx` pergunta quando foi antes de gravar algo como visto.
+- **Fileiras de lado:** o arrasto com o mouse é um só para o app (`app/useDragScroll.ts`); basta a fileira rolar com `overflow-x-auto`. A prateleira com páginas não rola e usa `shelf/usePageGesture.ts`.
 - **Texto só para leitor de tela (`sr-only`)** é absoluto: dentro de uma fileira que rola, o contêiner precisa de `relative`, ou a página inteira alarga.
 
 ### Como se grava

@@ -1,6 +1,6 @@
 # Spec 0001: Front base (slice 1)
 
-- **Status:** Approved (2026-12-22). Implemented on 2026-12-22; waiting for the owner to use it (last criterion)
+- **Status:** Implemented on 2026-12-22 and used by the owner on desktop and phone (accepted on 2026-12-24). In `main`
 - **Date:** 2026-12-22
 - **Owner:** Project owner
 - **Related:** [direcionamento.md](../direcionamento.md) (decisions 3 to 7), [organizacao-do-codigo.md](../organizacao-do-codigo.md), [interface mock](../mock/README.md)

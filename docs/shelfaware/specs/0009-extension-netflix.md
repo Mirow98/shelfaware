@@ -1,6 +1,6 @@
 # Spec 0009: Netflix, by itself
 
-- **Status:** Built on `feat/netflix` and merged into `main` (2026-12-23), checked against a fake Netflix; not yet tried on a real account
+- **Status:** In `main`. The first sync with a real account matched the file (2026-12-23). Still to try: an episode seen the day before, an expired session, another profile and two weeks of use
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0005](0005-streaming-intake.md) (lists the whole series of specs), [spec 0008](0008-extension-base.md) (required)

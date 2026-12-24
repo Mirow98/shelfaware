@@ -1,6 +1,6 @@
 # Spec 0008: The Firefox extension, installed and connected
 
-- **Status:** Approved by the owner on 2026-12-23. Built the same day; the owner signed and installed the file, and it was still there and connected after restarting Firefox
+- **Status:** Approved by the owner on 2026-12-23. Built the same day; the owner signed and installed the file, and it was still there and connected after restarting Firefox. In `main`
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0005](0005-streaming-intake.md) (lists the whole series of specs), [spec 0007](0007-sync-api.md) (required, except for task 1), [spec 0009](0009-extension-netflix.md)

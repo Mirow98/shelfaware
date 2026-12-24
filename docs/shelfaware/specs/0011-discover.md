@@ -1,6 +1,6 @@
 # Spec 0011: Descobrir (slice 6)
 
-- **Status:** Approved by the owner on 2026-12-23; part A used and approved; part B built, waiting for the owner to use it
+- **Status:** Approved by the owner on 2026-12-23; parts A and B built, used and accepted. In `main`
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md), [spec 0004](0004-home.md), [spec 0010](0010-calendar-dashboard.md), [direcionamento.md](../direcionamento.md). Screens: `Descobrir`, `Celular-Descobrir`, `Descobrir-decidir` and the "Descobrir" section of `Main` and `Celular-Inicio` in the design mock, approved on 2026-12-23 and adjusted the same day to the owner's answers. They are newer than the frozen copy in [mock/](../mock/README.md).

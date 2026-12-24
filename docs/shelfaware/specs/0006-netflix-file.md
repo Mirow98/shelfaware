@@ -1,6 +1,6 @@
 # Spec 0006: Importing the Netflix file
 
-- **Status:** Implemented on branch `feat/streaming` (2026-12-23) from the formats described below, which are still to be checked against a real file (task 1)
+- **Status:** Implemented on 2026-12-23 and tried with the owner's real file. In `main`
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0005](0005-streaming-intake.md) (required; also lists the whole series of specs)

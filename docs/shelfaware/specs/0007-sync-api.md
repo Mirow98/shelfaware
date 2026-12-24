@@ -1,6 +1,6 @@
 # Spec 0007: The address the extension talks to
 
-- **Status:** Built on 2026-12-23, tried with a command-line client; waits for spec 0008 to be used
+- **Status:** Built on 2026-12-23, in `main`, and used by the extension (specs 0008 and 0009)
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0005](0005-streaming-intake.md) (required; also lists the whole series of specs), [spec 0008](0008-extension-base.md)

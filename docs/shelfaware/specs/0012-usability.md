@@ -1,6 +1,6 @@
 # Spec 0012: Adjustments from real use
 
-- **Status:** Approved by the owner on 2026-12-24, with three changes (date asked on every screen, a whole season recorded undated, an "x" on each tag). Part A implemented on `feat/usability`, waiting for the owner's trial
+- **Status:** Approved by the owner on 2026-12-24, with three changes (date asked on every screen, a whole season recorded undated, an "x" on each tag). Parts A and B implemented on `feat/usability` (2026-12-24), waiting for the owner's use
 - **Date:** 2026-12-24
 - **Owner:** Project owner
 - **Related:** [spec 0001](0001-front-base.md) (shelf), [spec 0002](0002-library.md) (card actions, filters, tags), [spec 0003](0003-details.md) (episodes), [spec 0011](0011-discover.md) (Descobrir)
@@ -305,11 +305,11 @@ Branch `feat/usability`. Part A goes first and can be used without part B. Rolli
 - [x] The notice closes by its button, and goes away by itself after a touch.
 - [ ] On a real phone, covers do not pass over the furniture.
 - [x] Every status shown has its icon.
-- [ ] A score with a half can be given by press, slide and keyboard, in every place that gives scores, and removed.
-- [ ] Lists and the tag filter use the same searchable choice.
-- [ ] A tag can be added beside the genres.
-- [ ] Shelves slide by drag, gesture and Shift with the wheel; the wheel scrolls the page.
-- [ ] Everything works at 360 px, by keyboard, in pt-BR and English.
+- [x] A score with a half can be given by press, slide and keyboard, in every place that gives scores, and removed.
+- [x] Lists and the tag filter use the same searchable choice.
+- [x] A tag can be added beside the genres.
+- [x] Shelves slide by drag, gesture and Shift with the wheel; the wheel scrolls the page.
+- [x] Everything works at 360 px, by keyboard, in pt-BR and English.
 - [ ] The owner used it on desktop and phone.
 
 ## Tasks
@@ -348,6 +348,32 @@ In headless Chromium with a touch phone of 360 px (390 px too for the shelf), ag
 Not checked in the browser, covered by front tests: Calendário, the anime grid, the status menu and the menu that adds a title.
 
 Left to the owner: the real phone, where the date field follows the device's language.
+
+## Part B verification
+
+2026-12-24. Front tests: 277 passed. Type check and build pass. Server unchanged since part A.
+
+In headless Chromium, against a scratch copy of the development database:
+
+| Checked | Result |
+|---|---|
+| Stars with a finger, sliding crookedly | 8.5 saved on release; the panel did not scroll |
+| Slide ending far above the stars | Nothing saved |
+| Star width | 32 px in the card panel and 30.8 px in "Já vi", at 360 px |
+| Stars over a cover (1280 px) | Small panel below the cover |
+| "+" and "x" on the title page | Tag added by name; the "x" is 44 px on the phone |
+| Choice list on a touch phone | Opens from the top and leaves the keyboard closed until the field is pressed |
+| Dragging a row of Descobrir by a cover | The row follows and the title does not open |
+| Shelf with pages | One page per drag and per Shift with the wheel; the ordinary wheel scrolls the page |
+| Widths 360, 390, 768, 1024 and 1440 px, seven pages | No sideways scroll, no script error |
+
+As implemented:
+
+- The stars over a cover always open in the small panel: ten of them never fit a cover at a usable size.
+- Dragging with the mouse works on every row that scrolls sideways, not only on the shelves.
+- English is covered by the translation test, not looked at on screen.
+
+Not checked: a real touchpad gesture, Firefox, and a real phone.
 
 ## Risks
 

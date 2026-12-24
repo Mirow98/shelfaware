@@ -1,6 +1,6 @@
 # Spec 0003: Title pages (slice 3)
 
-- **Status:** Approved by the owner on 2026-12-22, after a review against the code of spec 0002 (see "What the review changed"). Part A implemented on 2026-12-22; part B on 2026-12-23, with the owner's change to the status rules (see "Nothing completed is taken back")
+- **Status:** Approved by the owner on 2026-12-22, after a review against the code of spec 0002 (see "What the review changed"). Part A implemented on 2026-12-22; part B on 2026-12-23, with the owner's change to the status rules (see "Nothing completed is taken back"). Validated by the owner on 2026-12-23. In `main`
 - **Date:** 2026-12-22
 - **Owner:** Project owner
 - **Related:** [spec 0001](0001-front-base.md), [spec 0002](0002-library.md), [direcionamento.md](../direcionamento.md), [interface mock](../mock/README.md) (`Filme.dc.html`, `Jogo.dc.html`, `Serie.dc.html`, `Celular-Serie.dc.html`)

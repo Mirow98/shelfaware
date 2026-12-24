@@ -1,6 +1,6 @@
 # Spec 0005: Streaming history, from a list of names to the library
 
-- **Status:** Implemented on branch `feat/streaming` (2026-12-23), being tried with the owner's file; open question 1 follows the recommendation until answered
+- **Status:** Implemented on 2026-12-23 and tried with the owner's file. In `main`; open question 1 follows the recommendation until answered
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md), [spec 0004](0004-home.md), [spec 0006](0006-netflix-file.md), [spec 0007](0007-sync-api.md), [spec 0008](0008-extension-base.md), [spec 0009](0009-extension-netflix.md), [organizacao-do-codigo.md](../organizacao-do-codigo.md)

@@ -1,6 +1,6 @@
 # Spec 0010: Calendário and Dashboard (slice 5)
 
-- **Status:** Approved by the owner on 2026-12-23; part A implemented and used; part B implemented, waiting for the owner's use
+- **Status:** Approved by the owner on 2026-12-23; parts A and B implemented and accepted. In `main`
 - **Date:** 2026-12-23
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md), [spec 0004](0004-home.md), [direcionamento.md](../direcionamento.md), [visao.md](../visao.md). Screens: `Calendario`, `Dashboard`, `Celular-Calendario` and `Celular-Dashboard` in the design mock, approved on 2026-12-23. They are newer than the frozen copy in [mock/](../mock/README.md). Numbers 0005-0009 belong to the streaming specs, on another branch.

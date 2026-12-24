@@ -1,6 +1,6 @@
 # Spec 0002: Biblioteca (slice 2)
 
-- **Status:** Implemented (2026-12-22); the last acceptance criterion waits for the owner's use
+- **Status:** Implemented (2026-12-22), used and accepted by the owner. In `main`
 - **Date:** 2026-12-22
 - **Owner:** Project owner
 - **Related:** [spec 0001](0001-front-base.md), [direcionamento.md](../direcionamento.md), [interface mock](../mock/README.md) (`Biblioteca.dc.html`, `Card.dc.html`)
