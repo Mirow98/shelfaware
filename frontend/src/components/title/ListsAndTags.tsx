@@ -20,7 +20,7 @@ export function ListsAndTags({ title, className }: { title: Title; className: st
       </DialogTrigger>
       <DialogPanel title={title.title} description={t('title.listsAndTags')} closeLabel={t('common.close')}>
         <ListPicker title={title} />
-        <TagEditor tags={title.tags} onChange={(tags, message) => save({ tags }, message)} />
+        <TagEditor tags={title.tags} onChange={(tags, message, action) => save({ tags }, message, action)} />
       </DialogPanel>
     </DialogRoot>
   )

@@ -50,7 +50,7 @@ export function TitlePanel({ title, saving, recording, focusAmount, onRecord, on
 
       <ListPicker title={title} />
 
-      <TagEditor tags={title.tags} onChange={(tags, message) => onSave({ tags }, message)} />
+      <TagEditor tags={title.tags} onChange={(tags, message, action) => onSave({ tags }, message, action)} />
 
       <a href={yamtrackUrl(title.yamtrack_url)} className={ROW}>
         <ExternalLink size={18} aria-hidden="true" />

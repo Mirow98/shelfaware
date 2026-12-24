@@ -511,6 +511,7 @@ export default {
     more: 'Mostrar tudo',
     less: 'Mostrar menos',
     pastAverage: 'acima do tempo médio',
+    addTag: 'Adicionar tag',
     filterByTag: 'Ver na Biblioteca os títulos com a tag {{tag}}',
     whereToWatch: 'Onde assistir',
     chooseRegion: 'Escolha sua região nas preferências do Yamtrack',

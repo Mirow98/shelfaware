@@ -96,12 +96,13 @@ const SEASON: Season = {
   orphans: [],
 }
 
-type Options = { data?: TitleData; info?: [number, unknown] }
+type Options = { data?: TitleData; info?: [number, unknown]; tags?: string[] }
 
-function server({ data = DATA, info = [200, INFO] }: Options = {}) {
+function server({ data = DATA, info = [200, INFO], tags = [] }: Options = {}) {
   const sent: [string, string, unknown][] = []
   const calls = mockServer((path, method, _url, body) => {
     if (path.endsWith('/me/')) return [200, ME]
+    if (path.endsWith('/tags/')) return [200, { results: tags }]
     if (path.endsWith('/info/')) return info as [number, unknown]
     if (method === 'GET' && path.includes('/seasons/')) return [200, SEASON]
     if (method === 'GET' && path.includes('/titles/')) return [200, data]
@@ -319,6 +320,62 @@ describe('title page', () => {
 
     expect(history.location.pathname).toBe('/app/biblioteca')
     expect(new URLSearchParams(history.location.search).get('tags')).toBe('["ver a dois"]')
+  })
+
+  it('adds an existing tag beside the genres, with undo', async () => {
+    const { sent } = server({ tags: ['ver a dois', 'rever'] })
+    await renderApp(PATH)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Adicionar tag' }))
+    expect(screen.getByRole('textbox', { name: 'Nova tag' })).toHaveFocus()
+    await userEvent.click(await screen.findByRole('button', { name: 'rever' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(sent.map((one) => one[2])).toEqual([{ tags: ['ver a dois', 'rever'] }])
+    await userEvent.click(await screen.findByRole('button', { name: 'Desfazer' }))
+
+    await waitFor(() => expect(sent.at(-1)?.[2]).toEqual({ tags: ['ver a dois'] }))
+  })
+
+  it('creates a tag by typing its name', async () => {
+    const { sent } = server()
+    await renderApp(PATH)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Adicionar tag' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Nova tag' }), 'Para o Halloween{Enter}')
+
+    expect(sent.map((one) => one[2])).toEqual([{ tags: ['ver a dois', 'Para o Halloween'] }])
+  })
+
+  it('takes a tag out by its x, with undo, and keeps the focus on the plus', async () => {
+    const { sent } = server()
+    await renderApp(PATH)
+
+    await userEvent.click(await screen.findByRole('button', { name: /ver a dois/ }))
+
+    expect(screen.getByRole('button', { name: 'Adicionar tag' })).toHaveFocus()
+    expect(sent.map((one) => one[2])).toEqual([{ tags: [] }])
+    await userEvent.click(await screen.findByRole('button', { name: 'Desfazer' }))
+    await waitFor(() => expect(sent.at(-1)?.[2]).toEqual({ tags: ['ver a dois'] }))
+  })
+
+  it('refuses a tag beyond the limit', async () => {
+    const tags = Array.from({ length: 20 }, (_, index) => `t${index}`)
+    const { sent } = server({ data: { ...DATA, title: { ...SHOW, tags } } })
+    await renderApp(PATH)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Adicionar tag' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Nova tag' }), 'mais uma{Enter}')
+
+    expect(await screen.findByText(/no máximo 20/i)).toBeInTheDocument()
+    expect(sent).toEqual([])
+  })
+
+  it('names the plus on a title without genres or tags', async () => {
+    server({ data: { ...DATA, title: { ...SHOW, tags: [] } }, info: [200, { ...INFO, genres: [] }] })
+    await renderApp(PATH)
+
+    expect(await screen.findByRole('button', { name: 'Adicionar tag' })).toHaveTextContent('Adicionar tag')
   })
 
   it('shows only the tabs that have content and keeps the chosen one in the address', async () => {

@@ -514,6 +514,7 @@ const en: typeof ptBR = {
     more: 'Show all',
     less: 'Show less',
     pastAverage: 'past the average time',
+    addTag: 'Add tag',
     filterByTag: 'See titles tagged {{tag}} in the Library',
     whereToWatch: 'Where to watch',
     chooseRegion: 'Choose your region in Yamtrack preferences',

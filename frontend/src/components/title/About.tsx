@@ -1,6 +1,5 @@
 // O que o título é: nome, ficha, notas, etiquetas e sinopse.
-import { Link } from '@tanstack/react-router'
-import { CalendarDays, Clock, Gamepad2, Globe, Layers, Monitor, Tag, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Clock, Gamepad2, Globe, Layers, Monitor, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatDay, formatNumber, formatRelease, isFuture, toDay } from '../../app/format'
@@ -9,6 +8,8 @@ import { useScore } from '../../app/score'
 import type { TitleInfo } from '../../app/titleData'
 import { ScoreField } from '../card/ScoreField'
 import { formatScore, type Title } from '../title'
+import { CHIP } from './chips'
+import { OwnTags } from './OwnTags'
 import { useTitleSave } from './useTitleSave'
 
 // O nome completo dos provedores não cabe na caixa da nota.
@@ -80,14 +81,10 @@ function OwnScore({ title }: { title: Title }) {
   return <ScoreField value={title.score} onChange={score} className="w-full max-w-[24rem] rounded-lg bg-black/30 px-4 py-2.5" />
 }
 
-// No toque, do tamanho dos outros alvos.
-const CHIP = 'flex h-11 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium md:h-8'
-
 export function Chips({ title, info }: { title: Title | null; info?: TitleInfo }) {
-  const { t } = useTranslation()
   const plain = info?.genres ?? []
-  const tags = title?.tags ?? []
-  if (!plain.length && !tags.length) return null
+  // Na biblioteca a linha existe sempre, ao menos para o "+".
+  if (!plain.length && !title) return null
   return (
     <ul className="flex flex-wrap gap-2">
       {plain.map((name) => (
@@ -95,19 +92,7 @@ export function Chips({ title, info }: { title: Title | null; info?: TitleInfo }
           {name}
         </li>
       ))}
-      {tags.map((tag) => (
-        <li key={`tag:${tag}`}>
-          <Link
-            to="/biblioteca"
-            search={{ tags: [tag] }}
-            aria-label={t('title.filterByTag', { tag })}
-            className={`${CHIP} border border-white/40 hover:bg-white/10`}
-          >
-            <Tag size={14} aria-hidden="true" />
-            {tag}
-          </Link>
-        </li>
-      ))}
+      {title && <OwnTags title={title} alone={!plain.length && !title.tags.length} />}
     </ul>
   )
 }
