@@ -12,7 +12,6 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
 from simple_history.utils import bulk_create_with_history, bulk_update_with_history
 
-from app.helpers import is_released_date
 from app.models import (
     TV,
     Anime,
@@ -25,11 +24,12 @@ from app.models import (
     Sources,
     Status,
 )
-from app.providers import services, tmdb
+from app.providers import services
 from lists.models import CustomList
-from shelfaware.activity import REWATCH
+from shelfaware.activity import REWATCH, seen_on
 from shelfaware.library import LIBRARY_TYPES, quick_action
 from shelfaware.models import Favorite, Tag, TaggedItem
+from shelfaware.release import is_over, next_episode, released_numbers
 from shelfaware.text import fold
 from users.models import QuickWatchDateChoices
 
@@ -136,10 +136,20 @@ def _save_entry(user, entry, data):
     if "score" in data:
         score = data["score"]
         media.score = None if score is None else Decimal(str(score))
+    completing = told = False
     if "status" in data and data["status"] != media.status:
         media.status = data["status"]
         _stamp_dates(media)
+        completing = media.status == Status.COMPLETED.value
+    series = media.item.media_type == MediaTypes.TV.value
+    if completing and not series and "date" in data:
+        told = True
+        media.end_date = data["date"]
+        media._change_reason = seen_on(data["date"])
+    before = _newest_episode(media) if completing and series else None
     media.save()
+    if before is not None and not told:
+        _date_episodes(user, media, None, since=before)
 
 
 @transaction.atomic
@@ -214,18 +224,42 @@ def _state(media):
     }
 
 
-def _advance(media, amount):
-    """Add progress; Yamtrack completes the title when it reaches the end."""
+def _advance(media, amount, when=NOT_GIVEN):
+    """Add progress; Yamtrack completes the title when it reaches the end.
+
+    `when` is the day the user told, None for no date; not given, it is now.
+    """
+    told = when is not NOT_GIVEN
     idle = (Status.PLANNING.value, Status.PAUSED.value, Status.DROPPED.value)
     if media.status in idle:
+        started = media.start_date
         media.status = Status.IN_PROGRESS.value
         _stamp_dates(media)
+        if told and not started:
+            media.start_date = when
+    completed = media.status == Status.COMPLETED.value
+    if told:
+        media._change_reason = seen_on(when)
     media.progress += amount
     media.save()
+    if told and not completed and media.status == Status.COMPLETED.value:
+        # Yamtrack dates the completion today.
+        media.end_date = when
+        bulk_update_with_history(
+            [media],
+            type(media),
+            ["end_date"],
+            default_user=media.user,
+        )
 
 
-def _watch_movie(user, media):
-    """Complete a film, dating it as the user chose for quick marking."""
+def _watch_movie(user, media, when=NOT_GIVEN):
+    """Complete a film on the day told, or as the user chose for quick marking."""
+    if when is not NOT_GIVEN:
+        media.end_date = when
+        media.status = Status.COMPLETED.value
+        media.save()
+        return
     release = None
     if user.quick_watch_date == QuickWatchDateChoices.RELEASE_DATE:
         details = _metadata(media.item).get("details", {})
@@ -253,7 +287,7 @@ def season_in_progress(show):
     )
 
 
-def _watch_next_episode(show):
+def _watch_next_episode(show, when=NOT_GIVEN):
     """Watch the next released episode, starting a season when needed."""
     if show.status != Status.IN_PROGRESS.value:
         show.status = Status.IN_PROGRESS.value
@@ -269,7 +303,15 @@ def _watch_next_episode(show):
         episodes = data["episodes"]
         current = season.progress
         if current:
-            number = tmdb.find_next_episode(current, episodes)
+            seen = list(
+                Episode.objects.filter(related_season=season).values_list(
+                    "item__episode_number",
+                    "end_date",
+                ),
+            )
+            dated = {one for one, end_date in seen if end_date}
+            undated = {one for one, _ in seen} - dated
+            number = next_episode(episodes, current, undated)
         elif episodes:
             number = episodes[0]["episode_number"]
         episode = next(
@@ -277,20 +319,19 @@ def _watch_next_episode(show):
             None,
         )
 
-    # Manual series rarely carry air dates; take their episodes as released.
-    released = episode and (
-        is_released_date(episode.get("air_date"))
-        or (show.item.source == Sources.MANUAL.value and not episode.get("air_date"))
+    released = episode and number in released_numbers(
+        episodes,
+        over=is_over(show.item.source, _metadata(show.item), season_number),
     )
     if not released:
         reason = "nothing_to_watch"
         raise QuickActionError(reason)
-    season.watch(number, _now())
+    season.watch(number, _now() if when is NOT_GIVEN else when)
     return {"season": season.item.season_number, "episode": number}
 
 
 @transaction.atomic
-def record(user, entry, amount=None):
+def record(user, entry, amount=None, date=NOT_GIVEN):
     """Do the quick action; return what happened and a token to reverse it."""
     media_type = entry.item.media_type
     kind = quick_action(media_type, entry.status)
@@ -306,11 +347,11 @@ def record(user, entry, amount=None):
 
     def act():
         if media_type == MediaTypes.TV.value:
-            return _watch_next_episode(media)
+            return _watch_next_episode(media, date)
         if kind == "watch":
-            _watch_movie(user, media)
+            _watch_movie(user, media, date)
             return {}
-        _advance(media, amount if asks else 1)
+        _advance(media, amount if asks else 1, NOT_GIVEN if asks else date)
         return {"amount": amount} if asks else {"episode": media.progress}
 
     return undoable(user, media, act)
@@ -331,7 +372,7 @@ def undoable(user, media, act):
 
 
 @transaction.atomic
-def set_progress(user, entry, number):
+def set_progress(user, entry, number, date=NOT_GIVEN):
     """Say up to which episode of an anime was watched.
 
     Lowering keeps a completed anime completed.
@@ -343,7 +384,7 @@ def set_progress(user, entry, number):
 
     def act():
         if number > media.progress:
-            _advance(media, number - media.progress)
+            _advance(media, number - media.progress, date)
         else:
             media.progress = number
             media.save()
@@ -499,11 +540,13 @@ def add(user, media_type, source, media_id, status, *, score=None, date=NOT_GIVE
     media = model(item=item, user=user, status=status)
     if score is not None:
         media.score = Decimal(str(score))
+    series = media_type == MediaTypes.TV.value
     if date is NOT_GIVEN:
         _stamp_dates(media)
         media.save()
+        if series and status == Status.COMPLETED.value:
+            _date_episodes(user, media, None)
         return item, media
-    series = media_type == MediaTypes.TV.value
     if not series:
         media.end_date = date
     if date and media_type == MediaTypes.ANIME.value:
@@ -515,9 +558,17 @@ def add(user, media_type, source, media_id, status, *, score=None, date=NOT_GIVE
     return item, media
 
 
-def _date_episodes(user, show, date):
+def _newest_episode(show):
+    """Return the id of the last viewing recorded for a series, 0 for none."""
+    episodes = Episode.objects.filter(related_season__related_tv=show)
+    return episodes.aggregate(newest=Max("id"))["newest"] or 0
+
+
+def _date_episodes(user, show, date, *, since=0):
     """Give the episodes just recorded the date told, not the usual one."""
-    episodes = list(Episode.objects.filter(related_season__related_tv=show))
+    episodes = list(
+        Episode.objects.filter(related_season__related_tv=show, id__gt=since),
+    )
     for episode in episodes:
         episode.end_date = date
     bulk_update_with_history(episodes, Episode, ["end_date"], default_user=user)

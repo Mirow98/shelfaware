@@ -17,6 +17,12 @@ from app.models import Episode, MediaTypes, Status
 # Written in Yamtrack's history when a viewing is logged here as one more. An
 # entry born complete is otherwise an import, and counts on no day.
 REWATCH = "shelfaware: watched again"
+# Written beside an increase when the user told the day it was seen. The record
+# keeps its own moment, so the history stays in the order things were done.
+SEEN_ON = "shelfaware: seen "
+UNDATED = "undated"
+# An increase the user said has no date.
+NO_DAY = object()
 
 # Their progress is what was consumed: a day gets what it went up by.
 PROGRESS_TYPES = (
@@ -44,6 +50,19 @@ class Done:
     amount: int
     # The number the progress reached with it, for what is followed by one.
     upto: int | None = None
+
+
+def seen_on(when):
+    """Return what to write beside an increase seen then, None for no date."""
+    return SEEN_ON + (when.isoformat() if when else UNDATED)
+
+
+def _told(reason, recorded_at):
+    """Return when an increase was seen: what the user told, else when written."""
+    if not reason or not reason.startswith(SEEN_ON):
+        return recorded_at
+    value = reason.removeprefix(SEEN_ON)
+    return NO_DAY if value == UNDATED else datetime.fromisoformat(value)
 
 
 def sessions(media_type, entry_ids):
@@ -81,7 +100,7 @@ def sessions(media_type, entry_ids):
             continue
         change = progress - previous
         if change > 0:
-            stack.append([recorded_at, change, progress])
+            stack.append([_told(reason, recorded_at), change, progress])
         while change < 0 and stack:
             taken = min(-change, stack[-1][1])
             stack[-1][1] -= taken
@@ -96,7 +115,7 @@ def sessions(media_type, entry_ids):
         for recorded_at, amount, upto in stack
     ]
     # An undated viewing belongs to no day.
-    return sorted(session for session in found if session[0])
+    return sorted(s for s in found if s[0] and s[0] is not NO_DAY)
 
 
 def midnight(day):

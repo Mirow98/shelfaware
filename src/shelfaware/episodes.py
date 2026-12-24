@@ -7,20 +7,19 @@ season not completed yet, that is, a new season; rewatches, specials and holes
 in old seasons change nothing.
 """
 
-from datetime import datetime
 
 from django.db import transaction
 from django.db.models import F
 from django.http import Http404
 from django.utils import timezone
-from django.utils.dateparse import parse_date
 from simple_history.utils import bulk_create_with_history, bulk_update_with_history
 
 from app.helpers import is_released_date
 from app.models import TV, Episode, Item, MediaTypes, Season, Sources, Status
 from app.providers import services
 from shelfaware import actions
-from shelfaware.details import episode_aired, season_numbers
+from shelfaware.details import season_numbers, show_metadata
+from shelfaware.release import can_mark, is_over, released_numbers
 
 
 def _season_data(show, number):
@@ -128,10 +127,10 @@ def now():
 
 @transaction.atomic
 def watch(user, show, season_number, episode_number, when):
-    """Record one viewing of a released episode; return it with its undo token."""
+    """Record one viewing of an episode; return it with its undo token."""
     data = _season_data(show, season_number)
     episode = _find(data, episode_number)
-    if not episode_aired(show.item.source, episode.get("air_date")):
+    if not can_mark(episode.get("air_date")):
         reason = "not_released"
         raise actions.QuickActionError(reason)
     show = TV.objects.select_related("item", "user").get(pk=show.pk)
@@ -154,19 +153,12 @@ def watch(user, show, season_number, episode_number, when):
     return actions.undoable(user, show, act)
 
 
-def _air_time(value):
-    """Return a provider's air date as a moment, or None."""
-    if isinstance(value, datetime):
-        return value
-    day = parse_date(str(value or "")[:10])
-    if not day:
-        return None
-    return timezone.make_aware(datetime.combine(day, datetime.min.time()))
-
-
 @transaction.atomic
 def watch_released(user, show, season_number):
-    """Record every released episode of a season not seen yet, holes included."""
+    """Record every released episode of a season not seen yet, holes included.
+
+    They go in without a date: one day for dozens of episodes is rarely true.
+    """
     data = _season_data(show, season_number)
     show = TV.objects.select_related("item", "user").get(pk=show.pk)
     seen = set(
@@ -178,27 +170,26 @@ def watch_released(user, show, season_number):
     unseen = [
         one for one in data.get("episodes") or [] if one["episode_number"] not in seen
     ]
-    released = [
-        one for one in unseen if episode_aired(show.item.source, one.get("air_date"))
-    ]
+    numbers = released_numbers(
+        data.get("episodes") or [],
+        over=is_over(
+            show.item.source,
+            show_metadata(show.item.source, show.item.media_id),
+            season_number,
+        ),
+    )
+    released = [one for one in unseen if one["episode_number"] in numbers]
     if not released:
         reason = "nothing_to_watch"
         raise actions.QuickActionError(reason)
 
     def act():
         season = _start_season(user, show, season_number, data)
-        moment = now()
         _add_quietly(
             user,
             season,
             data,
-            [
-                (
-                    one["episode_number"],
-                    user.resolve_watch_date(moment, _air_time(one.get("air_date"))),
-                )
-                for one in released
-            ],
+            [(one["episode_number"], None) for one in released],
         )
         # Then the statuses, as Yamtrack's own completion applies them.
         complete = len(released) == len(unseen)

@@ -2876,6 +2876,10 @@ components:
           nullable: true
         released:
           type: boolean
+          description: Counts as already out.
+        can_mark:
+          type: boolean
+          description: Every episode but one announced for a later day.
         runtime_minutes:
           type: integer
           nullable: true
@@ -2889,6 +2893,7 @@ components:
             $ref: '#/components/schemas/EpisodeViewing'
       required:
       - air_date
+      - can_mark
       - image
       - number
       - overview
@@ -3278,10 +3283,15 @@ components:
         last_search_type:
           type: string
           readOnly: true
+        track_time:
+          type: boolean
+          description: Tell whether dates carry the time of day.
+          readOnly: true
       required:
       - id
       - last_search_type
       - media_types
+      - track_time
       - username
     MediaGenres:
       type: object
@@ -3709,6 +3719,11 @@ components:
             type: string
             maxLength: 40
           maxItems: 20
+        date:
+          type: string
+          format: date-time
+          nullable: true
+          description: 'With a status of completed: when it was, null for unknown.'
     Pick:
       type: object
       description: One title drawn, and what can still be chosen.
@@ -3813,6 +3828,11 @@ components:
           maximum: 100000
           minimum: 1
           description: Minutes for games, pages for books; ignored by the others.
+        date:
+          type: string
+          format: date-time
+          nullable: true
+          description: When it was seen, null for unknown; absent means now.
         to:
           type: integer
           maximum: 100000

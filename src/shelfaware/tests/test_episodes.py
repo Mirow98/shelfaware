@@ -22,6 +22,7 @@ class Provider:
 
     def __init__(self, seasons):
         self.seasons = seasons
+        self.status = "Returning Series"
 
     def season(self, number):
         return {
@@ -45,7 +46,7 @@ class Provider:
             "title": "Show",
             "image": "none",
             "max_progress": 12,
-            "details": {"seasons": len(self.seasons)},
+            "details": {"seasons": len(self.seasons), "status": self.status},
             "related": {
                 "seasons": [
                     {
@@ -312,17 +313,12 @@ class MarkingTests(EpisodeTestCase):
         )
         self.assertEqual(self.client.post(self.url(show, 1)).status_code, 409)
 
-    def test_all_released_dates_by_the_users_preference(self):
-        self.user.quick_watch_date = "release_date"
-        self.user.save()
+    def test_all_released_are_recorded_without_a_date(self):
         show = self.show()
 
         self.client.post(self.url(show, 1))
 
-        self.assertEqual(
-            {timezone.localtime(one.end_date).year for one in Episode.objects.all()},
-            {2001},
-        )
+        self.assertEqual([one.end_date for one in Episode.objects.all()], [None] * 3)
 
     def test_an_episode_not_aired_cannot_be_marked(self):
         self.provider.seasons[1] = [AIRED, AIRED, UNAIRED]
@@ -647,3 +643,65 @@ class ViewingTests(LibraryTestCase):
         self.assertEqual(self.again(movie).status_code, 404)
         movie.refresh_from_db()
         self.assertEqual(movie.notes, "secret")
+
+
+class UndatedEpisodeTests(EpisodeTestCase):
+    """Episodes the provider lists without an air date."""
+
+    def season_one(self, air_dates, *, ended=False, later=UNAIRED):
+        self.provider.seasons = {1: air_dates, 2: [later]}
+        self.provider.status = "Ended" if ended else "Returning Series"
+        return self.show()
+
+    def listed(self):
+        data = self.client.get(f"{API}/titles/tv/tmdb/8/seasons/1/").json()
+        return [(one["released"], one["can_mark"]) for one in data["episodes"]]
+
+    def marked(self, show):
+        self.client.post(self.url(show, 1))
+        return sorted(
+            Episode.objects.values_list("item__episode_number", flat=True),
+        )
+
+    def test_one_can_be_marked_and_a_future_one_cannot(self):
+        show = self.season_one([None, UNAIRED])
+
+        self.assertEqual(self.client.post(self.url(show, 1, 1)).status_code, 200)
+        self.assertEqual(self.client.post(self.url(show, 1, 2)).status_code, 409)
+
+    def test_after_the_last_aired_they_are_only_announced(self):
+        show = self.season_one([None, AIRED, None])
+
+        self.assertEqual(self.listed(), [(True, True), (True, True), (False, True)])
+        self.assertEqual(self.marked(show), [1, 2])
+
+    def test_all_count_when_the_series_ended(self):
+        show = self.season_one([None, None], ended=True)
+
+        self.assertEqual(self.marked(show), [1, 2])
+
+    def test_all_count_when_a_later_season_started(self):
+        show = self.season_one([None, None], later=AIRED)
+
+        self.assertEqual(self.marked(show), [1, 2])
+
+    def test_none_count_while_nothing_says_they_are_out(self):
+        show = self.season_one([None, None])
+
+        self.assertEqual(self.marked(show), [])
+
+    def test_what_comes_next_passes_over_those_seen_without_a_date(self):
+        show = self.season_one([AIRED] * 4, later=AIRED)
+        self.client.post(f"{API}/items/{show.item_id}/progress/")
+        for number in (2, 3):
+            self.client.post(
+                self.url(show, 1, number),
+                {"date": None},
+                content_type="application/json",
+            )
+
+        info = self.client.get(f"{API}/titles/tv/tmdb/8/info/").json()
+        response = self.client.post(f"{API}/items/{show.item_id}/progress/")
+
+        self.assertEqual(info["up_next"]["episode"], 4)
+        self.assertEqual(response.json()["episode"], 4)

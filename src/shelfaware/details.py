@@ -31,6 +31,7 @@ from shelfaware.activity import sessions
 from shelfaware.catalogue import default_source, owned
 from shelfaware.durations import read_minutes, time_to_beat
 from shelfaware.library import describe, quick_action
+from shelfaware.release import can_mark, is_over, next_episode, released_numbers
 from users.models import WATCH_PROVIDER_REGION_UNSET
 
 # The media types with a page of their own in the new front.
@@ -296,13 +297,6 @@ def _season(source, media_id, number):
     )
 
 
-def episode_aired(source, air_date):
-    """Manual series rarely carry air dates; take their episodes as released."""
-    return is_released_date(air_date) or (
-        source == Sources.MANUAL.value and not air_date
-    )
-
-
 def _day(value):
     """Return the date part of a provider's air date, or None."""
     if isinstance(value, datetime):
@@ -333,7 +327,7 @@ def _next_season_number(show, seasons):
     return None
 
 
-def _up_next(show, number, season_data):
+def _up_next(show, number, season_data, show_data):
     """Return the episode the quick action would record.
 
     It mirrors the rule of `actions.record` without changing anything: the one
@@ -357,7 +351,9 @@ def _up_next(show, number, season_data):
                 row[0],
             ),
         )[0]
-        wanted = tmdb.find_next_episode(latest, episodes)
+        dated = {episode for episode, end_date in seen if end_date}
+        undated = {episode for episode, _ in seen} - dated
+        wanted = next_episode(episodes, latest, undated)
     episode = next(
         (one for one in episodes if one["episode_number"] == wanted),
         None,
@@ -370,7 +366,11 @@ def _up_next(show, number, season_data):
         # TMDB calls it "name"; manual episodes, "title".
         "title": episode.get("name") or episode.get("title") or "",
         "air_date": _day(episode.get("air_date")),
-        "released": episode_aired(show.item.source, episode.get("air_date")),
+        "released": wanted
+        in released_numbers(
+            episodes,
+            over=is_over(show.item.source, show_data, number),
+        ),
         "seen": wanted in {row[0] for row in seen},
     }
 
@@ -441,7 +441,9 @@ def _series(user, source, media_id, data):
 
     return {
         "seasons": seasons,
-        "up_next": _up_next(show, number, season_data) if number is not None else None,
+        "up_next": None
+        if number is None
+        else _up_next(show, number, season_data, data),
         "next_airing": _next_airing(data, source, media_id, loaded),
         "runtime_minutes": read_minutes((data.get("details") or {}).get("runtime"))
         or read_minutes((season_data.get("details") or {}).get("runtime")),
@@ -465,6 +467,10 @@ def season(user, media_type, source, media_id, number):
         msg = "season not found"
         raise Http404(msg)
     data = _season(source, media_id, number)
+    released = released_numbers(
+        data.get("episodes") or [],
+        over=is_over(source, show_metadata(source, media_id), number),
+    )
 
     seen = {}
     rows = (
@@ -489,7 +495,8 @@ def season(user, media_type, source, media_id, number):
             "title": one.get("name") or one.get("title") or "",
             "overview": one.get("overview") or "",
             "air_date": _day(one.get("air_date")),
-            "released": episode_aired(source, one.get("air_date")),
+            "released": one["episode_number"] in released,
+            "can_mark": can_mark(one.get("air_date")),
             "runtime_minutes": one.get("runtime") or None,
             "image": _still(one),
             "viewings": seen.pop(one["episode_number"], []),
@@ -507,9 +514,14 @@ def season(user, media_type, source, media_id, number):
     }
 
 
+def show_metadata(source, media_id):
+    """Return what the provider says about a series."""
+    return services.get_media_metadata(MediaTypes.TV.value, media_id, source)
+
+
 def season_numbers(source, media_id):
     """Return the season numbers the provider lists for a series."""
-    data = services.get_media_metadata(MediaTypes.TV.value, media_id, source)
+    data = show_metadata(source, media_id)
     listed = (data.get("related") or {}).get("seasons") or []
     return [one["season_number"] for one in listed]
 

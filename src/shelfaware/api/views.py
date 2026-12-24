@@ -392,13 +392,14 @@ class ProgressView(APIView):
         body.is_valid(raise_exception=True)
         amount = body.validated_data.get("amount")
         number = body.validated_data.get("to")
+        date = body.validated_data.get("date", actions.NOT_GIVEN)
         return _recorded(
             request.user,
             item_id,
             lambda: (
-                actions.record(request.user, entry, amount)
+                actions.record(request.user, entry, amount, date)
                 if number is None
-                else actions.set_progress(request.user, entry, number)
+                else actions.set_progress(request.user, entry, number, date)
             ),
         )
 

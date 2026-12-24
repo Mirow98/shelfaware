@@ -1200,7 +1200,10 @@ export interface components {
             title: string;
             overview: string;
             air_date: string | null;
+            /** @description Counts as already out. */
             released: boolean;
+            /** @description Every episode but one announced for a later day. */
+            can_mark: boolean;
             runtime_minutes: number | null;
             /** Format: uri */
             image: string | null;
@@ -1370,6 +1373,8 @@ export interface components {
             /** @description Return the media types the user keeps enabled. */
             readonly media_types: string[];
             readonly last_search_type: string;
+            /** @description Tell whether dates carry the time of day. */
+            readonly track_time: boolean;
         };
         /** @description The most frequent genres of one media. */
         MediaGenres: {
@@ -1579,6 +1584,11 @@ export interface components {
             score?: number | null;
             favorite?: boolean;
             tags?: string[];
+            /**
+             * Format: date-time
+             * @description With a status of completed: when it was, null for unknown.
+             */
+            date?: string | null;
         };
         /** @description One title drawn, and what can still be chosen. */
         Pick: {
@@ -1618,6 +1628,11 @@ export interface components {
         Progress: {
             /** @description Minutes for games, pages for books; ignored by the others. */
             amount?: number;
+            /**
+             * Format: date-time
+             * @description When it was seen, null for unknown; absent means now.
+             */
+            date?: string | null;
             /** @description Anime only: the episode watched up to. */
             to?: number;
         };

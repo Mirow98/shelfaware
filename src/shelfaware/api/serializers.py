@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from rest_framework import serializers
@@ -26,12 +27,17 @@ class MeSerializer(serializers.ModelSerializer):
 
     media_types = serializers.SerializerMethodField()
     last_search_type = serializers.CharField(read_only=True)
+    track_time = serializers.SerializerMethodField()
 
     class Meta:
         """Meta options."""
 
         model = get_user_model()
-        fields = ["id", "username", "media_types", "last_search_type"]
+        fields = ["id", "username", "media_types", "last_search_type", "track_time"]
+
+    def get_track_time(self, _) -> bool:
+        """Tell whether dates carry the time of day."""
+        return settings.TRACK_TIME
 
     def get_media_types(self, user) -> list[str]:
         """Return the media types the user keeps enabled."""
@@ -406,6 +412,11 @@ class TitleChangeSerializer(serializers.Serializer):
         max_length=20,
         required=False,
     )
+    date = serializers.DateTimeField(
+        required=False,
+        allow_null=True,
+        help_text="With a status of completed: when it was, null for unknown.",
+    )
 
     def validate_score(self, value):
         """Keep one decimal, what Yamtrack stores."""
@@ -420,6 +431,11 @@ class ProgressSerializer(serializers.Serializer):
         min_value=1,
         max_value=100_000,
         help_text="Minutes for games, pages for books; ignored by the others.",
+    )
+    date = serializers.DateTimeField(
+        required=False,
+        allow_null=True,
+        help_text="When it was seen, null for unknown; absent means now.",
     )
     to = serializers.IntegerField(
         required=False,
@@ -747,7 +763,10 @@ class EpisodeSerializer(serializers.Serializer):
     title = serializers.CharField(allow_blank=True)
     overview = serializers.CharField(allow_blank=True)
     air_date = serializers.CharField(allow_null=True)
-    released = serializers.BooleanField()
+    released = serializers.BooleanField(help_text="Counts as already out.")
+    can_mark = serializers.BooleanField(
+        help_text="Every episode but one announced for a later day.",
+    )
     runtime_minutes = serializers.IntegerField(allow_null=True)
     image = serializers.URLField(allow_null=True)
     viewings = EpisodeViewingSerializer(many=True)
