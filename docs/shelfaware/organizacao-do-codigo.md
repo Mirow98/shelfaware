@@ -103,10 +103,11 @@ A lista deve bater com a tabela abaixo e continuar curta.
 | Arquivo | Alteração | Motivo |
 | --- | --- | --- |
 | `README.md` | Seção do Shelfaware no topo | Identificar o fork e dar créditos |
-| `.gitignore` | `/db/` e `docker-compose.override.yml` | Dados e configuração locais |
+| `.gitignore` | `/db/`, `docker-compose.override.yml`, cópias do banco e históricos de streaming | Dados e configuração locais |
 | `NOTICE.md`, `.env.example` | Arquivos novos | Créditos e modelo de variáveis de ambiente |
-| `pyproject.toml`, `uv.lock` | `djangorestframework~=3.17.1`, `drf-spectacular~=0.29.0` | API do front novo. São as mesmas versões do `dev` do Yamtrack: quando a API dele sair numa versão estável, as linhas coincidem |
-| `.dockerignore` | `frontend/node_modules`, o build do front e o que se gera em `extension/` | Não levar binários nativos do host para a imagem (Alpine) |
+| `pyproject.toml`, `uv.lock` | `djangorestframework~=3.18.2`, `drf-spectacular~=0.29.0` | API do front novo. O `dev` do Yamtrack usa a 3.17, que tem falhas de segurança corrigidas na 3.18.2: no conflito, fica a versão mais nova |
+| `pyproject.toml`, `uv.lock` | `pillow~=13.0.0`, em vez de `~=12.3.0`, e correções de segurança no `uv.lock` | O Shelfaware abre capas baixadas da internet, e a 12.3 tem falhas de memória ao ler imagens. Quando o Yamtrack passar da 13, vale a dele |
+| `.dockerignore` | `frontend/node_modules`, o build do front e o que se gera em `extension/`; bancos, `.env` e históricos em qualquer pasta | Não levar para a imagem binários nativos do host (Alpine) nem dados pessoais |
 
 Nada do código do Yamtrack (`src/app`, `src/users` etc.) é alterado pelo esqueleto atual.
 
