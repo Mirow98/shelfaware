@@ -200,6 +200,9 @@ export function createBackground({
       await save({ problem: tooMany ? 'too_many' : error instanceof Rejected ? 'invalid_code' : 'unreachable' })
       return announce()
     }
+    // Quem ligou o serviço escolheu para onde o histórico vai: em outro
+    // endereço, só ligando e confirmando o perfil de novo.
+    if ((await load()).address !== address) await turnEverythingOff()
     await store.clearConnection()
     await save({ address, key })
     await registerBridge(address)
@@ -303,6 +306,11 @@ export function createBackground({
     await store.removeService(id)
     await browser.permissions.remove({ origins: [service.origin] }).catch(() => undefined)
     await announce()
+  }
+
+  async function turnEverythingOff() {
+    for (const { id } of services) if ((await load()).setup?.[id]) await turnOff(id)
+    await save({ setup: undefined })
   }
 
   /** A página de verdade do serviço, numa janela pequena com o endereço à vista. */

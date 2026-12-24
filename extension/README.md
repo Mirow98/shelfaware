@@ -71,6 +71,10 @@ publicar na loja.
 Para uma versão nova, aumente `version` em [package.json](package.json) (a Mozilla recusa
 assinar o mesmo número duas vezes), assine e instale o arquivo: a conexão continua.
 
+Conectar de novo no mesmo endereço, sem desconectar antes, mantém a Netflix ligada. Em
+outro endereço ela é desligada: ligue e confirme o perfil de novo, porque o histórico
+passa a ir para lá. Desconectar apaga tudo da extensão.
+
 ## Testar sem assinar
 
 `about:debugging` → **Este Firefox** → **Carregar extensão temporária…** → o

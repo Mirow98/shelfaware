@@ -206,6 +206,7 @@ No message carries the key, a cookie or what was watched. The page gets the resu
 
 - The page script checks the address and the sender of each message, and accepts only the ones in the table.
 - The page is never trusted with more than asking: it cannot choose which address is read, nor receive content of a service.
+- Connecting to another address turns the services off: the choice to send the history was made for the address of then.
 - No measurement, error report or request to anyone besides the instance and, in spec 0009, the service.
 - Dependencies are kept to a minimum, since they run next to the user's sessions; versions are locked.
 

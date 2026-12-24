@@ -40,7 +40,7 @@ export type Saved = {
 /** Um código esperando o Firefox dar a permissão. Só na memória. */
 export type Pending = { address: string; code: string }
 
-/** O que é de uma conexão; os serviços ligados continuam na seguinte. */
+/** O que é de uma conexão; os serviços ligados continuam na seguinte, se for no mesmo endereço. */
 const CONNECTION = ['address', 'key', 'problem', 'lastRunAt', 'services'] as const
 const KEYS = [...CONNECTION, 'setup'] as const
 

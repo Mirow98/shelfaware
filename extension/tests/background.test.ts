@@ -233,6 +233,33 @@ describe('background', () => {
       expect((await app.status()).services[0]).toMatchObject({ on: true })
     })
 
+    it('is turned off when the browser is connected to another address', async () => {
+      await turnedOn()
+      await save({ key: undefined, problem: 'refused_key' })
+      firefox.granted.add('https://outro.test/*')
+      const app = background()
+
+      await app.pair('https://outro.test', 'ABCD')
+      await app.sync(true)
+
+      expect(await load()).toMatchObject({ address: 'https://outro.test', key: KEY })
+      expect((await app.status()).services[0]).toMatchObject({ on: false, turning: false, profile: null })
+      expect(firefox.granted.has(ORIGIN)).toBe(false)
+      expect(server.sendPart).not.toHaveBeenCalled()
+    })
+
+    it('stays on when connecting to another address fails', async () => {
+      await turnedOn()
+      await save({ key: undefined, problem: 'refused_key' })
+      firefox.granted.add('https://outro.test/*')
+      server.pair.mockRejectedValueOnce(new Unreachable())
+      const app = background()
+
+      await app.pair('https://outro.test', 'ABCD')
+
+      expect(await load()).toMatchObject({ address: ADDRESS, setup: ON })
+    })
+
     it('turns off a service whose permission Firefox took back', async () => {
       await connected({ setup: ON })
       const app = run()
