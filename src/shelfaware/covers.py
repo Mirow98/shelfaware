@@ -30,6 +30,9 @@ TIMEOUT = 10
 MAX_BYTES = 5 * 1024 * 1024
 MAX_PIXELS = 25_000_000
 MAX_REDIRECTS = 3
+# What covers come in. Pillow would try dozens of formats, each a decoder that a
+# made-up file could break.
+FORMATS = ("JPEG", "PNG", "WEBP", "GIF")
 SRGB_LINEAR_LIMIT = 0.04045  # WCAG relative luminance
 RETRY_AFTER = timedelta(days=1)
 
@@ -121,7 +124,7 @@ def _hex(color):
 
 def spine_colors(data):
     """Return background, accent and text colours for a cover image."""
-    with Image.open(BytesIO(data)) as image:
+    with Image.open(BytesIO(data), formats=FORMATS) as image:
         if image.width * image.height > MAX_PIXELS:
             msg = "image too large"
             raise CoverError(msg)

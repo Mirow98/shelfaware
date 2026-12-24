@@ -8,7 +8,7 @@ from django.conf import settings
 from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, UnidentifiedImageError
 
 from app.models import Item, MediaTypes, Sources
 from shelfaware import covers
@@ -17,15 +17,19 @@ from shelfaware.models import ItemLook
 IMAGE = "https://image.tmdb.org/t/p/w500/a.jpg"
 
 
-def png(*colors, size=(40, 60)):
+def cover(kind, *colors, size=(40, 60)):
     """Draw a cover: the first colour fills most of it."""
     image = Image.new("RGB", size, colors[0])
     draw = ImageDraw.Draw(image)
     for index, color in enumerate(colors[1:]):
         draw.rectangle((0, index * 10, size[0], index * 10 + 9), fill=color)
     buffer = BytesIO()
-    image.save(buffer, "PNG")
+    image.save(buffer, kind)
     return buffer.getvalue()
+
+
+def png(*colors, **kwargs):
+    return cover("PNG", *colors, **kwargs)
 
 
 def rgb(hex_color):
@@ -60,6 +64,17 @@ class SpineColorsTests(TestCase):
         background, _, _ = covers.spine_colors(png((0, 0, 0)))
 
         self.assertGreaterEqual(covers.contrast(rgb(background), covers.PAGE), 1.3)
+
+    def test_reads_the_formats_covers_come_in(self):
+        for kind in ("JPEG", "PNG", "WEBP", "GIF"):
+            with self.subTest(kind):
+                background, _, _ = covers.spine_colors(cover(kind, (30, 60, 140)))
+                self.assertGreater(rgb(background)[2], rgb(background)[0])
+
+    def test_never_opens_any_other_format(self):
+        for kind in ("JPEG2000", "TIFF", "BMP", "ICO", "PPM"):
+            with self.subTest(kind), self.assertRaises(UnidentifiedImageError):
+                covers.spine_colors(cover(kind, (30, 60, 140)))
 
     def test_asks_for_thumbnails(self):
         self.assertEqual(
