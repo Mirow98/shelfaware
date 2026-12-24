@@ -340,6 +340,23 @@ class PartTests(LinkTestCase):
         self.assertEqual(SyncBatch.objects.get().invalid, 5)
         self.assertEqual(StreamingTitle.objects.get().name, "Filme Raro")
 
+    def test_what_cannot_be_kept_does_not_stop_the_part(self):
+        key = self.connect()
+
+        response = self.send(
+            key,
+            movie("Meio emoji \ud83d"),
+            movie("Nulo \0"),
+            movie("Outro Filme", external_id="9\ud83d"),
+            movie("Outro Filme", watched_at="0001-01-01T00:00:00+14:00"),
+            movie("Outro Filme", watched_at="9999-12-31T23:59:59-14:00"),
+            movie("Emoji inteiro 😀"),
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["refused"], [0, 1, 2, 3, 4])
+        self.assertEqual(StreamingTitle.objects.get().name, "Emoji inteiro 😀")
+
     def test_a_part_with_a_field_of_its_own_unknown_is_refused(self):
         key = self.connect()
 

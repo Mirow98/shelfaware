@@ -64,7 +64,11 @@ def _text(entry, field, limit):
     value = entry.get(field)
     if isinstance(value, dict | list):
         raise InvalidViewingError
-    return " ".join(str(value or "").split())[:limit]
+    text = " ".join(str(value or "").split())[:limit]
+    # Half of an emoji, or a null: no database keeps them.
+    if "\0" in text or any("\ud800" <= one <= "\udfff" for one in text):
+        raise InvalidViewingError
+    return text
 
 
 def _number(entry, field, limit):
@@ -101,7 +105,10 @@ def _moment(value):
         raise InvalidViewingError
     if timezone.is_naive(moment):
         moment = timezone.make_aware(moment)
-    local = timezone.localtime(moment).date()
+    try:
+        local = timezone.localtime(moment).date()
+    except OverflowError as error:  # the first or last day a date can be
+        raise InvalidViewingError from error
     # A day of slack: the source may be ahead of the instance's time zone.
     if not OLDEST <= local <= timezone.localdate() + timedelta(days=1):
         raise InvalidViewingError
