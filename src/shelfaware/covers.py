@@ -15,6 +15,11 @@ from django.conf import settings
 from django.db.models import F, Q
 from django.utils import timezone
 from PIL import Image
+from requests.adapters import HTTPAdapter
+from urllib3.connection import HTTPConnection, HTTPSConnection
+from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
+from urllib3.exceptions import NewConnectionError
+from urllib3.util.connection import create_connection
 
 from app.models import Item
 from shelfaware.library import LIBRARY_TYPES
@@ -51,32 +56,96 @@ def small_cover_url(url):
     return url
 
 
+def _public_addresses(host):
+    """Return the addresses of a host, none of them inside a private network."""
+    found = [address[0] for *_, address in socket.getaddrinfo(host, None)]
+    if not all(ipaddress.ip_address(address).is_global for address in found):
+        msg = "address inside a private network"
+        raise CoverError(msg)
+    return list(dict.fromkeys(found))
+
+
+class _PublicOnly:
+    """Connect to the very addresses that were checked.
+
+    Looking the name up again to connect could give another answer, chosen by
+    whoever owns the name.
+    """
+
+    def _new_conn(self):
+        failed = None
+        for address in _public_addresses(self.host):
+            try:
+                return create_connection(
+                    (address, self.port),
+                    self.timeout,
+                    socket_options=self.socket_options,
+                )
+            except OSError as error:
+                failed = error
+        msg = f"no address answered: {failed}"
+        raise NewConnectionError(self, msg) from failed
+
+
+class _PublicHTTPConnection(_PublicOnly, HTTPConnection):
+    pass
+
+
+class _PublicHTTPSConnection(_PublicOnly, HTTPSConnection):
+    pass
+
+
+class _PublicHTTPPool(HTTPConnectionPool):
+    ConnectionCls = _PublicHTTPConnection
+
+
+class _PublicHTTPSPool(HTTPSConnectionPool):
+    ConnectionCls = _PublicHTTPSConnection
+
+
+class _PublicAdapter(HTTPAdapter):
+    def init_poolmanager(self, *args, **kwargs):
+        super().init_poolmanager(*args, **kwargs)
+        self.poolmanager.pool_classes_by_scheme = {
+            "http": _PublicHTTPPool,
+            "https": _PublicHTTPSPool,
+        }
+
+
+def _session():
+    session = requests.Session()
+    session.mount("http://", _PublicAdapter())
+    session.mount("https://", _PublicAdapter())
+    return session
+
+
 def _check_public(url):
     """Refuse addresses inside the server's own network.
 
-    A manual title takes its cover address from whoever typed it.
+    A manual title takes its cover address from whoever typed it. The connection
+    checks again; this one also covers a server that goes out through a proxy.
     """
     parts = urlsplit(url)
     if parts.scheme not in ("http", "https") or not parts.hostname:
         msg = "not a web address"
         raise CoverError(msg)
-    for *_, address in socket.getaddrinfo(parts.hostname, None):
-        if not ipaddress.ip_address(address[0]).is_global:
-            msg = "address inside a private network"
-            raise CoverError(msg)
+    _public_addresses(parts.hostname)
 
 
 def download(url):
     """Return the image bytes, checking every address on the way."""
     for _ in range(MAX_REDIRECTS + 1):
         _check_public(url)
-        with requests.get(
-            url,
-            timeout=TIMEOUT,
-            stream=True,
-            allow_redirects=False,
-            headers={"User-Agent": "Shelfaware"},
-        ) as response:
+        with (
+            _session() as session,
+            session.get(
+                url,
+                timeout=TIMEOUT,
+                stream=True,
+                allow_redirects=False,
+                headers={"User-Agent": "Shelfaware"},
+            ) as response,
+        ):
             if response.is_redirect:
                 url = urljoin(url, response.headers["Location"])
                 continue

@@ -1,6 +1,8 @@
 import socket
 from datetime import timedelta
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from io import BytesIO, StringIO
+from threading import Thread
 from unittest.mock import MagicMock, patch
 
 import requests
@@ -105,7 +107,7 @@ class DownloadTests(TestCase):
             "169.254.169.254",
             "::1",
         ):
-            with resolves_to(address), patch.object(requests, "get") as get:
+            with resolves_to(address), patch.object(requests.Session, "get") as get:
                 with self.assertRaises(covers.CoverError):
                     covers.download("http://cover.example/a.jpg")
                 get.assert_not_called()
@@ -122,11 +124,68 @@ class DownloadTests(TestCase):
 
         with (
             patch.object(socket, "getaddrinfo", side_effect=resolve),
-            patch.object(requests, "get", return_value=redirect) as get,
+            patch.object(requests.Session, "get", return_value=redirect) as get,
         ):
             with self.assertRaises(covers.CoverError):
                 covers.download("http://cover.example/a.jpg")
         get.assert_called_once()
+
+    def serve(self, answer):
+        """Start a server on this computer; return its port and what it was asked."""
+        asked = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                asked.append(self.headers["Host"])
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(answer)
+
+            def log_message(self, *_):
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        Thread(target=server.serve_forever, daemon=True).start()
+        return server.server_port, asked
+
+    def test_refuses_a_name_that_changes_address_after_the_check(self):
+        port, asked = self.serve(b"inside")
+        real = socket.getaddrinfo
+        answers = iter(["93.184.216.34"])
+
+        def resolve(host, *args, **kwargs):
+            if host != "cover.example":
+                return real(host, *args, **kwargs)
+            address = next(answers, "127.0.0.1")
+            return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (address, port))]
+
+        with (
+            patch.object(socket, "getaddrinfo", side_effect=resolve),
+            self.assertRaises(covers.CoverError),
+        ):
+            covers.download(f"http://cover.example:{port}/a.jpg")
+        self.assertEqual(asked, [])
+
+    def test_connects_to_the_address_that_was_checked(self):
+        port, asked = self.serve(b"cover")
+
+        with patch.object(covers, "_public_addresses", return_value=["127.0.0.1"]):
+            data = covers.download(f"http://cover.example:{port}/a.jpg")
+
+        self.assertEqual(data, b"cover")
+        self.assertEqual(asked, [f"cover.example:{port}"])
+
+    def test_tries_the_next_address_when_one_does_not_answer(self):
+        port, _ = self.serve(b"cover")
+        # Nothing listens on the first one.
+        addresses = ["127.0.0.2", "127.0.0.1"]
+
+        with patch.object(covers, "_public_addresses", return_value=addresses):
+            data = covers.download(f"http://cover.example:{port}/a.jpg")
+
+        self.assertEqual(data, b"cover")
 
     def test_refuses_other_schemes(self):
         with self.assertRaises(covers.CoverError):
