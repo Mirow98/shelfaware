@@ -73,24 +73,29 @@ export function Shelf<T extends Title>({
     if (!titles) {
       const count = Math.max(1, Math.floor(width / slot))
       return (
-        <div role="status" className="flex items-end overflow-hidden" style={rowStyle(height!)}>
+        <div role="status" style={rowStyle(height!)}>
           <span className="sr-only">{t('common.loading')}</span>
-          {Array.from({ length: count }, (_, index) => (
-            <div key={index} className="flex-none pt-2" style={{ width: slot }}>
-              <CardPlaceholder />
-            </div>
-          ))}
+          <div className="mx-2 flex h-full items-end overflow-hidden">
+            {Array.from({ length: count }, (_, index) => (
+              <div key={index} className="flex-none pt-2" style={{ width: slot }}>
+                <CardPlaceholder />
+              </div>
+            ))}
+          </div>
         </div>
       )
     }
     if (phone) {
       return (
-        <div className="flex snap-x items-end overflow-x-auto" style={rowStyle(height!)}>
-          {titles.map((title) => (
-            <div key={title.id} data-slot="cover" className="flex-none snap-start pt-2" style={{ width: slot }}>
-              {renderCard(title)}
-            </div>
-          ))}
+        <div style={rowStyle(height!)}>
+          {/* Só o miolo rola: as capas somem atrás das laterais, que ficam paradas. */}
+          <div className="mx-2 flex h-full snap-x items-end overflow-x-auto">
+            {titles.map((title) => (
+              <div key={title.id} data-slot="cover" className="flex-none snap-start pt-2" style={{ width: slot }}>
+                {renderCard(title)}
+              </div>
+            ))}
+          </div>
         </div>
       )
     }
