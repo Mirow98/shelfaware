@@ -1,9 +1,9 @@
 # Spec 0015: Games enriched by Steam
 
-- **Status:** Draft, waiting for the owner. No code yet
+- **Status:** Draft, with one answer of the owner (2026-12-25), waiting for approval. No code yet
 - **Date:** 2026-12-25
 - **Owner:** Project owner
-- **Related:** [spec 0003](0003-details.md) (title page), [spec 0004](0004-home.md) ("Seu mês"), [spec 0012](0012-usability.md) (platforms), [spec 0014](0014-queue-backlog-owned.md) (owned, wishlist)
+- **Related:** [spec 0003](0003-details.md) (title page), [spec 0004](0004-home.md) ("Seu mês"), [spec 0012](0012-usability.md) (platforms), [spec 0014](0014-queue-backlog-owned.md) ("Adquirido", "Quero comprar")
 
 Labels: `[Evidence: path:line]` fact from the code · `[Decision]` confirmed by the owner · `[Assumption]` inferred, not confirmed · `[Open]` waiting for the owner · `[Confirm]` needs a measurement or a human check.
 
@@ -79,14 +79,14 @@ Once a day, and when asked, the system SHALL bring the hours of each Steam game 
 #### Scenario: Played since the last update
 - **WHEN** the hours grew by 90 minutes
 - **THEN** the game gets 90 minutes more, on the day Steam says it was last played
-- **AND** they count in "Seu mês" and Calendário [Open]
+- **AND** they count in "Seu mês" and Calendário [Decision]
 
 #### Scenario: Hours from elsewhere
 - **WHEN** the user had added hours by hand, played on another device
 - **THEN** they stay: only the growth on Steam is added
 
 #### Scenario: Status
-- **WHEN** a game in the queue, saved or paused was played
+- **WHEN** a game in the queue, "Adquirido" or paused was played
 - **THEN** it becomes "Em andamento"; finished and dropped ones keep their status [Assumption]
 
 #### Scenario: Platform
@@ -211,8 +211,7 @@ Off until connected. If the owner has a scheduled Yamtrack import from Steam, th
 ## Open questions (owner)
 
 1. Is the key of the instance enough, or should each person have their own?
-2. Should the hours Steam brings count in "Seu mês" and Calendário?
-3. Is suggesting "finished" at 100% useful, or would you rather point to one achievement per game?
+2. Is suggesting "finished" at 100% useful, or would you rather point to one achievement per game?
 
 ## References
 

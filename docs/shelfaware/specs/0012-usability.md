@@ -389,6 +389,7 @@ Not checked: a real touchpad gesture, Firefox, and a real phone.
 | Trailers and gameplay images | A tab for games, from IGDB. YouTube is contacted only when a video is opened |
 | The current title should stand out in its sequence, with the progress of the franchise | A larger cover with "Você está aqui", and how many of the released parts are finished |
 | Sequence and expansions together | One tab, "Franquia", with a shelf for each |
+| The cover still looked odd beside a tall right column (note after trying part C) | It stands at the top of its column, level with the title, on tablet and desktop |
 | "Adquirido", backlog, wishlist | [Spec 0014](0014-queue-backlog-owned.md) |
 | Steam | [Spec 0015](0015-steam.md) |
 
