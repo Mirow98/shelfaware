@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { mockServer, ME, renderApp } from '../../test-app'
 import { percentages, shiftMonth } from './month'
@@ -104,6 +104,29 @@ describe('Seu mês', () => {
     expect(days[2]).toHaveFocus()
     await user.keyboard('{End}')
     expect(days[30]).toHaveFocus()
+  })
+
+  it('opens the pressed day in the calendar', async () => {
+    server()
+    const { history } = await renderApp('/')
+
+    await userEvent.click((await bars())[4])
+
+    expect(history.location.pathname).toBe('/app/calendario')
+    expect(history.location.search).toBe('?dia=2026-12-05')
+  })
+
+  it('only reads the day on touch, and what is read opens it', async () => {
+    server()
+    const { history } = await renderApp('/')
+    const day = (await bars())[4]
+
+    await userEvent.pointer({ keys: '[TouchA]', target: day })
+
+    expect(history.location.pathname).not.toBe('/app/calendario')
+    // O jsdom não mede a tela: o foco diz qual dia foi tocado.
+    fireEvent.focus(day)
+    expect(await screen.findByRole('link', { name: /^5 de dez/ })).toHaveAttribute('href', '/app/calendario?dia=2026-12-05')
   })
 
   it('highlights a media in the chart and puts it back', async () => {

@@ -244,6 +244,7 @@ function Panel({ data, media, types, width }: PanelProps) {
               time: formatMinutes(total, t),
             })}
             days={days}
+            today={data.today}
             // Um dia de pouca coisa não enche a barra.
             scale={Math.max(240, longestDay(data.current))}
             focused={focused}
@@ -361,6 +362,7 @@ function chartDays(data: Month, timed: string[], t: TFunction, language: string)
     const marked = [1, 8, 15, 22, 29].includes(day) && (todayDay === null || Math.abs(day - todayDay) > 2)
 
     return {
+      date: `${month}-${String(day).padStart(2, '0')}`,
       text: `${named.format(monthDate(month, day))}: ${what}`,
       label: today ? t('month.chart.today') : marked ? String(day) : '',
       segments: timed.flatMap((type) =>

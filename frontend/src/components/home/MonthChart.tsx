@@ -1,7 +1,13 @@
-import { useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { Link } from '@tanstack/react-router'
+import { ChevronRight } from 'lucide-react'
+import { useId, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useTranslation } from 'react-i18next'
+import { daySearch, useOpenDay } from '../../app/openDay'
 import { mediaColor } from '../media'
 
 export type ChartDay = {
+  /** "2026-12-08" */
+  date: string
   /** O que se lê do dia: data, tempo e parte de cada mídia. */
   text: string
   /** Embaixo da barra: "8", "hoje" ou nada. */
@@ -17,6 +23,7 @@ type Props = {
   /** Para quem não vê o gráfico: o resumo do mês. */
   summary: string
   days: ChartDay[]
+  today: string
   /** Minutos que uma barra cheia representa. */
   scale: number
   focused: string | null
@@ -24,8 +31,11 @@ type Props = {
 
 export const BARS = 100
 
-/** Barras empilhadas por dia; o dia apontado ou focado é lido por extenso. */
-export function MonthChart({ title, legend, summary, days, scale, focused }: Props) {
+/** Barras empilhadas por dia; o dia apontado ou focado é lido por extenso, e abre no Calendário. */
+export function MonthChart({ title, legend, summary, days, today, scale, focused }: Props) {
+  const { t } = useTranslation()
+  const { touch, watch, open } = useOpenDay(today)
+  const hint = useId()
   const [at, setAt] = useState<number | null>(null)
   // A única barra no caminho do Tab; as setas andam entre elas.
   const [stop, setStop] = useState<number | null>(null)
@@ -52,7 +62,12 @@ export function MonthChart({ title, legend, summary, days, scale, focused }: Pro
     <div>
       {/* Duas linhas reservadas: o dia lido não empurra as barras. */}
       <div className="h-10 text-[13px] leading-5">
-        {shown ? (
+        {shown && touch ? (
+          <Link to="/calendario" search={daySearch(shown.date, today)} className="flex h-10 items-center gap-2 font-semibold">
+            <span className="line-clamp-2 min-w-0 flex-1 underline underline-offset-2">{shown.text}</span>
+            <ChevronRight size={18} aria-hidden="true" className="flex-none" />
+          </Link>
+        ) : shown ? (
           <p className="line-clamp-2 font-semibold">{shown.text}</p>
         ) : (
           <p className="flex justify-between gap-3">
@@ -64,6 +79,8 @@ export function MonthChart({ title, legend, summary, days, scale, focused }: Pro
       <div
         role="group"
         aria-label={summary}
+        aria-describedby={hint}
+        {...watch}
         onPointerDown={point}
         onPointerMove={point}
         onPointerLeave={(event) => {
@@ -82,7 +99,9 @@ export function MonthChart({ title, legend, summary, days, scale, focused }: Pro
               setAt(index)
               setStop(index)
             }}
-            onBlur={() => setAt(null)}
+            // No toque, o dia lido fica: é ele que se toca em seguida.
+            onBlur={() => !touch && setAt(null)}
+            onClick={() => open(day.date)}
             onKeyDown={(event) => keys(event, index)}
             className={`flex h-full min-w-0 flex-1 flex-col-reverse gap-0.5 rounded-t-sm ${at === index ? 'bg-control' : ''} ${day.future ? 'opacity-40' : ''}`}
           >
@@ -90,6 +109,9 @@ export function MonthChart({ title, legend, summary, days, scale, focused }: Pro
           </button>
         ))}
       </div>
+      <p id={hint} hidden>
+        {t('calendar.openDay')}
+      </p>
       <div aria-hidden="true" className="flex h-5 items-end gap-px text-xs text-quiet sm:gap-0.5">
         {days.map((day, index) => (
           <span key={index} className={`flex min-w-0 flex-1 justify-center whitespace-nowrap ${day.today ? 'font-bold text-ink' : ''}`}>

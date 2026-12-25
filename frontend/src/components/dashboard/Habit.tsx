@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { Link } from '@tanstack/react-router'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Dashboard } from '../../app/dashboard'
+import { daySearch, useOpenDay } from '../../app/openDay'
 import { useMediaQuery } from '../../app/useMediaQuery'
 import { capitalized, formatMinutes, monthDate } from '../home/month'
 import { levelOf, RAMP, weekdayName, weekdayOrder, weeksOf } from './habitDays'
@@ -64,7 +66,7 @@ export function HabitPanel({ habit, today, weekStart }: { habit: Habit; today: s
         ))}
       </ul>
       <div className="mt-4 flex flex-wrap gap-7">
-        <Grid key={habit.year} habit={habit} weekStart={weekStart} />
+        <Grid key={habit.year} habit={habit} today={today} weekStart={weekStart} />
         <div className="min-w-[200px] flex-[1_1_220px] pt-3">
           <h3 className="mb-2 text-[15px] font-bold">{t('dashboard.habit.byWeekday')}</h3>
           <ul>
@@ -90,9 +92,11 @@ export function HabitPanel({ habit, today, weekStart }: { habit: Habit; today: s
   )
 }
 
-function Grid({ habit, weekStart }: { habit: Habit; weekStart: 'monday' | 'sunday' }) {
+function Grid({ habit, today, weekStart }: { habit: Habit; today: string; weekStart: 'monday' | 'sunday' }) {
   const { t, i18n } = useTranslation()
   const phone = useMediaQuery(PHONE)
+  const { touch, watch, open } = useOpenDay(today)
+  const hint = useId()
   const [read, setRead] = useState<string | null>(null)
   // Um dia só no caminho do Tab; as setas andam entre eles.
   const [stop, setStop] = useState(habit.end)
@@ -133,7 +137,7 @@ function Grid({ habit, weekStart }: { habit: Habit; weekStart: 'monday' | 'sunda
   return (
     <div className="max-w-full min-w-0 flex-[0_1_auto]">
       <div ref={frame} className="overflow-x-auto p-0.5">
-        <div role="group" aria-label={t('dashboard.habit.grid', { year: habit.year })} className="flex w-max gap-[3px]">
+        <div role="group" aria-label={t('dashboard.habit.grid', { year: habit.year })} aria-describedby={hint} {...watch} className="flex w-max gap-[3px]">
           {weeks.map((week, column) => (
             <div key={column} className="flex w-3 flex-col gap-[3px]">
               <span aria-hidden="true" className="h-4 text-xs whitespace-nowrap text-quiet">
@@ -151,7 +155,10 @@ function Grid({ habit, weekStart }: { habit: Habit; weekStart: 'monday' | 'sunda
                     title={describe(day)}
                     tabIndex={day === tabbed ? 0 : -1}
                     onPointerEnter={() => setRead(day)}
-                    onClick={() => setRead(day)}
+                    onClick={() => {
+                      setRead(day)
+                      open(day)
+                    }}
                     onFocus={() => {
                       setRead(day)
                       setStop(day)
@@ -169,7 +176,20 @@ function Grid({ habit, weekStart }: { habit: Habit; weekStart: 'monday' | 'sunda
         </div>
       </div>
       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-[13px] text-soft">
-        <span aria-live="polite">{read && shown.includes(read) ? describe(read) : t('dashboard.habit.point')}</span>
+        <span aria-live="polite">
+          {!read || !shown.includes(read) ? (
+            t('dashboard.habit.point')
+          ) : touch ? (
+            <Link to="/calendario" search={daySearch(read, today)} className="inline-flex min-h-11 items-center font-semibold text-ink underline underline-offset-2">
+              {describe(read)}
+            </Link>
+          ) : (
+            describe(read)
+          )}
+        </span>
+        <span id={hint} hidden>
+          {t('calendar.openDay')}
+        </span>
         <span className="flex items-center gap-1" title={t('dashboard.habit.scale')}>
           {t('dashboard.habit.less')}
           {RAMP.map((color) => (
