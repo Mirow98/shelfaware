@@ -145,7 +145,7 @@ function Page({ identity, name, data, info, error, retry }: PageProps) {
           </div>
         )}
         <div className="grid grid-cols-[8.25rem_minmax(0,1fr)] items-end gap-x-4 md:grid-cols-[13.75rem_minmax(0,1fr)] md:items-start md:gap-x-7 md:pt-20 xl:grid-cols-[minmax(15rem,21.5rem)_minmax(0,1fr)_19rem] xl:gap-x-9">
-          <div className="self-end">
+          <div className="self-end md:self-start">
             <Poster title={poster} large={!phone} />
           </div>
           <div className="flex min-w-0 flex-col gap-4 pb-3 md:self-stretch md:pb-7">

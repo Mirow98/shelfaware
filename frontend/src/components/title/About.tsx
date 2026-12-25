@@ -96,8 +96,8 @@ export function Chips({ title, info }: { title: Title | null; info?: TitleInfo }
 
 /**
  * Ao lado da capa, um texto longo rola no espaço que sobra e nunca faz o topo
- * crescer: a capa fica de pé na base e desceria junto. No celular a sinopse está
- * abaixo da capa: vem curta, e inteira a um toque.
+ * crescer. No celular a sinopse está abaixo da capa: vem curta, e inteira a um
+ * toque.
  */
 export function Synopsis({ text }: { text: string }) {
   const { t } = useTranslation()
