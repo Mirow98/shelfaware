@@ -19,11 +19,12 @@ from django.core.cache import cache
 from django.utils import timezone
 
 from app.models import MediaTypes
-from app.providers import services, tvdb
+from app.providers import services
 from events.calendar.helpers import date_parser, resolve_episode_datetimes
 from events.calendar.other import process_other
 from events.models import Event
 from integrations.webhooks import anime_mappings
+from shelfaware import tvdb_data
 
 logger = logging.getLogger(__name__)
 
@@ -34,10 +35,6 @@ KEEP_FOR = 60 * 60
 MOST_PAGES = 20
 A_DAY = timedelta(days=1)
 JAPAN = ZoneInfo("Asia/Tokyo")
-
-
-class UnavailableError(Exception):
-    """Nobody can say when the episodes are."""
 
 
 def process_anime_bulk(items, events_bulk):
@@ -54,7 +51,7 @@ def process_anime_bulk(items, events_bulk):
     for item in items:
         try:
             entries = _entries(item, mapping, shows)
-        except UnavailableError:
+        except tvdb_data.UnavailableError:
             logger.warning("%s: no answer from TVDB, dates kept", item)
             continue
         except (AttributeError, KeyError, TypeError, ValueError):
@@ -73,7 +70,7 @@ def process_anime_bulk(items, events_bulk):
 def _entries(item, mapping, shows):
     """Return the entries of one anime, none when TVDB does not have it."""
     found = {}
-    for show_id, season, ranges in _targets(mapping, item.media_id):
+    for show_id, season, ranges in tvdb_data.targets(mapping, item.media_id):
         if show_id not in shows:
             shows[show_id] = _seasons(show_id)
         for number, day in _numbered(shows[show_id].get(season, {}), ranges):
@@ -107,16 +104,6 @@ def _entries(item, mapping, shows):
             resolve_episode_datetimes(dates, timezone.now()).items(),
         )
     ]
-
-
-def _targets(mapping, media_id):
-    """Return the (show, season, ranges) of TVDB an anime is, specials last."""
-    found = []
-    for descriptor, ranges in (mapping.get(f"mal:{media_id}") or {}).items():
-        provider, show_id, *rest = descriptor.split(":")
-        if provider == "tvdb_show" and rest and rest[0][1:].isdigit():
-            found.append((show_id, int(rest[0][1:]), ranges))
-    return sorted(found, key=lambda target: target[1] == 0)
 
 
 def _span(text, last):
@@ -156,29 +143,6 @@ def _day(text):
         return None
 
 
-def _tvdb_page(show_id, page):
-    url = f"{tvdb.BASE_URL}/series/{int(show_id)}/episodes/default"
-    for attempt in range(2):
-        token = tvdb.get_access_token()
-        if not token:
-            raise UnavailableError
-        try:
-            return services.api_request(
-                tvdb.PROVIDER,
-                "GET",
-                url,
-                params={"page": page},
-                headers={"Authorization": f"Bearer {token}"},
-            )
-        except requests.HTTPError as error:
-            if error.response.status_code == requests.codes.not_found:
-                return {}
-            # An expired token is forgotten there, and asked for again here.
-            if attempt or not tvdb.handle_error(error):
-                raise
-    raise UnavailableError
-
-
 def _tvdb_episodes(show_id):
     """Return the (season, number, day) of every episode TVDB lists of a show."""
     key = f"shelfaware_tvdb_episodes_{show_id}"
@@ -188,7 +152,10 @@ def _tvdb_episodes(show_id):
     found = []
     try:
         for page in range(MOST_PAGES):
-            answer = _tvdb_page(show_id, page)
+            answer = tvdb_data.get(
+                f"series/{int(show_id)}/episodes/default",
+                {"page": page},
+            )
             found += [
                 (row["seasonNumber"], row["number"], _day(row.get("aired")))
                 for row in (answer.get("data") or {}).get("episodes") or []
@@ -197,7 +164,7 @@ def _tvdb_episodes(show_id):
                 break
     except (*FAILURES, AttributeError, KeyError, TypeError, ValueError) as error:
         logger.warning("Episodes of show %s not available", show_id, exc_info=True)
-        raise UnavailableError from error
+        raise tvdb_data.UnavailableError from error
     cache.set(key, found, KEEP_FOR)
     return found
 

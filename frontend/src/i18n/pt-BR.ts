@@ -636,6 +636,7 @@ export default {
       languages: 'Idiomas',
       country: 'País',
     },
+    castFrom: 'Elenco: {{name}}',
     openCompany: 'Ver na biblioteca o que há de {{name}}',
     specials: 'Especiais',
     season: 'Temporada {{n}}',

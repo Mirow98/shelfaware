@@ -47,7 +47,7 @@ export function TitleTabs({ info, title, identity, trackTime, accent }: Props) {
     tabs.push({ id: 'gallery', label: t('title.tab.gallery'), icon: Images, content: <Gallery gallery={info.gallery} name={info.title} /> })
   }
   if (info.cast.length > 0) {
-    tabs.push({ id: 'cast', label: t('title.tab.cast'), icon: Users, content: <Cast cast={info.cast} /> })
+    tabs.push({ id: 'cast', label: t('title.tab.cast'), icon: Users, content: <Cast cast={info.cast} source={info.cast_source} media={media} /> })
   }
   if (info.similar.length > 0 || info.related.length > 0) {
     tabs.push({

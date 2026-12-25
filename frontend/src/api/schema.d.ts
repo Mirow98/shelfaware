@@ -1113,12 +1113,22 @@ export interface components {
         CandidateList: {
             results: components["schemas"]["Candidate"][];
         };
-        /** @description Someone in the cast. */
+        /** @description Someone in the cast, or a character of an anime. */
         Cast: {
+            /** @description Blank for a character whose voice is not known. */
             name: string;
             character: string;
-            /** Format: uri */
+            /**
+             * Format: uri
+             * @description Of the person; for an anime, of the character.
+             */
             image: string | null;
+        };
+        /** @description Who has to be credited for the cast. */
+        CastSource: {
+            name: string;
+            /** Format: uri */
+            url: string;
         };
         /** @description A month of a year, or a year of everything. */
         ChartColumn: {
@@ -2493,6 +2503,7 @@ export interface components {
             platforms: string[];
             country: string | null;
             cast: components["schemas"]["Cast"][];
+            cast_source: components["schemas"]["CastSource"] | null;
             sequence: components["schemas"]["Sequence"] | null;
             extras: components["schemas"]["Extra"][];
             /** @description Null when there is none, or it is not a game. */

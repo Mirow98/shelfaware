@@ -1,6 +1,6 @@
 # Spec 0017: Studio filter, and the cast of an anime
 
-- **Status:** Approved by the owner on 2026-12-25. Part A built on `feat/studios`; Part B to build
+- **Status:** Approved by the owner on 2026-12-25. Both parts built on `feat/studios`, on top of `feat/anime-calendar`, whose TVDB queries the cast shares
 - **Date:** 2026-12-25
 - **Owner:** Project owner
 - **Related:** [spec 0013](0013-library-filters.md) (the filters this one extends), [spec 0016](0016-videos-and-pictures.md) (what may be loaded from a provider), [spec 0003](0003-details.md) (title page), [spec 0015](0015-steam.md)
@@ -85,8 +85,9 @@ The page of an anime SHALL have the tab "Elenco" when a provider knows its chara
 
 - **WHEN** TVDB has the title and pictures for at least half of its characters **THEN** its cast shows, with voice actors
 - **WHEN** it does not, or does not answer **THEN** the characters of MyAnimeList show, with no voice actor
+- **WHEN** MyAnimeList has none either **THEN** the few of TVDB show
 - **WHEN** neither has any **THEN** there is no tab, and the rest of the page works
-- **WHEN** TVDB writes "カンナ / Kanna" **THEN** "Kanna" shows
+- **WHEN** TVDB writes "カンナ / Kanna" **THEN** "Kanna" shows; "Chihiro / Sen", two names, shows whole
 - **WHEN** a character has no picture **THEN** the drawing of a person shows, as in films
 
 ### Requirement: Only known pictures
@@ -120,7 +121,7 @@ When the cast comes from TVDB, the tab SHALL show a direct link to it, as its te
 
 | Module | Change |
 |---|---|
-| `src/shelfaware/companies.py`, `src/shelfaware/cast.py` (new) | The queries to IGDB, TMDB, TVDB and MyAnimeList |
+| `src/shelfaware/companies.py`, `src/shelfaware/cast.py`, `src/shelfaware/tvdb_data.py` (new) | The queries to IGDB, TMDB, TVDB and MyAnimeList |
 | `src/shelfaware/{models,info,library,details}.py`, `api/{serializers,views}.py` | Columns, job, filters, answers |
 | `src/integrations/webhooks/anime_mappings.py` | Read only: `fetch_mapping_data` |
 | `src/app/providers/tvdb.py` | Read only: `get_access_token` |

@@ -166,6 +166,13 @@ class DetailsTestCase(LibraryTestCase):
             patcher = patch(f"shelfaware.gallery.{name}", return_value=empty)
             patcher.start()
             self.addCleanup(patcher.stop)
+        # Nor the characters of an anime.
+        patcher = patch(
+            "shelfaware.cast.of",
+            return_value={"cast": [], "cast_source": None},
+        )
+        self.cast = patcher.start()
+        self.addCleanup(patcher.stop)
         # Nor who made the title.
         for name in ("_from_tmdb", "_from_igdb"):
             patcher = patch(f"shelfaware.companies.{name}", return_value={})
@@ -594,6 +601,24 @@ class SeriesInfoTests(DetailsTestCase):
         numbers = self.get("tv/tmdb/8/").json()["numbers"]
 
         self.assertEqual((numbers["watched"], numbers["consumed"]), (2, 3))
+
+
+class CastInfoTests(DetailsTestCase):
+    """Only an anime of a provider gets its characters asked for."""
+
+    def test_the_characters_and_the_credit_are_in_the_answer(self):
+        found = {
+            "cast": [{"name": "", "character": "Edward", "image": None}],
+            "cast_source": {"name": "TheTVDB", "url": "https://thetvdb.com/series/a"},
+        }
+        self.cast.return_value = found
+        with patch(METADATA, return_value={"title": "F", "details": {}}):
+            anime = self.get("anime/mal/5/info/").json()
+            film = self.get("movie/tmdb/5/info/").json()
+
+        self.assertEqual({key: anime[key] for key in found}, found)
+        self.assertEqual((film["cast"], film["cast_source"]), ([], None))
+        self.cast.assert_called_once_with("5")
 
 
 class GalleryInfoTests(DetailsTestCase):

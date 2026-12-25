@@ -751,11 +751,24 @@ class LinkSerializer(serializers.Serializer):
 
 
 class CastSerializer(serializers.Serializer):
-    """Someone in the cast."""
+    """Someone in the cast, or a character of an anime."""
+
+    name = serializers.CharField(
+        allow_blank=True,
+        help_text="Blank for a character whose voice is not known.",
+    )
+    character = serializers.CharField(allow_blank=True)
+    image = serializers.URLField(
+        allow_null=True,
+        help_text="Of the person; for an anime, of the character.",
+    )
+
+
+class CastSourceSerializer(serializers.Serializer):
+    """Who has to be credited for the cast."""
 
     name = serializers.CharField()
-    character = serializers.CharField(allow_blank=True)
-    image = serializers.URLField(allow_null=True)
+    url = serializers.URLField()
 
 
 class ServiceSerializer(serializers.Serializer):
@@ -839,6 +852,7 @@ class TitleInfoSerializer(serializers.Serializer):
     platforms = serializers.ListField(child=serializers.CharField())
     country = serializers.CharField(allow_null=True)
     cast = CastSerializer(many=True)
+    cast_source = CastSourceSerializer(allow_null=True)
     sequence = SequenceSerializer(allow_null=True)
     extras = ExtraSerializer(many=True)
     gallery = GallerySerializer(

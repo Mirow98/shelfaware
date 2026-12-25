@@ -41,7 +41,7 @@ YOUTUBE_ADDRESS = re.compile(
 )
 
 
-def _matches(pattern, value):
+def matches(pattern, value):
     """Return the match of a whole text, or None for anything else."""
     return pattern.fullmatch(value) if isinstance(value, str) else None
 
@@ -59,7 +59,7 @@ def _part(value, key):
 
 def video(youtube_id, name, *, kind="other", language=None):
     """Return a video of the page, or None when the id is not one of YouTube."""
-    if not _matches(YOUTUBE_ID, youtube_id):
+    if not matches(YOUTUBE_ID, youtube_id):
         return None
     return {
         "name": name if isinstance(name, str) else "",
@@ -76,7 +76,7 @@ def _picture(small, large, *, upright=False):
 def tmdb_picture(row):
     """Return a picture of TMDB, in an address of ours."""
     path = row.get("file_path")
-    if not _matches(TMDB_PATH, path):
+    if not matches(TMDB_PATH, path):
         return None
     # The original is several times larger than the screen needs.
     return _picture(f"{TMDB_IMAGES}/w780{path}", f"{TMDB_IMAGES}/w1280{path}")
@@ -85,16 +85,16 @@ def tmdb_picture(row):
 def mal_picture(row):
     """Return a picture of MyAnimeList: other covers, so upright."""
     small, large = row.get("medium"), row.get("large")
-    if not _matches(MAL_PICTURE, large):
+    if not matches(MAL_PICTURE, large):
         return None
-    small = small if _matches(MAL_PICTURE, small) else large
+    small = small if matches(MAL_PICTURE, small) else large
     return _picture(small, large, upright=True)
 
 
 def igdb_picture(row):
     """Return a picture of IGDB, which gives an id and no address."""
     image_id = row.get("image_id")
-    if not _matches(IGDB_ID, image_id):
+    if not matches(IGDB_ID, image_id):
         return None
     return _picture(
         f"{IGDB_IMAGES}/t_screenshot_med/{image_id}.jpg",
@@ -171,7 +171,7 @@ def _from_mal(media_id):
     videos = []
     # Not in MyAnimeList's reference: without it, the pictures still show.
     for row in rows(_part(answer, "videos")):
-        found = _matches(YOUTUBE_ADDRESS, row.get("url"))
+        found = matches(YOUTUBE_ADDRESS, row.get("url"))
         videos.append(video(found[1], row.get("title")) if found else None)
     pictures = rows(_part(answer, "pictures"))
     return videos, [mal_picture(row) for row in pictures], len(pictures)

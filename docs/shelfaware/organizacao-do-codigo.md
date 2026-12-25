@@ -30,6 +30,8 @@ src/
 │   ├── catalogue.py             # busca no catálogo online (provedores do Yamtrack)
 │   ├── covers.py, durations.py  # cores das lombadas e durações, buscadas em segundo plano
 │   ├── igdb_series.py           # franquia, vídeos e imagens de um jogo, numa consulta própria ao IGDB
+│   ├── cast.py                  # personagens de um anime, com foto e voz (TVDB; na falta, MyAnimeList)
+│   ├── tvdb_data.py             # consultas ao TVDB e qual título de lá é cada anime
 │   ├── companies.py             # quem fez cada título: estúdios (TMDB, MyAnimeList), desenvolvedoras e publicadoras (IGDB)
 │   ├── info.py                  # gêneros, episódios e quem fez, também em segundo plano
 │   ├── streaming/               # o que vem dos serviços de streaming (specs 0005 a 0007)

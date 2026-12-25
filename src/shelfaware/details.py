@@ -25,7 +25,7 @@ from app.models import (
     Status,
 )
 from app.providers import services, tmdb
-from shelfaware import companies, gallery, igdb_series, states
+from shelfaware import cast, companies, gallery, igdb_series, states
 from shelfaware.actions import season_in_progress
 from shelfaware.activity import sessions
 from shelfaware.catalogue import default_source, owned
@@ -624,6 +624,7 @@ def info(user, media_type, source, media_id):
             }
             for member in data.get("cast") or []
         ],
+        "cast_source": None,
         "sequence": None,
         "extras": [],
         "gallery": None,
@@ -642,6 +643,8 @@ def info(user, media_type, source, media_id):
         result["gallery"] = gallery.of(media_type, media_id)
     if media_type in (MediaTypes.MOVIE.value, MediaTypes.TV.value) and not manual:
         result["providers"] = _services(user, data.get("providers"))
+    if media_type == MediaTypes.ANIME.value and not manual:
+        result |= cast.of(media_id)
     if media_type == MediaTypes.TV.value:
         result |= _series(user, source, media_id, data)
     elif media_type == MediaTypes.GAME.value:

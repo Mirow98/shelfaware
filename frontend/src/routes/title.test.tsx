@@ -64,6 +64,7 @@ const INFO: TitleInfo = {
   platforms: [],
   country: null,
   cast: [],
+  cast_source: null,
   sequence: null,
   extras: [],
   gallery: null,
@@ -200,6 +201,29 @@ describe('title page', () => {
 
     await waitFor(() => expect(calls.filter((call) => call.includes('/library/?')).at(-1)).toContain('developer=Nova'))
     expect(calls.filter((call) => call.includes('/library/?')).at(-1)).toContain('media=game')
+  })
+
+  it('names the character first in an anime, and credits who sent the cast', async () => {
+    const cast = [
+      { name: 'Romi Park', character: 'Edward Elric', image: 'https://artworks.thetvdb.com/banners/a.jpg' },
+      { name: '', character: 'Pinako', image: null },
+    ]
+    server({ info: [200, { ...INFO, cast, cast_source: { name: 'TheTVDB', url: 'https://thetvdb.com/series/a' } }] })
+    await renderApp('/titulo/anime/mal/8?tab=cast')
+
+    const [first, second] = within(await screen.findByRole('tabpanel', { name: 'Elenco' })).getAllByRole('listitem')
+    expect(first).toHaveTextContent(/^Edward ElricRomi Park$/)
+    expect(second).toHaveTextContent(/^Pinako$/)
+    expect(screen.getByRole('link', { name: 'Elenco: TheTVDB' })).toHaveAttribute('href', 'https://thetvdb.com/series/a')
+  })
+
+  it('names the actor first in a series, with no credit of its own', async () => {
+    server({ info: [200, { ...INFO, cast: [{ name: 'Ana', character: 'Irene', image: null }] }] })
+    await renderApp(`${PATH}?tab=cast`)
+
+    const panel = within(await screen.findByRole('tabpanel', { name: 'Elenco' }))
+    expect(panel.getByRole('listitem')).toHaveTextContent(/^AnaIrene$/)
+    expect(panel.queryByRole('link')).not.toBeInTheDocument()
   })
 
   it('records the episode the button names', async () => {

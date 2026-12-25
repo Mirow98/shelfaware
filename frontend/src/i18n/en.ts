@@ -639,6 +639,7 @@ const en: typeof ptBR = {
       languages: 'Languages',
       country: 'Country',
     },
+    castFrom: 'Cast: {{name}}',
     openCompany: 'See what you have by {{name}}',
     specials: 'Specials',
     season: 'Season {{n}}',

@@ -2616,20 +2616,34 @@ components:
       - results
     Cast:
       type: object
-      description: Someone in the cast.
+      description: Someone in the cast, or a character of an anime.
       properties:
         name:
           type: string
+          description: Blank for a character whose voice is not known.
         character:
           type: string
         image:
           type: string
           format: uri
           nullable: true
+          description: Of the person; for an anime, of the character.
       required:
       - character
       - image
       - name
+    CastSource:
+      type: object
+      description: Who has to be credited for the cast.
+      properties:
+        name:
+          type: string
+        url:
+          type: string
+          format: uri
+      required:
+      - name
+      - url
     ChartColumn:
       type: object
       description: A month of a year, or a year of everything.
@@ -5773,6 +5787,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Cast'
+        cast_source:
+          allOf:
+          - $ref: '#/components/schemas/CastSource'
+          nullable: true
         sequence:
           allOf:
           - $ref: '#/components/schemas/Sequence'
@@ -5821,6 +5839,7 @@ components:
       required:
       - airing_status
       - cast
+      - cast_source
       - country
       - developers
       - episodes
