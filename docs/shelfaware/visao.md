@@ -27,7 +27,7 @@ Em vez de começar do zero, o Shelfaware é um **fork do [Yamtrack](https://gith
 
 - Eu (uso principal).
 - Um grupo pequeno de amigos convidados.
-- **Não** é um serviço público aberto a cadastro. Isso também importa por licença de dados: o AniList, por exemplo, permite uso em instâncias self-hosted, mas não em instâncias abertas ao público.
+- **Não** é um serviço público aberto a cadastro. Isso também importa pelos termos dos provedores de dados, que costumam limitar o uso ao não comercial. O AniList vai além: [proíbe o uso da API em rastreadores de anime e mangá](https://github.com/AniList/docs/blob/master/docs/guide/terms-of-use.md), sem exceção para instâncias próprias. Por isso o calendário de animes, que no Yamtrack o consulta, aqui usa o TVDB e o MyAnimeList ([spec 0019](specs/0019-anime-calendar-source.md)).
 
 ## Fora do escopo (por enquanto)
 

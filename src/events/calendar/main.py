@@ -3,7 +3,9 @@ import logging
 from app.models import MediaTypes, Sources
 from events.models import Event
 
-from .anime import process_anime_bulk
+# shelfaware: AniList's terms forbid it to trackers (spec 0019); was .anime
+from shelfaware.anime_calendar import process_anime_bulk
+
 from .comic import process_comic
 from .other import process_other
 from .selectors import get_items_to_process

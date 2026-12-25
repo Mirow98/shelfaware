@@ -23,6 +23,7 @@ src/
 │   ├── home.py                  # seções do Início: mês, continuar, lançamentos e a disposição salva
 │   ├── activity.py              # o que foi visto, jogado e lido em cada dia (vale para o mês, o Calendário e a página do título)
 │   ├── agenda.py                # um mês do Calendário: lançamentos, consumo e o que entrou em "Quero ver"
+│   ├── anime_calendar.py        # quando sai cada episódio de anime: dia do TVDB, hora do MyAnimeList (sem AniList)
 │   ├── stats.py                 # os números do Dashboard (um ano ou tudo), com a mesma regra de tempo do mês
 │   ├── actions.py               # tudo que grava, pelas regras dos modelos do Yamtrack
 │   ├── release.py               # o que pode ser marcado e o que conta como lançado (episódios sem data)
@@ -109,9 +110,10 @@ A lista deve bater com a tabela abaixo e continuar curta.
 | `NOTICE.md`, `.env.example` | Arquivos novos | Créditos e modelo de variáveis de ambiente |
 | `pyproject.toml`, `uv.lock` | `djangorestframework~=3.18.2`, `drf-spectacular~=0.29.0` | API do front novo. O `dev` do Yamtrack usa a 3.17, que tem falhas de segurança corrigidas na 3.18.2: no conflito, fica a versão mais nova |
 | `pyproject.toml`, `uv.lock` | `pillow~=13.0.0`, em vez de `~=12.3.0`, e correções de segurança no `uv.lock` | O Shelfaware abre capas baixadas da internet, e a 12.3 tem falhas de memória ao ler imagens. Quando o Yamtrack passar da 13, vale a dele |
+| `src/events/calendar/main.py` | Uma linha: `process_anime_bulk` vem de `shelfaware.anime_calendar`, marcada com `# shelfaware:` | Os termos do AniList proíbem seu uso por trackers (spec 0019). No conflito, manter a nossa linha |
 | `.dockerignore` | `frontend/node_modules`, o build do front e o que se gera em `extension/`; bancos, `.env` e históricos em qualquer pasta | Não levar para a imagem binários nativos do host (Alpine) nem dados pessoais |
 
-Nada do código do Yamtrack (`src/app`, `src/users` etc.) é alterado pelo esqueleto atual.
+A linha de `src/events/calendar/main.py` é a única alteração no código do Yamtrack (`src/app`, `src/users` etc.).
 
 ## Validação
 
