@@ -105,10 +105,10 @@ export function Featured({ items, answers, onRenew, renewing }: Props) {
               }}
             />
           ) : (
-            // No celular "Quero ver" fica à direita, onde o polegar alcança.
+            // No celular o botão de guardar para depois fica à direita, onde o polegar alcança.
             <div className="flex flex-row-reverse gap-1.5 @2xl:flex-row @2xl:flex-wrap @2xl:gap-2">
               <Answer ref={wantButton} icon={BookmarkPlus} primary onClick={() => reply(item, { kind: 'planned' })}>
-                {t(game ? 'discover.wantGame' : 'discover.want')}
+                {t('status.Wanted', { context: item.media_type })}
               </Answer>
               {/* O que ainda não saiu não pode ter sido visto. */}
               {item.released && (

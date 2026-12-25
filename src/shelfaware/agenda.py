@@ -12,7 +12,7 @@ from django.utils import timezone
 from app.models import TV, Anime, Episode, Item, MediaTypes, Status
 from app.templatetags.app_tags import media_url
 from events.models import Event
-from shelfaware import activity
+from shelfaware import activity, states
 from shelfaware.home import current_scores, has_time, release_order
 from shelfaware.library import enabled_types, spine_colors
 from shelfaware.models import ItemDuration
@@ -230,6 +230,7 @@ def _releases(user, first, last, types):
     }
     seen = _seen(user, wanted)
     mark = _markable(user, wanted)
+    ours = states.of(user, [event.item_id for _, event in wanted])
 
     found = []
     for kind, event in wanted:
@@ -243,6 +244,8 @@ def _releases(user, first, last, types):
             continue
         watched = seen(kind, event)
         status = None if watched else mark(kind, event, item_id)
+        # What marking it undoes to: our own status comes back with it.
+        status = status and states.shown(status, ours.get(item_id))
         found.append(
             (
                 timezone.localtime(event.datetime).date(),
@@ -372,6 +375,7 @@ def _added(user, first, last, types):
     start = activity.midnight(first)
     end = activity.midnight(last + timedelta(days=1))
     found = []
+    held = set(states.held(user).values_list("item_id", flat=True))
     for media_type in types:
         model = _model(media_type)
         # What was removed since leaves with its entry.
@@ -383,7 +387,7 @@ def _added(user, first, last, types):
             history_date__lt=end,
         ).values_list("id", "history_date")
         for entry_id, when in created.order_by("history_date", "history_id"):
-            if entry_id in mine:
+            if entry_id in mine and mine[entry_id] not in held:
                 found.append((timezone.localtime(when).date(), mine[entry_id]))
     # Once a day, however many entries the title has.
     return list(dict.fromkeys(found))

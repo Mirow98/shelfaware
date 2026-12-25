@@ -23,6 +23,7 @@ from shelfaware import (
     discover,
     episodes,
     home,
+    states,
     stats,
 )
 from shelfaware.api.serializers import (
@@ -39,6 +40,7 @@ from shelfaware.api.serializers import (
     DismissSerializer,
     EntryChangeSerializer,
     EpisodeDateSerializer,
+    GivenBackSerializer,
     HomeLayoutSerializer,
     HomeSectionsSerializer,
     LibraryQuerySerializer,
@@ -49,6 +51,7 @@ from shelfaware.api.serializers import (
     MeSerializer,
     MonthQuerySerializer,
     MonthSerializer,
+    OwnedSerializer,
     PickQuerySerializer,
     PickSerializer,
     ProgressSerializer,
@@ -68,6 +71,7 @@ from shelfaware.api.serializers import (
     TitleInfoSerializer,
     TitleSerializer,
     UndoSerializer,
+    UnplayedSerializer,
     WatchDateSerializer,
 )
 from shelfaware.library import describe, library, types_with_titles
@@ -577,6 +581,36 @@ class TitleListView(APIView):
         entry = actions.entry_for(request.user, item_id)
         actions.set_list_membership(request.user, entry.item, list_id, member=member)
         return Response(status=204)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class TidyQueueView(APIView):
+    """Sorting out the queue: the games never played (spec 0014)."""
+
+    @extend_schema(responses=UnplayedSerializer)
+    def get(self, request):
+        """Return how many imported games never played are in the queue."""
+        data = {"count": len(states.unplayed_imports(request.user))}
+        return Response(UnplayedSerializer(data).data)
+
+    @extend_schema(request=None, responses=OwnedSerializer)
+    def post(self, request):
+        """Move them all to owned."""
+        data = {"items": states.own_unplayed(request.user)}
+        return Response(OwnedSerializer(data).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class TidyUndoView(APIView):
+    """Undoing the sorting out."""
+
+    @extend_schema(request=OwnedSerializer, responses=GivenBackSerializer)
+    def post(self, request):
+        """Put back in the queue what was moved and not changed since."""
+        body = OwnedSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        restored = states.give_back(request.user, body.validated_data["items"])
+        return Response(GivenBackSerializer({"restored": restored}).data)
 
 
 @method_decorator(login_not_required, name="dispatch")

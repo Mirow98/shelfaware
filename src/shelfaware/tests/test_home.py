@@ -58,7 +58,10 @@ class HomeApiTests(LibraryTestCase):
         self.assertEqual(
             ids(layout["sections"]), ["month", "continue", "releases", "discover"]
         )
-        self.assertEqual(ids(layout["available"]), ["planned", "recent", "favorites"])
+        self.assertEqual(
+            ids(layout["available"]),
+            ["planned", "owned", "wanted", "recent", "favorites"],
+        )
         self.assertEqual(layout["media_types"], ["game"])
 
     def test_in_progress_then_paused_each_by_last_touched(self, _):
@@ -404,7 +407,15 @@ class LayoutTests(LibraryTestCase):
         self.assertEqual(ids(self.get()["sections"]), ["recent", "continue"])
         self.assertEqual(
             ids(self.get()["available"]),
-            ["month", "releases", "discover", "planned", "favorites"],
+            [
+                "month",
+                "releases",
+                "discover",
+                "planned",
+                "owned",
+                "wanted",
+                "favorites",
+            ],
         )
 
         self.client.delete(LAYOUT_URL)

@@ -18,7 +18,7 @@ from django.utils import timezone
 
 from app.models import Item, MediaTypes, Status
 from events.models import Event
-from shelfaware import completion
+from shelfaware import completion, states
 from shelfaware.catalogue import default_source, owned
 from shelfaware.library import KEYS, enabled_types, title_rows
 from shelfaware.models import (
@@ -64,7 +64,7 @@ MIXED = 3
 NIGHT_MINUTES = 180
 WEEKEND_MINUTES = 720
 TIMES = ("any", "night", "weekend", "weeks")
-ORIGINS = ("queue", "new")
+ORIGINS = ("queue", "held", "new")
 TASTE = 5
 RANKING = 10
 # How long "Agora não" keeps a title away.
@@ -415,16 +415,23 @@ class Planned:
         }
 
 
-def queue(user, types, dismissed, known=None):
+def queue(user, types, dismissed, known=None, *, held=False):
     """Return the planned titles that are out and were not dismissed.
 
     `known` are stored titles, for what nothing else says of a planned one.
+    With `held`, what is owned or wanted comes instead of the queue (spec 0014).
     """
     found = {}
+    shelved = states.held(user)
     for media_type in types:
         model = apps.get_model("app", media_type)
+        planned = model.objects.filter(user=user, status=Status.PLANNING.value)
         entries = (
-            model.objects.filter(user=user, status=Status.PLANNING.value)
+            (
+                planned.filter(item_id__in=shelved)
+                if held
+                else planned.exclude(item_id__in=shelved)
+            )
             .order_by("created_at", "id")
             .values_list(
                 "item_id",
@@ -640,12 +647,19 @@ def _whole(media_type, minutes, episodes):
 def options(user, origin, media=None):
     """Return everything "Decidir por mim" may draw, each with the time it takes.
 
-    `origin` is "queue", what is planned and out, or "new", what is suggested.
+    `origin` is "queue", what is planned and out, "held", what is owned or
+    wanted and out, or "new", what is suggested.
     """
     pool = Pool(user, types_of(user, media))
-    if origin == "queue":
+    if origin in ("queue", "held"):
         found = []
-        for one in queue(user, pool.types, pool.dismissed, pool.titles):
+        for one in queue(
+            user,
+            pool.types,
+            pool.dismissed,
+            pool.titles,
+            held=origin == "held",
+        ):
             data = one.card()
             stored = pool.titles.get((one.source, one.media_type, one.media_id))
             if stored:
@@ -653,6 +667,9 @@ def options(user, origin, media=None):
                 data |= {name: said[name] for name in ("year", "synopsis", "colors")}
             data |= {"total": one.total, "reason": None}
             found.append(data)
+        ours = states.of(user, [data["item_id"] for data in found])
+        for data in found:
+            data["status"] = ours.get(data["item_id"], Status.PLANNING.value)
         return found
     return [
         card(title)
@@ -740,6 +757,7 @@ def ranking(user, media_type, mode="all", genres=()):
     taste = [name for name, _ in counts.most_common(TASTE)]
     wanted = set(taste if mode == "taste" else genres if mode == "genres" else ())
     mine = owned(user, media_type, source, ids)
+    ours = states.of(user, [entry.item_id for entry in mine.values()])
 
     results = []
     for position, entry in enumerate(entries, start=1):
@@ -763,7 +781,9 @@ def ranking(user, media_type, mode="all", genres=()):
                 else None,
                 "genres": names,
                 "item_id": own.item_id if own else None,
-                "status": own.status if own else None,
+                "status": states.shown(own.status, ours.get(own.item_id))
+                if own
+                else None,
                 "score": float(own.score) if own and own.score is not None else None,
             },
         )

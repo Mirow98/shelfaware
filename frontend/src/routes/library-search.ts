@@ -4,7 +4,7 @@ import type { components } from '../api/schema'
 export type Status = components['schemas']['StatusEnum']
 export type MediaType = components['schemas']['MediaTypeEnum']
 
-export const STATUSES: Status[] = ['In progress', 'Planning', 'Completed', 'Paused', 'Dropped']
+export const STATUSES: Status[] = ['In progress', 'Planning', 'Owned', 'Wanted', 'Completed', 'Paused', 'Dropped']
 export const SORTS = ['touched', 'added', 'finished', 'score', 'title'] as const
 export const MIN_SCORES = [6, 7, 8, 9]
 

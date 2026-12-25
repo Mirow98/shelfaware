@@ -146,6 +146,49 @@ describe('library screen', () => {
   })
 })
 
+describe('sorting out the queue', () => {
+  const QUEUE = '/biblioteca?status=%5B%22Planning%22%5D'
+
+  function queue(count: number) {
+    const sent: [string, unknown][] = []
+    mockServer((path, method, _url, body) => {
+      if (path.endsWith('/me/')) return [200, ME]
+      if (path.endsWith('/tags/')) return [200, { results: [] }]
+      if (method === 'POST') sent.push([path, body ? JSON.parse(body) : null])
+      if (path.endsWith('/queue/tidy/undo/')) return [200, { restored: 2 }]
+      if (path.endsWith('/queue/tidy/')) return [200, method === 'POST' ? { items: [4, 5] } : { count }]
+      return [200, { results: [], total: 0, library_total: 0, next_offset: null, media_types: ['game'] }]
+    })
+    return sent
+  }
+
+  it('says how many games would move, moves them and brings them back', async () => {
+    const sent = queue(2)
+    await renderApp(QUEUE)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Arrumar a fila' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Arrumar a fila' })
+    expect(dialog).toHaveTextContent('2 jogos importados da Steam e nunca jogados estão na fila')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Mover 2 jogos' }))
+    expect(await screen.findByText('2 jogos foram para Adquirido.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
+
+    expect(await screen.findByText('2 jogos voltaram para a fila.')).toBeInTheDocument()
+    expect(sent).toEqual([
+      ['/api/shelfaware/v1/queue/tidy/', null],
+      ['/api/shelfaware/v1/queue/tidy/undo/', { items: [4, 5] }],
+    ])
+  })
+
+  it('offers nothing with no game to move', async () => {
+    queue(0)
+    await renderApp(QUEUE)
+
+    expect(await screen.findByText(/0 de 0|0 títulos/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Arrumar a fila' })).not.toBeInTheDocument()
+  })
+})
+
 describe('address of the library', () => {
   it('ignores what makes no sense', () => {
     expect(parseLibrarySearch({ status: ['Planning', 'nope'], min: 3, sort: 'drop', tags: 'x', q: 5 })).toEqual({

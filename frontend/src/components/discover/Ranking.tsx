@@ -16,6 +16,8 @@ import { useReplyWithNotice } from './useReplyWithNotice'
 const MODE_ICONS = { all: TrendingUp, taste: Heart, genres: LayoutGrid }
 const MARKS = {
   Planning: 'planned',
+  Owned: null,
+  Wanted: null,
   'In progress': 'watching',
   Completed: 'seen',
   Paused: 'paused',
@@ -143,17 +145,20 @@ function useOwn(title: Ranked, answers: Answers) {
   const reply = useReplyWithNotice(answers)
   const answered = answers.replies.get(keyOf(title))
   // A resposta vale antes de o ranking ser relido.
-  const status = title.status ?? (answered === 'planned' ? 'Planning' : answered === 'seen' ? 'Completed' : null)
+  const status = title.status ?? (answered === 'planned' ? 'Wanted' : answered === 'seen' ? 'Completed' : null)
   const game = title.media_type === 'game'
 
   let mark: string | null = null
   if (status) {
     const kind = MARKS[status]
-    mark = t(game && (kind === 'watching' || kind === 'seen') ? `discover.mark.${kind}Game` : `discover.mark.${kind}`)
+    // Os dois à parte da fila se chamam como o próprio status.
+    mark = kind
+      ? t(game && (kind === 'watching' || kind === 'seen') ? `discover.mark.${kind}Game` : `discover.mark.${kind}`)
+      : t(`status.${status}`, { context: title.media_type })
     if (title.score !== null) mark += ` · ★ ${formatScore(title.score, i18n.language).replace(/[.,]0$/, '')}`
   }
   const info = [title.year, title.genres[0] && genreName(title.genres[0], i18n.language)].filter(Boolean).join(' · ')
-  const want = t(game ? 'discover.wantGame' : 'discover.want')
+  const want = t('status.Wanted', { context: title.media_type })
 
   return { mark, info, want, add: () => void reply(title, { kind: 'planned' }) }
 }

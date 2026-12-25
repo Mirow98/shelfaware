@@ -67,7 +67,7 @@ export function Card({ title, line, progress }: Props) {
           <MediaIcon type={title.media_type} size={14} className="flex-none" />
           <span className="sr-only">{t(`mediaOne.${title.media_type}`)}</span>
           {/* A linha nem sempre diz o status; quando diz, o desenho dele vem junto. */}
-          {text.startsWith(t(`status.${title.status}`)) && <StatusIcon status={title.status} size={13} />}
+          {text.startsWith(t(`status.${title.status}`, { context: title.media_type })) && <StatusIcon status={title.status} size={13} />}
           <span className="min-w-0 flex-1 truncate" title={line}>
             {text}
           </span>

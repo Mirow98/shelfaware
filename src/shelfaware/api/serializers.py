@@ -6,6 +6,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from app.models import Status
+from shelfaware import states
 from shelfaware.catalogue import default_source
 from shelfaware.completion import COLLECTION, EXPANSION, NEXT, SEQUEL
 from shelfaware.details import EXTRAS
@@ -53,7 +54,7 @@ class LibraryQuerySerializer(serializers.Serializer):
     sort = serializers.ChoiceField(choices=SORTS, default="touched")
     q = serializers.CharField(required=False, allow_blank=True, max_length=200)
     status = serializers.ListField(
-        child=serializers.ChoiceField(choices=Status.values),
+        child=serializers.ChoiceField(choices=states.SHOWN),
         required=False,
     )
     min_score = serializers.FloatField(required=False, min_value=0, max_value=10)
@@ -92,7 +93,7 @@ class TitleSerializer(serializers.Serializer):
     media_id = serializers.CharField()
     title = serializers.CharField()
     image = serializers.URLField(allow_null=True)
-    status = serializers.ChoiceField(choices=Status.values)
+    status = serializers.ChoiceField(choices=states.SHOWN)
     score = serializers.FloatField(allow_null=True)
     progress = serializers.IntegerField()
     finished_at = serializers.DateTimeField(allow_null=True)
@@ -299,7 +300,7 @@ class CalendarReleaseSerializer(serializers.Serializer):
         help_text="A released episode that can be recorded from the calendar.",
     )
     status = serializers.ChoiceField(
-        choices=Status.values,
+        choices=states.SHOWN,
         allow_null=True,
         help_text="With `can_mark`: the title's status before marking.",
     )
@@ -402,7 +403,7 @@ class ReleasesSerializer(serializers.Serializer):
 class TitleChangeSerializer(serializers.Serializer):
     """What can be changed on a title; only the fields sent are touched."""
 
-    status = serializers.ChoiceField(choices=Status.values, required=False)
+    status = serializers.ChoiceField(choices=states.SHOWN, required=False)
     score = serializers.FloatField(
         required=False,
         allow_null=True,
@@ -495,7 +496,7 @@ class SearchResultSerializer(serializers.Serializer):
     image = serializers.URLField(allow_null=True)
     item_id = serializers.IntegerField(allow_null=True)
     status = serializers.ChoiceField(
-        choices=Status.values,
+        choices=states.SHOWN,
         allow_null=True,
         help_text="Set when the title is already in the library.",
     )
@@ -517,7 +518,7 @@ class AddSerializer(serializers.Serializer):
     source = serializers.CharField(max_length=20)
     # The id goes into the provider's address: letters and digits only.
     media_id = serializers.RegexField(r"^[A-Za-z0-9]+\Z", max_length=40)
-    status = serializers.ChoiceField(choices=Status.values, default=Status.PLANNING)
+    status = serializers.ChoiceField(choices=states.SHOWN, default=Status.PLANNING)
     score = serializers.IntegerField(
         min_value=1,
         max_value=10,
@@ -578,7 +579,7 @@ class ViewingSerializer(serializers.Serializer):
     """One entry of a title: one viewing or playthrough."""
 
     id = serializers.IntegerField()
-    status = serializers.ChoiceField(choices=Status.values)
+    status = serializers.ChoiceField(choices=states.SHOWN)
     score = serializers.FloatField(allow_null=True)
     progress = serializers.IntegerField()
     start_date = serializers.DateTimeField(allow_null=True)
@@ -630,7 +631,7 @@ class TitleCardSerializer(serializers.Serializer):
     title = serializers.CharField()
     image = serializers.URLField(allow_null=True)
     item_id = serializers.IntegerField(allow_null=True)
-    status = serializers.ChoiceField(choices=Status.values, allow_null=True)
+    status = serializers.ChoiceField(choices=states.SHOWN, allow_null=True)
     progress = serializers.IntegerField(allow_null=True)
     finished_at = serializers.DateTimeField(allow_null=True)
     release_date = serializers.CharField(allow_null=True)
@@ -1015,7 +1016,7 @@ class ScoreTitlesSerializer(serializers.Serializer):
 class StatusCountSerializer(serializers.Serializer):
     """How many titles are in a status."""
 
-    status = serializers.ChoiceField(choices=Status.values)
+    status = serializers.ChoiceField(choices=states.SHOWN)
     count = serializers.IntegerField()
 
 
@@ -1130,6 +1131,11 @@ class PickedSerializer(SuggestionSerializer):
         help_text="Minutes all of it takes.",
     )
     reason = SuggestionReasonSerializer(allow_null=True)
+    status = serializers.ChoiceField(
+        choices=states.SHOWN,
+        required=False,
+        help_text="Of a title of the library: the one starting it replaces.",
+    )
 
 
 class PickQuerySerializer(serializers.Serializer):
@@ -1232,7 +1238,7 @@ class RankedSerializer(serializers.Serializer):
     year = serializers.IntegerField(allow_null=True)
     genres = serializers.ListField(child=serializers.CharField())
     item_id = serializers.IntegerField(allow_null=True)
-    status = serializers.ChoiceField(choices=Status.values, allow_null=True)
+    status = serializers.ChoiceField(choices=states.SHOWN, allow_null=True)
     score = serializers.FloatField(allow_null=True)
 
 
@@ -1243,3 +1249,21 @@ class RankingSerializer(serializers.Serializer):
     genres = serializers.ListField(child=serializers.CharField())
     taste = serializers.ListField(child=serializers.CharField())
     results = RankedSerializer(many=True)
+
+
+class UnplayedSerializer(serializers.Serializer):
+    """The imported games never played that are still in the queue."""
+
+    count = serializers.IntegerField()
+
+
+class OwnedSerializer(serializers.Serializer):
+    """Titles moved from the queue to owned, to be moved back."""
+
+    items = serializers.ListField(child=serializers.IntegerField(), max_length=20_000)
+
+
+class GivenBackSerializer(serializers.Serializer):
+    """How many went back to the queue."""
+
+    restored = serializers.IntegerField()

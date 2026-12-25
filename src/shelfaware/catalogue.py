@@ -6,6 +6,7 @@ from django.conf import settings
 from app import config
 from app.providers import services
 from app.templatetags.app_tags import media_url
+from shelfaware import states
 
 
 def default_source(media_type):
@@ -35,6 +36,7 @@ def search(user, media_type, query, page=1):
 
     results = data.get("results") or []
     mine = owned(user, media_type, source, [str(one["media_id"]) for one in results])
+    ours = states.of(user, [entry.item_id for entry in mine.values()])
     found = []
     for one in results:
         entry = mine.get(str(one["media_id"]))
@@ -47,7 +49,9 @@ def search(user, media_type, query, page=1):
                 "title": one["title"],
                 "image": image if image and image != settings.IMG_NONE else None,
                 "item_id": entry.item_id if entry else None,
-                "status": entry.status if entry else None,
+                "status": states.shown(entry.status, ours.get(entry.item_id))
+                if entry
+                else None,
                 "yamtrack_url": media_url(
                     {
                         "media_type": media_type,

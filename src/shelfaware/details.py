@@ -25,7 +25,7 @@ from app.models import (
     Status,
 )
 from app.providers import services, tmdb
-from shelfaware import igdb_series
+from shelfaware import igdb_series, states
 from shelfaware.actions import season_in_progress
 from shelfaware.activity import sessions
 from shelfaware.catalogue import default_source, owned
@@ -104,6 +104,15 @@ def _viewing(media):
         "end_date": media.end_date,
         "notes": media.notes,
     }
+
+
+def _viewings(user, entries):
+    """Describe the entries, the latest first: that one shows the title's status."""
+    viewings = [_viewing(entry) for entry in entries]
+    if viewings:
+        state = states.of(user, [entries[0].item_id]).get(entries[0].item_id)
+        viewings[0]["status"] = states.shown(entries[0].status, state)
+    return viewings
 
 
 def _earliest(dates):
@@ -191,7 +200,7 @@ def title_data(user, media_type, source, media_id):
     return {
         "track_time": settings.TRACK_TIME,
         "title": describe(user, entries[:1])[0] if entries else None,
-        "viewings": [_viewing(entry) for entry in entries],
+        "viewings": _viewings(user, entries),
         "numbers": _numbers(media_type, entries) if entries else None,
     }
 
@@ -211,6 +220,10 @@ def _cards(user, related):
         key: owned(user, key[0], key[1], media_ids) for key, media_ids in ids.items()
     }
 
+    ours = states.of(
+        user,
+        [entry.item_id for found in mine.values() for entry in found.values()],
+    )
     cards = []
     for one in related:
         entry = mine[one["media_type"], one["source"]].get(str(one["media_id"]))
@@ -224,7 +237,9 @@ def _cards(user, related):
                 "title": one["title"],
                 "image": _image(one.get("image")),
                 "item_id": entry.item_id if entry else None,
-                "status": entry.status if entry else None,
+                "status": states.shown(entry.status, ours.get(entry.item_id))
+                if entry
+                else None,
                 "progress": entry.progress if plain else None,
                 "finished_at": entry.end_date if plain else None,
                 "release_date": one.get("release_date"),

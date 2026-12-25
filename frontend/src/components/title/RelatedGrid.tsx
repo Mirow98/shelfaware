@@ -67,13 +67,13 @@ export function RelatedCard({ item, number, current, coverHeight }: CardProps) {
         {!item.status && (
           <button
             type="button"
-            aria-label={t('title.queueOf', { title: item.title })}
+            aria-label={`${t('status.Wanted', { context: item.media_type })}: ${item.title}`}
             aria-disabled={add.isPending}
-            onClick={() => !add.isPending && add.mutate({ result: item, status: 'Planning' })}
+            onClick={() => !add.isPending && add.mutate({ result: item, status: 'Wanted' })}
             className="flex h-11 items-center justify-center gap-2 self-start rounded-lg bg-control px-3 text-sm font-semibold hover:bg-selected"
           >
             <Plus size={16} aria-hidden="true" />
-            {t(add.isPending ? 'card.saving' : 'title.queue')}
+            {add.isPending ? t('card.saving') : t('status.Wanted', { context: item.media_type })}
           </button>
         )}
       </div>
@@ -89,7 +89,7 @@ function CardStatus({ item }: { item: Related }) {
   if (!status && !released) return null
 
   const parts = [
-    status && t(`status.${status}`),
+    status && t(`status.${status}`, { context: item.media_type }),
     item.media_type === 'game' && item.progress ? formatMinutes(item.progress, t) : null,
     status === 'Completed' && item.finished_at ? formatDay(item.finished_at, i18n.language) : null,
     released && t('title.outOn', { date: released }),

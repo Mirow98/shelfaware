@@ -3,7 +3,7 @@ import type { ContinueTitle } from '../../app/home'
 
 /** O que o card diz: o que vem a seguir ou, sem saber, até onde se foi. */
 export function continueLine(title: ContinueTitle, t: TFunction): string {
-  const status = t(`status.${title.status}`)
+  const status = t(`status.${title.status}`, { context: title.media_type })
   const what = stepText(title, t)
   if (title.status !== 'Paused') return what ?? status
   return what ? t('home.paused', { status, what }) : status

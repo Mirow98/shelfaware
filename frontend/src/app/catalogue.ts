@@ -83,7 +83,7 @@ export function useAdd() {
       mark(result, title.id, title.status)
       refresh()
       if (entry_id === null) return notify(t('online.alreadyThere', { title: title.title }))
-      notify(t('online.added', { title: title.title, status: t(`status.${title.status}`) }), {
+      notify(t('online.added', { title: title.title, status: t(`status.${title.status}`, { context: title.media_type }) }), {
         label: t('common.undo'),
         run: () => void undo(result, entry_id),
       })

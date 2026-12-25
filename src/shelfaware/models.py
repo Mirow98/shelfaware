@@ -196,6 +196,39 @@ class PlayedPlatform(models.Model):
         return f"{self.name}: {self.item}"
 
 
+class TitleState(models.Model):
+    """Which planned title is not in the queue, and why (see `states`)."""
+
+    class State(models.TextChoices):
+        """The statuses of our own."""
+
+        OWNED = "Owned"
+        WANTED = "Wanted"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    item = models.ForeignKey(
+        "app.Item",
+        on_delete=models.CASCADE,
+        related_name="shelfaware_states",
+    )
+    state = models.CharField(max_length=10, choices=State)
+    since = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        """A title has one status."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "item"],
+                name="shelfaware_title_state_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return the status and the title."""
+        return f"{self.state}: {self.item}"
+
+
 class SyncBatch(models.Model):
     """One arrival of viewings from a streaming service: a file or a sync."""
 

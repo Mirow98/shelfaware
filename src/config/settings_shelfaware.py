@@ -68,6 +68,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "Fill suggestions",
         "schedule": 60 * 5,
     },
+    "shelfaware_title_statuses": {
+        "task": "Tidy title statuses",
+        "schedule": 60 * 5,
+    },
     "shelfaware_streaming": {
         "task": "Resume streaming imports",
         "schedule": 60 * 5,

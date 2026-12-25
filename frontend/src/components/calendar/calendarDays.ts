@@ -39,7 +39,7 @@ export function marksOf({ done, releases }: Content): Mark[] {
 export type DiaryDay = Content & { date: string; added: number[] }
 
 /**
- * Os dias do diário, do mais novo ao mais antigo. O que entrou em "Quero ver"
+ * Os dias do diário, do mais novo ao mais antigo. O que entrou na fila
  * não é consumo nem lançamento: só aparece em "Tudo".
  */
 export function diaryDays(days: CalendarDay[], show: Show | undefined): DiaryDay[] {

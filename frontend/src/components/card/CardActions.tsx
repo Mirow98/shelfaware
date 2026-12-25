@@ -1,7 +1,7 @@
 import { Ellipsis, Heart, Star } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useRefreshLibrary, useTitleChange } from '../../app/changes'
+import { useRefreshLibrary, useStatusUndo, useTitleChange } from '../../app/changes'
 import { useNotify, type NoticeAction } from '../../app/notify'
 import { useQuickAction } from '../../app/record'
 import { useScore } from '../../app/score'
@@ -28,6 +28,7 @@ export function CardActions({ title }: { title: Title }) {
   const { t } = useTranslation()
   const notify = useNotify()
   const change = useTitleChange()
+  const statusUndo = useStatusUndo()
   const quick = useQuickAction()
   const refresh = useRefreshLibrary()
   const [scoring, setScoring] = useState(false)
@@ -76,12 +77,12 @@ export function CardActions({ title }: { title: Title }) {
 
   /** Gravação feita no painel: a lista só se refaz quando ele fecha, senão um
       filtro ligado poderia sumir com o card e com o painel junto. */
-  const saveFromPanel = (patch: Change, message?: string, action?: NoticeAction) => {
+  const saveFromPanel = (patch: Change, message?: string, action?: NoticeAction): void => {
     changed.current = true
     // Pela promessa, o "Desfazer" também vale depois de o card sair de cena.
     change.mutateAsync({ title, change: patch }).then(
       () => {
-        if (message) notify(message, action)
+        if (message) notify(message, action ?? statusUndo(title, patch, (back) => saveFromPanel(back, message)))
         // Resposta que chegou depois de fechar.
         if (!isOpen.current) refresh()
       },

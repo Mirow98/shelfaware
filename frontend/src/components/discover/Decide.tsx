@@ -13,11 +13,12 @@ import { genreName } from '../dashboard/genreNames'
 import { Poster } from '../Poster'
 import { Chip } from '../ui/chip'
 import { DialogPanel, DialogRoot } from '../ui/dialog'
+import type { Status } from '../../routes/library-search'
 import { durationText, reasonText } from './text'
 
 const SPANS = ['night', 'weekend', 'weeks'] as const
 const TIMES = [...SPANS, 'any'] as const
-const ORIGINS = ['queue', 'new'] as const
+const ORIGINS = ['queue', 'held', 'new'] as const
 type Span = (typeof SPANS)[number]
 
 const MAIN = 'flex h-11 items-center gap-2 rounded-full bg-ink px-5 text-sm font-bold text-sidebar hover:opacity-90 disabled:opacity-40'
@@ -197,6 +198,15 @@ function Drawing({ start, media }: { start: Span | null; media: string }) {
         <p aria-live="polite" className="min-w-0 text-sm text-soft">
           {count === undefined ? '' : count ? t('discover.decide.count', { count }) : t('discover.decide.none')}
         </p>
+        {count === 0 && answers.origin === 'queue' && (
+          <button
+            type="button"
+            onClick={() => change({ origin: 'held', genre: undefined })}
+            className="h-11 rounded-full bg-control px-4 text-sm font-semibold hover:bg-selected"
+          >
+            {t('discover.decide.lookHeld')}
+          </button>
+        )}
         <button type="button" disabled={!count || drawing} onClick={() => void draw([])} className={MAIN}>
           <Dices size={17} aria-hidden="true" />
           {t('discover.decide.choose')}
@@ -219,7 +229,7 @@ function Question({ label, scroll, children }: { label: string; scroll?: boolean
   )
 }
 
-type ResultProps = { pick: Picked; origin: 'queue' | 'new'; busy: boolean; onAgain: () => void; onChange: () => void }
+type ResultProps = { pick: Picked; origin: (typeof ORIGINS)[number]; busy: boolean; onAgain: () => void; onChange: () => void }
 
 function Result({ pick, origin, busy, onAgain, onChange }: ResultProps) {
   const { t, i18n } = useTranslation()
@@ -242,7 +252,7 @@ function Result({ pick, origin, busy, onAgain, onChange }: ResultProps) {
     }
   }
 
-  const status = async (item: number, value: 'In progress' | 'Planning') => {
+  const status = async (item: number, value: Status) => {
     unwrap(
       await api.PATCH('/api/shelfaware/v1/items/{item_id}/', {
         params: { path: { item_id: item } },
@@ -257,7 +267,8 @@ function Result({ pick, origin, busy, onAgain, onChange }: ResultProps) {
       const queued = pick.item_id
       if (queued !== null) {
         await status(queued, 'In progress')
-        setStarted({ undo: () => status(queued, 'Planning') })
+        // Volta ao que era: na fila, adquirido ou desejado.
+        setStarted({ undo: () => status(queued, pick.status ?? 'Planning') })
         return
       }
       const { entry_id } = unwrap(
@@ -300,7 +311,11 @@ function Result({ pick, origin, busy, onAgain, onChange }: ResultProps) {
       </CoverLink>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <p className="text-sm text-soft">
-          {origin === 'queue' || !pick.reason ? t('discover.decide.fromQueue') : reasonText(pick.reason, t, i18n.language)}
+          {origin === 'held'
+            ? t('discover.decide.fromHeld')
+            : origin === 'queue' || !pick.reason
+              ? t('discover.decide.fromQueue')
+              : reasonText(pick.reason, t, i18n.language)}
         </p>
         <h3 aria-live="polite" className="text-2xl leading-7 font-extrabold break-words sm:text-4xl sm:leading-10">
           {pick.title}

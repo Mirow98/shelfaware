@@ -6,6 +6,7 @@ import { useDelayed } from '../app/useDelayed'
 import { yamtrackUrl } from '../app/yamtrack'
 import { activeFilters, SORTS, type LibrarySearch } from '../routes/library-search'
 import { Card } from './Card'
+import { TidyQueue } from './TidyQueue'
 import { FilterPanel } from './FilterPanel'
 import { ShelfGrid } from './shelf/ShelfGrid'
 import { Notice } from './states'
@@ -60,6 +61,7 @@ export function LibraryShelves({ media, search, update, onClear, field }: Props)
       {open && (
         <FilterPanel
           id={panel}
+          media={media}
           search={search}
           // Uma tag que veio no endereço aparece mesmo que já não exista, para poder desligar.
           tags={[...new Set([...(tags.data ?? []), ...(search.tags ?? [])])]}
@@ -74,6 +76,10 @@ export function LibraryShelves({ media, search, update, onClear, field }: Props)
               ? t('library.countOf', { total: first.total, all: first.library_total })
               : t('library.count', { count: first.total }))}
         </p>
+        {/* Só os jogos se arrumam assim: com outra mídia no topo não há o que oferecer. */}
+        {(media === 'all' || media === 'game') && search.status?.join() === 'Planning' && (
+          <TidyQueue className={`${BUTTON} bg-control hover:bg-selected`} />
+        )}
         {narrowed && (
           <button type="button" onClick={onClear} className={`${BUTTON} text-soft hover:bg-control`}>
             <X size={16} aria-hidden="true" />

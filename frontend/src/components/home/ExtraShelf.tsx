@@ -11,12 +11,16 @@ import { useSectionMedia } from './useSectionMedia'
 
 const MORE: Record<string, LibrarySearch> = {
   planned: { status: ['Planning'], sort: 'added' },
+  owned: { status: ['Owned'], sort: 'added' },
+  wanted: { status: ['Wanted'], sort: 'added' },
   recent: { sort: 'finished' },
   favorites: { fav: true, sort: 'score' },
 }
 
 const EMPTY = {
   planned: 'home.nothingPlanned',
+  owned: 'home.nothingOwned',
+  wanted: 'home.nothingWanted',
   recent: 'home.nothingRecent',
   favorites: 'home.nothingFavorite',
   list: 'home.nothingListed',
@@ -41,7 +45,7 @@ function dayName(moment: string, language: string): string {
 
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
-/** "Quero ver", "Vistos recentemente", "Favoritos" ou uma lista. */
+/** "Na fila", "Adquiridos", "Desejados", "Vistos recentemente", "Favoritos" ou uma lista. */
 export function ExtraShelf({ section, types }: { section: Section; types: string[] }) {
   const { t, i18n } = useTranslation()
   const { media, menu, menuColumn } = useSectionMedia(types)
@@ -52,7 +56,7 @@ export function ExtraShelf({ section, types }: { section: Section; types: string
   const Icon = info.icon
 
   const line = (title: Title) => {
-    if (kind === 'planned') return t('home.since', { date: dayName(title.added_at, i18n.language) })
+    if (kind === 'planned' || kind === 'owned' || kind === 'wanted') return t('home.since', { date: dayName(title.added_at, i18n.language) })
     if (kind === 'recent' && title.finished_at) return capitalized(dayName(title.finished_at, i18n.language))
   }
   const more = data && data.total > data.results.length

@@ -378,12 +378,14 @@ paths:
         schema:
           enum:
           - queue
+          - held
           - new
           type: string
           default: queue
           minLength: 1
         description: |-
           * `queue` - queue
+          * `held` - held
           * `new` - new
       - in: query
         name: seen
@@ -1185,6 +1187,8 @@ paths:
             - Planning
             - Paused
             - Dropped
+            - Owned
+            - Wanted
             type: string
             description: |-
               * `Completed` - Completed
@@ -1192,6 +1196,8 @@ paths:
               * `Planning` - Planning
               * `Paused` - Paused
               * `Dropped` - Dropped
+              * `Owned` - Owned
+              * `Wanted` - Wanted
       - in: query
         name: tag
         schema:
@@ -1258,6 +1264,65 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Me'
+          description: ''
+  /api/shelfaware/v1/queue/tidy/:
+    get:
+      operationId: queue_tidy_retrieve
+      description: Return how many imported games never played are in the queue.
+      tags:
+      - queue
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Unplayed'
+          description: ''
+    post:
+      operationId: queue_tidy_create
+      description: Move them all to owned.
+      tags:
+      - queue
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Owned'
+          description: ''
+  /api/shelfaware/v1/queue/tidy/undo/:
+    post:
+      operationId: queue_tidy_undo_create
+      description: Put back in the queue what was moved and not changed since.
+      tags:
+      - queue
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Owned'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Owned'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Owned'
+        required: true
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GivenBack'
           description: ''
   /api/shelfaware/v1/search/:
     get:
@@ -2196,6 +2261,8 @@ components:
             * `Planning` - Planning
             * `Paused` - Paused
             * `Dropped` - Dropped
+            * `Owned` - Owned
+            * `Wanted` - Wanted
           oneOf:
           - $ref: '#/components/schemas/StatusEnum'
           - $ref: '#/components/schemas/NullEnum'
@@ -3058,6 +3125,14 @@ components:
       required:
       - count
       - name
+    GivenBack:
+      type: object
+      description: How many went back to the queue.
+      properties:
+        restored:
+          type: integer
+      required:
+      - restored
     Habit:
       type: object
       description: The days of one year.
@@ -3606,6 +3681,17 @@ components:
       required:
       - number
       - viewings
+    Owned:
+      type: object
+      description: Titles moved from the queue to owned, to be moved back.
+      properties:
+        items:
+          type: array
+          items:
+            type: integer
+          maxItems: 20000
+      required:
+      - items
     Pair:
       type: object
       description: A code typed or passed to the extension.
@@ -3830,6 +3916,19 @@ components:
           allOf:
           - $ref: '#/components/schemas/SuggestionReason'
           nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          description: |-
+            Of a title of the library: the one starting it replaces.
+
+            * `Completed` - Completed
+            * `In progress` - In progress
+            * `Planning` - Planning
+            * `Paused` - Paused
+            * `Dropped` - Dropped
+            * `Owned` - Owned
+            * `Wanted` - Wanted
       required:
       - added_at
       - colors
@@ -4251,6 +4350,8 @@ components:
             * `Planning` - Planning
             * `Paused` - Paused
             * `Dropped` - Dropped
+            * `Owned` - Owned
+            * `Wanted` - Wanted
           oneOf:
           - $ref: '#/components/schemas/StatusEnum'
           - $ref: '#/components/schemas/NullEnum'
@@ -4450,6 +4551,8 @@ components:
       - Planning
       - Paused
       - Dropped
+      - Owned
+      - Wanted
       type: string
       description: |-
         * `Completed` - Completed
@@ -4457,6 +4560,8 @@ components:
         * `Planning` - Planning
         * `Paused` - Paused
         * `Dropped` - Dropped
+        * `Owned` - Owned
+        * `Wanted` - Wanted
     Stopped:
       type: object
       description: Where the syncs of this browser stopped.
@@ -5088,6 +5193,14 @@ components:
           description: Later edits left as they are.
       required:
       - kept
+    Unplayed:
+      type: object
+      description: The imported games never played that are still in the queue.
+      properties:
+        count:
+          type: integer
+      required:
+      - count
     UpNext:
       type: object
       description: The episode the quick action would record.

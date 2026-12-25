@@ -8,12 +8,14 @@ import { StatusIcon } from './title/StatusIcon'
 
 type Props = {
   id: string
+  /** A mídia do topo: dá nome aos status; em "Todas" o nome é geral. */
+  media: string
   search: LibrarySearch
   tags: string[]
   onChange: (change: Partial<LibrarySearch>) => void
 }
 
-export function FilterPanel({ id, search, tags, onChange }: Props) {
+export function FilterPanel({ id, media, search, tags, onChange }: Props) {
   const { t } = useTranslation()
 
   const toggle = <T,>(current: T[] | undefined, value: T): T[] | undefined => {
@@ -45,7 +47,7 @@ export function FilterPanel({ id, search, tags, onChange }: Props) {
             onClick={() => onChange({ status: toggle(search.status, status) })}
           >
             <StatusIcon status={status} size={15} />
-            {t(`status.${status}`)}
+            {t(`status.${status}`, { context: media })}
           </Chip>
         ))}
       </Group>

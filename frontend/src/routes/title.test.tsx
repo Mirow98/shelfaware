@@ -206,6 +206,22 @@ describe('title page', () => {
     expect(sent).toEqual([['PATCH', '/api/shelfaware/v1/items/5/', { status: 'Completed' }]])
   })
 
+  it('offers the two statuses beside the queue, named by the media, and undoes', async () => {
+    const { sent } = server()
+    await renderApp(PATH)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Status: Em andamento' }))
+    const names = (await screen.findAllByRole('menuitemradio')).map((item) => item.textContent)
+    expect(names).toEqual(['Em andamento', 'Na fila', 'Adquirido', 'Quero assistir', 'Concluído', 'Pausado', 'Abandonado'])
+    await userEvent.click(screen.getByRole('menuitemradio', { name: 'Adquirido' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Desfazer' }))
+
+    expect(sent).toEqual([
+      ['PATCH', '/api/shelfaware/v1/items/5/', { status: 'Owned' }],
+      ['PATCH', '/api/shelfaware/v1/items/5/', { status: 'In progress' }],
+    ])
+  })
+
   it('records an episode without a date in one press', async () => {
     const { sent } = server()
     await renderApp(PATH)
@@ -440,12 +456,12 @@ describe('title page', () => {
 
     expect(await screen.findByText('Só a história')).toBeInTheDocument()
     expect(screen.queryByText('Completar tudo')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Pôr na fila: Abissal: Fundo' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Quero jogar: Abissal: Fundo' }))
 
     expect(sent[0]).toEqual([
       'POST',
       '/api/shelfaware/v1/library/',
-      { media_type: 'game', source: 'igdb', media_id: '2', status: 'Planning' },
+      { media_type: 'game', source: 'igdb', media_id: '2', status: 'Wanted' },
     ])
   })
 

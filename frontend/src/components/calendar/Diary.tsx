@@ -8,7 +8,7 @@ import { dayMinutes, type DiaryDay } from './calendarDays'
 import { longDay } from './calendarText'
 import { DoneRow, List, ReleaseRow, Row } from './DayPanel'
 
-// Com mais que isto, o que entrou em "Quero ver" num dia vira uma linha só.
+// Com mais que isto, o que entrou na fila num dia vira uma linha só.
 const ADDED = 5
 
 type Props = { days: DiaryDay[]; today: string; titles: Map<number, CalendarTitle> }
@@ -77,7 +77,7 @@ function Day({ day, today, titles }: { day: DiaryDay; today: string; titles: Map
   )
 }
 
-/** Uma linha que abre os títulos que entraram em "Quero ver". */
+/** Uma linha que abre os títulos que entraram na fila. */
 function Added({ items, titles }: { items: number[]; titles: Map<number, CalendarTitle> }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)

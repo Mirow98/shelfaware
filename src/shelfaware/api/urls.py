@@ -123,6 +123,16 @@ urlpatterns = [
         views.DismissedView.as_view(),
         name="shelfaware_api_dismissed",
     ),
+    path(
+        "queue/tidy/",
+        views.TidyQueueView.as_view(),
+        name="shelfaware_api_tidy_queue",
+    ),
+    path(
+        "queue/tidy/undo/",
+        views.TidyUndoView.as_view(),
+        name="shelfaware_api_tidy_undo",
+    ),
     path("search/", views.SearchView.as_view(), name="shelfaware_api_search"),
     path("tags/", views.TagListView.as_view(), name="shelfaware_api_tags"),
     path("csrf/", views.CsrfView.as_view(), name="shelfaware_api_csrf"),

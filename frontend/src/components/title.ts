@@ -28,5 +28,5 @@ export function detailText(title: Title, t: TFunction): string {
     if (media_type === 'anime') return t('card.episode', { n: progress })
     if (media_type === 'tv') return t('card.watched', { n: progress })
   }
-  return t(`status.${status}`)
+  return t(`status.${status}`, { context: title.media_type })
 }

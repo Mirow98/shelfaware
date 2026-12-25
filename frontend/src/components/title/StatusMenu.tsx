@@ -41,12 +41,12 @@ export function StatusMenu({ title, saving, onChange }: Props) {
       <MenuRoot>
         <MenuTrigger
           ref={trigger}
-          aria-label={`${t('card.status')}: ${t(`status.${title.status}`)}`}
+          aria-label={`${t('card.status')}: ${t(`status.${title.status}`, { context: title.media_type })}`}
           aria-busy={saving}
           className="flex h-12 w-full items-center gap-3 rounded-lg bg-white/10 px-4 font-semibold hover:bg-white/15"
         >
           <Icon size={18} aria-hidden="true" />
-          <span className="flex-1 text-left">{saving ? t('card.saving') : t(`status.${title.status}`)}</span>
+          <span className="flex-1 text-left">{saving ? t('card.saving') : t(`status.${title.status}`, { context: title.media_type })}</span>
           <ChevronDown size={16} aria-hidden="true" />
         </MenuTrigger>
         <MenuContent>
@@ -54,7 +54,7 @@ export function StatusMenu({ title, saving, onChange }: Props) {
             {STATUSES.map((status) => (
               <MenuRadioItem key={status} value={status}>
                 <StatusIcon status={status} />
-                {t(`status.${status}`)}
+                {t(`status.${status}`, { context: title.media_type })}
               </MenuRadioItem>
             ))}
           </MenuRadioGroup>

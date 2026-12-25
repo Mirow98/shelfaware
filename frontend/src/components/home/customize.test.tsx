@@ -160,14 +160,14 @@ describe('customising home', () => {
 
     expect(await screen.findByText('O Início está sem seções.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Adicionar seção' }))
-    expect(inPanel().getByRole('button', { name: 'Adicionar Quero ver' })).toBeInTheDocument()
+    expect(inPanel().getByRole('button', { name: 'Adicionar Na fila' })).toBeInTheDocument()
   })
 
   it('fills the extra shelves from the library', async () => {
     const { calls } = server({ start: ['planned', 'list:3'] })
     await renderApp('/')
 
-    const planned = await screen.findByRole('region', { name: 'Quero ver' })
+    const planned = await screen.findByRole('region', { name: 'Na fila' })
     await waitFor(() => expect(planned).toHaveTextContent('Desde 3 de dez.'))
     const list = screen.getByRole('region', { name: 'Lista: Fim de semana' })
     expect(within(list).getByRole('link', { name: '2 itens da lista não aparecem aqui' })).toHaveAttribute(

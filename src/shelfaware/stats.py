@@ -14,7 +14,7 @@ from django.apps import apps
 from django.utils import timezone
 
 from app.models import MediaTypes, Status
-from shelfaware import activity, agenda
+from shelfaware import activity, agenda, states
 from shelfaware.home import TIMED_TYPES, minutes_of
 from shelfaware.library import LIBRARY_TYPES, enabled_types, title_rows
 from shelfaware.models import ItemDuration, ItemInfo
@@ -29,6 +29,8 @@ STATUS_ORDER = (
     Status.COMPLETED.value,
     Status.IN_PROGRESS.value,
     Status.PLANNING.value,
+    states.OWNED,
+    states.WANTED,
     Status.PAUSED.value,
     Status.DROPPED.value,
 )

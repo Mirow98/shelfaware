@@ -140,11 +140,11 @@ describe('featured suggestion', () => {
     const user = userEvent.setup()
     await renderApp('/app/descobrir')
 
-    await user.click(await screen.findByRole('button', { name: 'Quero ver' }))
+    await user.click(await screen.findByRole('button', { name: 'Quero assistir' }))
     expect(await heading()).toHaveTextContent('Linha 9')
-    expect(sent[0].body).toEqual({ media_type: 'movie', source: 'tmdb', media_id: '1', status: 'Planning' })
+    expect(sent[0].body).toEqual({ media_type: 'movie', source: 'tmdb', media_id: '1', status: 'Wanted' })
     const card = await spotlight()
-    expect(within(card).getByText('foi para a sua fila')).toBeInTheDocument()
+    expect(within(card).getByText('guardado para depois')).toBeInTheDocument()
 
     await user.click(within(card).getByRole('button', { name: 'Desfazer' }))
     await waitFor(() => expect(calls).toContain('DELETE /api/shelfaware/v1/entries/movie/5/'))
@@ -223,9 +223,9 @@ describe('featured suggestion', () => {
     const user = userEvent.setup()
     await renderApp('/app/descobrir')
 
-    await user.click(await screen.findByRole('button', { name: 'Quero ver' }))
+    await user.click(await screen.findByRole('button', { name: 'Quero assistir' }))
     await waitFor(async () => expect(await heading()).toHaveTextContent('Porto Alto'))
-    expect(within(await spotlight()).queryByText('foi para a sua fila')).not.toBeInTheDocument()
+    expect(within(await spotlight()).queryByText('guardado para depois')).not.toBeInTheDocument()
   })
 })
 
@@ -282,7 +282,7 @@ describe('undo after changing the media', () => {
     await user.click(screen.getByRole('menuitemradio', { name: 'Filmes' }))
     await waitFor(async () => expect(await heading()).toHaveTextContent('Porto Alto'))
 
-    await user.click(screen.getByRole('button', { name: 'Quero ver' }))
+    await user.click(screen.getByRole('button', { name: 'Quero assistir' }))
     await user.click(within(await spotlight()).getByRole('button', { name: 'Desfazer' }))
 
     await waitFor(async () => expect(await heading()).toHaveTextContent('Porto Alto'))
@@ -325,7 +325,7 @@ describe('shelves', () => {
 
     const list = await screen.findByRole('list', { name: 'Da sua fila: cabem numa noite' })
     expect(within(list).getByRole('button', { name: 'Nunca sugerir da fila: Maré' })).toBeInTheDocument()
-    expect(within(list).queryByRole('button', { name: 'Quero ver: Maré' })).not.toBeInTheDocument()
+    expect(within(list).queryByRole('button', { name: 'Quero assistir: Maré' })).not.toBeInTheDocument()
     expect(within(list).getByText('1 h 48 min')).toBeInTheDocument()
   })
 
@@ -358,11 +358,11 @@ describe('ranking', () => {
     const panel = await screen.findByRole('region', { name: /Em alta no mundo/ })
     expect(await within(panel).findByText('Visto · ★ 9')).toBeInTheDocument()
     expect(within(panel).getByText('Na sua fila')).toBeInTheDocument()
-    expect(within(panel).queryByRole('button', { name: 'Quero ver: Segundo' })).not.toBeInTheDocument()
+    expect(within(panel).queryByRole('button', { name: 'Quero assistir: Segundo' })).not.toBeInTheDocument()
 
-    await user.click(within(panel).getByRole('button', { name: 'Quero ver: Quarto' }))
-    expect(sent[0].body).toMatchObject({ media_id: '104', status: 'Planning' })
-    expect(within(panel).queryByRole('button', { name: 'Quero ver: Quarto' })).not.toBeInTheDocument()
+    await user.click(within(panel).getByRole('button', { name: 'Quero assistir: Quarto' }))
+    expect(sent[0].body).toMatchObject({ media_id: '104', status: 'Wanted' })
+    expect(within(panel).queryByRole('button', { name: 'Quero assistir: Quarto' })).not.toBeInTheDocument()
   })
 
   it('filters by taste and by the chosen genres', async () => {

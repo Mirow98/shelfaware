@@ -78,7 +78,7 @@ export function LibraryPanel({ media }: { media: string }) {
                           className="inline-flex min-h-6 items-center gap-1.5 whitespace-nowrap underline-offset-4 hover:underline"
                         >
                           <Icon size={14} aria-hidden="true" className="flex-none max-lg:hidden" />
-                          {t(`status.${status}`)}
+                          {t(`status.${status}`, { context: columns.length === 1 ? columns[0].media_type : media })}
                         </Link>
                       </th>
                       {columns.map((column) => (

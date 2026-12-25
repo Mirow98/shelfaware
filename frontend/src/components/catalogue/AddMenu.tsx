@@ -9,7 +9,8 @@ import { MenuContent, MenuItem, MenuLabel, MenuRoot, MenuTrigger } from '../ui/m
 import { StatusIcon } from '../title/StatusIcon'
 
 // "Na fila" primeiro: é o que mais se faz com um título que se acabou de achar.
-const ADD_AS: Status[] = ['Planning', ...STATUSES.filter((status) => status !== 'Planning')]
+const FIRST: Status[] = ['Planning', 'Owned', 'Wanted']
+const ADD_AS: Status[] = [...FIRST, ...STATUSES.filter((status) => !FIRST.includes(status))]
 
 /** O botão que põe um título do catálogo na biblioteca, com o status escolhido. */
 export function AddMenu({ result, className }: { result: Addable; className: string }) {
@@ -48,7 +49,7 @@ export function AddMenu({ result, className }: { result: Addable; className: str
           {ADD_AS.map((status) => (
             <MenuItem key={status} onSelect={() => choose(status)}>
               <StatusIcon status={status} />
-              {t(`status.${status}`)}
+              {t(`status.${status}`, { context: result.media_type })}
             </MenuItem>
           ))}
         </MenuContent>

@@ -26,9 +26,16 @@ from app.models import (
 )
 from app.providers import services
 from lists.models import CustomList
+from shelfaware import states
 from shelfaware.activity import REWATCH, seen_on
 from shelfaware.library import LIBRARY_TYPES, quick_action
-from shelfaware.models import Favorite, PlayedPlatform, Tag, TaggedItem
+from shelfaware.models import (
+    Favorite,
+    PlayedPlatform,
+    Tag,
+    TaggedItem,
+    TitleState,
+)
 from shelfaware.release import is_over, next_episode, released_numbers
 from shelfaware.text import fold
 from users.models import QuickWatchDateChoices
@@ -145,8 +152,9 @@ def _save_entry(user, entry, data):
         score = data["score"]
         media.score = None if score is None else Decimal(str(score))
     completing = told = False
-    if "status" in data and data["status"] != media.status:
-        media.status = data["status"]
+    status, state = states.split(data.get("status"))
+    if "status" in data and status != media.status:
+        media.status = status
         _stamp_dates(media)
         completing = media.status == Status.COMPLETED.value
     series = media.item.media_type == MediaTypes.TV.value
@@ -158,6 +166,8 @@ def _save_entry(user, entry, data):
     media.save()
     if before is not None and not told:
         _date_episodes(user, media, None, since=before)
+    if "status" in data:
+        states.put(user, media.item, state)
 
 
 @transaction.atomic
@@ -370,12 +380,14 @@ def record(user, entry, amount=None, date=NOT_GIVEN):
 def undoable(user, media, act):
     """Run a change and add the token that reverses it to what it returns."""
     before = _state(media)
+    shelf = states.of(user, [media.item_id]).get(media.item_id)
     done = act()
     change = {
         "user": user.id,
         "entry": [media.item.media_type, media.pk],
         "before": before,
         "after": _state(media),
+        "shelf": shelf,
     }
     done["undo"] = signing.dumps(change, salt=UNDO_SALT, compress=True)
     return done
@@ -526,6 +538,8 @@ def undo(user, entry, token):
         _restore_series(user, media, change["before"], change["after"])
     else:
         _restore_entry(user, media, change["before"])
+    if change.get("shelf"):
+        states.put(user, media.item, change["shelf"])
 
 
 @transaction.atomic
@@ -547,6 +561,7 @@ def add(user, media_type, source, media_id, status, *, score=None, date=NOT_GIVE
     model = apps.get_model("app", media_type)
     if model.objects.filter(user=user, item=item).exists():
         return item, None
+    status, state = states.split(status)
     media = model(item=item, user=user, status=status)
     if score is not None:
         media.score = Decimal(str(score))
@@ -556,6 +571,7 @@ def add(user, media_type, source, media_id, status, *, score=None, date=NOT_GIVE
         media.save()
         if series and status == Status.COMPLETED.value:
             _date_episodes(user, media, None)
+        states.put(user, item, state)
         return item, media
     if not series:
         media.end_date = date
@@ -565,6 +581,7 @@ def add(user, media_type, source, media_id, status, *, score=None, date=NOT_GIVE
     media.save()
     if series:
         _date_episodes(user, media, date)
+    states.put(user, item, state)
     return item, media
 
 
@@ -606,6 +623,7 @@ def remove_entry(user, media_type, entry_id):
         msg = "entry not found"
         raise Http404(msg)
     media.delete()
+    states.forget_stale(TitleState.objects.filter(user=user, item_id=media.item_id))
 
 
 @transaction.atomic
@@ -620,6 +638,7 @@ def remove_title(user, item_id):
         # One by one, as Yamtrack does: history and what hangs from it follow.
         one.delete()
     PlayedPlatform.objects.filter(user=user, item_id=item_id).delete()
+    TitleState.objects.filter(user=user, item_id=item_id).delete()
 
 
 # --- Imports of streaming history ----------------------------------------

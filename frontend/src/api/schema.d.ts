@@ -455,6 +455,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/queue/tidy/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return how many imported games never played are in the queue. */
+        get: operations["queue_tidy_retrieve"];
+        put?: never;
+        /** @description Move them all to owned. */
+        post: operations["queue_tidy_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/queue/tidy/undo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Put back in the queue what was moved and not changed since. */
+        post: operations["queue_tidy_undo_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/search/": {
         parameters: {
             query?: never;
@@ -942,6 +977,8 @@ export interface components {
              *     * `Planning` - Planning
              *     * `Paused` - Paused
              *     * `Dropped` - Dropped
+             *     * `Owned` - Owned
+             *     * `Wanted` - Wanted
              */
             status: (components["schemas"]["StatusEnum"] | components["schemas"]["NullEnum"]) | null;
         };
@@ -1265,6 +1302,10 @@ export interface components {
             name: string;
             count: number;
         };
+        /** @description How many went back to the queue. */
+        GivenBack: {
+            restored: number;
+        };
         /** @description The days of one year. */
         Habit: {
             year: number;
@@ -1524,6 +1565,10 @@ export interface components {
             number: number;
             viewings: components["schemas"]["EpisodeViewing"][];
         };
+        /** @description Titles moved from the queue to owned, to be moved back. */
+        Owned: {
+            items: number[];
+        };
         /** @description A code typed or passed to the extension. */
         Pair: {
             code: string;
@@ -1632,6 +1677,18 @@ export interface components {
             /** @description Minutes all of it takes. */
             total: number | null;
             reason: components["schemas"]["SuggestionReason"] | null;
+            /**
+             * @description Of a title of the library: the one starting it replaces.
+             *
+             *     * `Completed` - Completed
+             *     * `In progress` - In progress
+             *     * `Planning` - Planning
+             *     * `Paused` - Paused
+             *     * `Dropped` - Dropped
+             *     * `Owned` - Owned
+             *     * `Wanted` - Wanted
+             */
+            status?: components["schemas"]["StatusEnum"];
         };
         /** @description A picture of a game, small and large. */
         Picture: {
@@ -1815,6 +1872,8 @@ export interface components {
              *     * `Planning` - Planning
              *     * `Paused` - Paused
              *     * `Dropped` - Dropped
+             *     * `Owned` - Owned
+             *     * `Wanted` - Wanted
              */
             status: (components["schemas"]["StatusEnum"] | components["schemas"]["NullEnum"]) | null;
             yamtrack_url: string;
@@ -1909,9 +1968,11 @@ export interface components {
          *     * `Planning` - Planning
          *     * `Paused` - Paused
          *     * `Dropped` - Dropped
+         *     * `Owned` - Owned
+         *     * `Wanted` - Wanted
          * @enum {string}
          */
-        StatusEnum: "Completed" | "In progress" | "Planning" | "Paused" | "Dropped";
+        StatusEnum: "Completed" | "In progress" | "Planning" | "Paused" | "Dropped" | "Owned" | "Wanted";
         /** @description Where the syncs of this browser stopped. */
         Stopped: {
             /**
@@ -2145,6 +2206,10 @@ export interface components {
         Undone: {
             /** @description Later edits left as they are. */
             kept: number;
+        };
+        /** @description The imported games never played that are still in the queue. */
+        Unplayed: {
+            count: number;
         };
         /** @description The episode the quick action would record. */
         UpNext: {
@@ -2522,9 +2587,10 @@ export interface operations {
                 media?: "movie" | "tv" | "anime" | "game";
                 /**
                  * @description * `queue` - queue
+                 *     * `held` - held
                  *     * `new` - new
                  */
-                origin?: "queue" | "new";
+                origin?: "queue" | "held" | "new";
                 /** @description source:media_type:media_id already drawn, the latest last. */
                 seen?: string[];
                 /**
@@ -3135,7 +3201,7 @@ export interface operations {
                  *     * `listed` - listed
                  */
                 sort?: "touched" | "added" | "finished" | "score" | "title" | "listed";
-                status?: ("Completed" | "In progress" | "Planning" | "Paused" | "Dropped")[];
+                status?: ("Completed" | "In progress" | "Planning" | "Paused" | "Dropped" | "Owned" | "Wanted")[];
                 /** @description Titles must have every tag given. */
                 tag?: string[];
                 unrated?: boolean;
@@ -3196,6 +3262,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    queue_tidy_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unplayed"];
+                };
+            };
+        };
+    };
+    queue_tidy_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Owned"];
+                };
+            };
+        };
+    };
+    queue_tidy_undo_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Owned"];
+                "application/x-www-form-urlencoded": components["schemas"]["Owned"];
+                "multipart/form-data": components["schemas"]["Owned"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GivenBack"];
                 };
             };
         };

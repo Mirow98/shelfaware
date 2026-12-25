@@ -1,6 +1,6 @@
 # Spec 0014: Statuses for the queue, what is owned and what is wanted
 
-- **Status:** Draft revised with the owner's answers of 2026-12-25, waiting for approval. No code yet
+- **Status:** Approved by the owner on 2026-12-25 and built on `feat/statuses`. Not on the instance yet
 - **Date:** 2026-12-25
 - **Owner:** Project owner
 - **Related:** [spec 0002](0002-library.md) (statuses, filters), [spec 0004](0004-home.md) (Início), [spec 0011](0011-discover.md) (Descobrir), [spec 0012](0012-usability.md) (status icons, platforms), [spec 0015](0015-steam.md) (Steam). Number 0013 is kept for the genre, year and platform filters
@@ -26,14 +26,14 @@ The owner chose new statuses, and not a mark kept apart from the status [Decisio
 |---|---|---|
 | Na fila | What comes next | as today |
 | **New** | At home, with no plan yet | "Adquirido", every media [Decision] |
-| **New** | Wanted, not yet at hand | Films, series and anime: "Quero assistir". The others: "Quero comprar" [Decision] for films and games; the rest [Assumption] |
+| **New** | Wanted, not yet at hand | By media [Decision]: "Quero assistir" (films, series, anime), "Quero jogar" (games, board games), "Quero ler" (books, manga, comics). With every media mixed: "Desejado" [Assumption] |
 | Em andamento, Pausado, Concluído, Abandonado | | as today |
 
 | Case | Status |
 |---|---|
 | Game bought, no plan to play | Adquirido |
 | Bought, is the next one | Na fila |
-| Game not bought | Quero comprar |
+| Game not bought | Quero jogar |
 | Film for some day | Quero assistir |
 
 A title has one status. So once something is started or finished it no longer says whether it is owned [Decision], as a consequence of the choice above.
@@ -53,13 +53,13 @@ A title has one status. So once something is started or finished it no longer sa
 1. **Cleaning up:** the owner opens the queue, chooses "Arrumar a fila", and all the games never played go to "Adquirido" at once; they put back the few they want next.
 2. **Adding:** finds a film on Descobrir and keeps it as "Quero assistir", without it becoming the next one.
 3. **Choosing:** "Decidir por mim" draws from the queue, and can be told to look further.
-4. **Buying:** marks a game as "Quero comprar", and later opens the shelf with all of them.
+4. **Wishing:** marks a game as "Quero jogar", and later opens the shelf with all of them.
 
 ## Requirements
 
 ### Requirement: The two statuses
 
-A title SHALL be able to be "Adquirido" or "Quero assistir / Quero comprar": in the library, not started, out of the queue.
+A title SHALL be able to be "Adquirido" or wanted ("Quero assistir", "Quero jogar", "Quero ler"): in the library, not started, out of the queue.
 
 #### Scenario: Choosing
 - **WHEN** the user opens any menu of statuses
@@ -91,6 +91,14 @@ Início, Descobrir, "Decidir por mim" and "Entrou em Quero ver" SHALL read only 
 - **WHEN** a wanted title is about to be released
 - **THEN** it still shows in Calendário and "Próximos lançamentos" [Assumption]
 
+### Requirement: Suggestions are kept as wanted
+
+The button that keeps a suggestion ("Descobrir", ranking, related titles) SHALL give the wanted status, named by media, and not the queue [Decision].
+
+#### Scenario: Keeping a suggestion
+- **WHEN** the user presses "Quero assistir" on a film suggested
+- **THEN** it is in the library as wanted, and the queue does not change
+
 ### Requirement: Sorting out the queue
 
 The queue SHALL offer to move many titles to "Adquirido" at once.
@@ -121,7 +129,7 @@ Biblioteca SHALL filter by each status, and "Personalizar" SHALL offer a shelf f
 | `src/shelfaware/library.py` | The status shown, filters, counts | `describe`, `_marks` |
 | `src/shelfaware/actions.py` | Writing the status, and moving many | `change`, `set_favorite` |
 | `src/shelfaware/{discover,home,agenda,stats}.py` | Reading the queue without the two new ones | discover.py:418, home.py:133, agenda.py:370, stats.py:478 |
-| `src/shelfaware/signals.py` | Forgetting the new status when it changes, and giving "Adquirido" to what Steam brings | [Confirm] imports write in bulk, and bulk writes send no signal |
+| `src/shelfaware/states.py` (new), `signals.py`, `tasks.py` | The rules of the two statuses; forgetting one when the status changes, giving "Adquirido" to what Steam brings, and a clean-up every 5 minutes for bulk writes | imports write in bulk, and bulk writes send no signal |
 | `frontend/src/routes/library-search.ts`, `components/title/statusIcons.ts` | The two new states, named by media | library-search.ts:7 |
 | Menus that offer a status | Two more options | `StatusMenu`, `StatusPicker`, `AddMenu` |
 
@@ -137,19 +145,21 @@ Biblioteca SHALL filter by each status, and "Personalizar" SHALL offer a shelf f
 | Name for what is wanted | One name / by media | By media | "Quero comprar" says little of a film | [Decision] |
 | Where the status is stored | A. new values in Yamtrack's `Status` / B. our own record on a `Planning` title | B | A changes a list used by every media table, by imports and by user preferences [Evidence: src/app/models.py:771; src/users/models.py:52], so each new version could conflict, and Yamtrack's screens would not know it | [Assumption] |
 | Status changed by an import | A. signal / B. the record only counts while the status is `Planning` / C. B plus a clean-up | C | A does not see bulk writes; B alone would bring an old record back | [Assumption] |
-| "Quero ver" in Descobrir and "Pôr na fila" on related titles | Keep going to the queue / go to "Quero assistir / comprar" | | With "Na fila" meaning "next", a suggestion is rather a wish | [Open] |
+| "Quero ver" in Descobrir and "Pôr na fila" on related titles | Keep going to the queue / go to wanted | Wanted, named by media | With "Na fila" meaning "next", a suggestion is rather a wish | [Decision] |
+| What Steam brings | Hook into Yamtrack's importer / look before and after its task | Before and after the Celery task | No change to Yamtrack; games already there keep their status | [Assumption] |
 
 ### Data
 
-`TitleState`: user, item, `owned` or `wanted`, when.
+`TitleState`: user, item, `Owned` or `Wanted`, when. The API shows these two as statuses; Yamtrack's entry stays `Planning`.
 
 ### Errors and edge cases
 
 | Case | Behaviour |
 |---|---|
 | More than one entry for the title | The record is about the title, and counts while the latest entry is `Planning` |
-| Started from the quick button | It becomes "Em andamento" and the record goes away |
+| Started from the quick button | It becomes "Em andamento" and the record goes away; "Desfazer" brings it back |
 | "Desfazer" after the title changed elsewhere | That title is skipped, and the notice says how many came back |
+| Added to the library again after being removed | An old record is not brought back |
 
 ## Security and privacy
 
@@ -161,11 +171,11 @@ One migration that only adds a table. Nothing moves by itself: the queue stays a
 
 ## Acceptance criteria
 
-- [ ] Both statuses are in every menu and filter of status, with icon and the name of the media, and show as "Planning" in Yamtrack.
-- [ ] Início, Descobrir and "Decidir por mim" read only the queue.
-- [ ] Sorting out moves the number announced, and undoes it.
-- [ ] A Steam import no longer fills the queue.
-- [ ] pt-BR and English, 360 to 1440 px, by keyboard.
+- [x] Both statuses are in every menu and filter of status, with icon and the name of the media, and show as "Planning" in Yamtrack.
+- [x] Início, Descobrir and "Decidir por mim" read only the queue.
+- [x] Sorting out moves the number announced, and undoes it.
+- [x] A Steam import no longer fills the queue.
+- [x] pt-BR and English, 360 to 1440 px, by keyboard.
 
 ## Tasks
 
@@ -183,10 +193,18 @@ One migration that only adds a table. Nothing moves by itself: the queue stays a
 | Losing the knowledge that a started game is owned | High | A question without answer | Accepted; a mark could be added later |
 | An old record comes back | Low | A title disappears from the queue | Clean-up task and tests |
 
+## Verification
+
+2026-12-25, on `feat/statuses`:
+
+- Server: 571 tests pass, the new ones in `shelfaware/tests/test_states.py` (with a status written in bulk, and the Steam task run against a faked Steam and IGDB).
+- Front: 289 tests, type check and build pass.
+- Browser, on a scratch copy of the owner's data: the queue went from 191 titles to 32 with "Arrumar a fila" (159 games imported from Steam and never played), and "Desfazer" brought it back to 191; the menu, the title page, the filters, the Dashboard and Descobrir show the new statuses; nothing overflows at 360 or 1440 px.
+- Not tried: a real Steam import, and the operation by keyboard of the new dialog beyond what the shared dialog already does.
+
 ## Open questions (owner)
 
-1. Should "Quero ver" in Descobrir and "Pôr na fila" go to the queue, as today, or to "Quero assistir / comprar"?
-2. Should the queue have an order set by hand, so that "next" is literal?
+1. Should the queue have an order set by hand, so that "next" is literal?
 
 ## References
 

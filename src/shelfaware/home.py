@@ -29,6 +29,8 @@ SECTIONS = (
     "releases",
     "discover",
     "planned",
+    "owned",
+    "wanted",
     "recent",
     "favorites",
 )

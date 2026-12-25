@@ -41,7 +41,7 @@ export function CatalogueCard({ result }: { result: Result }) {
               <StatusIcon status={result.status as Status} size={14} className="flex-none text-ink" />
               <span className="truncate text-ink">
                 <span className="sr-only">{t('online.inLibrary')} </span>
-                {t(`status.${result.status}`)}
+                {t(`status.${result.status}`, { context: result.media_type })}
               </span>
             </>
           ) : (

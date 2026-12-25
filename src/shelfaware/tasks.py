@@ -2,8 +2,9 @@ import time
 
 from celery import shared_task
 
-from shelfaware import discover_fill, durations, info
+from shelfaware import discover_fill, durations, info, states
 from shelfaware.covers import compute_pending
+from shelfaware.models import TitleState
 from shelfaware.streaming import processing
 
 # The worker runs one task at a time: imports and notifications must not wait
@@ -31,6 +32,13 @@ def fetch_durations():
 def fill_suggestions():
     """Fetch what Descobrir shows: rankings, recommendations and their titles."""
     discover_fill.fill(seconds=SECONDS_PER_RUN)
+
+
+# Imports write in bulk and send no signal: a status they changed is noticed here.
+@shared_task(name="Tidy title statuses", ignore_result=True, track_started=False)
+def tidy_title_statuses():
+    """Forget the statuses of our own that no longer hold."""
+    states.forget_stale(TitleState.objects.all())
 
 
 # Only the number of the batch goes in the arguments: Celery keeps them for days,

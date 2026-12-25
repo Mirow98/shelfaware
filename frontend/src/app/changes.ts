@@ -5,7 +5,7 @@ import { api } from '../api/client'
 import type { components } from '../api/schema'
 import type { Title } from '../components/title'
 import type { TitleData } from './titleData'
-import { useNotify } from './notify'
+import { useNotify, type NoticeAction } from './notify'
 import { HttpError, SessionExpired, unwrap } from './session'
 
 type Change = components['schemas']['PatchedTitleChange']
@@ -89,4 +89,15 @@ export function useTitleChange() {
       refresh()
     },
   })
+}
+
+/** O "Desfazer" de quem põe um título à parte da fila: volta ao status de antes. */
+export function useStatusUndo() {
+  const { t } = useTranslation()
+  return (title: Title, patch: Change, back: (change: Change) => void): NoticeAction | undefined => {
+    if (patch.status !== 'Owned' && patch.status !== 'Wanted') return
+    // Concluído sem data continua sem data: não se inventa o dia de hoje.
+    const date = title.status === 'Completed' && !title.finished_at ? { date: null } : {}
+    return { label: t('common.undo'), run: () => back({ status: title.status, ...date }) }
+  }
 }

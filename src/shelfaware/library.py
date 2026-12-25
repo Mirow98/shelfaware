@@ -20,7 +20,8 @@ from django.http import Http404
 from app.models import BasicMedia, Episode, Item, MediaTypes, Status
 from app.templatetags.app_tags import media_url
 from lists.models import CustomList, CustomListItem
-from shelfaware.models import Favorite, PlayedPlatform, TaggedItem
+from shelfaware import states
+from shelfaware.models import Favorite, PlayedPlatform, TaggedItem, TitleState
 from shelfaware.text import fold
 
 # Seasons and episodes are represented by their series.
@@ -121,6 +122,17 @@ def title_rows(user, media_type, *, with_touched=False):
             finished[item_id] = max(
                 value["finished"], finished.get(item_id, value["finished"])
             )
+    # What is planned may show a status of our own (spec 0014).
+    ours = {
+        item_id: (state, since)
+        for item_id, state, since in TitleState.objects.filter(
+            user=user,
+            item__media_type=media_type,
+        ).values_list("item_id", "state", "since")
+        if item_id in by_item and by_item[item_id]["status"] == Status.PLANNING.value
+    }
+    for item_id, (state, since) in ours.items():
+        by_item[item_id] |= {"status": state, "changed_state": since}
     return [
         Row(
             media_type=media_type,
@@ -136,6 +148,7 @@ def title_rows(user, media_type, *, with_touched=False):
                 for date in (
                     value.get("changed"),
                     value.get("watched"),
+                    value.get("changed_state"),
                     value["created_at"],
                 )
                 if date
@@ -375,12 +388,14 @@ def describe(user, entries):
     """Describe media entries the way the front shows them."""
     favorites, tags, platforms = _marks(user, [entry.item_id for entry in entries])
     finished = _finish_dates(user, entries)
+    ours = states.of(user, [entry.item_id for entry in entries])
     described = []
     for entry in entries:
         title = _title(entry) | {
             "favorite": entry.item_id in favorites,
             "tags": tags.get(entry.item_id, []),
             "played_on": platforms.get(entry.item_id, []),
+            "status": states.shown(entry.status, ours.get(entry.item_id)),
         }
         if entry.item_id in finished:
             title["finished_at"] = finished[entry.item_id]

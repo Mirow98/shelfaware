@@ -31,7 +31,7 @@ export function StatusPicker({ title, saving, onChange }: Props) {
         {STATUSES.map((status) => (
           <Chip key={status} on={title.status === status} aria-disabled={saving} onClick={() => choose(status)}>
             <StatusIcon status={status} size={15} />
-            {t(`status.${status}`)}
+            {t(`status.${status}`, { context: title.media_type })}
           </Chip>
         ))}
       </div>

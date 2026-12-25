@@ -105,7 +105,7 @@ export function FeaturedMini({ items, answers, onRenew, renewing }: Props) {
             </div>
             <div className="mt-auto flex flex-none gap-1.5">
               <Small ref={wantButton} icon={BookmarkPlus} primary onClick={() => reply(item, { kind: 'planned' })}>
-                {t(game ? 'discover.wantGame' : 'discover.want')}
+                {t('status.Wanted', { context: item.media_type })}
               </Small>
               {item.released && (
                 <Small ref={seenButton} icon={Check} onClick={ask}>
