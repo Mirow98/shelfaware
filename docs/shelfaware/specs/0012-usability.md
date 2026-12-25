@@ -408,11 +408,12 @@ It adds a migration, `shelfaware.0012`, with one new table. The earlier image wo
 | Long synopsis, 1454 px | Scrolls in 140 px; the header does not depend on its length |
 | Platform marked and unmarked | Saved, with "Desfazer" |
 | Videos and images | 17 and 29 for one game; the arrow keys move between them |
+| Opening a video | Nothing asked of YouTube before the press; the player loads after it |
 | A day, with the mouse | Opens in Calendário, also in another month |
 | A day, on touch | Stays on the page and reads it; the link opens it |
 | 360 px, title page and Início | No sideways scroll |
 
-Not checked: playing a video, Firefox, a real phone.
+Not checked: Firefox, a real phone.
 
 ## Risks
 
