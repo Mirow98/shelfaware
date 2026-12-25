@@ -28,6 +28,7 @@ src/
 │   ├── release.py               # o que pode ser marcado e o que conta como lançado (episódios sem data)
 │   ├── catalogue.py             # busca no catálogo online (provedores do Yamtrack)
 │   ├── covers.py, durations.py  # cores das lombadas e durações, buscadas em segundo plano
+│   ├── igdb_series.py           # franquia, vídeos e imagens de um jogo, numa consulta própria ao IGDB
 │   ├── info.py                  # gêneros e número de episódios, também em segundo plano
 │   ├── streaming/               # o que vem dos serviços de streaming (specs 0005 a 0007)
 │   ├── tasks.py                 # as tarefas do Celery: cores, durações, gêneros e importações

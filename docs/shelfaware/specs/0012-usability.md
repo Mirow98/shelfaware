@@ -1,6 +1,6 @@
 # Spec 0012: Adjustments from real use
 
-- **Status:** Approved by the owner on 2026-12-24, with three changes (date asked on every screen, a whole season recorded undated, an "x" on each tag). Parts A and B implemented on `feat/usability` (2026-12-24), waiting for the owner's use
+- **Status:** Approved by the owner on 2026-12-24, with three changes (date asked on every screen, a whole season recorded undated, an "x" on each tag). Parts A and B implemented on `feat/usability` (2026-12-24). Part C, from the owner's notes after using part B, implemented on 2026-12-25. Waiting for the owner's use
 - **Date:** 2026-12-24
 - **Owner:** Project owner
 - **Related:** [spec 0001](0001-front-base.md) (shelf), [spec 0002](0002-library.md) (card actions, filters, tags), [spec 0003](0003-details.md) (episodes), [spec 0011](0011-discover.md) (Descobrir)
@@ -374,6 +374,45 @@ As implemented:
 - English is covered by the translation test, not looked at on screen.
 
 Not checked: a real touchpad gesture, Firefox, and a real phone.
+
+## Part C: notes after using part B
+
+2026-12-25. The owner sent ten notes and asked for what fits to go into this branch, and the rest into other specs [Decision].
+
+| Note | What was done |
+|---|---|
+| A day of the month should lead to the calendar | Pressing a day in "Seu mês", or in the year of the Dashboard, opens it in Calendário. On touch the first press only reads the day, as the bars are narrow, and what is read is the link |
+| The cover moves when the synopsis opens | Beside the cover a long synopsis scrolls in the space left and the header never grows. On the phone, where it is below the cover, it still opens in full |
+| Number fields look raw | One field with its own minus and plus, in hours, minutes, pages, season and episode. Minutes go by 5; any number can be typed |
+| Platforms with icons, as badges, and which one was played | Badges in a box of their own, each a button that says "joguei aqui". Several can be marked |
+| Tags cannot be searched in "Listas e tags" | The searchable choice of part B everywhere a tag is chosen, now also creating a tag |
+| Trailers and gameplay images | A tab for games, from IGDB. YouTube is contacted only when a video is opened |
+| The current title should stand out in its sequence, with the progress of the franchise | A larger cover with "Você está aqui", and how many of the released parts are finished |
+| Sequence and expansions together | One tab, "Franquia", with a shelf for each |
+| "Adquirido", backlog, wishlist | [Spec 0014](0014-queue-backlog-owned.md) |
+| Steam | [Spec 0015](0015-steam.md) |
+
+Choices made while building [Assumption]:
+
+- The icon library has no brand logos: the drawing says the kind of device, and the colour says PlayStation, Xbox or Nintendo.
+- Where a game was played is about the title, not about each time it was played, and leaves with it when it is removed from the library.
+- The sequence of a game is IGDB's collection, spin-offs included, so the count includes them too.
+- Films, series and anime have no tab of videos and images: IGDB covers only games.
+
+It adds a migration, `shelfaware.0012`, with one new table. The earlier image works with it.
+
+**Verification.** Server tests: 552 passed. Front tests: 285 passed. Type check and build pass. In headless Chromium, on a scratch copy of the development database and with the real IGDB:
+
+| Checked | Result |
+|---|---|
+| Long synopsis, 1454 px | Scrolls in 140 px; the header does not depend on its length |
+| Platform marked and unmarked | Saved, with "Desfazer" |
+| Videos and images | 17 and 29 for one game; the arrow keys move between them |
+| A day, with the mouse | Opens in Calendário, also in another month |
+| A day, on touch | Stays on the page and reads it; the link opens it |
+| 360 px, title page and Início | No sideways scroll |
+
+Not checked: playing a video, Firefox, a real phone.
 
 ## Risks
 
