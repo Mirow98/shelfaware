@@ -1,6 +1,6 @@
 # Spec 0018: Sincronização as a grid of services
 
-- **Status:** Approved on 2026-12-25. Part A in `main` and on the instance since 2026-12-25; parts B and C not started
+- **Status:** Approved on 2026-12-25. Part A in `main` and on the instance since 2026-12-25; part B built on `feat/sync-imports`; part C not started
 - **Date:** 2026-12-25
 - **Owner:** Project owner
 - **Related:** [spec 0006](0006-netflix-file.md) (Netflix file), [spec 0009](0009-extension-netflix.md) (extension), [spec 0015](0015-steam.md) (Steam)
@@ -132,7 +132,7 @@ Yamtrack's code is not changed, and its page keeps working.
 | Case | Behaviour |
 |---|---|
 | A new Yamtrack version renames a task or an argument | A test pins names and arguments, and fails |
-| `create_import_schedule` reports problems as page messages, not as a result [Evidence: src/integrations/imports/helpers.py:233] | The API checks time and duplicate before calling |
+| `create_import_schedule` reports problems as page messages, not as a result [Evidence: src/integrations/imports/helpers.py:233] | The API checks the time before calling, and hears what the helper says: after that, only "already scheduled" is left |
 | The import fails | Its message, in English, under "Importações" |
 | Login service with no application set up | The card says so |
 
@@ -146,6 +146,8 @@ Three parts, each usable on its own.
 **B. User name and file**
 2. API: start and schedule, pinned to Yamtrack's tasks - **Verify:** a test per source, with no call to any service.
 3. Their panels, "Agendadas" and "Importações" - **Verify:** front tests; one real import on a scratch copy.
+
+Part B as built: MyAnimeList, AniList, Kitsu and Trakt take a user name; Trakt, HowLongToBeat, IMDb, Goodreads and Yamtrack CSV take a file up to 19 MB (the image's proxy takes 20 MB). Netflix imports and Yamtrack's share the "Importações" list. The private logins of Trakt and AniList, and SIMKL, still open Yamtrack's page. A real import was tried on an empty throwaway database (Yamtrack CSV, one made-up title): queued, run by a worker, listed as done.
 
 **C. Login**
 4. Trakt, SIMKL and AniList, coming back to the app - **Verify:** tests with the service faked; a real login tried by the owner.

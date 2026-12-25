@@ -1,36 +1,23 @@
 // Os serviços em grade (spec 0018): um cartão para cada, com o ícone, o que traz
-// e como está. A Netflix e a Steam abrem um painel; os outros, por enquanto, a
+// e como está. Cada um abre um painel; o SIMKL, que entra por login, ainda leva à
 // tela de importação do Yamtrack.
 import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { Clapperboard, ExternalLink } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useExtension } from '../../app/extension'
+import { pending, useImports, type ImportService } from '../../app/imports'
 import { useSteam } from '../../app/steam'
 import { useConnections } from '../../app/sync'
 import { yamtrackUrl } from '../../app/yamtrack'
 import { DialogPanel, DialogRoot, DialogTrigger } from '../ui/dialog'
 import { Connections } from './Connections'
+import { ImportPanel } from './ImportPanel'
 import type { Panel } from './panels'
+import { SERVICES, sourceName, type Brings } from './services'
 import { SECONDARY } from './shared'
 import { SteamPanel } from './SteamPanel'
 import { UploadCard } from './UploadCard'
-
-type Brings = 'films' | 'filmsAnime' | 'animeManga' | 'games' | 'books' | 'everything'
-
-// Os ícones são os que o Yamtrack já serve.
-const ELSEWHERE: { name: string; icon: string; brings: Brings }[] = [
-  { name: 'Trakt', icon: 'img/trakt-logo.svg', brings: 'films' },
-  { name: 'SIMKL', icon: 'img/simkl-logo.png', brings: 'filmsAnime' },
-  { name: 'MyAnimeList', icon: 'img/mal-logo.ico', brings: 'animeManga' },
-  { name: 'AniList', icon: 'img/anilist-logo.svg', brings: 'animeManga' },
-  { name: 'Kitsu', icon: 'img/kitsu-logo.png', brings: 'animeManga' },
-  { name: 'HowLongToBeat', icon: 'img/hltb-logo.png', brings: 'games' },
-  { name: 'IMDb', icon: 'img/imdb-logo.png', brings: 'films' },
-  { name: 'Goodreads', icon: 'img/logo-goodreads.svg', brings: 'books' },
-  // Sem nome: o do arquivo é traduzido.
-  { name: '', icon: 'favicon/android-chrome-192x192.png', brings: 'everything' },
-]
 
 const ICON = 'size-10 flex-none rounded-lg object-contain'
 const ACTION = `${SECONDARY} flex items-center gap-2 self-start`
@@ -65,18 +52,29 @@ function Card({ name, picture, brings, state, attention, children }: CardProps) 
 
 type Opening = { open: Panel | undefined }
 
-/** O cartão que abre um painel; qual está aberto fica no endereço. */
-function Opens({ id, open, about, children, ...card }: Omit<CardProps, 'children'> & Opening & { id: Panel; about: string; children: ReactNode }) {
-  const { t } = useTranslation()
+/** Abre e fecha um painel pelo endereço. */
+function usePanel() {
   const navigate = useNavigate()
+  return (id: Panel | undefined) =>
+    void navigate({ to: '/sincronizacao', search: id ? { service: id } : {}, replace: !id })
+}
+
+type PanelProps = Omit<CardProps, 'children'> &
+  Opening & {
+    id: Panel
+    about: string
+    /** Um formulário curto não pede o painel largo. */
+    narrow?: boolean
+    children: ReactNode
+  }
+
+/** O cartão que abre um painel; qual está aberto fica no endereço. */
+function Opens({ id, open, about, narrow, children, ...card }: PanelProps) {
+  const { t } = useTranslation()
+  const show = usePanel()
 
   return (
-    <DialogRoot
-      open={open === id}
-      onOpenChange={(next) =>
-        void navigate({ to: '/sincronizacao', search: next ? { service: id } : {}, replace: !next })
-      }
-    >
+    <DialogRoot open={open === id} onOpenChange={(next) => show(next ? id : undefined)}>
       <Card {...card}>
         <DialogTrigger asChild>
           <button type="button" aria-label={t('sync.grid.openOf', { name: card.name })} className={ACTION}>
@@ -84,7 +82,7 @@ function Opens({ id, open, about, children, ...card }: Omit<CardProps, 'children
           </button>
         </DialogTrigger>
       </Card>
-      <DialogPanel title={card.name} description={about} closeLabel={t('common.close')} wide>
+      <DialogPanel title={card.name} description={about} closeLabel={t('common.close')} wide={!narrow}>
         {children}
       </DialogPanel>
     </DialogRoot>
@@ -160,6 +158,58 @@ function Steam({ open }: Opening) {
   )
 }
 
+/** O cartão de uma importação do Yamtrack: o que roda, o que falhou, o que está agendado. */
+function Imported({ id, open }: Opening & { id: ImportService }) {
+  const { t } = useTranslation()
+  const show = usePanel()
+  const imports = useImports().data
+  const service = SERVICES[id]
+  const name = sourceName(t, id)
+  // A lista vem da mais nova para a mais velha.
+  const results = imports?.results.filter((one) => one.source === id) ?? []
+  const schedule = imports?.schedules.find((one) => one.source === id)
+  const running = results.some(pending)
+  const failed = !running && results[0]?.state === 'failed'
+
+  return (
+    <Opens
+      id={id}
+      open={open}
+      name={name}
+      picture={icon(service.icon)}
+      brings={t(`sync.grid.brings.${service.brings}`)}
+      state={
+        running
+          ? t('sync.grid.importing')
+          : failed
+            ? t('sync.grid.failed')
+            : schedule
+              ? t(`sync.grid.scheduled.${schedule.frequency}`)
+              : undefined
+      }
+      attention={failed}
+      about={id === 'yamtrack' ? t('sync.grid.csvAbout') : t('sync.grid.importAbout', { name })}
+      narrow
+    >
+      <ImportPanel service={id} onDone={() => show(undefined)} />
+    </Opens>
+  )
+}
+
+/** O SIMKL só entra por login, que ainda é na tela do Yamtrack. */
+function Elsewhere({ name, picture, brings }: { name: string; picture: string; brings: Brings }) {
+  const { t } = useTranslation()
+
+  return (
+    <Card name={name} picture={icon(picture)} brings={t(`sync.grid.brings.${brings}`)}>
+      <a href={yamtrackUrl('/settings/import')} aria-label={t('sync.grid.importOf', { name })} className={ACTION}>
+        {t('sync.grid.import')}
+        <ExternalLink size={16} aria-hidden="true" />
+      </a>
+    </Card>
+  )
+}
+
 export function ServiceGrid({ open }: Opening) {
   const { t } = useTranslation()
 
@@ -171,21 +221,11 @@ export function ServiceGrid({ open }: Opening) {
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Netflix open={open} />
         <Steam open={open} />
-        {ELSEWHERE.map((one) => {
-          const name = one.name || t('sync.grid.csv')
-          return (
-            <Card key={one.icon} name={name} picture={icon(one.icon)} brings={t(`sync.grid.brings.${one.brings}`)}>
-              <a
-                href={yamtrackUrl('/settings/import')}
-                aria-label={t('sync.grid.importOf', { name })}
-                className={ACTION}
-              >
-                {t('sync.grid.import')}
-                <ExternalLink size={16} aria-hidden="true" />
-              </a>
-            </Card>
-          )
-        })}
+        <Imported id="trakt" open={open} />
+        <Elsewhere name="SIMKL" picture="img/simkl-logo.png" brings="filmsAnime" />
+        {(['myanimelist', 'anilist', 'kitsu', 'hltb', 'imdb', 'goodreads', 'yamtrack'] as const).map((id) => (
+          <Imported key={id} id={id} open={open} />
+        ))}
       </ul>
       <p className="text-sm text-quiet">{t('sync.grid.elsewhere')}</p>
     </section>

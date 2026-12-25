@@ -31,6 +31,7 @@ function server({ card = { account: null }, refused }: Setup = {}) {
     if (method === 'GET') {
       if (sync === '/steam/') return [200, now]
       if (sync === '/review/') return [200, { titles: [], episodes: [], ignored: [] }]
+      if (sync === '/imports/') return [200, { schedules: [], results: [] }]
       return [200, { results: [] }]
     }
     sent.push([method, sync, body ? JSON.parse(body) : null])
@@ -153,10 +154,7 @@ describe('the Steam card', () => {
     const card = await steamCard()
 
     expect(card.getByRole('alert')).toHaveTextContent('podem contar em dobro')
-    expect(card.getByRole('link', { name: 'Desligue o agendamento' })).toHaveAttribute(
-      'href',
-      expect.stringContaining('/settings/import'),
-    )
+    expect(card.getByRole('alert')).toHaveTextContent('Remova-o em Agendadas')
   })
 })
 

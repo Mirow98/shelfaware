@@ -10,7 +10,6 @@ import {
   useUpdateSteam,
   type SteamAccount,
 } from '../../app/steam'
-import { yamtrackUrl } from '../../app/yamtrack'
 import { ConfirmDialog } from '../ui/confirm'
 import { PRIMARY, SECONDARY } from './shared'
 
@@ -186,11 +185,7 @@ export function SteamPanel() {
     <div className="flex flex-col gap-3">
       {account && scheduled_import && (
         <p role="alert" className="text-sm font-semibold">
-          {t('sync.steam.scheduled')}{' '}
-          <a href={yamtrackUrl('/settings/import')} className={LINK}>
-            {t('sync.steam.scheduledOff')}
-          </a>
-          .
+          {t('sync.steam.scheduled')}
         </p>
       )}
       {account ? (

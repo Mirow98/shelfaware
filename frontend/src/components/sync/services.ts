@@ -1,0 +1,38 @@
+// Os serviços que o Yamtrack importa: o nome, o ícone que ele já serve, o que
+// trazem e o que se informa a cada um.
+import type { TFunction } from 'i18next'
+import type { ImportService } from '../../app/imports'
+
+export type Brings = 'films' | 'filmsAnime' | 'animeManga' | 'games' | 'books' | 'everything'
+
+type Service = {
+  /** Vazio quando o nome é traduzido. */
+  name: string
+  icon: string
+  brings: Brings
+  /** Importa por um nome de usuário. */
+  user?: boolean
+  /** Importa por um arquivo, destes tipos. */
+  file?: string
+  /** A conta privada entra por login, ainda na tela do Yamtrack (parte C). */
+  login?: boolean
+}
+
+export const SERVICES: Record<ImportService, Service> = {
+  trakt: { name: 'Trakt', icon: 'img/trakt-logo.svg', brings: 'films', user: true, file: '.zip', login: true },
+  myanimelist: { name: 'MyAnimeList', icon: 'img/mal-logo.ico', brings: 'animeManga', user: true },
+  anilist: { name: 'AniList', icon: 'img/anilist-logo.svg', brings: 'animeManga', user: true, login: true },
+  kitsu: { name: 'Kitsu', icon: 'img/kitsu-logo.png', brings: 'animeManga', user: true },
+  hltb: { name: 'HowLongToBeat', icon: 'img/hltb-logo.png', brings: 'games', file: '.csv' },
+  imdb: { name: 'IMDb', icon: 'img/imdb-logo.png', brings: 'films', file: '.csv' },
+  goodreads: { name: 'Goodreads', icon: 'img/logo-goodreads.svg', brings: 'books', file: '.csv' },
+  yamtrack: { name: '', icon: 'favicon/android-chrome-192x192.png', brings: 'everything', file: '.csv' },
+}
+
+/** O nome de uma fonte, como a API a chama. A Steam é a importação do Yamtrack. */
+export function sourceName(t: TFunction, source: string): string {
+  if (source === 'yamtrack') return t('sync.grid.csv')
+  if (source === 'steam') return 'Steam'
+  if (source === 'simkl') return 'SIMKL'
+  return SERVICES[source as ImportService]?.name ?? source
+}

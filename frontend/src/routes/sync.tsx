@@ -1,17 +1,18 @@
 // "Sincronização": os serviços, as dúvidas e as importações feitas.
-import { useState } from 'react'
 import { Link, useSearch } from '@tanstack/react-router'
 import { ChevronLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { formatDay } from '../app/format'
-import { serviceName, useBatch, useBatches, useErase, useFollow, working, type Batch } from '../app/sync'
+import { useFollowImports, useImports } from '../app/imports'
+import { serviceName, useBatch, useBatches, useFollow, working, type Batch } from '../app/sync'
 import { Notice } from '../components/states'
-import { CARD, HEADING, PRIMARY, SECONDARY } from '../components/sync/shared'
+import { History } from '../components/sync/History'
+import { Scheduled } from '../components/sync/Scheduled'
+import { CARD, HEADING, PRIMARY } from '../components/sync/shared'
 import { Review } from '../components/sync/Review'
 import { ServiceGrid } from '../components/sync/ServiceGrid'
 import { Progress, Summary } from '../components/sync/Summary'
 import { TitleList } from '../components/sync/TitleList'
-import { ConfirmDialog } from '../components/ui/confirm'
 
 const PAGE = 'mx-auto flex w-full max-w-3xl flex-col gap-4 px-3 py-4 md:px-7'
 // A grade dos serviços pede mais largura que uma importação.
@@ -87,71 +88,27 @@ function Current({ batch }: { batch: Batch }) {
   )
 }
 
-function History({ batches }: { batches: Batch[] }) {
-  const { t } = useTranslation()
-  const name = useImportName()
-  const erase = useErase()
-  const [asking, setAsking] = useState(false)
-
-  return (
-    <section aria-labelledby="sync-history" className={`${CARD} flex flex-col gap-2`}>
-      <h2 id="sync-history" className={HEADING}>
-        {t('sync.history')}
-      </h2>
-      <ul className="flex flex-col divide-y divide-board">
-        {batches.map((batch) => (
-          <li key={batch.id}>
-            <Link
-              to="/sincronizacao"
-              search={{ batch: batch.id }}
-              className="flex min-h-11 flex-wrap items-center gap-x-3 py-2 text-sm hover:underline"
-            >
-              <span className="min-w-0 flex-1 font-semibold">{name(batch)}</span>
-              <span className="text-quiet">
-                {t(`sync.stage.${batch.stage}`)}
-                {batch.counts.recorded > 0 && ` · ${t('sync.short.recorded')}: ${batch.counts.recorded}`}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <button
-        type="button"
-        disabled={erase.isPending}
-        onClick={() => setAsking(true)}
-        className={`${SECONDARY} mt-2 self-start`}
-      >
-        {t('sync.erase')}
-      </button>
-      <ConfirmDialog
-        open={asking}
-        title={t('sync.eraseAsk')}
-        description={t('sync.eraseHint')}
-        confirm={t('sync.erase')}
-        cancel={t('common.cancel')}
-        closeLabel={t('common.close')}
-        onConfirm={() => erase.mutate()}
-        onClose={() => setAsking(false)}
-      />
-    </section>
-  )
-}
-
 export function Sync() {
   const { batch: chosen, service } = useSearch({ strict: false })
   const batches = useBatches()
   useFollow(batches.data)
+  const imports = useImports()
+  useFollowImports(imports.data)
 
   if (chosen !== undefined) return <Import key={chosen} id={chosen} />
 
   const current = batches.data?.find((batch) => working(batch) || batch.stage === 'preview')
+  const schedules = imports.data?.schedules ?? []
+  const results = imports.data?.results ?? []
   return (
     <div className={OVERVIEW}>
       {current && <Current batch={current} />}
       <ServiceGrid open={service} />
       <Review />
       {batches.isError && <Failed retry={() => void batches.refetch()} />}
-      {!!batches.data?.length && <History batches={batches.data} />}
+      {imports.isError && <Failed retry={() => void imports.refetch()} />}
+      {schedules.length > 0 && <Scheduled schedules={schedules} />}
+      {(!!batches.data?.length || results.length > 0) && <History batches={batches.data ?? []} results={results} />}
     </div>
   )
 }
