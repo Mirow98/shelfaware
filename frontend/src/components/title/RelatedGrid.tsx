@@ -14,39 +14,46 @@ import { StatusIcon } from './StatusIcon'
 
 export type Related = TitleCard & { kind?: string }
 
-type Props = {
-  items: Related[]
-  /** Numerados na ordem, numa sequência. */
-  numbered?: boolean
-  /** O título desta página, destacado na sequência. */
-  current?: string
-}
-
-export function RelatedGrid({ items, numbered, current }: Props) {
+export function RelatedGrid({ items }: { items: Related[] }) {
   return (
     <ol className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-y-6 md:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))]">
-      {items.map((item, index) => (
+      {items.map((item) => (
         <li key={`${item.media_type}:${item.media_id}`} className="min-w-0">
-          <RelatedCard item={item} number={numbered ? index + 1 : undefined} current={item.media_id === current} />
+          <RelatedCard item={item} />
         </li>
       ))}
     </ol>
   )
 }
 
-function RelatedCard({ item, number, current }: { item: Related; number?: number; current: boolean }) {
+type CardProps = {
+  item: Related
+  /** O lugar numa sequência. */
+  number?: number
+  /** O título desta página, destacado na sequência. */
+  current?: boolean
+  /** Numa prateleira, que tem uma tábua só; com capas de dois tamanhos, a altura da maior. */
+  coverHeight?: string
+}
+
+export function RelatedCard({ item, number, current, coverHeight }: CardProps) {
   const { t } = useTranslation()
   const add = useAdd()
 
   return (
     <article aria-current={current || undefined} className="flex h-full flex-col">
-      <div className={`mx-[9px] rounded-t ${current ? 'outline-2 outline-offset-4 outline-ink' : ''}`}>
-        <CoverLink item={item} className="block rounded-t">
-          <Poster title={item} />
-        </CoverLink>
+      <div className={`flex items-end ${coverHeight ?? ''}`}>
+        <div className={`mx-[9px] min-w-0 flex-1 rounded-t ${current ? 'outline-3 outline-offset-3 outline-ink' : ''}`}>
+          <CoverLink item={item} className="block rounded-t">
+            <Poster title={item} large={current} />
+          </CoverLink>
+        </div>
       </div>
-      <Board color={mediaColor(item.media_type)} />
+      {coverHeight !== undefined ? <div aria-hidden="true" className="h-[7px] bg-board" /> : <Board color={mediaColor(item.media_type)} />}
       <div className="flex flex-1 flex-col gap-1.5 px-[9px] pt-2.5">
+        {current && (
+          <p className="self-start rounded-full bg-ink px-2.5 py-0.5 text-xs font-bold text-sidebar">{t('title.franchise.here')}</p>
+        )}
         <p className="flex items-baseline gap-2">
           {number !== undefined && (
             <span className="text-2xl leading-6 font-extrabold text-quiet [font-stretch:70%]">{number}</span>

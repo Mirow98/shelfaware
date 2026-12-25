@@ -19,6 +19,7 @@ const title = (id: number, name: string) => ({
   colors: null,
   favorite: false,
   tags: [],
+  played_on: [],
 })
 
 const DEFAULT = ['continue', 'releases']

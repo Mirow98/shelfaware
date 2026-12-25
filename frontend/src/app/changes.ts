@@ -81,6 +81,7 @@ export function useTitleChange() {
         ...('score' in change && { score: title.score }),
         ...('favorite' in change && { favorite: title.favorite }),
         ...('tags' in change && { tags: title.tags }),
+        ...('played_on' in change && { played_on: title.played_on }),
       })
       const provider = error instanceof HttpError && error.status === 503
       notify(t(provider ? 'card.providerFailed' : 'card.saveFailed', { title: title.title }))

@@ -1,5 +1,5 @@
 // O que o título é: nome, ficha, notas, etiquetas e sinopse.
-import { CalendarDays, Clock, Gamepad2, Globe, Layers, Monitor, type LucideIcon } from 'lucide-react'
+import { CalendarDays, Clock, Gamepad2, Globe, Layers, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatDay, formatNumber, formatRelease, isFuture, toDay } from '../../app/format'
@@ -18,8 +18,6 @@ const SOURCES: Record<string, string> = { tmdb: 'TMDB', mal: 'MyAnimeList', igdb
 export function Facts({ media, info, withYear = true }: { media: string; info: TitleInfo; withYear?: boolean }) {
   const { t } = useTranslation()
   const year = withYear ? info.release_date?.slice(0, 4) : null
-  const { platforms } = info
-  const shown = platforms.slice(0, 3).join(', ')
   const facts: [LucideIcon, string | null | undefined][] = [
     [CalendarDays, year && media === 'tv' ? t('title.onAirSince', { year }) : year],
     [Layers, media === 'tv' && info.seasons.length > 0 ? t('title.seasons', { count: info.seasons.filter((one) => one.number).length }) : null],
@@ -32,7 +30,6 @@ export function Facts({ media, info, withYear = true }: { media: string; info: T
           ? formatMinutes(info.runtime_minutes, t)
           : t('title.perEpisode', { time: formatMinutes(info.runtime_minutes, t) }),
     ],
-    [Monitor, platforms.length > 3 ? `${shown} +${platforms.length - 3}` : shown],
     [Gamepad2, media === 'game' ? info.format : null],
     [Globe, info.languages[0]],
   ]
@@ -97,20 +94,30 @@ export function Chips({ title, info }: { title: Title | null; info?: TitleInfo }
   )
 }
 
-/** Curta no topo, para a capa não sobrar; inteira a um toque. */
+/**
+ * Ao lado da capa, um texto longo rola no espaço que sobra e nunca faz o topo
+ * crescer: a capa fica de pé na base e desceria junto. No celular a sinopse está
+ * abaixo da capa: vem curta, e inteira a um toque.
+ */
 export function Synopsis({ text }: { text: string }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   // Sem medir a tela: pelo tamanho dá para saber se passa de quatro linhas.
-  const long = text.length > 260
+  if (text.length <= 260) return <p className="max-w-prose whitespace-pre-line">{text}</p>
   return (
-    <div className="max-w-prose">
-      <p className={`whitespace-pre-line ${long && !open ? 'line-clamp-4' : ''}`}>{text}</p>
-      {long && (
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="h-11 text-sm font-semibold underline">
-          {t(open ? 'title.less' : 'title.more')}
-        </button>
-      )}
+    <div className="max-w-prose md:flex md:min-h-[8.75rem] md:flex-1 md:basis-0 md:flex-col">
+      <p
+        role="region"
+        aria-label={t('title.synopsis')}
+        // Para rolar também com o teclado.
+        tabIndex={0}
+        className={`whitespace-pre-line md:min-h-0 md:flex-1 md:overflow-y-auto md:mask-b-from-[calc(100%-2rem)] md:pr-3 md:pb-7 md:[scrollbar-width:thin] ${open ? '' : 'max-md:line-clamp-4'}`}
+      >
+        {text}
+      </p>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="h-11 text-sm font-semibold underline md:hidden">
+        {t(open ? 'title.less' : 'title.more')}
+      </button>
     </div>
   )
 }

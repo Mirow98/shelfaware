@@ -1,4 +1,4 @@
-// Uma fileira de sugestões que rola de lado, com os botões de anterior e próxima.
+// Uma fileira que rola de lado, com os botões de anterior e próxima.
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -28,6 +28,13 @@ export function SlideRow({ heading, children }: { heading: ReactNode; children: 
     return () => observer.disconnect()
   }, [measure])
 
+  // Começa com o item marcado à vista. Pela fileira: `scrollIntoView` moveria a página.
+  useEffect(() => {
+    const node = row.current!
+    const start = node.querySelector<HTMLElement>('[data-start]')
+    if (start) node.scrollLeft = start.offsetLeft - (node.clientWidth - start.offsetWidth) / 2
+  }, [])
+
   const move = (by: 1 | -1) => row.current!.scrollBy?.({ left: by * row.current!.clientWidth * 0.8, behavior: 'smooth' })
   const slides = !at.start || !at.end
 
@@ -47,7 +54,7 @@ export function SlideRow({ heading, children }: { heading: ReactNode; children: 
           </div>
         )}
       </div>
-      <div ref={row} onScroll={measure} className="overflow-x-auto overscroll-x-contain">
+      <div ref={row} onScroll={measure} className="relative overflow-x-auto overscroll-x-contain">
         {children}
       </div>
     </>

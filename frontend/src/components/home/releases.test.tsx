@@ -21,6 +21,7 @@ const release = (id: number, name: string, date: string, extra: object = {}) => 
     colors: null,
     favorite: false,
     tags: [],
+    played_on: [],
   },
   date,
   time: null,

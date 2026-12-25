@@ -11,6 +11,7 @@ import { Poster } from '../components/Poster'
 import { Notice } from '../components/states'
 import { Chips, Facts, Highlights, Scores, Synopsis } from '../components/title/About'
 import { FavoriteButton, MoreSheet } from '../components/title/Actions'
+import { Platforms } from '../components/title/Platforms'
 import { BackButton } from '../components/title/BackButton'
 import { StatusPanel } from '../components/title/StatusPanel'
 import { TimeToBeat } from '../components/title/TimeToBeat'
@@ -147,7 +148,7 @@ function Page({ identity, name, data, info, error, retry }: PageProps) {
           <div className="self-end">
             <Poster title={poster} large={!phone} />
           </div>
-          <div className="flex min-w-0 flex-col gap-4 pb-3 md:pb-7">
+          <div className="flex min-w-0 flex-col gap-4 pb-3 md:self-stretch md:pb-7">
             <div>
               <h1 className="text-3xl leading-tight font-extrabold break-words [font-stretch:80%] md:text-5xl">{name}</h1>
               {studio && (
@@ -157,16 +158,23 @@ function Page({ identity, name, data, info, error, retry }: PageProps) {
               )}
             </div>
             {!phone && info && <Facts media={media} info={info} />}
+            {!phone && !wide && info && <Platforms names={info.platforms} title={title} />}
             {!phone && <Scores source={identity.source} title={title} info={info} />}
             {phone && <PhoneScores info={info} score={title?.score ?? null} />}
             {!phone && <About title={title} info={info} data={data} />}
           </div>
-          {wide && <div className="self-start pb-7">{panel}</div>}
+          {wide && (
+            <div className="flex flex-col gap-3 self-start pb-7">
+              {panel}
+              {info && <Platforms names={info.platforms} title={title} className="rounded-xl bg-black/30 p-4" />}
+            </div>
+          )}
         </div>
       </div>
       <div className="flex flex-col gap-5 px-4 py-5 md:px-7">
         {!wide && <div className="max-w-md">{panel}</div>}
         {phone && info && <Facts media={media} info={info} withYear={false} />}
+        {phone && info && <Platforms names={info.platforms} title={title} />}
         {phone && <About title={title} info={info} data={data} />}
         {error ? (
           <Notice role="alert" message={providerMessage(error, t)}>
@@ -185,7 +193,7 @@ function Page({ identity, name, data, info, error, retry }: PageProps) {
         {info?.time_to_beat && (
           <TimeToBeat times={info.time_to_beat} played={data.numbers?.watched ?? null} accent={accent} />
         )}
-        {info && <TitleTabs info={info} title={title} identity={identity} trackTime={data.track_time} />}
+        {info && <TitleTabs info={info} title={title} identity={identity} trackTime={data.track_time} accent={accent} />}
       </div>
     </article>
   )

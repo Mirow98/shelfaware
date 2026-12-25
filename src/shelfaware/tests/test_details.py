@@ -421,7 +421,38 @@ class GameSeriesTests(DetailsTestCase):
         data = self.sequence()
 
         self.assertIsNone(data["sequence"])
+        self.assertIsNone(data["gallery"])
         self.assertEqual(data["title"], "G")
+
+    def test_videos_and_pictures_come_in_the_same_query(self, _):
+        self.series.return_value = [
+            {
+                "videos": [
+                    {"name": "Trailer", "video_id": "abc_123-XYZ"},
+                    {"name": "Odd", "video_id": "x?autoplay=1"},
+                ],
+                "artworks": [{"image_id": "art"}],
+                "screenshots": [{"image_id": "shot"}],
+            },
+        ]
+
+        gallery = self.sequence()["gallery"]
+
+        self.assertEqual(
+            gallery["videos"], [{"name": "Trailer", "youtube_id": "abc_123-XYZ"}]
+        )
+        self.assertEqual(
+            [one["small"].rsplit("/", 1)[1] for one in gallery["pictures"]],
+            ["shot.jpg", "art.jpg"],
+        )
+        self.assertEqual(self.series.call_count, 1)
+
+    def test_a_game_without_videos_or_pictures_has_no_gallery(self, _):
+        self.series.return_value = [{"id": 2}]
+
+        self.assertIsNone(self.sequence()["gallery"])
+        self.assertIsNone(self.sequence()["gallery"])
+        self.assertEqual(self.series.call_count, 1)
 
 
 class SeriesInfoTests(DetailsTestCase):

@@ -9,7 +9,7 @@ import { Poster } from '../Poster'
 import { formatScore } from '../title'
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '../ui/menu'
 import { releaseText } from './text'
-import { SlideRow } from './SlideRow'
+import { SlideRow } from '../ui/SlideRow'
 import { useReplyWithNotice } from './useReplyWithNotice'
 
 export function Complete({ cards, answers }: { cards: Completion[]; answers: Answers }) {

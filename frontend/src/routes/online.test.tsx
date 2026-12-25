@@ -30,6 +30,7 @@ const added = {
   colors: null,
   favorite: false,
   tags: [],
+  played_on: [],
 }
 
 function server({ fail = false, movie = false } = {}) {

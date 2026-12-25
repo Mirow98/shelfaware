@@ -611,6 +611,7 @@ def info(user, media_type, source, media_id):
         ],
         "sequence": None,
         "extras": [],
+        "gallery": None,
         "related": _cards(user, related.get("related_anime")),
         "similar": _similar(user, related),
         "providers": None,
@@ -631,6 +632,7 @@ def info(user, media_type, source, media_id):
         result["time_to_beat"] = time_to_beat(data.get("time_to_beat") or {})
         if not manual:
             result |= _game_series(user, media_id)
+            result["gallery"] = igdb_series.gallery_of(media_id)
     elif media_type == MediaTypes.MOVIE.value:
         # Besides the recommendations, a movie only relates to its collection.
         for name, parts in related.items():

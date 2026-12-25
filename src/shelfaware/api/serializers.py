@@ -105,6 +105,10 @@ class TitleSerializer(serializers.Serializer):
     colors = CoverColorsSerializer(allow_null=True)
     favorite = serializers.BooleanField()
     tags = serializers.ListField(child=serializers.CharField())
+    played_on = serializers.ListField(
+        child=serializers.CharField(),
+        help_text="Games only: the platforms the user played it on.",
+    )
 
 
 class LibrarySerializer(serializers.Serializer):
@@ -412,6 +416,12 @@ class TitleChangeSerializer(serializers.Serializer):
         max_length=20,
         required=False,
     )
+    played_on = serializers.ListField(
+        child=serializers.CharField(max_length=100),
+        max_length=30,
+        required=False,
+        help_text="Games only: the platforms the user played it on.",
+    )
     date = serializers.DateTimeField(
         required=False,
         allow_null=True,
@@ -643,6 +653,27 @@ class SequenceSerializer(serializers.Serializer):
     items = TitleCardSerializer(many=True)
 
 
+class VideoSerializer(serializers.Serializer):
+    """A trailer or another video of a game, on YouTube."""
+
+    name = serializers.CharField()
+    youtube_id = serializers.CharField()
+
+
+class PictureSerializer(serializers.Serializer):
+    """A picture of a game, small and large."""
+
+    small = serializers.URLField()
+    large = serializers.URLField()
+
+
+class GallerySerializer(serializers.Serializer):
+    """Videos and pictures of a game."""
+
+    videos = VideoSerializer(many=True)
+    pictures = PictureSerializer(many=True)
+
+
 class LinkSerializer(serializers.Serializer):
     """A page about the title elsewhere."""
 
@@ -739,6 +770,10 @@ class TitleInfoSerializer(serializers.Serializer):
     cast = CastSerializer(many=True)
     sequence = SequenceSerializer(allow_null=True)
     extras = ExtraSerializer(many=True)
+    gallery = GallerySerializer(
+        allow_null=True,
+        help_text="Null when there is none, or it is not a game.",
+    )
     related = TitleCardSerializer(many=True)
     similar = TitleCardSerializer(many=True)
     providers = ProvidersSerializer(allow_null=True)

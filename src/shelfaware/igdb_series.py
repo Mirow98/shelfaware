@@ -1,10 +1,11 @@
-"""The games of a series, the only provider query of our own.
+"""The series, videos and pictures of a game, the only provider query of our own.
 
-Yamtrack's game metadata does not ask IGDB for the series. The query goes
+Yamtrack's game metadata does not ask IGDB for them. One query brings all, and goes
 through Yamtrack's own request function, token and rate limit.
 """
 
 import logging
+import re
 from datetime import datetime
 
 import requests
@@ -22,9 +23,12 @@ logger = logging.getLogger(__name__)
 # titles; those of one game are in its "expansions and editions".
 PARTS = (0, 4)
 
+IMAGES = "https://images.igdb.com/igdb/image/upload"
+YOUTUBE_ID = re.compile(r"[\w-]{6,20}")
+
 
 def _query(game_id):
-    """Ask IGDB for every game of the collections of one game."""
+    """Ask IGDB for the collections of a game, its videos and its pictures."""
     fields = (
         "name",
         "games.name",
@@ -38,7 +42,8 @@ def _query(game_id):
         Sources.IGDB.value,
         "POST",
         f"{igdb.base_url}/games",
-        data=f"fields {listed};where id = {game_id};",
+        data=f"fields {listed},videos.name,videos.video_id,"
+        f"screenshots.image_id,artworks.image_id;where id = {game_id};",
         headers={
             "Client-ID": settings.IGDB_ID,
             "Authorization": f"Bearer {igdb.get_access_token()}",
@@ -98,17 +103,58 @@ def _pick(response, game_id):
     return min(found, key=lambda one: len(one["items"]), default=None)
 
 
+def _gallery(response):
+    """Return the videos and pictures of a game, or None when it has none."""
+    row = response[0] if response else {}
+    videos = [
+        {"name": video.get("name") or "", "youtube_id": video["video_id"]}
+        for video in row.get("videos") or []
+        # It becomes part of an address.
+        if YOUTUBE_ID.fullmatch(video.get("video_id") or "")
+    ]
+    # What the game looks like first, then the drawings about it.
+    images = [*(row.get("screenshots") or []), *(row.get("artworks") or [])]
+    pictures = [
+        {
+            "small": f"{IMAGES}/t_screenshot_med/{image['image_id']}.jpg",
+            "large": f"{IMAGES}/t_1080p/{image['image_id']}.jpg",
+        }
+        for image in images
+        if image.get("image_id")
+    ]
+    return {"videos": videos, "pictures": pictures} if videos or pictures else None
+
+
+def _known(kind, game_id):
+    """Return one part of what IGDB says, or None when unknown or unreachable."""
+    keys = {
+        "series": f"shelfaware_igdb_series_{game_id}",
+        "gallery": f"shelfaware_igdb_gallery_{game_id}",
+    }
+    found = cache.get(keys[kind])
+    if found is None:
+        try:
+            response = _query(int(game_id))
+            # False marks "none", so it is not asked again for a day.
+            answer = {
+                "series": _pick(response, int(game_id)) or False,
+                "gallery": _gallery(response) or False,
+            }
+        except (services.ProviderAPIError, requests.RequestException, KeyError):
+            # The page works without the tabs.
+            logger.warning("IGDB extras of %s not available", game_id, exc_info=True)
+            return None
+        for name, key in keys.items():
+            cache.set(key, answer[name])
+        found = answer[kind]
+    return found or None
+
+
 def series_of(game_id):
     """Return the series of a game, or None when unknown or unreachable."""
-    key = f"shelfaware_igdb_series_{game_id}"
-    series = cache.get(key)
-    if series is None:
-        try:
-            # False marks "no series", so it is not asked again for a day.
-            series = _pick(_query(int(game_id)), int(game_id)) or False
-        except (services.ProviderAPIError, requests.RequestException, KeyError):
-            # The page works without the tab.
-            logger.warning("IGDB series of %s not available", game_id, exc_info=True)
-            return None
-        cache.set(key, series)
-    return series or None
+    return _known("series", game_id)
+
+
+def gallery_of(game_id):
+    """Return the videos and pictures of a game, or None."""
+    return _known("gallery", game_id)

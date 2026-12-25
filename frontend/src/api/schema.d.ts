@@ -1062,6 +1062,8 @@ export interface components {
             colors: components["schemas"]["CoverColors"] | null;
             favorite: boolean;
             tags: string[];
+            /** @description Games only: the platforms the user played it on. */
+            played_on: string[];
             next: components["schemas"]["NextStep"];
         };
         /** @description The title of the user that another one continues. */
@@ -1252,6 +1254,11 @@ export interface components {
             /** Format: date-time */
             added_at: string | null;
             reason: components["schemas"]["SuggestionReason"];
+        };
+        /** @description Videos and pictures of a game. */
+        Gallery: {
+            videos: components["schemas"]["Video"][];
+            pictures: components["schemas"]["Picture"][];
         };
         /** @description How many titles have a genre. */
         GenreCount: {
@@ -1584,6 +1591,8 @@ export interface components {
             score?: number | null;
             favorite?: boolean;
             tags?: string[];
+            /** @description Games only: the platforms the user played it on. */
+            played_on?: string[];
             /**
              * Format: date-time
              * @description With a status of completed: when it was, null for unknown.
@@ -1623,6 +1632,13 @@ export interface components {
             /** @description Minutes all of it takes. */
             total: number | null;
             reason: components["schemas"]["SuggestionReason"] | null;
+        };
+        /** @description A picture of a game, small and large. */
+        Picture: {
+            /** Format: uri */
+            small: string;
+            /** Format: uri */
+            large: string;
         };
         /** @description Body of a quick action. */
         Progress: {
@@ -2031,6 +2047,8 @@ export interface components {
             colors: components["schemas"]["CoverColors"] | null;
             favorite: boolean;
             tags: string[];
+            /** @description Games only: the platforms the user played it on. */
+            played_on: string[];
         };
         /** @description Which title a name is, or that it is left out. */
         TitleAnswer: {
@@ -2095,6 +2113,8 @@ export interface components {
             cast: components["schemas"]["Cast"][];
             sequence: components["schemas"]["Sequence"] | null;
             extras: components["schemas"]["Extra"][];
+            /** @description Null when there is none, or it is not a game. */
+            gallery: components["schemas"]["Gallery"] | null;
             related: components["schemas"]["TitleCard"][];
             similar: components["schemas"]["TitleCard"][];
             providers: components["schemas"]["Providers"] | null;
@@ -2157,6 +2177,11 @@ export interface components {
             profiles: string[];
             date_orders: components["schemas"]["DateOrder"][];
             unreadable_lines: number[];
+        };
+        /** @description A trailer or another video of a game, on YouTube. */
+        Video: {
+            name: string;
+            youtube_id: string;
         };
         /** @description One entry of a title: one viewing or playthrough. */
         Viewing: {

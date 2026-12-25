@@ -8,7 +8,7 @@ import { MediaIcon } from '../icons'
 import { Poster } from '../Poster'
 import { Chip } from '../ui/chip'
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '../ui/menu'
-import { SlideRow } from './SlideRow'
+import { SlideRow } from '../ui/SlideRow'
 import { agoText, durationText, reasonParts } from './text'
 import { useReplyWithNotice } from './useReplyWithNotice'
 

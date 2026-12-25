@@ -170,6 +170,32 @@ class TaggedItem(models.Model):
         return f"{self.tag}: {self.item}"
 
 
+class PlayedPlatform(models.Model):
+    """A platform the user played a game on, by the name the provider gives it."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    item = models.ForeignKey(
+        "app.Item",
+        on_delete=models.CASCADE,
+        related_name="shelfaware_platforms",
+    )
+    name = models.CharField(max_length=100)
+
+    class Meta:
+        """A game has each platform once for each user."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "item", "name"],
+                name="shelfaware_played_platform_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return the platform and the game."""
+        return f"{self.name}: {self.item}"
+
+
 class SyncBatch(models.Model):
     """One arrival of viewings from a streaming service: a file or a sync."""
 

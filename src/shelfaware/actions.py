@@ -28,7 +28,7 @@ from app.providers import services
 from lists.models import CustomList
 from shelfaware.activity import REWATCH, seen_on
 from shelfaware.library import LIBRARY_TYPES, quick_action
-from shelfaware.models import Favorite, Tag, TaggedItem
+from shelfaware.models import Favorite, PlayedPlatform, Tag, TaggedItem
 from shelfaware.release import is_over, next_episode, released_numbers
 from shelfaware.text import fold
 from users.models import QuickWatchDateChoices
@@ -117,6 +117,14 @@ def set_tags(user, item, names):
     Tag.objects.filter(user=user, tagged__isnull=True).delete()
 
 
+def set_played_on(user, item, names):
+    """Make these the platforms a game was played on."""
+    mine = PlayedPlatform.objects.filter(user=user, item=item)
+    mine.exclude(name__in=names).delete()
+    for name in names:
+        PlayedPlatform.objects.get_or_create(user=user, item=item, name=name)
+
+
 def _stamp_dates(media):
     """Fill the dates the way Yamtrack's edit form does when the status changes."""
     # A series takes its dates from the episodes.
@@ -161,6 +169,8 @@ def change(user, entry, data):
         set_favorite(user, entry.item, favorite=data["favorite"])
     if "tags" in data:
         set_tags(user, entry.item, data["tags"])
+    if "played_on" in data:
+        set_played_on(user, entry.item, data["played_on"])
 
 
 def lists_of(user, item):
@@ -603,12 +613,13 @@ def remove_title(user, item_id):
     """Take a title out of the library: every viewing of it, with its episodes.
 
     Lists, tags and the favourite mark are about the title, not about having
-    watched it: they stay.
+    watched it: they stay. Where it was played goes with the hours.
     """
     entry = entry_for(user, item_id)
     for one in type(entry).objects.filter(user=user, item_id=item_id):
         # One by one, as Yamtrack does: history and what hangs from it follow.
         one.delete()
+    PlayedPlatform.objects.filter(user=user, item_id=item_id).delete()
 
 
 # --- Imports of streaming history ----------------------------------------

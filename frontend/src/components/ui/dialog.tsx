@@ -13,6 +13,8 @@ type Props = {
   description: ReactNode
   closeLabel: string
   wide?: boolean
+  /** Quase a tela toda: para imagens e vídeos. */
+  huge?: boolean
   /** No celular, desce de cima em vez de subir: para quem tem campo de texto. */
   top?: boolean
   onOpenAutoFocus?: (event: Event) => void
@@ -22,7 +24,7 @@ type Props = {
 }
 
 /** No celular sobe de baixo; em telas largas fica no meio. */
-export function DialogPanel({ title, description, closeLabel, wide, top, onOpenAutoFocus, onCloseAutoFocus, children }: Props) {
+export function DialogPanel({ title, description, closeLabel, wide, huge, top, onOpenAutoFocus, onCloseAutoFocus, children }: Props) {
   const edge = top ? 'top-0 rounded-b-2xl md:bottom-auto' : 'bottom-0 rounded-t-2xl md:bottom-auto'
   return (
     <Dialog.Portal>
@@ -34,7 +36,7 @@ export function DialogPanel({ title, description, closeLabel, wide, top, onOpenA
         onCloseAutoFocus={onCloseAutoFocus}
         onInteractOutside={keepOpenForNotice}
         onEscapeKeyDown={keepOpenForDraft}
-        className={`fixed inset-x-0 ${edge} z-50 flex max-h-[85dvh] flex-col gap-5 overflow-y-auto bg-panel p-5 text-ink shadow-2xl md:inset-x-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl ${wide ? 'md:w-[min(47.5rem,calc(100vw-2rem))]' : 'md:w-[26rem]'}`}
+        className={`fixed inset-x-0 ${edge} z-50 flex max-h-[85dvh] flex-col gap-5 overflow-y-auto bg-panel p-5 text-ink shadow-2xl md:inset-x-auto md:top-1/2 md:left-1/2 md:-translate-x-1/2 md:-translate-y-1/2 md:rounded-2xl ${huge ? 'md:w-[min(76rem,calc(100vw-2rem))]' : wide ? 'md:w-[min(47.5rem,calc(100vw-2rem))]' : 'md:w-[26rem]'}`}
       >
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">

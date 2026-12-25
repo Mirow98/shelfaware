@@ -2498,6 +2498,11 @@ components:
           type: array
           items:
             type: string
+        played_on:
+          type: array
+          items:
+            type: string
+          description: 'Games only: the platforms the user played it on.'
         next:
           $ref: '#/components/schemas/NextStep'
       required:
@@ -2510,6 +2515,7 @@ components:
       - media_id
       - media_type
       - next
+      - played_on
       - progress
       - quick_action
       - score
@@ -3026,6 +3032,21 @@ components:
       - synopsis
       - title
       - year
+    Gallery:
+      type: object
+      description: Videos and pictures of a game.
+      properties:
+        videos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Video'
+        pictures:
+          type: array
+          items:
+            $ref: '#/components/schemas/Picture'
+      required:
+      - pictures
+      - videos
     GenreCount:
       type: object
       description: How many titles have a genre.
@@ -3719,6 +3740,13 @@ components:
             type: string
             maxLength: 40
           maxItems: 20
+        played_on:
+          type: array
+          items:
+            type: string
+            maxLength: 100
+          description: 'Games only: the platforms the user played it on.'
+          maxItems: 30
         date:
           type: string
           format: date-time
@@ -3819,6 +3847,19 @@ components:
       - title
       - total
       - year
+    Picture:
+      type: object
+      description: A picture of a game, small and large.
+      properties:
+        small:
+          type: string
+          format: uri
+        large:
+          type: string
+          format: uri
+      required:
+      - large
+      - small
     Progress:
       type: object
       description: Body of a quick action.
@@ -4728,6 +4769,11 @@ components:
           type: array
           items:
             type: string
+        played_on:
+          type: array
+          items:
+            type: string
+          description: 'Games only: the platforms the user played it on.'
       required:
       - added_at
       - colors
@@ -4737,6 +4783,7 @@ components:
       - image
       - media_id
       - media_type
+      - played_on
       - progress
       - quick_action
       - score
@@ -4915,6 +4962,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Extra'
+        gallery:
+          allOf:
+          - $ref: '#/components/schemas/Gallery'
+          nullable: true
+          description: Null when there is none, or it is not a game.
         related:
           type: array
           items:
@@ -4955,6 +5007,7 @@ components:
       - external_links
       - extras
       - format
+      - gallery
       - genres
       - image
       - languages
@@ -5116,6 +5169,17 @@ components:
       - needs
       - profiles
       - unreadable_lines
+    Video:
+      type: object
+      description: A trailer or another video of a game, on YouTube.
+      properties:
+        name:
+          type: string
+        youtube_id:
+          type: string
+      required:
+      - name
+      - youtube_id
     Viewing:
       type: object
       description: 'One entry of a title: one viewing or playthrough.'

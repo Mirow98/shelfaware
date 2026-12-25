@@ -20,6 +20,7 @@ const title = (id: number, name: string) => ({
   colors: null,
   favorite: false,
   tags: [],
+  played_on: [],
 })
 
 /** Uma biblioteca de três filmes, com páginas de dois. */

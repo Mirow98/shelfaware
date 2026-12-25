@@ -22,6 +22,7 @@ const titles = (count: number, prefix = 'Título'): Title[] =>
     colors: null,
     favorite: false,
     tags: [],
+    played_on: [],
   }))
 
 // 1036 px: 4 capas, a vitrine e 4 livros.

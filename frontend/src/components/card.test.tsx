@@ -22,6 +22,7 @@ const TITLE: Title = {
   colors: null,
   favorite: false,
   tags: [],
+  played_on: [],
 }
 
 beforeAll(async () => {

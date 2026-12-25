@@ -3,7 +3,7 @@ from unittest.mock import patch
 from django.test import Client
 
 from app.models import Game, Movie
-from shelfaware.models import Favorite, Tag
+from shelfaware.models import Favorite, PlayedPlatform, Tag
 from shelfaware.tests.base import LIBRARY_URL, LibraryTestCase
 
 TAGS_URL = "/api/shelfaware/v1/tags/"
@@ -69,16 +69,29 @@ class FavoriteAndTagTests(LibraryTestCase):
         self.assertEqual(self.change(theirs, favorite=True).status_code, 404)
         self.assertEqual(Favorite.objects.count(), 0)
 
+    def test_platforms_a_game_was_played_on(self, _):
+        game = self.add(Game, "game", "Jogo")
+
+        body = self.change(game, played_on=["PC", "Nintendo Switch", "PC"]).json()
+        self.assertEqual(body["played_on"], ["Nintendo Switch", "PC"])
+        self.assertEqual(
+            self.change(game, played_on=["PC"]).json()["played_on"], ["PC"]
+        )
+
+        self.client.delete(title_url(game))
+        self.assertEqual(PlayedPlatform.objects.count(), 0)
+
     def test_marks_and_tags_are_private(self, _):
         mine = self.add(Movie, "movie", "Filme")
         Movie.objects.create(item=mine.item, user=self.other, status=mine.status)
-        self.change(mine, favorite=True, tags=["meu"])
+        self.change(mine, favorite=True, tags=["meu"], played_on=["PC"])
 
         self.client.force_login(self.other)
 
         entry = self.client.get(LIBRARY_URL).json()["results"][0]
         self.assertFalse(entry["favorite"])
         self.assertEqual(entry["tags"], [])
+        self.assertEqual(entry["played_on"], [])
         self.assertEqual(self.tag_names(), [])
 
     def test_too_long_a_tag_is_rejected(self, _):

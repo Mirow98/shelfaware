@@ -20,7 +20,7 @@ from django.http import Http404
 from app.models import BasicMedia, Episode, Item, MediaTypes, Status
 from app.templatetags.app_tags import media_url
 from lists.models import CustomList, CustomListItem
-from shelfaware.models import Favorite, TaggedItem
+from shelfaware.models import Favorite, PlayedPlatform, TaggedItem
 from shelfaware.text import fold
 
 # Seasons and episodes are represented by their series.
@@ -308,7 +308,7 @@ def spine_colors(item):
 
 
 def _marks(user, item_ids):
-    """Return the user's favourites and tags among these titles."""
+    """Return the user's favourites, tags and platforms among these titles."""
     favorites = set(
         Favorite.objects.filter(user=user, item_id__in=item_ids).values_list(
             "item_id",
@@ -322,7 +322,11 @@ def _marks(user, item_ids):
         "tag__name",
     ):
         tags.setdefault(item_id, []).append(name)
-    return favorites, tags
+    platforms = {}
+    played = PlayedPlatform.objects.filter(user=user, item_id__in=item_ids)
+    for item_id, name in played.order_by("name").values_list("item_id", "name"):
+        platforms.setdefault(item_id, []).append(name)
+    return favorites, tags, platforms
 
 
 # What one press on a card records, per media type.
@@ -369,13 +373,14 @@ def _finish_dates(user, entries):
 
 def describe(user, entries):
     """Describe media entries the way the front shows them."""
-    favorites, tags = _marks(user, [entry.item_id for entry in entries])
+    favorites, tags, platforms = _marks(user, [entry.item_id for entry in entries])
     finished = _finish_dates(user, entries)
     described = []
     for entry in entries:
         title = _title(entry) | {
             "favorite": entry.item_id in favorites,
             "tags": tags.get(entry.item_id, []),
+            "played_on": platforms.get(entry.item_id, []),
         }
         if entry.item_id in finished:
             title["finished_at"] = finished[entry.item_id]

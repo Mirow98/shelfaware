@@ -22,6 +22,7 @@ const SHOW: Title = {
   colors: null,
   favorite: true,
   tags: ['ver a dois'],
+  played_on: [],
 }
 
 const DATA: TitleData = {
@@ -61,6 +62,7 @@ const INFO: TitleInfo = {
   cast: [],
   sequence: null,
   extras: [],
+  gallery: null,
   related: [],
   similar: [],
   providers: null,
@@ -327,11 +329,13 @@ describe('title page', () => {
     await renderApp(PATH)
 
     await userEvent.click(await screen.findByRole('button', { name: 'Adicionar tag' }))
-    expect(screen.getByRole('textbox', { name: 'Nova tag' })).toHaveFocus()
-    await userEvent.click(await screen.findByRole('button', { name: 'rever' }))
+    expect(screen.getByRole('combobox', { name: 'Buscar ou criar' })).toHaveFocus()
+    await userEvent.click(await screen.findByRole('option', { name: 'rever' }))
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    // Continua aberto: dá para escolher outras.
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
     expect(sent.map((one) => one[2])).toEqual([{ tags: ['ver a dois', 'rever'] }])
+    await userEvent.keyboard('{Escape}')
     await userEvent.click(await screen.findByRole('button', { name: 'Desfazer' }))
 
     await waitFor(() => expect(sent.at(-1)?.[2]).toEqual({ tags: ['ver a dois'] }))
@@ -342,7 +346,7 @@ describe('title page', () => {
     await renderApp(PATH)
 
     await userEvent.click(await screen.findByRole('button', { name: 'Adicionar tag' }))
-    await userEvent.type(screen.getByRole('textbox', { name: 'Nova tag' }), 'Para o Halloween{Enter}')
+    await userEvent.type(screen.getByRole('combobox', { name: 'Buscar ou criar' }), 'Para o Halloween{Enter}')
 
     expect(sent.map((one) => one[2])).toEqual([{ tags: ['ver a dois', 'Para o Halloween'] }])
   })
@@ -365,7 +369,7 @@ describe('title page', () => {
     await renderApp(PATH)
 
     await userEvent.click(await screen.findByRole('button', { name: 'Adicionar tag' }))
-    await userEvent.type(screen.getByRole('textbox', { name: 'Nova tag' }), 'mais uma{Enter}')
+    await userEvent.type(screen.getByRole('combobox', { name: 'Buscar ou criar' }), 'mais uma{Enter}')
 
     expect(await screen.findByText(/no máximo 20/i)).toBeInTheDocument()
     expect(sent).toEqual([])
@@ -443,6 +447,86 @@ describe('title page', () => {
       '/api/shelfaware/v1/library/',
       { media_type: 'game', source: 'igdb', media_id: '2', status: 'Planning' },
     ])
+  })
+
+  const GAME: Title = { ...SHOW, media_type: 'game', source: 'igdb', media_id: '2', quick_action: 'hours', played_on: ['PlayStation 4'] }
+  const part = (id: string, title: string, status: Title['status'] | null, release_date: string) => ({
+    media_type: 'game' as const,
+    source: 'igdb',
+    media_id: id,
+    title,
+    image: null,
+    item_id: null,
+    status,
+    progress: null,
+    finished_at: null,
+    release_date,
+  })
+
+  it('marks and unmarks the platforms a game was played on, with undo', async () => {
+    const { sent } = server({
+      data: { ...DATA, title: GAME },
+      info: [200, { ...INFO, seasons: [], platforms: ['PC (Microsoft Windows)', 'PlayStation 4'] }],
+    })
+    await renderApp('/titulo/game/igdb/2')
+
+    expect(await screen.findByRole('button', { name: 'Joguei em PlayStation 4' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(screen.getByRole('button', { name: 'Joguei em PC' }))
+
+    expect(sent[0][2]).toEqual({ played_on: ['PlayStation 4', 'PC (Microsoft Windows)'] })
+    await userEvent.click(await screen.findByRole('button', { name: 'Desfazer' }))
+    await waitFor(() => expect(sent.at(-1)?.[2]).toEqual({ played_on: ['PlayStation 4'] }))
+  })
+
+  it('shows the franchise in one tab, with this game marked and what is done of it', async () => {
+    server({
+      data: { ...DATA, title: GAME },
+      info: [
+        200,
+        {
+          ...INFO,
+          seasons: [],
+          sequence: {
+            name: 'Abissal',
+            items: [
+              part('1', 'Abissal', 'Completed', '2010-01-01'),
+              part('2', 'Abissal II', 'In progress', '2015-01-01'),
+              part('3', 'Abissal III', null, '2099-01-01'),
+            ],
+          },
+          extras: [{ ...part('4', 'Abissal: Fundo', null, '2011-01-01'), kind: 'expansion' }],
+        },
+      ],
+    })
+    await renderApp('/titulo/game/igdb/2')
+
+    expect((await screen.findAllByRole('tab')).map((tab) => tab.textContent)).toEqual(['Franquia', 'Detalhes'])
+    // O que ainda não saiu não conta como falta.
+    expect(screen.getByText('1 de 2 concluídos')).toBeInTheDocument()
+    const sequence = screen.getByRole('list', { name: 'Sequência' })
+    expect(within(sequence).getAllByRole('article')).toHaveLength(3)
+    expect(within(sequence).getAllByRole('article')[1]).toHaveAttribute('aria-current', 'true')
+    expect(within(sequence).getByText('Você está aqui')).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'Expansões e edições' })).getByText('Expansão')).toBeInTheDocument()
+  })
+
+  it('asks YouTube for nothing until a video is opened, and moves on to the images', async () => {
+    const image = (name: string) => ({ small: `https://images.igdb.com/s/${name}.jpg`, large: `https://images.igdb.com/l/${name}.jpg` })
+    server({
+      data: { ...DATA, title: GAME },
+      info: [200, { ...INFO, seasons: [], gallery: { videos: [{ name: 'Trailer', youtube_id: 'abc123' }], pictures: [image('a'), image('b')] } }],
+    })
+    await renderApp('/titulo/game/igdb/2')
+
+    expect(await screen.findByRole('tab', { name: 'Vídeos e imagens' })).toHaveAttribute('aria-selected', 'true')
+    expect(document.querySelector('iframe')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Ver vídeo: Trailer' }))
+    expect(screen.getByTitle('Trailer')).toHaveAttribute('src', expect.stringContaining('youtube-nocookie.com/embed/abc123'))
+
+    await userEvent.keyboard('{ArrowRight}')
+
+    expect(document.querySelector('iframe')).toBeNull()
+    expect(screen.getByRole('img', { name: 'Imagem 1 de 2' })).toHaveAttribute('src', 'https://images.igdb.com/l/a.jpg')
   })
 
   it('marks an episode of the season in progress, but not one still to air', async () => {

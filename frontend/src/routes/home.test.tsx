@@ -19,6 +19,7 @@ const title = (id: number, media_type: string, name: string) => ({
   colors: null,
   favorite: false,
   tags: [],
+  played_on: [],
   next: { state: 'unknown', season: null as number | null, number: null as number | null, ratio: null as number | null },
 })
 
