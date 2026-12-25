@@ -1,6 +1,6 @@
 // Escolher várias opções com busca. Fechado, mostra as escolhidas; aberto, um
 // painel com o campo e a lista, que não se fecha a cada escolha.
-import { Check, ListFilter, X } from 'lucide-react'
+import { Check, ListFilter, Plus, X } from 'lucide-react'
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { fold } from '../../app/text'
@@ -17,9 +17,12 @@ type Props = {
   onToggle: (key: string) => void
   /** Antes do nome de cada escolhida. */
   icon?: ReactNode
+  /** Com ela, um nome que não existe pode ser criado. */
+  onCreate?: (name: string) => void
+  maxLength?: number
 }
 
-export function MultiChoice({ label, button, options, onToggle, icon }: Props) {
+export function MultiChoice({ label, button, options, onToggle, icon, onCreate, maxLength }: Props) {
   const { t } = useTranslation()
   const chosen = options.filter((option) => option.chosen)
 
@@ -43,13 +46,16 @@ export function MultiChoice({ label, button, options, onToggle, icon }: Props) {
           <ListFilter size={15} aria-hidden="true" />
           {button}
         </DialogTrigger>
-        <Choices label={label} options={options} onToggle={onToggle} />
+        <ChoicePanel label={label} options={options} onToggle={onToggle} onCreate={onCreate} maxLength={maxLength} />
       </DialogRoot>
     </div>
   )
 }
 
-function Choices({ label, options, onToggle }: Pick<Props, 'label' | 'options' | 'onToggle'>) {
+type PanelProps = Pick<Props, 'label' | 'options' | 'onToggle' | 'onCreate' | 'maxLength'> & { hint?: string }
+
+/** Só o painel, para quem tem o próprio botão de abrir. */
+export function ChoicePanel({ label, hint, options, onToggle, onCreate, maxLength }: PanelProps) {
   const { t } = useTranslation()
   const id = useId()
   const [typed, setTyped] = useState('')
@@ -57,26 +63,36 @@ function Choices({ label, options, onToggle }: Pick<Props, 'label' | 'options' |
   const input = useRef<HTMLInputElement>(null)
   const key = fold(typed)
   const found = options.filter((option) => fold(option.label).includes(key))
-  const at = Math.min(active, found.length - 1)
+  const name = typed.trim()
+  const creates = !!onCreate && !!key && !options.some((option) => fold(option.label) === key)
+  const rows = found.length + (creates ? 1 : 0)
+  const at = Math.min(active, rows - 1)
+
+  const choose = (index: number) => {
+    if (found[index]) return onToggle(found[index].key)
+    if (!creates || index !== found.length) return
+    onCreate(name)
+    setTyped('')
+    setActive(0)
+  }
 
   const move = (to: number) => {
     setActive(to)
-    document.getElementById(`${id}-${found[to]?.key}`)?.scrollIntoView?.({ block: 'nearest' })
+    document.getElementById(`${id}-${to}`)?.scrollIntoView?.({ block: 'nearest' })
   }
 
   const press = (event: KeyboardEvent) => {
-    if (event.key === 'ArrowDown') move(Math.min(at + 1, found.length - 1))
+    if (event.key === 'ArrowDown') move(Math.min(at + 1, rows - 1))
     else if (event.key === 'ArrowUp') move(Math.max(at - 1, 0))
-    else if (event.key === 'Enter') {
-      if (found[at]) onToggle(found[at].key)
-    } else return
+    else if (event.key === 'Enter') choose(at)
+    else return
     event.preventDefault()
   }
 
   return (
     <DialogPanel
       title={label}
-      description={t('choice.hint')}
+      description={hint ?? t('choice.hint')}
       closeLabel={t('common.close')}
       // No celular vem de cima: o teclado cobre a parte de baixo.
       top
@@ -93,27 +109,28 @@ function Choices({ label, options, onToggle }: Pick<Props, 'label' | 'options' |
         role="combobox"
         aria-expanded="true"
         aria-controls={`${id}-list`}
-        aria-activedescendant={found[at] ? `${id}-${found[at].key}` : undefined}
-        aria-label={t('choice.search')}
-        placeholder={t('choice.search')}
+        aria-activedescendant={at >= 0 ? `${id}-${at}` : undefined}
+        aria-label={t(onCreate ? 'choice.searchOrCreate' : 'choice.search')}
+        placeholder={t(onCreate ? 'choice.searchOrCreate' : 'choice.search')}
+        maxLength={maxLength}
         value={typed}
         onChange={(event) => {
           setTyped(event.target.value)
           setActive(0)
         }}
         onKeyDown={press}
-        className="h-11 flex-none rounded-lg bg-bg px-3 placeholder:text-quiet"
+        className="h-11 flex-none rounded-lg bg-bg px-3 placeholder:text-quiet [&::-webkit-search-cancel-button]:hidden"
       />
       <ul id={`${id}-list`} role="listbox" aria-label={label} aria-multiselectable="true" className="flex max-h-[40dvh] flex-col gap-1 overflow-y-auto">
         {found.map((option, index) => (
           <li
             key={option.key}
-            id={`${id}-${option.key}`}
+            id={`${id}-${index}`}
             role="option"
             aria-selected={option.chosen}
             // O foco fica no campo, para digitar e escolher sem voltar a ele.
             onMouseDown={(event) => event.preventDefault()}
-            onClick={() => onToggle(option.key)}
+            onClick={() => choose(index)}
             className={`flex min-h-11 flex-none cursor-pointer items-center gap-3 rounded-lg px-3 text-sm font-semibold hover:bg-selected ${index === at ? 'bg-control' : ''}`}
           >
             <span aria-hidden="true" className={`grid size-5 flex-none place-items-center rounded border ${option.chosen ? 'border-ink bg-ink text-sidebar' : 'border-quiet'}`}>
@@ -122,8 +139,21 @@ function Choices({ label, options, onToggle }: Pick<Props, 'label' | 'options' |
             <span className="min-w-0 break-words">{option.label}</span>
           </li>
         ))}
+        {creates && (
+          <li
+            id={`${id}-${found.length}`}
+            role="option"
+            aria-selected="false"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => choose(found.length)}
+            className={`flex min-h-11 flex-none cursor-pointer items-center gap-3 rounded-lg px-3 text-sm font-semibold hover:bg-selected ${at === found.length ? 'bg-control' : ''}`}
+          >
+            <Plus size={18} aria-hidden="true" className="flex-none" />
+            <span className="min-w-0 break-words">{t('choice.create', { name })}</span>
+          </li>
+        )}
       </ul>
-      {found.length === 0 && (
+      {rows === 0 && (
         <p role="status" className="text-sm text-quiet">
           {t('choice.none')}
         </p>

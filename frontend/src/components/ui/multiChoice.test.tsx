@@ -62,6 +62,24 @@ describe('multiple choice', () => {
     expect(screen.getByRole('button', { name: 'Tirar Ação' })).toBeInTheDocument()
   })
 
+  it('creates a name that does not exist, only when allowed', async () => {
+    const created: string[] = []
+    render(
+      <MultiChoice label="Tags" button="Escolher tags" options={[{ key: 'rever', label: 'rever', chosen: false }]} onToggle={() => {}} onCreate={(name) => created.push(name)} />,
+    )
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Escolher tags' }))
+    const input = screen.getByRole('combobox', { name: 'Buscar ou criar' })
+
+    await user.type(input, 'Réver')
+    expect(options()).toEqual(['rever'])
+    await user.clear(input)
+    await user.type(input, 're{ArrowDown}{Enter}')
+
+    expect(created).toEqual(['re'])
+    expect(input).toHaveValue('')
+  })
+
   it('takes a chosen one out without opening', async () => {
     const user = await open()
     await user.keyboard('{Enter}{Escape}')

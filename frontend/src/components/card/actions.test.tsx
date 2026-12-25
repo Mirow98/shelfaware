@@ -22,6 +22,7 @@ const ALIEN: Title = {
   colors: null,
   favorite: false,
   tags: [],
+  played_on: [],
 }
 
 /** Um servidor com um filme só, que guarda o que for gravado. */
@@ -121,31 +122,32 @@ describe('title panel', () => {
     await renderApp('/biblioteca')
     await screen.findByText('1 título')
     await userEvent.click(more())
-    const panel = await screen.findByRole('dialog')
-    await within(panel).findByRole('button', { name: 'rever' })
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Escolher tags' }))
 
-    await userEvent.type(within(panel).getByRole('textbox', { name: 'Nova tag' }), 'REVER{Enter}')
+    await userEvent.type(screen.getByRole('combobox', { name: 'Buscar ou criar' }), 'REVER')
+    // É a mesma tag: não se oferece criar outra.
+    expect((await screen.findAllByRole('option')).map((one) => one.textContent)).toEqual(['rever'])
+    await userEvent.keyboard('{Enter}')
 
     expect(await screen.findByText('Tag rever adicionada.')).toBeInTheDocument()
     expect(sent).toEqual([{ tags: ['rever'] }])
-    // Já está no título: sai das sugestões.
-    expect(within(panel).queryByRole('button', { name: 'rever' })).not.toBeInTheDocument()
 
-    await userEvent.click(within(panel).getByRole('button', { name: 'Remover a tag rever' }))
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(await screen.findByRole('button', { name: 'Tirar rever' }))
 
     await waitFor(() => expect(sent).toEqual([{ tags: ['rever'] }, { tags: [] }]))
   })
 
-  it('suggests other tags, ignoring accents', async () => {
+  it('searches the tags, ignoring accents', async () => {
     const { sent } = server()
     await renderApp('/biblioteca')
     await screen.findByText('1 título')
     await userEvent.click(more())
-    const panel = await screen.findByRole('dialog')
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Escolher tags' }))
 
-    await userEvent.type(within(panel).getByRole('textbox', { name: 'Nova tag' }), 'classi')
-    expect(within(panel).queryByRole('button', { name: 'rever' })).not.toBeInTheDocument()
-    await userEvent.click(await within(panel).findByRole('button', { name: 'clássico' }))
+    await userEvent.type(screen.getByRole('combobox', { name: 'Buscar ou criar' }), 'classi')
+    expect(screen.queryByRole('option', { name: 'rever' })).not.toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('option', { name: 'clássico' }))
 
     await waitFor(() => expect(sent).toEqual([{ tags: ['clássico'] }]))
   })

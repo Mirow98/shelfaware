@@ -1,12 +1,12 @@
 // As tags da pessoa na linha dos gêneros: cada uma com o "x", e um "+" no fim.
 import { Link } from '@tanstack/react-router'
 import { Plus, Tag, X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useTagEdit } from '../../app/tags'
-import { TagAdder } from '../card/TagAdder'
+import { MAX_TAG_LENGTH, useTagEdit } from '../../app/tags'
 import type { Title } from '../title'
-import { DialogPanel, DialogRoot, DialogTrigger } from '../ui/dialog'
+import { DialogRoot, DialogTrigger } from '../ui/dialog'
+import { ChoicePanel } from '../ui/MultiChoice'
 import { CHIP } from './chips'
 import { useTitleSave } from './useTitleSave'
 
@@ -15,9 +15,7 @@ export function OwnTags({ title, alone }: { title: Title; alone: boolean }) {
   const { t } = useTranslation()
   const { save } = useTitleSave(title)
   const edit = useTagEdit(title.tags, (tags, message, action) => save({ tags }, message, action))
-  const [open, setOpen] = useState(false)
   const plus = useRef<HTMLButtonElement>(null)
-  const input = useRef<HTMLInputElement>(null)
 
   return (
     <>
@@ -47,7 +45,7 @@ export function OwnTags({ title, alone }: { title: Title; alone: boolean }) {
         </li>
       ))}
       <li>
-        <DialogRoot open={open} onOpenChange={setOpen}>
+        <DialogRoot>
           <DialogTrigger
             ref={plus}
             aria-label={alone ? undefined : t('title.addTag')}
@@ -57,18 +55,14 @@ export function OwnTags({ title, alone }: { title: Title; alone: boolean }) {
             <Plus size={16} aria-hidden="true" />
             {alone && t('title.addTag')}
           </DialogTrigger>
-          <DialogPanel
-            title={t('title.addTag')}
-            description={title.title}
-            closeLabel={t('common.close')}
-            top
-            onOpenAutoFocus={(event) => {
-              event.preventDefault()
-              input.current?.focus()
-            }}
-          >
-            <TagAdder edit={edit} inputRef={input} onAdded={() => setOpen(false)} />
-          </DialogPanel>
+          <ChoicePanel
+            label={t('title.addTag')}
+            hint={title.title}
+            options={edit.options}
+            onToggle={edit.toggle}
+            onCreate={edit.add}
+            maxLength={MAX_TAG_LENGTH}
+          />
         </DialogRoot>
       </li>
     </>
