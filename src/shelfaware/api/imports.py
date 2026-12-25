@@ -1,4 +1,4 @@
-"""Yamtrack's imports by user name and by file, from "Sincronização" (spec 0018).
+"""Yamtrack's imports, asked from "Sincronização" (spec 0018).
 
 The same background tasks and schedules as Yamtrack's page: only the way of
 asking is ours, because its views answer with a page and messages of its own.
@@ -7,7 +7,6 @@ asking is ours, because its views answer with a page and messages of its own.
 import json
 import logging
 
-from django.contrib import messages
 from django.urls import path
 from django_celery_beat.models import PeriodicTask
 from drf_spectacular.utils import extend_schema
@@ -18,6 +17,7 @@ from rest_framework.views import APIView
 
 from integrations import tasks
 from integrations.imports.helpers import create_import_schedule
+from shelfaware import logins
 
 logger = logging.getLogger(__name__)
 
@@ -35,15 +35,20 @@ SERVICES = {
 }
 BY_USER = frozenset({"trakt", "myanimelist", "anilist", "kitsu"})
 BY_FILE = frozenset({"trakt", "yamtrack", "hltb", "imdb", "goodreads"})
-# Yamtrack's Steam import has no card, but what was scheduled there is listed.
+# SIMKL is only entered by login, and Yamtrack's Steam import has no card: what
+# was scheduled for them is listed and can be removed all the same.
 TASK_NAMES = frozenset(
-    {task.name for task, _ in SERVICES.values()} | {tasks.import_steam.name},
+    {task.name for task, _ in SERVICES.values()}
+    | {tasks.import_simkl.name, tasks.import_steam.name},
 )
 # The proxy of the image accepts 20 MB for the whole request.
 MOST_BYTES = 19 * 1024 * 1024
 
 FREQUENCIES = {"*": "daily", "*/2": "2days"}
 MODES = [("new", "new"), ("overwrite", "overwrite")]
+WHEN = [("once", "once"), ("daily", "daily"), ("2days", "2days")]
+IMPORT_SERVICES = [(value, value) for value in sorted(SERVICES)]
+LOGIN_SERVICES = [(value, value) for value in sorted(logins.LOGINS)]
 REFUSALS = [
     (value, value)
     for value in ("user", "file", "too_large", "time", "frequency", "duplicate")
@@ -53,19 +58,45 @@ REFUSALS = [
 class ImportRequestSerializer(serializers.Serializer):
     """What one import asks."""
 
-    service = serializers.ChoiceField(choices=sorted(SERVICES))
+    service = serializers.ChoiceField(choices=IMPORT_SERVICES)
     user = serializers.CharField(required=False, allow_blank=True, max_length=100)
     file = serializers.FileField(required=False)
     mode = serializers.ChoiceField(choices=MODES)
-    frequency = serializers.ChoiceField(
-        choices=["once", "daily", "2days"],
-        default="once",
-    )
+    frequency = serializers.ChoiceField(choices=WHEN, default="once")
     time = serializers.RegexField(
         r"^([01][0-9]|2[0-3]):[0-5][0-9]\Z",
         required=False,
         allow_blank=True,
     )
+
+
+class LoginRequestSerializer(serializers.Serializer):
+    """An import that starts by logging in on the service."""
+
+    service = serializers.ChoiceField(choices=LOGIN_SERVICES)
+    mode = serializers.ChoiceField(choices=MODES)
+    frequency = serializers.ChoiceField(choices=WHEN)
+    time = serializers.RegexField(r"^([01][0-9]|2[0-3]):[0-5][0-9]\Z")
+
+
+class LoginStartedSerializer(serializers.Serializer):
+    """Where the browser goes to log in."""
+
+    url = serializers.URLField()
+
+
+class LoginRefusedSerializer(serializers.Serializer):
+    """Why the login was not started."""
+
+    reason = serializers.ChoiceField(choices=["not_set_up", "time", "other"])
+
+
+class LoginSerializer(serializers.Serializer):
+    """A service that is entered by login, and whether the instance can."""
+
+    service = serializers.ChoiceField(choices=LOGIN_SERVICES)
+    ready = serializers.BooleanField()
+    callback = serializers.CharField(help_text="The address to register there.")
 
 
 class ImportRefusedSerializer(serializers.Serializer):
@@ -103,8 +134,9 @@ class ImportResultSerializer(serializers.Serializer):
 
 
 class ImportsSerializer(serializers.Serializer):
-    """The scheduled imports and the past ones of the user."""
+    """The scheduled imports, the past ones and the logins of the instance."""
 
+    logins = LoginSerializer(many=True)
     schedules = ImportScheduleSerializer(many=True)
     results = ImportResultSerializer(many=True)
 
@@ -139,20 +171,6 @@ def _schedule(found):
     }
 
 
-class _Asker:
-    """Stands for the request of Yamtrack's view, and keeps what it would say."""
-
-    def __init__(self, user):
-        self.user = user
-        self.problems = []
-        # Where Django's messages are written.
-        self._messages = self
-
-    def add(self, level, message, extra_tags=""):  # noqa: ARG002
-        if level >= messages.ERROR:
-            self.problems.append(message)
-
-
 def _refused(reason):
     return Response({"reason": reason}, status=400)
 
@@ -170,17 +188,17 @@ def _plan(user, name, source, data):
     """Schedule it with Yamtrack's own helper, and hear what it says."""
     if not data.get("time"):
         return _refused("time")
-    asker = _Asker(user)
+    asked, heard = logins.asker(user)
     create_import_schedule(
         source,
-        asker,
+        asked,
         data["mode"],
         data["frequency"],
         data["time"],
         name,
     )
     # The time is already known to be good: what is left is the same schedule.
-    if asker.problems:
+    if heard.problems:
         return _refused("duplicate")
     return Response({"outcome": "scheduled"}, status=202)
 
@@ -210,6 +228,14 @@ class ImportsView(APIView):
         """Return what is scheduled and what was asked lately."""
         found = request.user.get_import_tasks()
         data = {
+            "logins": [
+                {
+                    "service": service,
+                    "ready": logins.ready(service),
+                    "callback": logins.callback_url(request, service),
+                }
+                for service in logins.LOGINS
+            ],
             "schedules": [_schedule(one) for one in found["schedules"]],
             "results": [_result(one) for one in found["results"]],
         }
@@ -244,6 +270,25 @@ class ImportsView(APIView):
         )
 
 
+class LoginView(APIView):
+    """The start of an import that needs a login on the service."""
+
+    @extend_schema(
+        request={"multipart/form-data": LoginRequestSerializer},
+        responses={200: LoginStartedSerializer, 400: LoginRefusedSerializer},
+    )
+    def post(self, request):
+        """Return the page of the service where the user logs in."""
+        body = LoginRequestSerializer(data=request.data)
+        if not body.is_valid():
+            return _refused("time" if "time" in body.errors else "other")
+        service = body.validated_data["service"]
+        if not logins.ready(service):
+            return _refused("not_set_up")
+        # Yamtrack's view reads the same fields from the form.
+        return Response({"url": logins.start(request._request, service)})
+
+
 class ImportScheduleView(APIView):
     """One scheduled import."""
 
@@ -263,6 +308,7 @@ class ImportScheduleView(APIView):
 
 urlpatterns = [
     path("imports/", ImportsView.as_view(), name="shelfaware_api_imports"),
+    path("imports/login/", LoginView.as_view(), name="shelfaware_api_import_login"),
     path(
         "imports/schedules/<int:schedule_id>/",
         ImportScheduleView.as_view(),

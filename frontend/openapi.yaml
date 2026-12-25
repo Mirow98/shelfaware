@@ -1616,6 +1616,34 @@ paths:
               schema:
                 $ref: '#/components/schemas/ImportRefused'
           description: ''
+  /api/shelfaware/v1/sync/imports/login/:
+    post:
+      operationId: sync_imports_login_create
+      description: Return the page of the service where the user logs in.
+      tags:
+      - sync
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginStarted'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginRefused'
+          description: ''
   /api/shelfaware/v1/sync/imports/schedules/{schedule_id}/:
     delete:
       operationId: sync_imports_schedules_destroy
@@ -3479,6 +3507,16 @@ components:
           maxItems: 100
       required:
       - sections
+    ImportFrequencyEnum:
+      enum:
+      - once
+      - daily
+      - 2days
+      type: string
+      description: |-
+        * `once` - once
+        * `daily` - daily
+        * `2days` - 2days
     ImportRefused:
       type: object
       description: Why nothing was queued.
@@ -3508,7 +3546,7 @@ components:
       description: What one import asks.
       properties:
         service:
-          $ref: '#/components/schemas/ServiceEnum'
+          $ref: '#/components/schemas/ImportServiceEnum'
         user:
           type: string
           maxLength: 100
@@ -3519,7 +3557,7 @@ components:
           $ref: '#/components/schemas/ModeEnum'
         frequency:
           allOf:
-          - $ref: '#/components/schemas/ImportRequestFrequencyEnum'
+          - $ref: '#/components/schemas/ImportFrequencyEnum'
           default: once
         time:
           type: string
@@ -3527,16 +3565,6 @@ components:
       required:
       - mode
       - service
-    ImportRequestFrequencyEnum:
-      enum:
-      - once
-      - daily
-      - 2days
-      type: string
-      description: |-
-        * `once` - once
-        * `daily` - daily
-        * `2days` - 2days
     ImportResult:
       type: object
       description: An import asked in the last days. The texts are Yamtrack's, in
@@ -3608,6 +3636,26 @@ components:
         * `daily` - daily
         * `2days` - 2days
         * `other` - other
+    ImportServiceEnum:
+      enum:
+      - anilist
+      - goodreads
+      - hltb
+      - imdb
+      - kitsu
+      - myanimelist
+      - trakt
+      - yamtrack
+      type: string
+      description: |-
+        * `anilist` - anilist
+        * `goodreads` - goodreads
+        * `hltb` - hltb
+        * `imdb` - imdb
+        * `kitsu` - kitsu
+        * `myanimelist` - myanimelist
+        * `trakt` - trakt
+        * `yamtrack` - yamtrack
     ImportStarted:
       type: object
       description: What became of the request.
@@ -3618,8 +3666,12 @@ components:
       - outcome
     Imports:
       type: object
-      description: The scheduled imports and the past ones of the user.
+      description: The scheduled imports, the past ones and the logins of the instance.
       properties:
+        logins:
+          type: array
+          items:
+            $ref: '#/components/schemas/Login'
         schedules:
           type: array
           items:
@@ -3629,6 +3681,7 @@ components:
           items:
             $ref: '#/components/schemas/ImportResult'
       required:
+      - logins
       - results
       - schedules
     Key:
@@ -3759,6 +3812,76 @@ components:
             $ref: '#/components/schemas/List'
       required:
       - results
+    Login:
+      type: object
+      description: A service that is entered by login, and whether the instance can.
+      properties:
+        service:
+          $ref: '#/components/schemas/LoginServiceEnum'
+        ready:
+          type: boolean
+        callback:
+          type: string
+          description: The address to register there.
+      required:
+      - callback
+      - ready
+      - service
+    LoginRefused:
+      type: object
+      description: Why the login was not started.
+      properties:
+        reason:
+          $ref: '#/components/schemas/LoginRefusedReasonEnum'
+      required:
+      - reason
+    LoginRefusedReasonEnum:
+      enum:
+      - not_set_up
+      - time
+      - other
+      type: string
+      description: |-
+        * `not_set_up` - not_set_up
+        * `time` - time
+        * `other` - other
+    LoginRequest:
+      type: object
+      description: An import that starts by logging in on the service.
+      properties:
+        service:
+          $ref: '#/components/schemas/LoginServiceEnum'
+        mode:
+          $ref: '#/components/schemas/ModeEnum'
+        frequency:
+          $ref: '#/components/schemas/ImportFrequencyEnum'
+        time:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+      required:
+      - frequency
+      - mode
+      - service
+      - time
+    LoginServiceEnum:
+      enum:
+      - anilist
+      - simkl
+      - trakt
+      type: string
+      description: |-
+        * `anilist` - anilist
+        * `simkl` - simkl
+        * `trakt` - trakt
+    LoginStarted:
+      type: object
+      description: Where the browser goes to log in.
+      properties:
+        url:
+          type: string
+          format: uri
+      required:
+      - url
     MatchEnum:
       enum:
       - new
@@ -4884,26 +5007,6 @@ components:
       - kinds
       - logo
       - name
-    ServiceEnum:
-      enum:
-      - anilist
-      - goodreads
-      - hltb
-      - imdb
-      - kitsu
-      - myanimelist
-      - trakt
-      - yamtrack
-      type: string
-      description: |-
-        * `anilist` - anilist
-        * `goodreads` - goodreads
-        * `hltb` - hltb
-        * `imdb` - imdb
-        * `kitsu` - kitsu
-        * `myanimelist` - myanimelist
-        * `trakt` - trakt
-        * `yamtrack` - yamtrack
     ServiceState:
       type: object
       description: How one service is for a connected browser.

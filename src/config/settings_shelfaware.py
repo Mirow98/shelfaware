@@ -46,6 +46,9 @@ SPECTACULAR_SETTINGS = {
         "ViewingKindEnum": "shelfaware.api.link.VIEWING_KINDS",
         "SteamProblemEnum": "shelfaware.api.steam.PROBLEMS",
         "SteamRefusalEnum": "shelfaware.api.steam.REFUSALS",
+        "ImportServiceEnum": "shelfaware.api.imports.IMPORT_SERVICES",
+        "LoginServiceEnum": "shelfaware.api.imports.LOGIN_SERVICES",
+        "ImportFrequencyEnum": "shelfaware.api.imports.WHEN",
     },
 }
 

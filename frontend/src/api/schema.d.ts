@@ -628,6 +628,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/sync/imports/login/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Return the page of the service where the user logs in. */
+        post: operations["sync_imports_login_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/sync/imports/schedules/{schedule_id}/": {
         parameters: {
             query?: never;
@@ -1448,6 +1465,13 @@ export interface components {
         HomeSections: {
             sections: string[];
         };
+        /**
+         * @description * `once` - once
+         *     * `daily` - daily
+         *     * `2days` - 2days
+         * @enum {string}
+         */
+        ImportFrequencyEnum: "once" | "daily" | "2days";
         /** @description Why nothing was queued. */
         ImportRefused: {
             reason: components["schemas"]["ImportRefusedReasonEnum"];
@@ -1464,22 +1488,15 @@ export interface components {
         ImportRefusedReasonEnum: "user" | "file" | "too_large" | "time" | "frequency" | "duplicate";
         /** @description What one import asks. */
         ImportRequest: {
-            service: components["schemas"]["ServiceEnum"];
+            service: components["schemas"]["ImportServiceEnum"];
             user?: string;
             /** Format: uri */
             file?: string;
             mode: components["schemas"]["ModeEnum"];
             /** @default once */
-            frequency: components["schemas"]["ImportRequestFrequencyEnum"];
+            frequency: components["schemas"]["ImportFrequencyEnum"];
             time?: string;
         };
-        /**
-         * @description * `once` - once
-         *     * `daily` - daily
-         *     * `2days` - 2days
-         * @enum {string}
-         */
-        ImportRequestFrequencyEnum: "once" | "daily" | "2days";
         /** @description An import asked in the last days. The texts are Yamtrack's, in English. */
         ImportResult: {
             id: number;
@@ -1515,12 +1532,25 @@ export interface components {
          * @enum {string}
          */
         ImportScheduleFrequencyEnum: "daily" | "2days" | "other";
+        /**
+         * @description * `anilist` - anilist
+         *     * `goodreads` - goodreads
+         *     * `hltb` - hltb
+         *     * `imdb` - imdb
+         *     * `kitsu` - kitsu
+         *     * `myanimelist` - myanimelist
+         *     * `trakt` - trakt
+         *     * `yamtrack` - yamtrack
+         * @enum {string}
+         */
+        ImportServiceEnum: "anilist" | "goodreads" | "hltb" | "imdb" | "kitsu" | "myanimelist" | "trakt" | "yamtrack";
         /** @description What became of the request. */
         ImportStarted: {
             outcome: components["schemas"]["OutcomeEnum"];
         };
-        /** @description The scheduled imports and the past ones of the user. */
+        /** @description The scheduled imports, the past ones and the logins of the instance. */
         Imports: {
+            logins: components["schemas"]["Login"][];
             schedules: components["schemas"]["ImportSchedule"][];
             results: components["schemas"]["ImportResult"][];
         };
@@ -1586,6 +1616,43 @@ export interface components {
         /** @description The lists a title can be in. */
         ListMembership: {
             results: components["schemas"]["List"][];
+        };
+        /** @description A service that is entered by login, and whether the instance can. */
+        Login: {
+            service: components["schemas"]["LoginServiceEnum"];
+            ready: boolean;
+            /** @description The address to register there. */
+            callback: string;
+        };
+        /** @description Why the login was not started. */
+        LoginRefused: {
+            reason: components["schemas"]["LoginRefusedReasonEnum"];
+        };
+        /**
+         * @description * `not_set_up` - not_set_up
+         *     * `time` - time
+         *     * `other` - other
+         * @enum {string}
+         */
+        LoginRefusedReasonEnum: "not_set_up" | "time" | "other";
+        /** @description An import that starts by logging in on the service. */
+        LoginRequest: {
+            service: components["schemas"]["LoginServiceEnum"];
+            mode: components["schemas"]["ModeEnum"];
+            frequency: components["schemas"]["ImportFrequencyEnum"];
+            time: string;
+        };
+        /**
+         * @description * `anilist` - anilist
+         *     * `simkl` - simkl
+         *     * `trakt` - trakt
+         * @enum {string}
+         */
+        LoginServiceEnum: "anilist" | "simkl" | "trakt";
+        /** @description Where the browser goes to log in. */
+        LoginStarted: {
+            /** Format: uri */
+            url: string;
         };
         /**
          * @description * `new` - new
@@ -2106,18 +2173,6 @@ export interface components {
             logo: string | null;
             kinds: components["schemas"]["KindsEnum"][];
         };
-        /**
-         * @description * `anilist` - anilist
-         *     * `goodreads` - goodreads
-         *     * `hltb` - hltb
-         *     * `imdb` - imdb
-         *     * `kitsu` - kitsu
-         *     * `myanimelist` - myanimelist
-         *     * `trakt` - trakt
-         *     * `yamtrack` - yamtrack
-         * @enum {string}
-         */
-        ServiceEnum: "anilist" | "goodreads" | "hltb" | "imdb" | "kitsu" | "myanimelist" | "trakt" | "yamtrack";
         /** @description How one service is for a connected browser. */
         ServiceState: {
             service: string;
@@ -3843,6 +3898,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportRefused"];
+                };
+            };
+        };
+    };
+    sync_imports_login_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginStarted"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginRefused"];
                 };
             };
         };
