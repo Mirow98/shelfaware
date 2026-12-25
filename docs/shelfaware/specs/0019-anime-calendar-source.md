@@ -1,6 +1,6 @@
 # Spec 0019: Anime dates in the calendar without AniList
 
-- **Status:** Approved by the owner on 2026-12-25 and built on `feat/anime-calendar`. Waits for the owner to see what moves (task 3) before it goes to the instance
+- **Status:** Approved by the owner on 2026-12-25 and built. In `main` and on the instance since 2026-12-25, after the owner saw what moves (task 3)
 - **Date:** 2026-12-25
 - **Owner:** Project owner
 - **Related:** [spec 0010](0010-calendar-dashboard.md) (Calendário), [spec 0017](0017-studios-and-anime-cast.md) (same source for the cast), [organizacao-do-codigo.md](../organizacao-do-codigo.md) (touching Yamtrack's files)
