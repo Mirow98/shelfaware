@@ -6,6 +6,8 @@ from django.http import HttpResponse
 from django.views.decorators.csrf import ensure_csrf_cookie
 
 INDEX = Path(__file__).parent / "static" / "shelfaware" / "app" / "index.html"
+# The only thing the front frames is YouTube's player without cookies (spec 0016).
+FRAMES = "frame-src https://www.youtube-nocookie.com"
 
 
 @login_not_required  # the front shows its own login screen
@@ -19,4 +21,6 @@ def spa(request):  # noqa: ARG001
             "for a build run: cd frontend && npm run build"
         )
         return HttpResponse(hint if settings.DEBUG else "Not available", status=503)
-    return HttpResponse(INDEX.read_text(encoding="utf-8"))
+    response = HttpResponse(INDEX.read_text(encoding="utf-8"))
+    response["Content-Security-Policy"] = FRAMES
+    return response

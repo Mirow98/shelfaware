@@ -1292,7 +1292,7 @@ export interface components {
             added_at: string | null;
             reason: components["schemas"]["SuggestionReason"];
         };
-        /** @description Videos and pictures of a game. */
+        /** @description Videos and pictures of a title. */
         Gallery: {
             videos: components["schemas"]["Video"][];
             pictures: components["schemas"]["Picture"][];
@@ -1690,12 +1690,14 @@ export interface components {
              */
             status?: components["schemas"]["StatusEnum"];
         };
-        /** @description A picture of a game, small and large. */
+        /** @description A picture of a title, small and large. */
         Picture: {
             /** Format: uri */
             small: string;
             /** Format: uri */
             large: string;
+            /** @description Taller than wide, as a cover. */
+            upright: boolean;
         };
         /** @description Body of a quick action. */
         Progress: {
@@ -2243,11 +2245,21 @@ export interface components {
             date_orders: components["schemas"]["DateOrder"][];
             unreadable_lines: number[];
         };
-        /** @description A trailer or another video of a game, on YouTube. */
+        /** @description A trailer or another video of a title, on YouTube. */
         Video: {
             name: string;
             youtube_id: string;
+            kind: components["schemas"]["VideoKindEnum"];
+            /** @description pt or en; null when the provider does not say. */
+            language: string | null;
         };
+        /**
+         * @description * `trailer` - trailer
+         *     * `teaser` - teaser
+         *     * `other` - other
+         * @enum {string}
+         */
+        VideoKindEnum: "trailer" | "teaser" | "other";
         /** @description One entry of a title: one viewing or playthrough. */
         Viewing: {
             id: number;

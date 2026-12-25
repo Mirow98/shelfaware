@@ -161,6 +161,11 @@ class DetailsTestCase(LibraryTestCase):
         patcher = patch("shelfaware.igdb_series._query", return_value=[])
         self.series = patcher.start()
         self.addCleanup(patcher.stop)
+        # Nor do the other providers send videos or pictures.
+        for name, empty in (("_from_tmdb", ([], [], 0)), ("_from_mal", ([], [], 0))):
+            patcher = patch(f"shelfaware.gallery.{name}", return_value=empty)
+            patcher.start()
+            self.addCleanup(patcher.stop)
 
     def title(self, model, media_type, media_id, *, user=None, **fields):
         source = {"game": Sources.IGDB, "anime": Sources.MAL}.get(
@@ -439,7 +444,8 @@ class GameSeriesTests(DetailsTestCase):
         gallery = self.sequence()["gallery"]
 
         self.assertEqual(
-            gallery["videos"], [{"name": "Trailer", "youtube_id": "abc_123-XYZ"}]
+            [(one["name"], one["youtube_id"]) for one in gallery["videos"]],
+            [("Trailer", "abc_123-XYZ")],
         )
         self.assertEqual(
             [one["small"].rsplit("/", 1)[1] for one in gallery["pictures"]],
@@ -561,3 +567,21 @@ class SeriesInfoTests(DetailsTestCase):
         numbers = self.get("tv/tmdb/8/").json()["numbers"]
 
         self.assertEqual((numbers["watched"], numbers["consumed"]), (2, 3))
+
+
+class GalleryInfoTests(DetailsTestCase):
+    """The page of a film, series or anime carries the gallery, typed ones do not."""
+
+    FOUND = {"videos": [], "pictures": []}
+
+    def test_a_film_and_an_anime_have_it(self):
+        for media_type, source in (("movie", "tmdb"), ("anime", "mal")):
+            with (
+                self.subTest(media_type),
+                patch(METADATA, return_value={"title": "F", "details": {}}),
+                patch("shelfaware.details.gallery.of", return_value=self.FOUND) as of,
+            ):
+                data = self.get(f"{media_type}/{source}/5/info/").json()
+
+                self.assertEqual(data["gallery"], self.FOUND)
+                of.assert_called_once_with(media_type, "5")

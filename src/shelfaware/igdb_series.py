@@ -5,7 +5,6 @@ through Yamtrack's own request function, token and rate limit.
 """
 
 import logging
-import re
 from datetime import datetime
 
 import requests
@@ -15,6 +14,7 @@ from django.utils import timezone
 
 from app.models import MediaTypes, Sources
 from app.providers import igdb, services
+from shelfaware import gallery
 
 logger = logging.getLogger(__name__)
 
@@ -22,9 +22,6 @@ logger = logging.getLogger(__name__)
 # expansions. The rest (DLC, editions, remasters, mods, packs) would repeat
 # titles; those of one game are in its "expansions and editions".
 PARTS = (0, 4)
-
-IMAGES = "https://images.igdb.com/igdb/image/upload"
-YOUTUBE_ID = re.compile(r"[\w-]{6,20}")
 
 
 def _query(game_id):
@@ -107,29 +104,22 @@ def _gallery(response):
     """Return the videos and pictures of a game, or None when it has none."""
     row = response[0] if response else {}
     videos = [
-        {"name": video.get("name") or "", "youtube_id": video["video_id"]}
-        for video in row.get("videos") or []
-        # It becomes part of an address.
-        if YOUTUBE_ID.fullmatch(video.get("video_id") or "")
+        gallery.video(video.get("video_id"), video.get("name"))
+        for video in gallery.rows(row.get("videos"))
     ]
     # What the game looks like first, then the drawings about it.
-    images = [*(row.get("screenshots") or []), *(row.get("artworks") or [])]
-    pictures = [
-        {
-            "small": f"{IMAGES}/t_screenshot_med/{image['image_id']}.jpg",
-            "large": f"{IMAGES}/t_1080p/{image['image_id']}.jpg",
-        }
-        for image in images
-        if image.get("image_id")
+    images = [
+        *gallery.rows(row.get("screenshots")),
+        *gallery.rows(row.get("artworks")),
     ]
-    return {"videos": videos, "pictures": pictures} if videos or pictures else None
+    return gallery.assemble(videos, [gallery.igdb_picture(image) for image in images])
 
 
 def _known(kind, game_id):
     """Return one part of what IGDB says, or None when unknown or unreachable."""
     keys = {
         "series": f"shelfaware_igdb_series_{game_id}",
-        "gallery": f"shelfaware_igdb_gallery_{game_id}",
+        "gallery": f"shelfaware_igdb_gallery_v2_{game_id}",
     }
     found = cache.get(keys[kind])
     if found is None:

@@ -3101,7 +3101,7 @@ components:
       - year
     Gallery:
       type: object
-      description: Videos and pictures of a game.
+      description: Videos and pictures of a title.
       properties:
         videos:
           type: array
@@ -3948,7 +3948,7 @@ components:
       - year
     Picture:
       type: object
-      description: A picture of a game, small and large.
+      description: A picture of a title, small and large.
       properties:
         small:
           type: string
@@ -3956,9 +3956,13 @@ components:
         large:
           type: string
           format: uri
+        upright:
+          type: boolean
+          description: Taller than wide, as a cover.
       required:
       - large
       - small
+      - upright
     Progress:
       type: object
       description: Body of a quick action.
@@ -5284,15 +5288,33 @@ components:
       - unreadable_lines
     Video:
       type: object
-      description: A trailer or another video of a game, on YouTube.
+      description: A trailer or another video of a title, on YouTube.
       properties:
         name:
           type: string
         youtube_id:
           type: string
+        kind:
+          $ref: '#/components/schemas/VideoKindEnum'
+        language:
+          type: string
+          nullable: true
+          description: pt or en; null when the provider does not say.
       required:
+      - kind
+      - language
       - name
       - youtube_id
+    VideoKindEnum:
+      enum:
+      - trailer
+      - teaser
+      - other
+      type: string
+      description: |-
+        * `trailer` - trailer
+        * `teaser` - teaser
+        * `other` - other
     Viewing:
       type: object
       description: 'One entry of a title: one viewing or playthrough.'

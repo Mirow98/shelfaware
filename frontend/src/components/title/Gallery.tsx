@@ -1,5 +1,5 @@
-// Vídeos e imagens de um jogo. O YouTube só é contatado quando a pessoa abre um
-// vídeo: até lá o quadro mostra uma imagem do próprio jogo.
+// Vídeos e imagens de um título. O YouTube só é contatado quando a pessoa abre um
+// vídeo: até lá o quadro mostra uma imagem do próprio título.
 import { ChevronLeft, ChevronRight, ExternalLink, Play } from 'lucide-react'
 import { useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,12 +8,22 @@ import { DialogPanel, DialogRoot } from '../ui/dialog'
 
 type Pictures = NonNullable<TitleInfo['gallery']>
 
-const TILE = 'relative block aspect-video w-full overflow-hidden rounded-lg bg-panel hover:brightness-110'
+const TILE = 'relative block w-full overflow-hidden rounded-lg bg-panel hover:brightness-110'
 const ARROW = 'grid size-11 flex-none place-items-center rounded-full bg-control hover:bg-selected'
+const KINDS = { trailer: 0, teaser: 1, other: 2 }
+
+/** Trailers, teasers e o resto; dentro de cada um, primeiro os do idioma da tela. */
+function inOrder(videos: Pictures['videos'], language: string) {
+  const other = (video: Pictures['videos'][number]) => Number(video.language !== language)
+  return [...videos].sort((a, b) => KINDS[a.kind] - KINDS[b.kind] || other(a) - other(b))
+}
 
 export function Gallery({ gallery, name }: { gallery: Pictures; name: string }) {
-  const { t } = useTranslation()
-  const { videos, pictures } = gallery
+  const { t, i18n } = useTranslation()
+  const { pictures } = gallery
+  const videos = inOrder(gallery.videos, i18n.language === 'pt-BR' ? 'pt' : 'en')
+  // Imagens em pé (capas) ficam inteiras, em quadros em pé.
+  const upright = pictures.some((picture) => picture.upright)
   // Vídeos primeiro, depois as imagens, numa fila só.
   const [at, setAt] = useState<number | null>(null)
   const count = videos.length + pictures.length
@@ -33,8 +43,8 @@ export function Gallery({ gallery, name }: { gallery: Pictures; name: string }) 
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3">
             {videos.map((video, index) => (
               <li key={video.youtube_id}>
-                <button type="button" aria-label={t('title.gallery.play', { name: video.name || name })} onClick={() => setAt(index)} className={TILE}>
-                  {pictures.length > 0 && <Thumb src={pictures[index % pictures.length].small} className="opacity-50" />}
+                <button type="button" aria-label={t('title.gallery.play', { name: video.name || name })} onClick={() => setAt(index)} className={`${TILE} aspect-video`}>
+                  {pictures.length > 0 && <Thumb src={pictures[index % pictures.length].small} className="object-cover opacity-50" />}
                   <span className="absolute inset-0 grid place-items-center">
                     <span className="grid size-14 place-items-center rounded-full bg-black/75">
                       <Play size={24} aria-hidden="true" fill="currentColor" />
@@ -54,16 +64,22 @@ export function Gallery({ gallery, name }: { gallery: Pictures; name: string }) 
           <h2 id="pictures" className="text-lg font-bold">
             {t('title.gallery.pictures')}
           </h2>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-3 md:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]">
+          <ul
+            className={`grid gap-3 ${
+              upright
+                ? 'grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] md:grid-cols-[repeat(auto-fill,minmax(10rem,1fr))]'
+                : 'grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] md:grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]'
+            }`}
+          >
             {pictures.map((picture, index) => (
               <li key={picture.large}>
                 <button
                   type="button"
                   aria-label={t('title.gallery.picture', { n: index + 1, total: pictures.length })}
                   onClick={() => setAt(videos.length + index)}
-                  className={TILE}
+                  className={`${TILE} ${upright ? 'aspect-[2/3]' : 'aspect-video'}`}
                 >
-                  <Thumb src={picture.small} />
+                  <Thumb src={picture.small} className={upright ? 'object-contain' : 'object-cover'} />
                 </button>
               </li>
             ))}
@@ -73,7 +89,7 @@ export function Gallery({ gallery, name }: { gallery: Pictures; name: string }) 
       {/* O painel fica em outro lugar da página, mas suas teclas passam por aqui. */}
       <div onKeyDown={keys}>
         <DialogRoot open={at !== null} onOpenChange={(open) => !open && setAt(null)}>
-          {at !== null && <Viewer gallery={gallery} name={name} at={at} onMove={move} />}
+          {at !== null && <Viewer gallery={{ videos, pictures }} name={name} at={at} onMove={move} />}
         </DialogRoot>
       </div>
     </div>
@@ -81,7 +97,7 @@ export function Gallery({ gallery, name }: { gallery: Pictures; name: string }) 
 }
 
 function Thumb({ src, className = '' }: { src: string; className?: string }) {
-  return <img src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" className={`size-full object-cover ${className}`} />
+  return <img src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" className={`size-full ${className}`} />
 }
 
 function Viewer({ gallery, name, at, onMove }: { gallery: Pictures; name: string; at: number; onMove: (by: number) => void }) {
@@ -113,7 +129,7 @@ function Viewer({ gallery, name, at, onMove }: { gallery: Pictures; name: string
             src={picture.large}
             alt={text}
             referrerPolicy="no-referrer"
-            className="aspect-video max-h-[68dvh] w-full rounded-lg bg-black object-contain"
+            className={`${picture.upright ? 'h-[68dvh]' : 'aspect-video max-h-[68dvh]'} w-full rounded-lg bg-black object-contain`}
           />
         )}
         <div className="flex items-center justify-center gap-4">

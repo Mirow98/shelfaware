@@ -1,6 +1,6 @@
 # Spec 0016: Videos and pictures for films, series and anime
 
-- **Status:** Draft, waiting for approval. No code yet
+- **Status:** Approved by the owner on 2026-12-25 and built on `feat/gallery`. Not on the instance yet
 - **Date:** 2026-12-25
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md) (title page), [spec 0012](0012-usability.md) part C (the tab, for games). Number 0013 is kept for the genre, year and platform filters
@@ -110,7 +110,7 @@ Videos SHALL come as trailers, teasers and then the rest; within each, those in 
 
 #### Scenario: Too many
 - **WHEN** a series has 213 pictures
-- **THEN** the page shows the first 30, and at most 24 videos [Assumption]
+- **THEN** the page shows the first 30, and at most 24 videos, with no "see more" [Decision]
 
 ### Requirement: Upright pictures
 
@@ -169,11 +169,17 @@ The game tab is the pattern. `gallery.py` has two small functions that turn what
 | Second layer in the browser | A. header with `frame-src https://www.youtube-nocookie.com` / B. full policy with `img-src` too / C. none | A | B would break covers typed by hand, which can come from any address | [Assumption] |
 | Where it is asked | A. with the page's information, as in games / B. an address of its own, after the page | A | One path for the four media, and the tab does not pop in later. B is better if the wait is felt | [Assumption] |
 | Vimeo | Accept / leave out | Leave out | 1 of 189, and another site to trust | [Assumption] |
+| Kinds of video | A. all, trailers first / B. trailers and teasers only | A | About two thirds of what TMDB has are other kinds | [Decision] |
+| Amount | A. 24 videos and 30 pictures / B. a "see more" | A | Start with these | [Decision] |
 
 ### Data, configuration and interfaces
 
 - No table and no migration.
-- `gallery.videos[]` gains `kind` (`trailer`, `teaser`, `other`) and `language` (`pt`, `en` or null). `gallery.pictures[]` stays `small` and `large`.
+- `gallery.videos[]` gains `kind` (`trailer`, `teaser`, `other`) and `language` (`pt`, `en` or null).
+- `gallery.pictures[]` keeps `small` and `large`, and gains `upright`, true for MyAnimeList.
+- MyAnimeList and IGDB give no kind and no language: their videos are `other`, in the order received.
+- The server puts Portuguese before English within each kind, so the limit does not cut them; the page then orders by the language of the interface.
+- The limits apply to games too.
 - Sizes at TMDB: `w780` and `w1280`; the original is several times larger.
 
 ### Errors and edge cases
@@ -200,20 +206,34 @@ No migration. Rolling back takes the tab away from the three media and nothing e
 
 ## Acceptance criteria
 
-- [ ] A film, a series and an anime with something to show have the tab; one with nothing does not.
-- [ ] Every refused case in "Only what is expected is loaded" has a server test, for each provider it applies to.
-- [ ] The game tab looks and works as before.
-- [ ] Nothing is asked of YouTube before a video is opened.
-- [ ] A frame of another site in `/app/` is refused by the browser, and the player still plays.
-- [ ] pt-BR and English, 360 to 1440 px, by keyboard.
+- [x] A film, a series and an anime with something to show have the tab; one with nothing does not (the second half by server test).
+- [x] Every refused case in "Only what is expected is loaded" has a server test, for each provider it applies to.
+- [x] The game tab looks and works as before.
+- [x] Nothing is asked of YouTube before a video is opened.
+- [x] A frame of another site in `/app/` is refused by the browser, and the player still plays (on the development server).
+- [x] pt-BR and English, 360 to 1440 px, by keyboard. No new text on the screen.
 
 ## Tasks
 
-1. The checks, and games using them - **Verify:** server tests of each refused and accepted case; the game tests still pass.
-2. TMDB and MyAnimeList, cache, `info` - **Verify:** server tests with faked answers, with one failing and one without `videos`; one request per title and day.
-3. The header - **Verify:** in the browser, a trailer plays and another site in a frame is refused; the installed image sends the header.
-4. Front: order, language, upright frames - **Verify:** front tests; browser at the usual widths on a film, a series, an anime and a game.
-5. Docs - **Verify:** full tests, and what was measured recorded here.
+1. The checks, and games using them - **Verify:** server tests of each refused and accepted case; the game tests still pass. **Done.**
+2. TMDB and MyAnimeList, cache, `info` - **Verify:** server tests with faked answers, with one failing and one without `videos`; one request per title and day. **Done.**
+3. The header - **Verify:** in the browser, a trailer plays and another site in a frame is refused; the installed image sends the header. **Done on the development server; the installed image is to be checked when the instance is updated.**
+4. Front: order, language, upright frames - **Verify:** front tests; browser at the usual widths on a film, a series, an anime and a game. **Done.**
+5. Docs - **Verify:** full tests, and what was measured recorded here. **Done.**
+
+## Verification
+
+[Measured] on 2026-12-25:
+
+| Check | Result |
+|---|---|
+| Server tests (`shelfaware`) | 587 passed |
+| Front tests, types, build | 290 passed; no type errors; build done |
+| Lint | Only findings of the same sort as before (test docstrings, one oxlint warning) |
+| Browser, real providers, 1440 and 360 px | Film: 24 videos, 30 pictures. Series: 7 and 30. Anime: 5 and 15. Game: 7 and 22 |
+| What was loaded | No broken picture; only the three picture hosts; nothing from `youtube` or `ytimg` before a video was opened |
+| Layout | No sideways scroll; upright pictures whole in the grid and in the viewer |
+| The frame rule | Header sent; the trailer plays in `youtube-nocookie.com`; a frame of another site was blocked |
 
 ## Risks
 
@@ -226,8 +246,7 @@ No migration. Rolling back takes the tab away from the three media and nothing e
 
 ## Open questions (owner)
 
-1. Should other kinds of video show (clips, featurettes, behind the scenes: about two thirds of what TMDB has), or only trailers and teasers? Recommended: all, after the trailers.
-2. Are 24 videos and 30 pictures enough, or should there be a "see more"? Recommended: start with these.
+None. Answered on 2026-12-25: every kind of video shows, trailers first; 24 videos and 30 pictures, with no "see more".
 
 ## References
 

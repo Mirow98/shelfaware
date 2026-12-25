@@ -527,10 +527,10 @@ describe('title page', () => {
   })
 
   it('asks YouTube for nothing until a video is opened, and moves on to the images', async () => {
-    const image = (name: string) => ({ small: `https://images.igdb.com/s/${name}.jpg`, large: `https://images.igdb.com/l/${name}.jpg` })
+    const image = (name: string) => ({ small: `https://images.igdb.com/s/${name}.jpg`, large: `https://images.igdb.com/l/${name}.jpg`, upright: false })
     server({
       data: { ...DATA, title: GAME },
-      info: [200, { ...INFO, seasons: [], gallery: { videos: [{ name: 'Trailer', youtube_id: 'abc123' }], pictures: [image('a'), image('b')] } }],
+      info: [200, { ...INFO, seasons: [], gallery: { videos: [{ name: 'Trailer', youtube_id: 'abc123', kind: 'other', language: null }], pictures: [image('a'), image('b')] } }],
     })
     await renderApp('/titulo/game/igdb/2')
 
@@ -543,6 +543,32 @@ describe('title page', () => {
 
     expect(document.querySelector('iframe')).toBeNull()
     expect(screen.getByRole('img', { name: 'Imagem 1 de 2' })).toHaveAttribute('src', 'https://images.igdb.com/l/a.jpg')
+  })
+
+  it('puts trailers first, in the language of the screen, and shows upright pictures whole', async () => {
+    const video = (name: string, kind: 'trailer' | 'teaser' | 'other', language: string | null) => ({ name, youtube_id: name, kind, language })
+    const videos = [
+      video('Bastidores', 'other', 'pt'),
+      video('Teaser', 'teaser', 'en'),
+      video('Trailer original', 'trailer', 'en'),
+      video('Trailer dublado', 'trailer', 'pt'),
+    ]
+    const cover = { small: 'https://cdn.myanimelist.net/images/anime/1.jpg', large: 'https://cdn.myanimelist.net/images/anime/1l.jpg', upright: true }
+    server({
+      data: { ...DATA, title: GAME },
+      info: [200, { ...INFO, seasons: [], gallery: { videos, pictures: [cover] } }],
+    })
+    await renderApp('/titulo/game/igdb/2')
+
+    const names = (await screen.findAllByRole('button', { name: /^Ver vídeo/ })).map((button) => button.textContent)
+    expect(names).toEqual(['Trailer dublado', 'Trailer original', 'Teaser', 'Bastidores'])
+    const picture = screen.getByRole('button', { name: 'Imagem 1 de 1' })
+    expect(picture).toHaveClass('aspect-[2/3]')
+    expect(picture.querySelector('img')).toHaveClass('object-contain')
+
+    // O painel segue a mesma ordem.
+    await userEvent.click(screen.getByRole('button', { name: 'Ver vídeo: Trailer dublado' }))
+    expect(screen.getByTitle('Trailer dublado')).toHaveAttribute('src', expect.stringContaining('/embed/Trailer dublado'))
   })
 
   it('marks an episode of the season in progress, but not one still to air', async () => {

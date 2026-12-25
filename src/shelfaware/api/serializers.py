@@ -11,6 +11,7 @@ from shelfaware.catalogue import default_source
 from shelfaware.completion import COLLECTION, EXPANSION, NEXT, SEQUEL
 from shelfaware.details import EXTRAS
 from shelfaware.discover import BASES, MEDIA, MODES, ORIGINS, TIMES
+from shelfaware.gallery import KINDS
 from shelfaware.library import (
     LIBRARY_TYPES,
     QUICK_ACTIONS,
@@ -655,21 +656,27 @@ class SequenceSerializer(serializers.Serializer):
 
 
 class VideoSerializer(serializers.Serializer):
-    """A trailer or another video of a game, on YouTube."""
+    """A trailer or another video of a title, on YouTube."""
 
-    name = serializers.CharField()
+    name = serializers.CharField(allow_blank=True)
     youtube_id = serializers.CharField()
+    kind = serializers.ChoiceField(choices=KINDS)
+    language = serializers.CharField(
+        allow_null=True,
+        help_text="pt or en; null when the provider does not say.",
+    )
 
 
 class PictureSerializer(serializers.Serializer):
-    """A picture of a game, small and large."""
+    """A picture of a title, small and large."""
 
     small = serializers.URLField()
     large = serializers.URLField()
+    upright = serializers.BooleanField(help_text="Taller than wide, as a cover.")
 
 
 class GallerySerializer(serializers.Serializer):
-    """Videos and pictures of a game."""
+    """Videos and pictures of a title."""
 
     videos = VideoSerializer(many=True)
     pictures = PictureSerializer(many=True)
