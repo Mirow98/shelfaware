@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import i18n from '../../i18n'
@@ -6,11 +6,12 @@ import { MultiChoice } from './MultiChoice'
 
 const NAMES = ['Ação', 'Clássicos', 'Para rever']
 
-function Harness() {
-  const [chosen, setChosen] = useState<string[]>([])
+function Harness({ start = [], most }: { start?: string[]; most?: number }) {
+  const [chosen, setChosen] = useState<string[]>(start)
   return (
     <MultiChoice
       label="Listas"
+      most={most}
       button="Escolher listas"
       options={NAMES.map((name) => ({ key: name, label: name, chosen: chosen.includes(name) }))}
       onToggle={(key) => setChosen((all) => (all.includes(key) ? all.filter((one) => one !== key) : [...all, key]))}
@@ -78,6 +79,25 @@ describe('multiple choice', () => {
 
     expect(created).toEqual(['re'])
     expect(input).toHaveValue('')
+  })
+
+  it('keeps the chosen ones beyond the limit behind a button, to see and take out', async () => {
+    render(<Harness start={NAMES} most={1} />)
+    const user = userEvent.setup()
+    expect(screen.queryByRole('button', { name: 'Tirar Clássicos' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'e mais 2' }))
+    await user.click(screen.getByRole('button', { name: 'Tirar Clássicos' }))
+    expect(screen.getByRole('dialog', { name: 'Listas' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+
+    expect(screen.getByRole('button', { name: 'e mais 1' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Tirar Ação' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'e mais 1' }))
+    await user.click(screen.getByRole('button', { name: 'Tirar Para rever' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Escolher listas' })).toHaveFocus())
   })
 
   it('takes a chosen one out without opening', async () => {

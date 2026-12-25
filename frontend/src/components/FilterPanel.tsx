@@ -9,6 +9,9 @@ import { MultiChoice } from './ui/MultiChoice'
 import { StatusIcon } from './title/StatusIcon'
 import { YearRange } from './YearRange'
 
+/** Mais que isto empurra o resto do painel para baixo. */
+const MOST_CHIPS = 4
+
 type Props = {
   id: string
   /** A mídia do topo: dá nome aos status; em "Todas" o nome é geral. */
@@ -58,6 +61,7 @@ export function FilterPanel({ id, media, search, tags, onChange }: Props) {
           <p className="text-sm text-quiet">{t('library.noTags')}</p>
         ) : (
           <MultiChoice
+            most={MOST_CHIPS}
             label={t('library.tags')}
             button={t('choice.tags')}
             icon={<Tag size={15} aria-hidden="true" />}
@@ -67,31 +71,29 @@ export function FilterPanel({ id, media, search, tags, onChange }: Props) {
           />
         )}
       </Group>
-      {(genreOptions.length > 0 || dated) && (
-        <div className="flex flex-wrap items-start gap-x-10 gap-y-5">
-          {genreOptions.length > 0 && (
-            <Group label={t('library.genre')}>
-              <MultiChoice
-                label={t('library.genre')}
-                button={t('choice.genres')}
-                icon={<Shapes size={15} aria-hidden="true" />}
-                options={genreOptions}
-                onToggle={toggleGenre}
-              />
-            </Group>
-          )}
-          {dated && (
-            <Group label={t('library.year')}>
-              <YearRange from={search.from} to={search.to} first={facets?.first_year} last={facets?.last_year} onChange={onChange} />
-            </Group>
-          )}
-        </div>
+      {genreOptions.length > 0 && (
+        <Group label={t('library.genre')}>
+          <MultiChoice
+            most={MOST_CHIPS}
+            label={t('library.genre')}
+            button={t('choice.genres')}
+            icon={<Shapes size={15} aria-hidden="true" />}
+            options={genreOptions}
+            onToggle={toggleGenre}
+          />
+        </Group>
+      )}
+      {dated && (
+        <Group label={t('library.year')}>
+          <YearRange from={search.from} to={search.to} first={facets?.first_year} last={facets?.last_year} onChange={onChange} />
+        </Group>
       )}
       {(platforms.length > 0 || played.length > 0) && (
         <div className="flex flex-wrap items-start gap-x-10 gap-y-5">
           {platforms.length > 0 && (
             <Group label={t('library.platform')}>
               <MultiChoice
+                most={MOST_CHIPS}
                 label={t('library.platform')}
                 button={t('choice.platforms')}
                 icon={<Gamepad2 size={15} aria-hidden="true" />}
@@ -103,6 +105,7 @@ export function FilterPanel({ id, media, search, tags, onChange }: Props) {
           {played.length > 0 && (
             <Group label={t('library.playedOn')}>
               <MultiChoice
+                most={MOST_CHIPS}
                 label={t('library.playedOn')}
                 button={t('choice.platforms')}
                 icon={<Gamepad2 size={15} aria-hidden="true" />}

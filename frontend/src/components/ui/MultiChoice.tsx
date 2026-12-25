@@ -20,29 +20,55 @@ type Props = {
   /** Com ela, um nome que não existe pode ser criado. */
   onCreate?: (name: string) => void
   maxLength?: number
+  /** Quantas escolhidas mostrar; as outras ficam atrás de um "e mais 6". */
+  most?: number
 }
 
-export function MultiChoice({ label, button, options, onToggle, icon, onCreate, maxLength }: Props) {
+export function MultiChoice({ label, button, options, onToggle, icon, onCreate, maxLength, most = Infinity }: Props) {
   const { t } = useTranslation()
   const chosen = options.filter((option) => option.chosen)
+  const others = chosen.slice(most)
+  const more = useRef<HTMLButtonElement>(null)
+  const opener = useRef<HTMLButtonElement>(null)
+  const chip = (option: Option) => (
+    <button
+      key={option.key}
+      type="button"
+      aria-label={t('choice.remove', { name: option.label })}
+      onClick={() => onToggle(option.key)}
+      className="flex h-11 flex-none items-center gap-2 rounded-full bg-ink px-4 text-sm font-semibold text-sidebar md:h-9"
+    >
+      {icon}
+      <span className="max-w-52 truncate">{option.label}</span>
+      <X size={15} aria-hidden="true" />
+    </button>
+  )
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {chosen.map((option) => (
-        <button
-          key={option.key}
-          type="button"
-          aria-label={t('choice.remove', { name: option.label })}
-          onClick={() => onToggle(option.key)}
-          className="flex h-11 flex-none items-center gap-2 rounded-full bg-ink px-4 text-sm font-semibold text-sidebar md:h-9"
-        >
-          {icon}
-          <span className="max-w-52 truncate">{option.label}</span>
-          <X size={15} aria-hidden="true" />
-        </button>
-      ))}
+      {chosen.slice(0, most).map(chip)}
+      {others.length > 0 && (
+        <DialogRoot>
+          <DialogTrigger ref={more} className="flex h-11 flex-none items-center rounded-full px-4 text-sm font-semibold ring-1 ring-quiet ring-inset hover:bg-selected md:h-9">
+            {t('choice.others', { count: others.length })}
+          </DialogTrigger>
+          <DialogPanel
+            title={label}
+            description={t('choice.othersHint')}
+            closeLabel={t('common.close')}
+            onCloseAutoFocus={(event) => {
+              // Tirada a última, o botão que abriu já não existe.
+              if (more.current) return
+              event.preventDefault()
+              opener.current?.focus()
+            }}
+          >
+            <div className="flex flex-wrap gap-2">{others.map(chip)}</div>
+          </DialogPanel>
+        </DialogRoot>
+      )}
       <DialogRoot>
-        <DialogTrigger className="flex h-11 flex-none items-center gap-2 rounded-full bg-control px-4 text-sm font-semibold hover:bg-selected md:h-9">
+        <DialogTrigger ref={opener} className="flex h-11 flex-none items-center gap-2 rounded-full bg-control px-4 text-sm font-semibold hover:bg-selected md:h-9">
           <ListFilter size={15} aria-hidden="true" />
           {button}
         </DialogTrigger>

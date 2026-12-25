@@ -54,6 +54,12 @@ With "Jogo" or "Todas" at the top, the user SHALL narrow by "Plataforma" (where 
 ### Requirement: Only what exists is offered
 The choices SHALL be the genres and platforms of the user's own titles of the media at the top.
 
+### Requirement: Many choices take one line or two
+Genre and year SHALL be on lines of their own, and the panel SHALL show at most four of the chosen tags, genres or platforms [Decision, 2026-12-25, after use].
+
+- **WHEN** ten genres are chosen **THEN** four show, followed by "e mais 6"
+- **WHEN** "e mais 6" is pressed **THEN** a dialog shows the other six, and pressing one takes it out
+
 ### Requirement: Kept with the other filters
 The new filters SHALL live in the address, count on the "Filtros" button and go away with "Limpar filtros", as the others.
 
