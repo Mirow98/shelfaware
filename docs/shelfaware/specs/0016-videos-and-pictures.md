@@ -1,6 +1,6 @@
 # Spec 0016: Videos and pictures for films, series and anime
 
-- **Status:** Approved by the owner on 2026-12-25 and built on `feat/gallery`. Not on the instance yet
+- **Status:** Approved by the owner on 2026-12-25 and built on `feat/gallery`. On the instance since the same day
 - **Date:** 2026-12-25
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md) (title page), [spec 0012](0012-usability.md) part C (the tab, for games). Number 0013 is kept for the genre, year and platform filters
@@ -210,14 +210,14 @@ No migration. Rolling back takes the tab away from the three media and nothing e
 - [x] Every refused case in "Only what is expected is loaded" has a server test, for each provider it applies to.
 - [x] The game tab looks and works as before.
 - [x] Nothing is asked of YouTube before a video is opened.
-- [x] A frame of another site in `/app/` is refused by the browser, and the player still plays (on the development server).
+- [x] A frame of another site in `/app/` is refused by the browser, and the player still plays (the block on the development server; the installed image sends the same header).
 - [x] pt-BR and English, 360 to 1440 px, by keyboard. No new text on the screen.
 
 ## Tasks
 
 1. The checks, and games using them - **Verify:** server tests of each refused and accepted case; the game tests still pass. **Done.**
 2. TMDB and MyAnimeList, cache, `info` - **Verify:** server tests with faked answers, with one failing and one without `videos`; one request per title and day. **Done.**
-3. The header - **Verify:** in the browser, a trailer plays and another site in a frame is refused; the installed image sends the header. **Done on the development server; the installed image is to be checked when the instance is updated.**
+3. The header - **Verify:** in the browser, a trailer plays and another site in a frame is refused; the installed image sends the header. **Done.**
 4. Front: order, language, upright frames - **Verify:** front tests; browser at the usual widths on a film, a series, an anime and a game. **Done.**
 5. Docs - **Verify:** full tests, and what was measured recorded here. **Done.**
 
@@ -234,6 +234,7 @@ No migration. Rolling back takes the tab away from the three media and nothing e
 | What was loaded | No broken picture; only the three picture hosts; nothing from `youtube` or `ytimg` before a video was opened |
 | Layout | No sideways scroll; upright pictures whole in the grid and in the viewer |
 | The frame rule | Header sent; the trailer plays in `youtube-nocookie.com`; a frame of another site was blocked |
+| Installed image | Sends the header; the same film, series and anime bring the same amounts; no data changed |
 
 ## Risks
 
