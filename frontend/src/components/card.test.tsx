@@ -23,6 +23,7 @@ const TITLE: Title = {
   favorite: false,
   tags: [],
   played_on: [],
+  on_steam: false,
 }
 
 beforeAll(async () => {

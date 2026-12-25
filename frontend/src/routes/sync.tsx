@@ -9,6 +9,7 @@ import { Notice } from '../components/states'
 import { Connections } from '../components/sync/Connections'
 import { CARD, HEADING, PRIMARY, SECONDARY } from '../components/sync/shared'
 import { Review } from '../components/sync/Review'
+import { SteamCard } from '../components/sync/SteamCard'
 import { Progress, Summary } from '../components/sync/Summary'
 import { TitleList } from '../components/sync/TitleList'
 import { UploadCard } from '../components/sync/UploadCard'
@@ -149,6 +150,7 @@ export function Sync() {
       {current && <Current batch={current} />}
       <UploadCard />
       <Connections />
+      <SteamCard />
       <Review />
       {batches.isError && <Failed retry={() => void batches.refetch()} />}
       {!!batches.data?.length && <History batches={batches.data} />}

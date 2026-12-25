@@ -23,6 +23,7 @@ const SHOW: Title = {
   favorite: true,
   tags: ['ver a dois'],
   played_on: [],
+  on_steam: false,
 }
 
 const DATA: TitleData = {
@@ -137,6 +138,13 @@ afterEach(() => {
 })
 
 describe('title page', () => {
+  it('says that a game is on the person\'s Steam', async () => {
+    server({ data: { ...DATA, title: { ...SHOW, on_steam: true } } })
+    await renderApp(PATH)
+
+    expect(await screen.findByText('Na sua Steam')).toBeInTheDocument()
+  })
+
   it('removes the title from the library only after asking', async () => {
     const { sent } = server()
     const user = userEvent.setup()

@@ -1221,6 +1221,11 @@ paths:
               * `Dropped` - Dropped
               * `Owned` - Owned
       - in: query
+        name: steam
+        schema:
+          type: boolean
+        description: Only the games on the user's Steam.
+      - in: query
         name: tag
         schema:
           type: array
@@ -1771,6 +1776,82 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/shelfaware/v1/sync/steam/:
+    get:
+      operationId: sync_steam_retrieve
+      description: Return the account and how it is.
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Steam'
+          description: ''
+    put:
+      operationId: sync_steam_update
+      description: Try the key and the account on Steam, and keep them.
+      tags:
+      - sync
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SteamConnect'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SteamConnect'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SteamConnect'
+        required: true
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Steam'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SteamRefused'
+          description: ''
+    delete:
+      operationId: sync_steam_destroy
+      description: 'Disconnect: the key and what Steam said are forgotten.'
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/shelfaware/v1/sync/steam/update/:
+    post:
+      operationId: sync_steam_update_create
+      description: Ask for an update of the user's account.
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Steam'
+          description: ''
   /api/shelfaware/v1/sync/titles/{title_id}/:
     post:
       operationId: sync_titles_create
@@ -2194,6 +2275,9 @@ components:
       - rewatch
       - status_change
       - unfinished
+    BlankEnum:
+      enum:
+      - ''
     Calendar:
       type: object
       description: A month of Calendário.
@@ -2643,6 +2727,9 @@ components:
           items:
             type: string
           description: 'Games only: the platforms the user played it on.'
+        on_steam:
+          type: boolean
+          description: It is on the user's Steam.
         next:
           $ref: '#/components/schemas/NextStep'
       required:
@@ -2655,6 +2742,7 @@ components:
       - media_id
       - media_type
       - next
+      - on_steam
       - played_on
       - progress
       - quick_action
@@ -3124,6 +3212,9 @@ components:
           type: array
           items:
             type: string
+        steam:
+          type: boolean
+          description: Some of them are on their Steam.
         first_year:
           type: integer
           nullable: true
@@ -3136,6 +3227,7 @@ components:
       - last_year
       - platforms
       - played_on
+      - steam
     Featured:
       type: object
       description: One of the titles shown one at a time.
@@ -4663,6 +4755,110 @@ components:
         * `Paused` - Paused
         * `Dropped` - Dropped
         * `Owned` - Owned
+    Steam:
+      type: object
+      description: The Steam card.
+      properties:
+        account:
+          allOf:
+          - $ref: '#/components/schemas/SteamAccount'
+          nullable: true
+        scheduled_import:
+          type: boolean
+          description: 'Yamtrack also imports from Steam by itself: hours twice.'
+      required:
+      - account
+      - scheduled_import
+    SteamAccount:
+      type: object
+      description: A connected account, without its key.
+      properties:
+        profile_name:
+          type: string
+        connected_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+          nullable: true
+        problem:
+          oneOf:
+          - $ref: '#/components/schemas/SteamProblemEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        working:
+          type: boolean
+          description: An update is waiting or running.
+        games:
+          type: integer
+          description: Games on this Steam.
+        in_library:
+          type: integer
+          description: Titles of the library on it.
+        unrecognised:
+          type: array
+          items:
+            type: string
+        unrecognised_total:
+          type: integer
+      required:
+      - connected_at
+      - games
+      - in_library
+      - problem
+      - profile_name
+      - unrecognised
+      - unrecognised_total
+      - updated_at
+      - working
+    SteamConnect:
+      type: object
+      description: What the user gives to connect.
+      properties:
+        key:
+          type: string
+          writeOnly: true
+          pattern: ^[0-9A-Fa-f]{32}$
+        steam_id:
+          type: string
+          pattern: ^7656119[0-9]{10}$
+      required:
+      - key
+      - steam_id
+    SteamProblemEnum:
+      enum:
+      - key
+      - hidden
+      - busy
+      - down
+      type: string
+      description: |-
+        * `key` - key
+        * `hidden` - hidden
+        * `busy` - busy
+        * `down` - down
+    SteamRefusalEnum:
+      enum:
+      - key
+      - hidden
+      - busy
+      - down
+      - id
+      type: string
+      description: |-
+        * `key` - key
+        * `hidden` - hidden
+        * `busy` - busy
+        * `down` - down
+        * `id` - id
+    SteamRefused:
+      type: object
+      description: Why it was not connected.
+      properties:
+        reason:
+          $ref: '#/components/schemas/SteamRefusalEnum'
+      required:
+      - reason
     Stopped:
       type: object
       description: Where the syncs of this browser stopped.
@@ -4980,6 +5176,9 @@ components:
           items:
             type: string
           description: 'Games only: the platforms the user played it on.'
+        on_steam:
+          type: boolean
+          description: It is on the user's Steam.
       required:
       - added_at
       - colors
@@ -4989,6 +5188,7 @@ components:
       - image
       - media_id
       - media_type
+      - on_steam
       - played_on
       - progress
       - quick_action

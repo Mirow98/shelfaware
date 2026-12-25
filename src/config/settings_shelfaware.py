@@ -44,6 +44,8 @@ SPECTACULAR_SETTINGS = {
         "StateEnum": "shelfaware.api.serializers.STEP_STATES",
         "ServiceStateEnum": "shelfaware.api.link.SERVICE_STATES",
         "ViewingKindEnum": "shelfaware.api.link.VIEWING_KINDS",
+        "SteamProblemEnum": "shelfaware.api.steam.PROBLEMS",
+        "SteamRefusalEnum": "shelfaware.api.steam.REFUSALS",
     },
 }
 
@@ -54,6 +56,7 @@ HEADLESS_ONLY = False
 # Durações (shelfaware/durations.py): o que foi visto ou jogado e ainda não tem.
 # Importações de streaming (shelfaware/streaming/): retoma as que pararam.
 # Sugestões (shelfaware/discover_fill.py): o que o Descobrir mostra.
+# Steam (shelfaware/steam.py): cada conta uma vez por dia, ou quando pedem.
 CELERY_BEAT_SCHEDULE = {
     **CELERY_BEAT_SCHEDULE,  # noqa: F405
     "shelfaware_cover_colors": {
@@ -74,6 +77,10 @@ CELERY_BEAT_SCHEDULE = {
     },
     "shelfaware_streaming": {
         "task": "Resume streaming imports",
+        "schedule": 60 * 5,
+    },
+    "shelfaware_steam": {
+        "task": "Update Steam",
         "schedule": 60 * 5,
     },
 }

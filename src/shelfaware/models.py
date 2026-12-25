@@ -611,3 +611,83 @@ class Dismissed(models.Model):
     def __str__(self):
         """Return the title."""
         return self.title
+
+
+class SteamAccount(models.Model):
+    """The Steam account a user connected, with their own key (spec 0015)."""
+
+    class Problem(models.TextChoices):
+        """Why the last update did not work."""
+
+        NONE = ""
+        # Refused by Steam, or no longer readable here.
+        KEY = "key"
+        # The account does not show its games.
+        HIDDEN = "hidden"
+        BUSY = "busy"
+        DOWN = "down"
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="shelfaware_steam",
+    )
+    # Encrypted; never sent back nor logged.
+    key = models.TextField()
+    steam_id = models.CharField(max_length=20)
+    profile_name = models.CharField(max_length=100, blank=True)
+    connected_at = models.DateTimeField(auto_now_add=True)
+    asked_at = models.DateTimeField(null=True, blank=True)
+    tried_at = models.DateTimeField(null=True, blank=True)
+    # The last time the games were read.
+    updated_at = models.DateTimeField(null=True, blank=True)
+    problem = models.CharField(max_length=10, blank=True, choices=Problem)
+    # Games are still to be recognised.
+    pending = models.BooleanField(default=True)
+
+    def __str__(self):
+        """Return whose account it is."""
+        return f"Steam: {self.user}"
+
+
+class SteamGame(models.Model):
+    """One game of a user's Steam, and what of it the library has had."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    app_id = models.PositiveBigIntegerField()
+    name = models.CharField(max_length=200)
+    # None until it is recognised.
+    item = models.ForeignKey(
+        "app.Item",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="shelfaware_steam",
+    )
+    matched_at = models.DateTimeField(null=True, blank=True)
+    # Still in the Steam library.
+    owned = models.BooleanField(default=True)
+    # Minutes Steam said last, and how many of them the library has had; none
+    # while the game is not in it.
+    total = models.PositiveIntegerField(default=0)
+    applied = models.PositiveIntegerField(null=True, blank=True)
+    last_played = models.DateTimeField(null=True, blank=True)
+    # Bought after connecting and not in the library yet: it is brought, once.
+    new = models.BooleanField(default=False)
+    # "PC" was marked as played on; if the user unmarks it, it stays so.
+    pc_marked = models.BooleanField(default=False)
+
+    class Meta:
+        """One row per game of a user."""
+
+        ordering = ["name", "app_id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "app_id"],
+                name="shelfaware_steam_game_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return the game's name on Steam."""
+        return self.name

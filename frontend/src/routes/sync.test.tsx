@@ -93,6 +93,7 @@ function server({ batches = [], titles = [], review = NOTHING, upload = [], link
       if (sync === '/batches/') return [200, { results: state.batches }]
       if (sync === '/review/') return [200, review]
       if (sync === '/links/') return [200, { results: links }]
+      if (sync === '/steam/') return [200, { account: null, scheduled_import: false }]
       if (sync === '/search/') return [200, { results: [candidate(url.searchParams.get('media') ?? '', 2001)] }]
       return [200, { ...state.batches[0], titles }]
     }

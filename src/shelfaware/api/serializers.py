@@ -92,6 +92,10 @@ class LibraryQuerySerializer(serializers.Serializer):
         required=False,
         help_text="Games marked as played on any of these.",
     )
+    steam = serializers.BooleanField(
+        required=False,
+        help_text="Only the games on the user's Steam.",
+    )
 
 
 class FacetsQuerySerializer(serializers.Serializer):
@@ -106,6 +110,7 @@ class FacetsSerializer(serializers.Serializer):
     genres = serializers.ListField(child=serializers.CharField())
     platforms = serializers.ListField(child=serializers.CharField())
     played_on = serializers.ListField(child=serializers.CharField())
+    steam = serializers.BooleanField(help_text="Some of them are on their Steam.")
     first_year = serializers.IntegerField(allow_null=True)
     last_year = serializers.IntegerField(allow_null=True)
 
@@ -144,6 +149,7 @@ class TitleSerializer(serializers.Serializer):
         child=serializers.CharField(),
         help_text="Games only: the platforms the user played it on.",
     )
+    on_steam = serializers.BooleanField(help_text="It is on the user's Steam.")
 
 
 class LibrarySerializer(serializers.Serializer):

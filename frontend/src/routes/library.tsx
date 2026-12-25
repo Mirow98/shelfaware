@@ -60,6 +60,7 @@ export function Library() {
       min: undefined,
       unrated: undefined,
       fav: undefined,
+      steam: undefined,
       tags: undefined,
       genres: undefined,
       from: undefined,

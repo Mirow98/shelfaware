@@ -22,6 +22,7 @@ export function useLibraryPages(media: string, search: LibrarySearch) {
     year_to: search.to,
     platform: search.platforms,
     played_on: search.played,
+    steam: search.steam,
   }
   return useInfiniteQuery({
     queryKey: ['library', 'pages', filters],

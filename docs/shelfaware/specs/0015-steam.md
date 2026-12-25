@@ -1,6 +1,6 @@
 # Spec 0015: Games enriched by Steam
 
-- **Status:** Draft, revised with the owner's answers of 2026-12-25, waiting for approval. No code yet
+- **Status:** Approved on 2026-12-25. Part A built on `feat/steam`, not in `main`; task 1 (a try with a real key) is still to be run. Part B not started
 - **Date:** 2026-12-25
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md) (title page), [spec 0004](0004-home.md) ("Seu mês"), [spec 0012](0012-usability.md) (platforms), [spec 0014](0014-queue-backlog-owned.md) ("Quero jogar", "Adquirido")
@@ -209,14 +209,18 @@ Yamtrack's code is not changed, and its own import keeps working.
 | Update | A. schedule Yamtrack's import in "overwrite" / B. our own | B | A replaces hours added by hand, moves statuses and brings no date | [Assumption] |
 | Hours that grew | A. on the day last played / B. on the day of the update / C. on no day | A | It is when the last session was. After days without an update, all fall on that one day | [Assumption] |
 | First connection | A. counts as an import, on no day / B. spread over the achievements | A | Old hours have no known day | [Assumption] |
+| Hours at the first connection | A. raise each game to Steam's number / B. add Steam's number / C. leave them | A | The library has 403 games already imported from Steam: B would count them twice. Nothing is ever lowered | [Assumption] |
+| Games on Steam at the first connection, not in the library | A. leave them out / B. bring them all | A | Only what is bought after connecting comes in; B can be added as a button | [Assumption] |
+| Where the key goes in a request | A. in the address, as Yamtrack's import does / B. in the `x-webapi-key` header | B | The address is what errors and logs carry. Steam names the header in its refusal of a wrong key [Confirm] with a real one | [Assumption] |
 | Finished | A. never / B. ask at 100% / C. let the user choose which achievement means the end | A | Every achievement does not mean the game was finished, nor the reverse | [Decision] |
 | Off the wishlist | A. remove always / B. remove what the wishlist brought and nobody touched / C. never | B | A would erase what the user wrote | [Decision] to remove; [Assumption] for the limits |
 | Achievements stored | A. asked at every visit / B. stored, updated when hours grow | B | The page does not wait | [Assumption] |
 
 ### Data
 
-- `SteamAccount`: user, key (encrypted), SteamID, name of the profile, last update, last problem.
-- `SteamGame`: user, Steam number, item if matched, owned or not, minutes at the last update, last played, whether it is on the wishlist, whether the wishlist brought it, whether the user removed it.
+- `SteamAccount`: user, key (encrypted), SteamID, name of the profile, last update, last problem, whether games are still to be recognised.
+- `SteamGame`: user, Steam number, name, item if matched, owned or not, minutes Steam said, how many of them the library has had (none while the game is not in it), last played, whether it was bought after connecting and is still to come in, whether "PC" was marked.
+- Part B adds what the wishlist needs, in a table of its own.
 - `SteamAchievement`: the game's list, shared by users; and what each user unlocked, with the day.
 
 ### Errors and edge cases

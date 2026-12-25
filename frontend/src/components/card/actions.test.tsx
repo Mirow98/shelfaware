@@ -23,6 +23,7 @@ const ALIEN: Title = {
   favorite: false,
   tags: [],
   played_on: [],
+  on_steam: false,
 }
 
 /** Um servidor com um filme só, que guarda o que for gravado. */

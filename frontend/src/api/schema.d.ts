@@ -715,6 +715,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/sync/steam/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the account and how it is. */
+        get: operations["sync_steam_retrieve"];
+        /** @description Try the key and the account on Steam, and keep them. */
+        put: operations["sync_steam_update"];
+        post?: never;
+        /** @description Disconnect: the key and what Steam said are forgotten. */
+        delete: operations["sync_steam_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/steam/update/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ask for an update of the user's account. */
+        post: operations["sync_steam_update_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/sync/titles/{title_id}/": {
         parameters: {
             query?: never;
@@ -924,6 +960,8 @@ export interface components {
             /** @description The status in the library that recording will change. */
             status_change: string | null;
         };
+        /** @enum {unknown} */
+        BlankEnum: "";
         /** @description A month of Calendário. */
         Calendar: {
             /**
@@ -1117,6 +1155,8 @@ export interface components {
             tags: string[];
             /** @description Games only: the platforms the user played it on. */
             played_on: string[];
+            /** @description It is on the user's Steam. */
+            on_steam: boolean;
             next: components["schemas"]["NextStep"];
         };
         /** @description The title of the user that another one continues. */
@@ -1291,6 +1331,8 @@ export interface components {
             genres: string[];
             platforms: string[];
             played_on: string[];
+            /** @description Some of them are on their Steam. */
+            steam: boolean;
             first_year: number | null;
             last_year: number | null;
         };
@@ -1996,6 +2038,55 @@ export interface components {
          * @enum {string}
          */
         StatusEnum: "Completed" | "In progress" | "Planning" | "Paused" | "Dropped" | "Owned";
+        /** @description The Steam card. */
+        Steam: {
+            account: components["schemas"]["SteamAccount"] | null;
+            /** @description Yamtrack also imports from Steam by itself: hours twice. */
+            scheduled_import: boolean;
+        };
+        /** @description A connected account, without its key. */
+        SteamAccount: {
+            profile_name: string;
+            /** Format: date-time */
+            connected_at: string;
+            /** Format: date-time */
+            updated_at: string | null;
+            problem: components["schemas"]["SteamProblemEnum"] | components["schemas"]["BlankEnum"];
+            /** @description An update is waiting or running. */
+            working: boolean;
+            /** @description Games on this Steam. */
+            games: number;
+            /** @description Titles of the library on it. */
+            in_library: number;
+            unrecognised: string[];
+            unrecognised_total: number;
+        };
+        /** @description What the user gives to connect. */
+        SteamConnect: {
+            key: string;
+            steam_id: string;
+        };
+        /**
+         * @description * `key` - key
+         *     * `hidden` - hidden
+         *     * `busy` - busy
+         *     * `down` - down
+         * @enum {string}
+         */
+        SteamProblemEnum: "key" | "hidden" | "busy" | "down";
+        /**
+         * @description * `key` - key
+         *     * `hidden` - hidden
+         *     * `busy` - busy
+         *     * `down` - down
+         *     * `id` - id
+         * @enum {string}
+         */
+        SteamRefusalEnum: "key" | "hidden" | "busy" | "down" | "id";
+        /** @description Why it was not connected. */
+        SteamRefused: {
+            reason: components["schemas"]["SteamRefusalEnum"];
+        };
         /** @description Where the syncs of this browser stopped. */
         Stopped: {
             /**
@@ -2133,6 +2224,8 @@ export interface components {
             tags: string[];
             /** @description Games only: the platforms the user played it on. */
             played_on: string[];
+            /** @description It is on the user's Steam. */
+            on_steam: boolean;
         };
         /** @description Which title a name is, or that it is left out. */
         TitleAnswer: {
@@ -3241,6 +3334,8 @@ export interface operations {
                  */
                 sort?: "touched" | "added" | "finished" | "score" | "title" | "listed";
                 status?: ("Completed" | "In progress" | "Planning" | "Paused" | "Dropped" | "Owned")[];
+                /** @description Only the games on the user's Steam. */
+                steam?: boolean;
                 /** @description Titles must have every tag given. */
                 tag?: string[];
                 unrated?: boolean;
@@ -3754,6 +3849,95 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    sync_steam_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Steam"];
+                };
+            };
+        };
+    };
+    sync_steam_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SteamConnect"];
+                "application/x-www-form-urlencoded": components["schemas"]["SteamConnect"];
+                "multipart/form-data": components["schemas"]["SteamConnect"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Steam"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SteamRefused"];
+                };
+            };
+        };
+    };
+    sync_steam_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sync_steam_update_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Steam"];
+                };
             };
         };
     };

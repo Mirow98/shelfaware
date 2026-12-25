@@ -53,6 +53,7 @@ export function FilterPanel({ id, media, search, tags, onChange }: Props) {
   const platforms = names(games ? facets?.platforms : [], search.platforms)
   const played = names(games ? facets?.played_on : [], search.played)
   const dated = !!(facets?.first_year || search.from || search.to)
+  const onSteam = !!search.steam || (games && !!facets?.steam)
 
   return (
     <div id={id} className="flex flex-col gap-5 rounded-xl bg-panel p-4 md:p-5">
@@ -151,6 +152,12 @@ export function FilterPanel({ id, media, search, tags, onChange }: Props) {
           >
             {t('library.unrated')}
           </Chip>
+          {onSteam && (
+            <Chip on={!!search.steam} onClick={() => onChange({ steam: !search.steam || undefined })}>
+              <Gamepad2 size={15} aria-hidden="true" />
+              {t('library.onSteam')}
+            </Chip>
+          )}
         </Group>
       </div>
     </div>

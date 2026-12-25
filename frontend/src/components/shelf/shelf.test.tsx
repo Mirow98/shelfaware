@@ -23,6 +23,7 @@ const titles = (count: number, prefix = 'Título'): Title[] =>
     favorite: false,
     tags: [],
     played_on: [],
+    on_steam: false,
   }))
 
 // 1036 px: 4 capas, a vitrine e 4 livros.

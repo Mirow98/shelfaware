@@ -156,6 +156,9 @@ function Page({ identity, name, data, info, error, retry }: PageProps) {
                   {studio}
                 </p>
               )}
+              {title?.on_steam && (
+                <p className="mt-2 w-fit rounded-md bg-black/30 px-2.5 py-1 text-[13px] font-semibold">{t('title.onSteam')}</p>
+              )}
             </div>
             {!phone && info && <Facts media={media} info={info} />}
             {!phone && !wide && info && <Platforms names={info.platforms} title={title} />}

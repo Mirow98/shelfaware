@@ -2,7 +2,7 @@ import time
 
 from celery import shared_task
 
-from shelfaware import discover_fill, durations, info, states
+from shelfaware import discover_fill, durations, info, states, steam
 from shelfaware.covers import compute_pending
 from shelfaware.models import TitleState
 from shelfaware.streaming import processing
@@ -56,3 +56,15 @@ def resume_streaming_imports():
     """Take up again what stopped: a provider down, a restart or a quiet sync."""
     for batch_id in [*processing.close_quiet(), *processing.stalled()]:
         process_streaming_import.delay(batch_id)
+
+
+# No arguments: whose key to use is read from the database.
+@shared_task(name="Update Steam", ignore_result=True, track_started=False)
+def update_steam():
+    """Bring the games of the connected Steam accounts up to date."""
+    end = time.monotonic() + SECONDS_PER_RUN
+    for account in steam.due():
+        left = end - time.monotonic()
+        if left <= 0:
+            break
+        steam.update(account, seconds=left)

@@ -25,6 +25,7 @@ from shelfaware.models import (
     Favorite,
     ItemInfo,
     PlayedPlatform,
+    SteamGame,
     TaggedItem,
     TitleState,
 )
@@ -220,15 +221,29 @@ def _matcher(user, filters):
         tests.append(lambda row: row.item_id in tagged)
     if described := _described(filters):
         tests.append(lambda row: row.item_id in described)
-    if played := set(filters.get("played_on") or ()):
-        there = set(
-            PlayedPlatform.objects.filter(user=user, name__in=played).values_list(
-                "item_id",
-                flat=True,
-            ),
-        )
-        tests.append(lambda row: row.item_id in there)
+    tests.extend(
+        lambda row, wanted=wanted: row.item_id in wanted
+        for wanted in _marked(user, filters)
+    )
     return lambda row: all(test(row) for test in tests)
+
+
+def _marked(user, filters):
+    """Yield, for each mark asked for, the titles that have it."""
+    if played := set(filters.get("played_on") or ()):
+        there = PlayedPlatform.objects.filter(user=user, name__in=played)
+        yield set(there.values_list("item_id", flat=True))
+    if filters.get("steam"):
+        yield set(_on_steam(user))
+
+
+def _on_steam(user):
+    """Return the item ids of the titles on the user's Steam (spec 0015)."""
+    return SteamGame.objects.filter(
+        user=user,
+        owned=True,
+        item__isnull=False,
+    ).values_list("item_id", flat=True)
 
 
 def _described(filters):
@@ -282,6 +297,7 @@ def facets(user, media=None):
         "genres": sorted(genres, key=fold),
         "platforms": sorted(platforms, key=fold),
         "played_on": sorted(set(played.values_list("name", flat=True)), key=fold),
+        "steam": SteamGame.objects.filter(mine, user=user, owned=True).exists(),
         "first_year": min(years, default=None),
         "last_year": max(years, default=None),
     }
@@ -411,7 +427,8 @@ def _marks(user, item_ids):
     played = PlayedPlatform.objects.filter(user=user, item_id__in=item_ids)
     for item_id, name in played.order_by("name").values_list("item_id", "name"):
         platforms.setdefault(item_id, []).append(name)
-    return favorites, tags, platforms
+    on_steam = set(_on_steam(user).filter(item_id__in=item_ids))
+    return favorites, tags, platforms, on_steam
 
 
 # What one press on a card records, per media type.
@@ -458,7 +475,8 @@ def _finish_dates(user, entries):
 
 def describe(user, entries):
     """Describe media entries the way the front shows them."""
-    favorites, tags, platforms = _marks(user, [entry.item_id for entry in entries])
+    item_ids = [entry.item_id for entry in entries]
+    favorites, tags, platforms, on_steam = _marks(user, item_ids)
     finished = _finish_dates(user, entries)
     ours = states.of(user, [entry.item_id for entry in entries])
     described = []
@@ -467,6 +485,7 @@ def describe(user, entries):
             "favorite": entry.item_id in favorites,
             "tags": tags.get(entry.item_id, []),
             "played_on": platforms.get(entry.item_id, []),
+            "on_steam": entry.item_id in on_steam,
             "status": states.shown(entry.status, ours.get(entry.item_id)),
         }
         if entry.item_id in finished:

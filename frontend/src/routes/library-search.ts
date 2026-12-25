@@ -26,6 +26,8 @@ export type LibrarySearch = {
   platforms?: string[]
   /** Onde a pessoa marcou que jogou. */
   played?: string[]
+  /** Só os jogos que estão na Steam da pessoa. */
+  steam?: boolean
   sort?: Sort
   /** Buscando no catálogo online, e não na biblioteca. */
   online?: boolean
@@ -63,6 +65,7 @@ export function parseLibrarySearch(raw: Record<string, unknown>): LibrarySearch 
     to: year(raw.to),
     platforms: some(raw.platforms),
     played: some(raw.played),
+    steam: raw.steam === true || undefined,
     sort: SORTS.includes(raw.sort as Sort) && raw.sort !== 'touched' ? (raw.sort as Sort) : undefined,
     online: raw.online === true || undefined,
     // Um tipo desconhecido é descartado por quem usa, que conhece os habilitados.
@@ -80,6 +83,6 @@ export function activeFilters(search: LibrarySearch): number {
     (search.platforms?.length ?? 0) +
     (search.played?.length ?? 0) +
     // O intervalo de anos é um filtro só.
-    [search.min !== undefined, search.unrated, search.fav, search.from || search.to].filter(Boolean).length
+    [search.min !== undefined, search.unrated, search.fav, search.steam, search.from || search.to].filter(Boolean).length
   )
 }
