@@ -58,6 +58,8 @@ const INFO: TitleInfo = {
   format: 'TV',
   airing_status: 'Returning Series',
   studios: ['Cabo Branco Filmes'],
+  developers: [],
+  publishers: [],
   languages: ['Portuguese'],
   platforms: [],
   country: null,
@@ -184,6 +186,20 @@ describe('title page', () => {
     expect(screen.getByText('11 de 18 episódios')).toBeInTheDocument()
     expect(screen.getByText('faltam 7')).toBeInTheDocument()
     expect(screen.getByText('T2 E4, A lâmpada apagada')).toBeInTheDocument()
+  })
+
+  it('opens the library on what each company of a game made, among the games', async () => {
+    localStorage.setItem('shelfaware.media', 'anime')
+    const { calls } = server({ info: [200, { ...INFO, studios: [], developers: ['Nova'], publishers: ['Selo A', 'Selo B'] }] })
+    await renderApp('/titulo/game/igdb/8')
+
+    expect(await screen.findByRole('link', { name: 'Ver na biblioteca o que há de Selo B' })).toBeInTheDocument()
+    expect(screen.getAllByText('Nova')).toHaveLength(2)
+    expect(screen.queryByText('Estúdios')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('link', { name: 'Ver na biblioteca o que há de Nova' }))
+
+    await waitFor(() => expect(calls.filter((call) => call.includes('/library/?')).at(-1)).toContain('developer=Nova'))
+    expect(calls.filter((call) => call.includes('/library/?')).at(-1)).toContain('media=game')
   })
 
   it('records the episode the button names', async () => {

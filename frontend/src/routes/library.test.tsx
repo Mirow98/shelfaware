@@ -270,6 +270,64 @@ describe('genre, year and platform', () => {
   })
 })
 
+describe('who made it', () => {
+  const FACETS = {
+    genres: [],
+    studios: ['Bones', 'Wit Studio'],
+    developers: ['Nova'],
+    publishers: [],
+    platforms: [],
+    played_on: [],
+    first_year: null,
+    last_year: null,
+  }
+
+  function filtered(facets = FACETS) {
+    return mockServer((path) => {
+      if (path.endsWith('/me/')) return [200, ME]
+      if (path.endsWith('/tags/')) return [200, { results: [] }]
+      if (path.endsWith('/library/facets/')) return [200, facets]
+      return [200, { results: [], total: 0, library_total: 3, next_offset: null, media_types: ['movie', 'game'] }]
+    })
+  }
+
+  const open = async () => userEvent.click(await screen.findByRole('button', { name: /Filtros/ }))
+  const asked = (calls: string[]) => calls.filter((call) => call.includes('/library/?')).at(-1) ?? ''
+
+  it('offers only the kinds that have a name, and counts and clears them', async () => {
+    const calls = filtered()
+    await renderApp('/biblioteca')
+    await open()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Escolher estúdios' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Bones' }))
+    await waitFor(() => expect(asked(calls)).toContain('studio=Bones'))
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(screen.getByRole('button', { name: 'Escolher desenvolvedoras' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Nova' }))
+    await waitFor(() => expect(asked(calls)).toContain('developer=Nova'))
+    await userEvent.keyboard('{Escape}')
+
+    expect(screen.queryByRole('group', { name: 'Publicadora' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('button', { name: /Filtros/ })).getByText('2')).toBeInTheDocument()
+    await userEvent.click(screen.getAllByRole('button', { name: 'Limpar filtros' })[0])
+    await waitFor(() => expect(asked(calls)).not.toContain('studio='))
+    expect(asked(calls)).not.toContain('developer=')
+  })
+
+  it('takes off a name that came written another way', async () => {
+    const calls = filtered()
+    await renderApp('/biblioteca?studios=%5B%22WIT%20STUDIO%22%5D')
+    await open()
+    await waitFor(() => expect(asked(calls)).toContain('studio=WIT'))
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Tirar Wit Studio' }))
+
+    await waitFor(() => expect(asked(calls)).not.toContain('studio='))
+    expect(screen.queryByRole('button', { name: /Tirar/ })).not.toBeInTheDocument()
+  })
+})
+
 describe('address of the library', () => {
   it('ignores what makes no sense', () => {
     expect(parseLibrarySearch({ status: ['Planning', 'nope'], min: 3, sort: 'drop', tags: 'x', q: 5 })).toEqual({

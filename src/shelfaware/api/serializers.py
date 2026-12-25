@@ -82,6 +82,21 @@ class LibraryQuerySerializer(serializers.Serializer):
     )
     year_from = serializers.IntegerField(required=False, min_value=1500, max_value=2100)
     year_to = serializers.IntegerField(required=False, min_value=1500, max_value=2100)
+    studio = serializers.ListField(
+        child=serializers.CharField(max_length=200),
+        required=False,
+        help_text="Anime, films and series of any of these, however written.",
+    )
+    developer = serializers.ListField(
+        child=serializers.CharField(max_length=200),
+        required=False,
+        help_text="Games developed by any of these.",
+    )
+    publisher = serializers.ListField(
+        child=serializers.CharField(max_length=200),
+        required=False,
+        help_text="Games published by any of these.",
+    )
     platform = serializers.ListField(
         child=serializers.CharField(max_length=100),
         required=False,
@@ -108,6 +123,9 @@ class FacetsSerializer(serializers.Serializer):
     """What the user's titles can be filtered by."""
 
     genres = serializers.ListField(child=serializers.CharField())
+    studios = serializers.ListField(child=serializers.CharField())
+    developers = serializers.ListField(child=serializers.CharField())
+    publishers = serializers.ListField(child=serializers.CharField())
     platforms = serializers.ListField(child=serializers.CharField())
     played_on = serializers.ListField(child=serializers.CharField())
     steam = serializers.BooleanField(help_text="Some of them are on their Steam.")
@@ -815,6 +833,8 @@ class TitleInfoSerializer(serializers.Serializer):
     format = serializers.CharField(allow_null=True)
     airing_status = serializers.CharField(allow_null=True)
     studios = serializers.ListField(child=serializers.CharField())
+    developers = serializers.ListField(child=serializers.CharField())
+    publishers = serializers.ListField(child=serializers.CharField())
     languages = serializers.ListField(child=serializers.CharField())
     platforms = serializers.ListField(child=serializers.CharField())
     country = serializers.CharField(allow_null=True)

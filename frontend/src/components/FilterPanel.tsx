@@ -1,7 +1,8 @@
-import { Gamepad2, Heart, Shapes, Star, Tag } from 'lucide-react'
+import { Building2, Gamepad2, Heart, Shapes, Star, Tag } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useFacets } from '../app/library'
+import { fold } from '../app/text'
 import { MIN_SCORES, STATUSES, type LibrarySearch } from '../routes/library-search'
 import { genreName } from './dashboard/genreNames'
 import { Chip } from './ui/chip'
@@ -11,6 +12,8 @@ import { YearRange } from './YearRange'
 
 /** Mais que isto empurra o resto do painel para baixo. */
 const MOST_CHIPS = 4
+
+const COMPANIES = ['studios', 'developers', 'publishers'] as const
 
 type Props = {
   id: string
@@ -50,6 +53,22 @@ export function FilterPanel({ id, media, search, tags, onChange }: Props) {
   const names = (found: string[] | undefined, chosen: string[] | undefined) =>
     [...new Set([...(found ?? []), ...(chosen ?? [])])].map((name) => ({ key: name, label: name, chosen: !!chosen?.includes(name) }))
   const games = media === 'all' || media === 'game'
+  // Cada fonte escreve o nome de um jeito, e o servidor não diferencia: uma opção só.
+  const companies = COMPANIES.map((kind) => {
+    const chosen = search[kind] ?? []
+    const byKey = new Map<string, string>()
+    for (const name of [...(facets?.[kind] ?? []), ...chosen]) if (!byKey.has(fold(name))) byKey.set(fold(name), name)
+    const picked = new Set(chosen.map(fold))
+    return {
+      kind,
+      options: [...byKey].map(([key, label]) => ({ key, label, chosen: picked.has(key) })),
+      toggle: (key: string) => {
+        const rest = chosen.filter((name) => fold(name) !== key)
+        const next = rest.length < chosen.length ? rest : [...chosen, byKey.get(key)!]
+        onChange({ [kind]: next.length ? next : undefined })
+      },
+    }
+  }).filter(({ options }) => options.length > 0)
   const platforms = names(games ? facets?.platforms : [], search.platforms)
   const played = names(games ? facets?.played_on : [], search.played)
   const dated = !!(facets?.first_year || search.from || search.to)
@@ -88,6 +107,22 @@ export function FilterPanel({ id, media, search, tags, onChange }: Props) {
         <Group label={t('library.year')}>
           <YearRange from={search.from} to={search.to} first={facets?.first_year} last={facets?.last_year} onChange={onChange} />
         </Group>
+      )}
+      {companies.length > 0 && (
+        <div className="flex flex-wrap items-start gap-x-10 gap-y-5">
+          {companies.map(({ kind, options, toggle }) => (
+            <Group key={kind} label={t(`library.${kind}`)}>
+              <MultiChoice
+                most={MOST_CHIPS}
+                label={t(`library.${kind}`)}
+                button={t(`choice.${kind}`)}
+                icon={<Building2 size={15} aria-hidden="true" />}
+                options={options}
+                onToggle={toggle}
+              />
+            </Group>
+          ))}
+        </div>
       )}
       {(platforms.length > 0 || played.length > 0) && (
         <div className="flex flex-wrap items-start gap-x-10 gap-y-5">

@@ -22,6 +22,10 @@ export type LibrarySearch = {
   /** Ano de lançamento, do primeiro ao último. */
   from?: number
   to?: number
+  /** Quem fez: estúdios de anime, filme e série; de jogo, quem desenvolveu e quem publicou. */
+  studios?: string[]
+  developers?: string[]
+  publishers?: string[]
   /** Onde o jogo existe. */
   platforms?: string[]
   /** Onde a pessoa marcou que jogou. */
@@ -63,6 +67,9 @@ export function parseLibrarySearch(raw: Record<string, unknown>): LibrarySearch 
     genres: some(raw.genres),
     from: year(raw.from),
     to: year(raw.to),
+    studios: some(raw.studios),
+    developers: some(raw.developers),
+    publishers: some(raw.publishers),
     platforms: some(raw.platforms),
     played: some(raw.played),
     steam: raw.steam === true || undefined,
@@ -80,6 +87,9 @@ export function activeFilters(search: LibrarySearch): number {
     (search.status?.length ?? 0) +
     (search.tags?.length ?? 0) +
     (search.genres?.length ?? 0) +
+    (search.studios?.length ?? 0) +
+    (search.developers?.length ?? 0) +
+    (search.publishers?.length ?? 0) +
     (search.platforms?.length ?? 0) +
     (search.played?.length ?? 0) +
     // O intervalo de anos é um filtro só.

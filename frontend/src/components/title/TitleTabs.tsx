@@ -69,7 +69,7 @@ export function TitleTabs({ info, title, identity, trackTime, accent }: Props) {
       ),
     })
   }
-  tabs.push({ id: 'details', label: t('title.tab.details'), icon: Info, content: <Details info={info} title={title} /> })
+  tabs.push({ id: 'details', label: t('title.tab.details'), icon: Info, content: <Details media={media} info={info} title={title} /> })
 
   const current = tabs.some((one) => one.id === tab) ? tab! : tabs[0].id
 

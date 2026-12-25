@@ -1,17 +1,26 @@
 from datetime import timedelta
 from io import StringIO
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
+import requests
 from django.core.management import call_command
 from django.utils import timezone
 
 from app.models import Anime, Game, Item, MediaTypes, Movie, Sources, Status
-from shelfaware import info, tasks
+from shelfaware import companies, info, tasks
 from shelfaware.models import ItemInfo
 from shelfaware.tests.base import LibraryTestCase
 from shelfaware.tests.test_durations import failure
 
 PROVIDER = "shelfaware.info.services.get_media_metadata"
+
+INVOLVED = [
+    {"company": {"name": "Both"}, "developer": True, "publisher": True},
+    {"company": {"name": "Maker"}, "developer": True, "publisher": False},
+    {"company": {"name": "Port"}, "developer": False, "publisher": False},
+    # A row with no company is an answer cut short.
+    {"developer": True},
+]
 
 
 def answer(media_type, media_id, source):  # noqa: ARG001
@@ -28,7 +37,17 @@ def answer(media_type, media_id, source):  # noqa: ARG001
     return_value={"max_progress": None},
 )
 class InfoTests(LibraryTestCase):
-    """Genres and episode counts, fetched in the background."""
+    """What a title is, fetched in the background."""
+
+    def setUp(self):
+        """No test asks who made a title unless it says what comes back."""
+        super().setUp()
+        patcher = patch("shelfaware.companies.services.api_request", return_value={})
+        self.request = patcher.start()
+        self.addCleanup(patcher.stop)
+        patcher = patch("shelfaware.companies.igdb.get_access_token", return_value="t")
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def title(self, model, media_type, source, **fields):
         entry = self.add(model, media_type, f"Título {self.count}", **fields)
@@ -118,6 +137,63 @@ class InfoTests(LibraryTestCase):
                 game.id: (2017, ["Switch", "Wii U"]),
             },
         )
+
+    def test_keeps_who_made_it(self, _):
+        movie, anime, game = self.library()
+
+        def request(source, *_, **__):
+            if source == Sources.TMDB.value:
+                names = ("A", "B", "C", "D", "A")
+                return {"production_companies": [{"name": name} for name in names]}
+            return [{"involved_companies": INVOLVED}]
+
+        def made(media_type, *args):
+            # Yamtrack's own lists of a film and of a game say too little.
+            details = {"studios": ["Bones"], "companies": ["Port"]}
+            return answer(media_type, *args) | {"details": details}
+
+        self.request.side_effect = request
+        with patch(PROVIDER, side_effect=made):
+            info.fetch_pending()
+
+        self.assertEqual(
+            {
+                row.item_id: (row.studios, row.developers, row.publishers)
+                for row in ItemInfo.objects.all()
+            },
+            {
+                movie.id: (["A", "B", "C", "D"], [], []),
+                anime.id: (["Bones"], [], []),
+                game.id: ([], ["Both", "Maker"], ["Both"]),
+            },
+        )
+
+    def test_without_who_made_it_the_title_is_left_for_the_next_run(self, _):
+        movie, _, _ = self.library()
+        ItemInfo.objects.create(item=movie, genres=["Old"], studios=["Kept"])
+        for error, waits in (
+            (requests.ConnectionError(), True),
+            (requests.HTTPError(response=Mock(status_code=500)), True),
+            (requests.HTTPError(response=Mock(status_code=404)), False),
+        ):
+            with self.subTest(error=error):
+                self.request.side_effect = error
+                with patch(PROVIDER, side_effect=answer):
+                    info.fetch_pending()
+
+                self.assertEqual(movie.id in self.pending(), waits)
+                if waits:
+                    stored = ItemInfo.objects.get(item=movie)
+                    self.assertEqual(stored.studios, ["Kept"])
+
+    def test_an_expired_token_of_igdb_is_renewed(self, _):
+        _, _, game = self.library()
+        expired = requests.HTTPError(response=Mock(status_code=401))
+        self.request.side_effect = [expired, [{"involved_companies": INVOLVED}]]
+
+        found = companies.ask("game", "igdb", game.media_id, {})
+
+        self.assertEqual(found["developers"], ["Both", "Maker"])
 
     def test_what_was_stored_before_is_asked_again_and_not_lost(self, _):
         movie, anime, game = self.library()

@@ -117,7 +117,7 @@ function Page({ identity, name, data, info, error, retry }: PageProps) {
   }
   // Mais claro que a linha: uma cor de capa escura não serviria para texto.
   const lettering = colors ? `color-mix(in srgb, ${colors.accent} 35%, white)` : 'var(--color-soft)'
-  const studio = info?.studios[0]
+  const studio = info?.studios[0] ?? info?.developers[0]
 
   const panel = (
     <StatusPanel

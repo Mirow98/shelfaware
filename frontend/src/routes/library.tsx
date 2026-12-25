@@ -65,6 +65,9 @@ export function Library() {
       genres: undefined,
       from: undefined,
       to: undefined,
+      studios: undefined,
+      developers: undefined,
+      publishers: undefined,
       platforms: undefined,
       played: undefined,
     })

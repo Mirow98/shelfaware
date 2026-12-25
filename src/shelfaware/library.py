@@ -8,6 +8,7 @@ reading a few columns of every entry, filtering and sorting here, and loading
 in full only the titles of the page asked for.
 """
 
+from collections import Counter
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -21,6 +22,7 @@ from app.models import BasicMedia, Episode, Item, MediaTypes, Status
 from app.templatetags.app_tags import media_url
 from lists.models import CustomList, CustomListItem
 from shelfaware import states
+from shelfaware.companies import ROLES
 from shelfaware.models import (
     Favorite,
     ItemInfo,
@@ -34,6 +36,9 @@ from shelfaware.text import fold
 # Seasons and episodes are represented by their series.
 HIDDEN_TYPES = (MediaTypes.SEASON.value, MediaTypes.EPISODE.value)
 LIBRARY_TYPES = [value for value in MediaTypes.values if value not in HIDDEN_TYPES]
+
+# What ItemInfo keeps as lists, each a filter.
+LISTS = ("genres", "platforms", *ROLES)
 
 # "listed" is the order of a list: the last added to it first.
 SORTS = ("touched", "added", "finished", "score", "title", "listed")
@@ -219,7 +224,8 @@ def _matcher(user, filters):
             .values_list("item_id", flat=True),
         )
         tests.append(lambda row: row.item_id in tagged)
-    if described := _described(filters):
+    # Empty when no title passes, which is not the same as nothing asked.
+    if (described := _described(filters)) is not None:
         tests.append(lambda row: row.item_id in described)
     tests.extend(
         lambda row, wanted=wanted: row.item_id in wanted
@@ -243,15 +249,19 @@ def _on_steam(user):
 
 
 def _described(filters):
-    """Return the titles that pass what is asked of genre, year and platform.
+    """Return the titles that pass what is asked of what a title is.
 
-    None when nothing is asked. Any of the genres, and any of the platforms.
+    None when nothing is asked. Any of the genres, any of the platforms, and so on.
     """
-    genres = set(filters.get("genres") or ())
-    platforms = set(filters.get("platforms") or ())
+    # Each source writes a company its own way: "Wit Studio", "WIT STUDIO".
+    asked = {
+        name: {fold(one) if name in ROLES else one for one in filters.get(name) or ()}
+        for name in LISTS
+    }
+    asked = {name: wanted for name, wanted in asked.items() if wanted}
     first = filters.get("year_from")
     last = filters.get("year_to")
-    if not (genres or platforms or first or last):
+    if not (asked or first or last):
         return None
     stored = ItemInfo.objects.all()
     if first:
@@ -261,37 +271,41 @@ def _described(filters):
     # Lists are matched here: SQLite cannot look inside them.
     return {
         item_id
-        for item_id, its_genres, its_platforms in stored.values_list(
-            "item_id",
-            "genres",
-            "platforms",
+        for item_id, *known in stored.values_list("item_id", *asked)
+        if all(
+            not wanted.isdisjoint(map(fold, its) if name in ROLES else its)
+            for (name, wanted), its in zip(asked.items(), known, strict=True)
         )
-        if (not genres or genres.intersection(its_genres))
-        and (not platforms or platforms.intersection(its_platforms))
     }
 
 
+def _one_spelling(names):
+    """Return each company once, in the spelling most titles have."""
+    spellings = {}
+    for name, times in Counter(names).most_common():
+        spellings.setdefault(fold(name), (name, times))
+    return sorted((name for name, _ in spellings.values()), key=fold)
+
+
 def facets(user, media=None):
-    """Return the genres, platforms and years among the user's titles."""
+    """Return the genres, companies, platforms and years of the user's titles."""
     mine = Q(pk__in=())
     for media_type in enabled_types(user):
         if media in (None, media_type):
             model = apps.get_model("app", media_type)
             mine |= Q(item_id__in=model.objects.filter(user=user).values("item_id"))
-    genres, platforms, years = set(), set(), set()
-    for its_genres, its_platforms, year in ItemInfo.objects.filter(mine).values_list(
-        "genres",
-        "platforms",
-        "year",
-    ):
-        genres.update(its_genres)
-        platforms.update(its_platforms)
+    found = {name: [] for name in LISTS}
+    years = set()
+    for year, *known in ItemInfo.objects.filter(mine).values_list("year", *LISTS):
+        for name, its in zip(LISTS, known, strict=True):
+            found[name] += its
         if year:
             years.add(year)
     played = PlayedPlatform.objects.filter(mine, user=user)
     return {
-        "genres": sorted(genres, key=fold),
-        "platforms": sorted(platforms, key=fold),
+        "genres": sorted(set(found["genres"]), key=fold),
+        "platforms": sorted(set(found["platforms"]), key=fold),
+        **{role: _one_spelling(found[role]) for role in ROLES},
         "played_on": sorted(set(played.values_list("name", flat=True)), key=fold),
         "steam": SteamGame.objects.filter(mine, user=user, owned=True).exists(),
         "first_year": min(years, default=None),

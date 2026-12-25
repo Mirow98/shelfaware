@@ -82,6 +82,8 @@ from shelfaware.tasks import fill_suggestions
 PROVIDER_ERRORS = (ProviderAPIError, requests.RequestException)
 # Between two requests to prepare the suggestions out of turn.
 FILL_AGAIN = 10 * 60
+# How the address says each filter by company, and the filter.
+COMPANIES = {"studio": "studios", "developer": "developers", "publisher": "publishers"}
 
 
 def _provider_down(error=None):
@@ -155,6 +157,8 @@ class LibraryView(APIView):
         asked["tags"] = asked.pop("tag", None)
         asked["genres"] = asked.pop("genre", None)
         asked["platforms"] = asked.pop("platform", None)
+        for one, many in COMPANIES.items():
+            asked[many] = asked.pop(one, None)
         data = library(request.user, **asked)
         data["media_types"] = types_with_titles(request.user)
         return Response(LibrarySerializer(data).data)
@@ -623,7 +627,7 @@ class FacetsView(APIView):
 
     @extend_schema(parameters=[FacetsQuerySerializer], responses=FacetsSerializer)
     def get(self, request):
-        """Return the genres and platforms among the user's titles."""
+        """Return what the user's titles can be filtered by."""
         query = FacetsQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
         data = facets(request.user, **query.validated_data)

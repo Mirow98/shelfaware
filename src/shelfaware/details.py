@@ -25,7 +25,7 @@ from app.models import (
     Status,
 )
 from app.providers import services, tmdb
-from shelfaware import gallery, igdb_series, states
+from shelfaware import companies, gallery, igdb_series, states
 from shelfaware.actions import season_in_progress
 from shelfaware.activity import sessions
 from shelfaware.catalogue import default_source, owned
@@ -612,7 +612,7 @@ def info(user, media_type, source, media_id):
         "episodes": details.get("episodes"),
         "format": details.get("format"),
         "airing_status": details.get("status"),
-        "studios": details.get("studios") or details.get("companies") or [],
+        **companies.of(media_type, source, media_id, details),
         "languages": details.get("languages") or [],
         "platforms": details.get("platforms") or [],
         "country": details.get("country"),

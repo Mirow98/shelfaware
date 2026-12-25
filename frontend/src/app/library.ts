@@ -20,6 +20,9 @@ export function useLibraryPages(media: string, search: LibrarySearch) {
     genre: search.genres,
     year_from: search.from,
     year_to: search.to,
+    studio: search.studios,
+    developer: search.developers,
+    publisher: search.publishers,
     platform: search.platforms,
     played_on: search.played,
     steam: search.steam,
@@ -38,7 +41,7 @@ export function useLibraryPages(media: string, search: LibrarySearch) {
   })
 }
 
-/** Os gêneros, plataformas e anos que há nos títulos da pessoa. */
+/** Os gêneros, empresas, plataformas e anos que há nos títulos da pessoa. */
 export function useFacets(media: string) {
   return useQuery({
     queryKey: ['facets', media],

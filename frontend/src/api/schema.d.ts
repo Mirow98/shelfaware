@@ -445,7 +445,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Return the genres and platforms among the user's titles. */
+        /** @description Return what the user's titles can be filtered by. */
         get: operations["library_facets_retrieve"];
         put?: never;
         post?: never;
@@ -1386,6 +1386,9 @@ export interface components {
         /** @description What the user's titles can be filtered by. */
         Facets: {
             genres: string[];
+            studios: string[];
+            developers: string[];
+            publishers: string[];
             platforms: string[];
             played_on: string[];
             /** @description Some of them are on their Steam. */
@@ -2484,6 +2487,8 @@ export interface components {
             format: string | null;
             airing_status: string | null;
             studios: string[];
+            developers: string[];
+            publishers: string[];
             languages: string[];
             platforms: string[];
             country: string | null;
@@ -3498,6 +3503,8 @@ export interface operations {
     library_retrieve: {
         parameters: {
             query?: {
+                /** @description Games developed by any of these. */
+                developer?: string[];
                 favorite?: boolean;
                 /** @description Only titles with a finish date. */
                 finished?: boolean;
@@ -3523,6 +3530,8 @@ export interface operations {
                 platform?: string[];
                 /** @description Games marked as played on any of these. */
                 played_on?: string[];
+                /** @description Games published by any of these. */
+                publisher?: string[];
                 q?: string;
                 /**
                  * @description * `touched` - touched
@@ -3536,6 +3545,8 @@ export interface operations {
                 status?: ("Completed" | "In progress" | "Planning" | "Paused" | "Dropped" | "Owned")[];
                 /** @description Only the games on the user's Steam. */
                 steam?: boolean;
+                /** @description Anime, films and series of any of these, however written. */
+                studio?: string[];
                 /** @description Titles must have every tag given. */
                 tag?: string[];
                 unrated?: boolean;

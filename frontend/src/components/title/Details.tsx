@@ -1,6 +1,9 @@
+import { Link } from '@tanstack/react-router'
 import { ExternalLink } from 'lucide-react'
+import { Fragment, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatDay } from '../../app/format'
+import { useMedia } from '../../app/media'
 import { formatMinutes } from '../../app/record'
 import type { TitleInfo } from '../../app/titleData'
 import { yamtrackUrl } from '../../app/yamtrack'
@@ -8,15 +11,19 @@ import type { Title } from '../title'
 
 const LINK = 'flex h-11 items-center gap-2 rounded-lg bg-panel px-4 text-sm font-semibold hover:bg-control'
 
-export function Details({ info, title }: { info: TitleInfo; title: Title | null }) {
+export function Details({ media, info, title }: { media: string; info: TitleInfo; title: Title | null }) {
   const { t, i18n } = useTranslation()
-  const rows: [string, string | null | undefined][] = [
+  const made = (kind: 'studios' | 'developers' | 'publishers') =>
+    info[kind].length > 0 && <Companies kind={kind} names={info[kind]} media={media} />
+  const rows: [string, ReactNode][] = [
     ['release', info.release_date && formatDay(info.release_date, i18n.language)],
     ['airing', info.airing_status],
     ['format', info.format],
     ['runtime', info.runtime_minutes ? formatMinutes(info.runtime_minutes, t) : null],
     ['genres', info.genres.join(', ')],
-    ['studios', info.studios.join(', ')],
+    ['studios', made('studios')],
+    ['developers', made('developers')],
+    ['publishers', made('publishers')],
     ['platforms', info.platforms.join(', ')],
     ['languages', info.languages.join(', ')],
     ['country', info.country],
@@ -58,4 +65,24 @@ export function Details({ info, title }: { info: TitleInfo; title: Title | null 
       </ul>
     </div>
   )
+}
+
+/** Cada nome abre a biblioteca com o que há de quem fez este título. */
+function Companies({ kind, names, media }: { kind: 'studios' | 'developers' | 'publishers'; names: string[]; media: string }) {
+  const { t } = useTranslation()
+  const { setMedia } = useMedia()
+  return names.map((name, index) => (
+    <Fragment key={name}>
+      {index > 0 && ', '}
+      <Link
+        to="/biblioteca"
+        search={{ [kind]: [name] }}
+        aria-label={t('title.openCompany', { name })}
+        onClick={() => setMedia(media)}
+        className="underline decoration-quiet underline-offset-4 hover:decoration-ink"
+      >
+        {name}
+      </Link>
+    </Fragment>
+  ))
 }

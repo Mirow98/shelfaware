@@ -166,6 +166,11 @@ class DetailsTestCase(LibraryTestCase):
             patcher = patch(f"shelfaware.gallery.{name}", return_value=empty)
             patcher.start()
             self.addCleanup(patcher.stop)
+        # Nor who made the title.
+        for name in ("_from_tmdb", "_from_igdb"):
+            patcher = patch(f"shelfaware.companies.{name}", return_value={})
+            setattr(self, f"made{name}", patcher.start())
+            self.addCleanup(patcher.stop)
 
     def title(self, model, media_type, media_id, *, user=None, **fields):
         source = {"game": Sources.IGDB, "anime": Sources.MAL}.get(
@@ -356,8 +361,30 @@ class OtherInfoTests(DetailsTestCase):
             data["time_to_beat"],
             {"story": 1260, "normal": 1920, "complete": None},
         )
-        self.assertEqual(data["studios"], ["Studio"])
+        # Without knowing who did what, none is said to have made it.
+        self.assertEqual((data["studios"], data["developers"]), ([], []))
         self.assertIsNone(data["providers"])
+
+    @patch(METADATA)
+    def test_who_made_a_game_and_who_published_it(self, fetch):
+        fetch.return_value = {"title": "Game", "image": "none", "details": {}}
+        self.made_from_igdb.return_value = {"developers": ["A"], "publishers": ["B"]}
+
+        for _ in range(2):
+            data = self.get("game/igdb/9/info/").json()
+
+            self.assertEqual((data["developers"], data["publishers"]), (["A"], ["B"]))
+        self.assertEqual(self.made_from_igdb.call_count, 1)
+
+    @patch(METADATA)
+    def test_the_studios_yamtrack_knows_show_when_nobody_answers(self, fetch):
+        details = {"studios": ["A", "B", "C"]}
+        fetch.return_value = {"title": "Film", "image": "none", "details": details}
+        self.made_from_tmdb.side_effect = requests.ConnectionError
+
+        data = self.get("movie/tmdb/9/info/").json()
+
+        self.assertEqual(data["studios"], ["A", "B", "C"])
 
     @patch(METADATA)
     def test_anime(self, fetch):

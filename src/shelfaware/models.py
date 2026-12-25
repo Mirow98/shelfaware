@@ -59,7 +59,7 @@ class ItemDuration(models.Model):
 
 
 class ItemInfo(models.Model):
-    """What says what a title is: genres, episodes, year and platforms.
+    """What says what a title is: genres, episodes, year, platforms and who made it.
 
     Yamtrack shows them but does not store them. Empty means the provider does
     not know.
@@ -76,7 +76,12 @@ class ItemInfo(models.Model):
     year = models.PositiveSmallIntegerField(null=True, blank=True)
     # Of a game only.
     platforms = models.JSONField(default=list, blank=True)
-    # False in what was stored before year and platforms were asked for.
+    # Who made it: of a game, who developed and who published it; of the rest,
+    # the studios.
+    studios = models.JSONField(default=list, blank=True)
+    developers = models.JSONField(default=list, blank=True)
+    publishers = models.JSONField(default=list, blank=True)
+    # False in what was stored before all of this was asked for.
     detailed = models.BooleanField(default=False)
     checked_at = models.DateTimeField(auto_now=True)
 

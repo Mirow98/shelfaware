@@ -1,4 +1,4 @@
-"""Genres, episode counts, years and platforms: shown by Yamtrack, not stored.
+"""Genres, episodes, years, platforms and companies: what Yamtrack does not store.
 
 Fetched in the background (see tasks.py) or by a command, never while
 answering a request.
@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from app.models import Item, MediaTypes, Sources
 from app.providers import services
+from shelfaware import companies
 from shelfaware.durations import RETRY_AFTER, ask_providers
 from shelfaware.library import LIBRARY_TYPES
 from shelfaware.models import ItemInfo
@@ -82,6 +83,7 @@ def _ask(items):
         "episodes": episodes or None,
         "year": release_year(details),
         "platforms": [str(name) for name in platforms or [] if name],
+        **companies.ask(item.media_type, item.source, item.media_id, details),
     }
 
 

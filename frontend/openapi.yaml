@@ -1094,6 +1094,14 @@ paths:
       description: Return a page of titles, filtered and sorted.
       parameters:
       - in: query
+        name: developer
+        schema:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+        description: Games developed by any of these.
+      - in: query
         name: favorite
         schema:
           type: boolean
@@ -1176,6 +1184,14 @@ paths:
             maxLength: 100
         description: Games marked as played on any of these.
       - in: query
+        name: publisher
+        schema:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+        description: Games published by any of these.
+      - in: query
         name: q
         schema:
           type: string
@@ -1225,6 +1241,14 @@ paths:
         schema:
           type: boolean
         description: Only the games on the user's Steam.
+      - in: query
+        name: studio
+        schema:
+          type: array
+          items:
+            type: string
+            maxLength: 200
+        description: Anime, films and series of any of these, however written.
       - in: query
         name: tag
         schema:
@@ -1291,7 +1315,7 @@ paths:
   /api/shelfaware/v1/library/facets/:
     get:
       operationId: library_facets_retrieve
-      description: Return the genres and platforms among the user's titles.
+      description: Return what the user's titles can be filtered by.
       parameters:
       - in: query
         name: media
@@ -3301,6 +3325,18 @@ components:
           type: array
           items:
             type: string
+        studios:
+          type: array
+          items:
+            type: string
+        developers:
+          type: array
+          items:
+            type: string
+        publishers:
+          type: array
+          items:
+            type: string
         platforms:
           type: array
           items:
@@ -3319,12 +3355,15 @@ components:
           type: integer
           nullable: true
       required:
+      - developers
       - first_year
       - genres
       - last_year
       - platforms
       - played_on
+      - publishers
       - steam
+      - studios
     Featured:
       type: object
       description: One of the titles shown one at a time.
@@ -5711,6 +5750,14 @@ components:
           type: array
           items:
             type: string
+        developers:
+          type: array
+          items:
+            type: string
+        publishers:
+          type: array
+          items:
+            type: string
         languages:
           type: array
           items:
@@ -5775,6 +5822,7 @@ components:
       - airing_status
       - cast
       - country
+      - developers
       - episodes
       - external_links
       - extras
@@ -5787,6 +5835,7 @@ components:
       - next_part
       - platforms
       - providers
+      - publishers
       - related
       - release_date
       - runtime_minutes

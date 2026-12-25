@@ -5,7 +5,7 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from app.models import TV, Episode, Game, Item, MediaTypes, Movie, Season, Status
+from app.models import TV, Anime, Episode, Game, Item, MediaTypes, Movie, Season, Status
 from shelfaware.models import Favorite, ItemInfo, PlayedPlatform, Tag, TaggedItem
 from shelfaware.tests.base import LIBRARY_URL, LibraryTestCase
 
@@ -272,6 +272,12 @@ class GenreYearPlatformTests(LibraryTestCase):
             ["Antigo"],
         )
 
+    def test_when_none_passes_none_shows(self, _):
+        self.library()
+
+        self.assertEqual(self.titles(genre="Horror"), [])
+        self.assertEqual(self.titles(year_to=1900), [])
+
     def test_a_year_that_is_not_one_is_refused(self, _):
         response = self.client.get(LIBRARY_URL, {"year_from": 3000})
 
@@ -287,6 +293,9 @@ class GenreYearPlatformTests(LibraryTestCase):
             {
                 "genres": ["Adventure", "Drama", "Puzzle", "Role-playing (RPG)"],
                 "platforms": ["PC", "Switch", "Wii U"],
+                "studios": [],
+                "developers": [],
+                "publishers": [],
                 "played_on": ["Wii U"],
                 "steam": False,
                 "first_year": 1999,
@@ -305,6 +314,9 @@ class GenreYearPlatformTests(LibraryTestCase):
             {
                 "genres": [],
                 "platforms": [],
+                "studios": [],
+                "developers": [],
+                "publishers": [],
                 "played_on": [],
                 "steam": False,
                 "first_year": None,
@@ -316,3 +328,56 @@ class GenreYearPlatformTests(LibraryTestCase):
         self.client.logout()
 
         self.assertIn(self.client.get(FACETS_URL).status_code, (401, 403))
+
+
+@patch(
+    "app.models.providers.services.get_media_metadata", return_value={"max_progress": 0}
+)
+class CompanyTests(LibraryTestCase):
+    """Who made a title, as a filter (spec 0017)."""
+
+    def setUp(self):
+        """Fill the library with who made what."""
+        super().setUp()
+        with patch(
+            "app.models.providers.services.get_media_metadata",
+            return_value={"max_progress": 0},
+        ):
+            self.made(Anime, "anime", "Titã", studios=["Wit Studio"])
+            self.made(Anime, "anime", "Herói", studios=["Bones"])
+            self.made(Movie, "movie", "Filme", studios=["A", "B", "C", "WIT STUDIO"])
+            self.made(Movie, "movie", "Outro", studios=["Wit Studio"])
+            self.made(Game, "game", "Ambos", developers=["Nova"], publishers=["Nova"])
+            self.made(Game, "game", "Só fez", developers=["Nova"], publishers=["Big"])
+            self.made(
+                Game, "game", "Só publicou", developers=["X"], publishers=["Nova"]
+            )
+
+    def made(self, model, media_type, title, **companies):
+        entry = self.add(model, media_type, title)
+        ItemInfo.objects.create(item=entry.item, detailed=True, **companies)
+
+    def titles(self, **query):
+        response = self.client.get(LIBRARY_URL, {"sort": "title", **query})
+        self.assertEqual(response.status_code, 200, response.content)
+        return [entry["title"] for entry in response.json()["results"]]
+
+    def test_any_of_the_studios_however_it_is_written(self, _):
+        self.assertEqual(self.titles(studio="wit studio"), ["Filme", "Outro", "Titã"])
+        self.assertEqual(self.titles(studio=["Bones", "A"]), ["Filme", "Herói"])
+        self.assertEqual(self.titles(studio="Bones", media="anime"), ["Herói"])
+
+    def test_who_developed_is_not_who_published(self, _):
+        self.assertEqual(self.titles(developer="Nova"), ["Ambos", "Só fez"])
+        self.assertEqual(self.titles(publisher="Nova"), ["Ambos", "Só publicou"])
+        self.assertEqual(self.titles(developer="Nova", publisher="Nova"), ["Ambos"])
+        self.assertEqual(self.titles(developer="Nova", studio="Bones"), [])
+
+    def test_each_is_offered_once_in_its_usual_spelling(self, _):
+        facets = self.client.get(FACETS_URL).json()
+
+        self.assertEqual(facets["studios"], ["A", "B", "Bones", "C", "Wit Studio"])
+        self.assertEqual(facets["developers"], ["Nova", "X"])
+        self.assertEqual(facets["publishers"], ["Big", "Nova"])
+        games = self.client.get(FACETS_URL, {"media": "game"}).json()
+        self.assertEqual(games["studios"], [])
