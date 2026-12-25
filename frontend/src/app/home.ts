@@ -75,7 +75,7 @@ export function useReleases(media: string) {
 }
 
 // A ordem em que o servidor lista o que pode ser adicionado; as listas vêm depois.
-const FIXED = ['month', 'continue', 'releases', 'discover', 'planned', 'owned', 'wanted', 'recent', 'favorites']
+const FIXED = ['month', 'continue', 'releases', 'discover', 'planned', 'owned', 'recent', 'favorites']
 
 const rank = ({ id }: Section) => (FIXED.includes(id) ? FIXED.indexOf(id) : FIXED.length)
 
@@ -146,7 +146,6 @@ export function useLayoutChanges() {
 function shelfQuery(section: string) {
   if (section === 'planned') return { status: ['Planning' as const], sort: 'added' as const }
   if (section === 'owned') return { status: ['Owned' as const], sort: 'added' as const }
-  if (section === 'wanted') return { status: ['Wanted' as const], sort: 'added' as const }
   if (section === 'recent') return { sort: 'finished' as const, finished: true }
   if (section === 'favorites') return { favorite: true, sort: 'score' as const }
   return { list: Number(section.slice('list:'.length)), sort: 'listed' as const }

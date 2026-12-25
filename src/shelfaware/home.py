@@ -30,7 +30,6 @@ SECTIONS = (
     "discover",
     "planned",
     "owned",
-    "wanted",
     "recent",
     "favorites",
 )

@@ -117,7 +117,7 @@ function CompletionCard({ card, reply }: { card: Completion; reply: ReturnType<t
           className="mt-auto flex h-11 flex-none items-center gap-1.5 self-start rounded-full bg-control pr-3.5 pl-3 text-[13px] font-semibold whitespace-nowrap hover:bg-selected md:h-9"
         >
           <BookmarkPlus size={16} aria-hidden="true" className="flex-none" />
-          {t('status.Wanted', { context: card.media_type })}
+          {t('status.Planning', { context: card.media_type })}
         </button>
       </div>
     </article>

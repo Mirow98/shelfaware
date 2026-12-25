@@ -92,11 +92,11 @@ export function useTitleChange() {
   })
 }
 
-/** O "Desfazer" de quem põe um título à parte da fila: volta ao status de antes. */
+/** O "Desfazer" de quem guarda um título, desejado ou adquirido: volta ao status de antes. */
 export function useStatusUndo() {
   const { t } = useTranslation()
   return (title: Title, patch: Change, back: (change: Change) => void): NoticeAction | undefined => {
-    if (patch.status !== 'Owned' && patch.status !== 'Wanted') return
+    if (patch.status !== 'Owned' && patch.status !== 'Planning') return
     // Concluído sem data continua sem data: não se inventa o dia de hoje.
     const date = title.status === 'Completed' && !title.finished_at ? { date: null } : {}
     return { label: t('common.undo'), run: () => back({ status: title.status, ...date }) }

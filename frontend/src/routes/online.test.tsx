@@ -99,9 +99,9 @@ describe('online catalogue', () => {
     await renderApp('/biblioteca?online=true&q=dark')
 
     await userEvent.click(await screen.findByRole('button', { name: 'Adicionar: Dark' }))
-    await userEvent.click(screen.getByRole('menuitem', { name: 'Na fila' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Quero assistir' }))
 
-    expect(await screen.findByText('Dark adicionado: Na fila.')).toBeInTheDocument()
+    expect(await screen.findByText('Dark adicionado: Quero assistir.')).toBeInTheDocument()
     expect(sent).toEqual([{ media_type: 'tv', source: 'tmdb', media_id: '1', status: 'Planning' }])
     expect(screen.queryByRole('button', { name: 'Adicionar: Dark' })).not.toBeInTheDocument()
 

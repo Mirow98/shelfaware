@@ -89,7 +89,7 @@ const ROUND = 'grid size-11 place-items-center rounded-full bg-black/75 text-ink
 
 export function SuggestionCard({ card, queued, old, reply }: { card: Suggestion; queued: boolean; old: boolean; reply: Send }) {
   const { t, i18n } = useTranslation()
-  const want = t('status.Wanted', { context: card.media_type })
+  const want = t('status.Planning', { context: card.media_type })
   const never = t(queued ? 'discover.neverQueued' : 'discover.never')
   const line = old && card.added_at
     ? t('discover.waiting', { when: agoText(card.added_at, i18n.language) })

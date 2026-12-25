@@ -30,7 +30,6 @@ STATUS_ORDER = (
     Status.IN_PROGRESS.value,
     Status.PLANNING.value,
     states.OWNED,
-    states.WANTED,
     Status.PAUSED.value,
     Status.DROPPED.value,
 )

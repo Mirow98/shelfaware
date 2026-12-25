@@ -212,7 +212,7 @@ describe('title page', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Status: Em andamento' }))
     const names = (await screen.findAllByRole('menuitemradio')).map((item) => item.textContent)
-    expect(names).toEqual(['Em andamento', 'Na fila', 'Adquirido', 'Quero assistir', 'Concluído', 'Pausado', 'Abandonado'])
+    expect(names).toEqual(['Em andamento', 'Quero assistir', 'Adquirido', 'Concluído', 'Pausado', 'Abandonado'])
     await userEvent.click(screen.getByRole('menuitemradio', { name: 'Adquirido' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Desfazer' }))
 
@@ -261,7 +261,7 @@ describe('title page', () => {
     const { sent } = server({ data: { ...DATA, title: movie }, info: [200, { ...INFO, seasons: [], up_next: null }] })
     await renderApp('/titulo/movie/tmdb/8')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Status: Na fila' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Status: Quero assistir' }))
     await userEvent.click(await screen.findByRole('menuitemradio', { name: 'Concluído' }))
     expect(sent).toEqual([])
     await userEvent.click(await screen.findByRole('button', { name: 'Sem data' }))
@@ -312,7 +312,7 @@ describe('title page', () => {
     await renderApp(PATH)
 
     await userEvent.click(await screen.findByRole('button', { name: 'Adicionar: O Farol Sete' }))
-    await userEvent.click(await screen.findByRole('menuitem', { name: 'Na fila' }))
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Quero assistir' }))
 
     expect(sent[0]).toEqual([
       'POST',
@@ -461,7 +461,7 @@ describe('title page', () => {
     expect(sent[0]).toEqual([
       'POST',
       '/api/shelfaware/v1/library/',
-      { media_type: 'game', source: 'igdb', media_id: '2', status: 'Wanted' },
+      { media_type: 'game', source: 'igdb', media_id: '2', status: 'Planning' },
     ])
   })
 

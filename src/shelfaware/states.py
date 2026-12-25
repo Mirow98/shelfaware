@@ -1,10 +1,10 @@
-"""Two statuses of our own beside the queue: owned, and wanted (spec 0014).
+"""A status of our own beside what is wanted: owned (spec 0014).
 
-Yamtrack has one status for "planned". A record of ours on such a title says it
-is not in the queue: it is at home with no plan yet, or not at hand yet. The
-record counts only while the latest entry of the title is planned, so a status
-given elsewhere wins. What changes without a signal (imports write in bulk) is
-cleared later by `tidy_records`.
+Yamtrack has one status for "planned", shown here as "want to watch, play or
+read". A record of ours on such a title says it is not: it is at hand, with no
+plan for it. The record counts only while the latest entry of the title is
+planned, so a status given elsewhere wins. What changes without a signal
+(imports write in bulk) is cleared later by `forget_stale`.
 """
 
 from django.apps import apps
@@ -13,9 +13,8 @@ from app.models import MediaTypes, Status
 from shelfaware.models import TitleState
 
 OWNED = TitleState.State.OWNED.value
-WANTED = TitleState.State.WANTED.value
 # Every status the front can show, after Yamtrack's own.
-SHOWN = [*Status.values, OWNED, WANTED]
+SHOWN = [*Status.values, OWNED]
 # The note Yamtrack's Steam import leaves on what it brings.
 STEAM_NOTE = "Imported from Steam"
 

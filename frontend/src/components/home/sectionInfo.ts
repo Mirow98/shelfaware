@@ -1,8 +1,8 @@
-import { BarChart3, Bookmark, Calendar, Gift, Heart, History, List, Package, Play, Sparkles, type LucideIcon } from 'lucide-react'
+import { BarChart3, Bookmark, Calendar, Heart, History, List, Package, Play, Sparkles, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { Section } from '../../app/home'
 
-const ICONS = { month: BarChart3, continue: Play, releases: Calendar, discover: Sparkles, planned: Bookmark, owned: Package, wanted: Gift, recent: History, favorites: Heart, list: List }
+const ICONS = { month: BarChart3, continue: Play, releases: Calendar, discover: Sparkles, planned: Bookmark, owned: Package, recent: History, favorites: Heart, list: List }
 
 export type Kind = keyof typeof ICONS
 

@@ -183,7 +183,7 @@ describe('finish what you started', () => {
 
     await user.click(within(section).getAllByRole('button', { name: 'Quero assistir' })[0])
     await waitFor(() => expect(within(section).queryByText('Maré 2')).not.toBeInTheDocument())
-    expect(sent[0].body).toMatchObject({ media_id: '31', status: 'Wanted' })
+    expect(sent[0].body).toMatchObject({ media_id: '31', status: 'Planning' })
   })
 
   it('says so when there is nothing', async () => {
@@ -197,7 +197,7 @@ describe('finish what you started', () => {
 describe('choose for me', () => {
   const dialog = () => screen.findByRole('dialog', { name: 'Decidir por mim' })
 
-  it('offers to look into what is owned or wanted when the queue has nothing', async () => {
+  it('offers to look into what is owned when nothing wanted fits', async () => {
     server({
       draw: (_seen, params) => (params.get('origin') === 'held' ? { count: 1 } : { count: 0, pick: null }),
     })
@@ -206,10 +206,10 @@ describe('choose for me', () => {
 
     await user.click(await screen.findByRole('button', { name: /Uma noite/ }))
     const panel = await dialog()
-    await user.click(await within(panel).findByRole('button', { name: 'Procurar nos adquiridos e desejados' }))
+    await user.click(await within(panel).findByRole('button', { name: 'Procurar nos adquiridos' }))
 
     expect(await within(panel).findByText('1 opção com essas respostas')).toBeInTheDocument()
-    expect(within(panel).getByRole('button', { name: 'Adquirido ou desejado' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(panel).getByRole('button', { name: 'Dos adquiridos' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('draws with the time chosen on the card, and another one', async () => {

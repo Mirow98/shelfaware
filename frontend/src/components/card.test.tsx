@@ -74,7 +74,7 @@ describe('card', () => {
     [{ media_type: 'anime', progress: 8, status: 'In progress' }, 'Ep. 8'],
     [{ media_type: 'tv', progress: 13, status: 'In progress' }, '13 ep.'],
     [{ media_type: 'tv', progress: 13, status: 'Completed' }, 'Concluído'],
-    [{ media_type: 'book', progress: 0, status: 'Planning' }, 'Na fila'],
+    [{ media_type: 'book', progress: 0, status: 'Planning' }, 'Quero ler'],
   ] as const)('describes %o as %s', (change, text) => {
     render(<Card title={{ ...TITLE, ...change }} />)
 

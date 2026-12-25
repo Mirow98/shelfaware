@@ -419,7 +419,7 @@ def queue(user, types, dismissed, known=None, *, held=False):
     """Return the planned titles that are out and were not dismissed.
 
     `known` are stored titles, for what nothing else says of a planned one.
-    With `held`, what is owned or wanted comes instead of the queue (spec 0014).
+    With `held`, what is owned comes instead of the queue (spec 0014).
     """
     found = {}
     shelved = states.held(user)
@@ -647,8 +647,8 @@ def _whole(media_type, minutes, episodes):
 def options(user, origin, media=None):
     """Return everything "Decidir por mim" may draw, each with the time it takes.
 
-    `origin` is "queue", what is planned and out, "held", what is owned or
-    wanted and out, or "new", what is suggested.
+    `origin` is "queue", what is planned and out, "held", what is owned
+    and out, or "new", what is suggested.
     """
     pool = Pool(user, types_of(user, media))
     if origin in ("queue", "held"):

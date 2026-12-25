@@ -67,13 +67,13 @@ export function RelatedCard({ item, number, current, coverHeight }: CardProps) {
         {!item.status && (
           <button
             type="button"
-            aria-label={`${t('status.Wanted', { context: item.media_type })}: ${item.title}`}
+            aria-label={`${t('status.Planning', { context: item.media_type })}: ${item.title}`}
             aria-disabled={add.isPending}
-            onClick={() => !add.isPending && add.mutate({ result: item, status: 'Wanted' })}
+            onClick={() => !add.isPending && add.mutate({ result: item, status: 'Planning' })}
             className="flex h-11 items-center justify-center gap-2 self-start rounded-lg bg-control px-3 text-sm font-semibold hover:bg-selected"
           >
             <Plus size={16} aria-hidden="true" />
-            {add.isPending ? t('card.saving') : t('status.Wanted', { context: item.media_type })}
+            {add.isPending ? t('card.saving') : t('status.Planning', { context: item.media_type })}
           </button>
         )}
       </div>

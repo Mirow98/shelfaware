@@ -159,7 +159,7 @@ export function useAnswers() {
         await api.POST('/api/shelfaware/v1/library/', {
           body:
             reply.kind === 'planned'
-              ? { ...identity, status: 'Wanted' }
+              ? { ...identity, status: 'Planning' }
               : { ...identity, status: 'Completed', score: reply.score, date: reply.date },
         }),
       )

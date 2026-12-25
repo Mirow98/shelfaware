@@ -89,7 +89,7 @@ describe('library screen', () => {
     await renderApp('/biblioteca')
     await userEvent.click(await screen.findByRole('button', { name: 'Filtros' }))
 
-    await userEvent.click(screen.getByRole('button', { name: 'Na fila' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Desejado' }))
     await userEvent.click(screen.getByRole('button', { name: '7 ou mais' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Escolher tags' }))
     await userEvent.click(await screen.findByRole('option', { name: 'rever' }))
@@ -166,14 +166,14 @@ describe('sorting out the queue', () => {
     const sent = queue(2)
     await renderApp(QUEUE)
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Arrumar a fila' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Arrumar a fila' })
-    expect(dialog).toHaveTextContent('2 jogos importados da Steam e nunca jogados estão na fila')
+    await userEvent.click(await screen.findByRole('button', { name: 'Separar os nunca jogados' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Separar os nunca jogados' })
+    expect(dialog).toHaveTextContent('2 jogos importados da Steam e nunca jogados estão em Quero jogar')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Mover 2 jogos' }))
     expect(await screen.findByText('2 jogos foram para Adquirido.')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
 
-    expect(await screen.findByText('2 jogos voltaram para a fila.')).toBeInTheDocument()
+    expect(await screen.findByText('2 jogos voltaram para Quero jogar.')).toBeInTheDocument()
     expect(sent).toEqual([
       ['/api/shelfaware/v1/queue/tidy/', null],
       ['/api/shelfaware/v1/queue/tidy/undo/', { items: [4, 5] }],
@@ -185,7 +185,7 @@ describe('sorting out the queue', () => {
     await renderApp(QUEUE)
 
     expect(await screen.findByText(/0 de 0|0 títulos/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Arrumar a fila' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Separar os nunca jogados' })).not.toBeInTheDocument()
   })
 })
 

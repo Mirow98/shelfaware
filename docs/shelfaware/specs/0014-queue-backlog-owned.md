@@ -1,11 +1,25 @@
 # Spec 0014: Statuses for the queue, what is owned and what is wanted
 
-- **Status:** Approved by the owner on 2026-12-25 and built on `feat/statuses`. On the instance since the same day
+- **Status:** Approved by the owner on 2026-12-25 and built on `feat/statuses`. **Changed the same day after use: see "One status for what is wanted"**
 - **Date:** 2026-12-25
 - **Owner:** Project owner
 - **Related:** [spec 0002](0002-library.md) (statuses, filters), [spec 0004](0004-home.md) (Início), [spec 0011](0011-discover.md) (Descobrir), [spec 0012](0012-usability.md) (status icons, platforms), [spec 0015](0015-steam.md) (Steam). Number 0013 is kept for the genre, year and platform filters
 
 Labels: `[Evidence: path:line]` fact from the code · `[Decision]` confirmed by the owner · `[Assumption]` inferred, not confirmed · `[Open]` waiting for the owner · `[Confirm]` needs a measurement or a human check.
+
+## One status for what is wanted (2026-12-25)
+
+This section wins over what follows it. After using them, the owner found that the queue and the wanted status say the same, "I mean to watch it", and kept only "Adquirido" apart [Decision].
+
+| Status | Means | In Yamtrack |
+|---|---|---|
+| Quero assistir / jogar / ler ("Desejado" with every media mixed) | I mean to, whether or not I have it | Planning |
+| Adquirido, every media | I have it, with no plan for now | Planning, with a record of ours |
+
+- What was in the queue and what was wanted are now one. Migration `shelfaware.0015` deletes the "wanted" records and nothing else; no title changes.
+- Suggestions, "Decidir por mim", the film shelf of Início and the calendar read what is wanted. The draw can still look into what is owned.
+- "Arrumar a fila" is now "Separar os nunca jogados". What Steam brings and was never played still comes in as "Adquirido".
+- Once started or finished, a title no longer says it is owned: this is not an inventory of the collection. That would need a mark of its own.
 
 ## Summary
 

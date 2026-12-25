@@ -247,7 +247,7 @@ describe('Dashboard', () => {
     expect(await library.findByText('cerca de 100 horas')).toBeInTheDocument()
     expect(library.getByText(/Conta 3 dos 4/)).toBeInTheDocument()
 
-    await user.click(library.getByRole('link', { name: 'Na fila' }))
+    await user.click(library.getByRole('link', { name: 'Quero assistir' }))
 
     await waitFor(() => expect(history.location.pathname).toBe('/app/biblioteca'))
     expect(decodeURIComponent(history.location.search)).toContain('"Planning"')

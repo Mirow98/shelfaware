@@ -8,8 +8,8 @@ import { DialogPanel, DialogRoot } from '../ui/dialog'
 import { MenuContent, MenuItem, MenuLabel, MenuRoot, MenuTrigger } from '../ui/menu'
 import { StatusIcon } from '../title/StatusIcon'
 
-// "Na fila" primeiro: é o que mais se faz com um título que se acabou de achar.
-const FIRST: Status[] = ['Planning', 'Owned', 'Wanted']
+// "Quero assistir" primeiro: é o que mais se faz com um título que se acabou de achar.
+const FIRST: Status[] = ['Planning', 'Owned']
 const ADD_AS: Status[] = [...FIRST, ...STATUSES.filter((status) => !FIRST.includes(status))]
 
 /** O botão que põe um título do catálogo na biblioteca, com o status escolhido. */

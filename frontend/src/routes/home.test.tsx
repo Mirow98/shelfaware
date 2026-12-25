@@ -195,8 +195,8 @@ describe('home', () => {
     shelfOf(() => ({ results: [], total: 0 }))
     await renderApp('/')
 
-    expect(await screen.findByText('Nenhum filme na fila.')).toBeInTheDocument()
-    expect(screen.getByRole('region', { name: 'Próximos da fila' })).toBeInTheDocument()
+    expect(await screen.findByText('Nenhum filme em Quero assistir.')).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Quero assistir' })).toBeInTheDocument()
   })
 
   it('leads to the library when there are more than the shelf holds', async () => {

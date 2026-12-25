@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useTidyQueue, useUnplayed } from '../app/queue'
 import { DialogPanel, DialogRoot } from './ui/dialog'
 
-/** Na fila filtrada: tirar dela, de uma vez, o que nunca foi jogado. */
+/** Nos desejados: tirar deles, de uma vez, o que nunca foi jogado. */
 export function TidyQueue({ className }: { className: string }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)

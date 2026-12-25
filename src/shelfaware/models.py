@@ -203,13 +203,12 @@ class PlayedPlatform(models.Model):
 
 
 class TitleState(models.Model):
-    """Which planned title is not in the queue, and why (see `states`)."""
+    """Which planned title is only owned, not wanted (see `states`)."""
 
     class State(models.TextChoices):
-        """The statuses of our own."""
+        """The status of our own."""
 
         OWNED = "Owned"
-        WANTED = "Wanted"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     item = models.ForeignKey(

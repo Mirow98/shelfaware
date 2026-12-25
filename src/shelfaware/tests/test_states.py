@@ -1,4 +1,4 @@
-"""Owned and wanted: two statuses beside the queue (spec 0014)."""
+"""Owned, a status beside what is wanted (spec 0014)."""
 
 from unittest.mock import patch
 
@@ -9,7 +9,7 @@ from app.models import Game, Movie, Status
 from integrations import tasks as import_tasks
 from shelfaware import discover, tasks
 from shelfaware.models import TitleState
-from shelfaware.states import OWNED, STEAM_NOTE, WANTED
+from shelfaware.states import OWNED, STEAM_NOTE
 from shelfaware.tests.base import LIBRARY_URL, LibraryTestCase
 
 TIDY_URL = "/api/shelfaware/v1/queue/tidy/"
@@ -50,7 +50,7 @@ class StateTestCase(LibraryTestCase):
 
 
 class ChoosingTests(StateTestCase):
-    """Giving a title one of the two statuses, and losing it."""
+    """Giving a title the status, and losing it."""
 
     def test_is_planned_for_yamtrack_and_owned_here(self):
         film = self.film()
@@ -63,16 +63,14 @@ class ChoosingTests(StateTestCase):
 
     def test_each_status_filters_apart(self):
         self.give(self.film("Owned"), OWNED)
-        self.give(self.film("Wanted"), WANTED)
         self.film("Next")
 
         self.assertEqual(list(self.titles(status=OWNED)), ["Owned"])
-        self.assertEqual(list(self.titles(status=WANTED)), ["Wanted"])
         self.assertEqual(list(self.titles(status=Status.PLANNING.value)), ["Next"])
 
     def test_leaves_it_with_another_status_and_does_not_come_back(self):
         film = self.film()
-        self.give(film, WANTED)
+        self.give(film, OWNED)
 
         self.give(film, Status.PAUSED.value)
         self.give(film, Status.PLANNING.value)
@@ -131,12 +129,12 @@ class ChoosingTests(StateTestCase):
                 "media_type": "movie",
                 "source": "tmdb",
                 "media_id": "9",
-                "status": WANTED,
+                "status": OWNED,
             },
             content_type="application/json",
         )
 
-        self.assertEqual(response.json()["title"]["status"], WANTED)
+        self.assertEqual(response.json()["title"]["status"], OWNED)
         self.assertEqual(Movie.objects.get().status, Status.PLANNING.value)
 
     @patch(METADATA, return_value=FILM)
@@ -168,14 +166,13 @@ class ChoosingTests(StateTestCase):
 
 
 class QueueTests(StateTestCase):
-    """The queue has only what is planned and neither owned nor wanted."""
+    """The queue has only what is planned and not only owned."""
 
     def setUp(self):
-        """Keep one film in the queue, one owned and one wanted."""
+        """Keep one film in the queue, and one only owned."""
         super().setUp()
         self.next = self.film("Next")
         self.give(self.film("Owned"), OWNED)
-        self.give(self.film("Wanted"), WANTED)
 
     def names(self, found):
         """Return the titles of a list of planned ones."""
@@ -187,7 +184,7 @@ class QueueTests(StateTestCase):
         self.assertEqual(self.names(discover.queue(self.user, types, set())), ["Next"])
         self.assertEqual(
             self.names(discover.queue(self.user, types, set(), held=True)),
-            ["Owned", "Wanted"],
+            ["Owned"],
         )
 
     def test_the_draw_can_look_at_what_is_held(self):
@@ -196,9 +193,9 @@ class QueueTests(StateTestCase):
         queue = self.client.get(url, {"origin": "queue"}).json()
         held = self.client.get(url, {"origin": "held"}).json()
 
-        self.assertEqual((queue["count"], held["count"]), (1, 2))
+        self.assertEqual((queue["count"], held["count"]), (1, 1))
         self.assertEqual(queue["pick"]["status"], Status.PLANNING.value)
-        self.assertIn(held["pick"]["status"], (OWNED, WANTED))
+        self.assertEqual(held["pick"]["status"], OWNED)
 
     def test_the_film_queue_of_inicio(self):
         url = "/api/shelfaware/v1/home/continue/"
@@ -223,7 +220,7 @@ class QueueTests(StateTestCase):
 
         self.assertEqual(data["backlog"]["planned"], 1)
         counts = {one["status"]: one["count"] for one in data["media"][0]["statuses"]}
-        self.assertEqual((counts["Planning"], counts[OWNED], counts[WANTED]), (1, 1, 1))
+        self.assertEqual((counts["Planning"], counts[OWNED]), (1, 1))
 
 
 class SortingOutTests(StateTestCase):
@@ -258,7 +255,7 @@ class SortingOutTests(StateTestCase):
     def test_skips_what_changed_since(self):
         moved = self.client.post(TIDY_URL).json()["items"]
         self.give(self.first, Status.IN_PROGRESS.value)
-        self.give(self.second, WANTED)
+        self.give(self.second, Status.DROPPED.value)
 
         response = self.client.post(
             f"{TIDY_URL}undo/",
@@ -267,7 +264,7 @@ class SortingOutTests(StateTestCase):
         )
 
         self.assertEqual(response.json(), {"restored": 0})
-        self.assertEqual(self.titles(status=WANTED), {"Second": WANTED})
+        self.assertEqual(self.titles(status="Dropped"), {"Second": "Dropped"})
 
 
 class SteamImportTests(StateTestCase):

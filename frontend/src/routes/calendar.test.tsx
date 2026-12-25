@@ -302,7 +302,7 @@ describe('journal', () => {
     ])
     expect(within(days[0]).getByRole('heading', { name: 'Hoje' })).toBeInTheDocument()
     expect(within(days[1]).getByRole('heading', { name: 'Ontem' })).toBeInTheDocument()
-    expect(within(days[1]).getByText('Entrou na fila')).toBeInTheDocument()
+    expect(within(days[1]).getByText('Entrou nos desejados')).toBeInTheDocument()
     expect(within(days[2]).getByText('3 h 50 min')).toBeInTheDocument()
   })
 
@@ -311,7 +311,7 @@ describe('journal', () => {
     await renderApp('/app/calendario?vista=diario&mostrar=vi')
 
     expect(await screen.findByRole('link', { name: 'Um filme' })).toBeInTheDocument()
-    expect(screen.queryByText('Entrou na fila')).not.toBeInTheDocument()
+    expect(screen.queryByText('Entrou nos desejados')).not.toBeInTheDocument()
   })
 
   it('groups many additions in one line that opens them', async () => {
@@ -319,7 +319,7 @@ describe('journal', () => {
     server({ titles, days: [day('2026-12-21', { added: titles.map(({ id }) => id) })] })
     await renderApp('/app/calendario?vista=diario')
 
-    const line = await screen.findByRole('button', { name: '6 títulos entraram na fila' })
+    const line = await screen.findByRole('button', { name: '6 títulos entraram nos desejados' })
     expect(screen.queryByRole('link', { name: 'Filme 6' })).not.toBeInTheDocument()
     await userEvent.click(line)
     expect(screen.getByRole('link', { name: 'Filme 6' })).toBeInTheDocument()

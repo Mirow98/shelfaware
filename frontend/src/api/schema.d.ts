@@ -995,7 +995,6 @@ export interface components {
              *     * `Paused` - Paused
              *     * `Dropped` - Dropped
              *     * `Owned` - Owned
-             *     * `Wanted` - Wanted
              */
             status: (components["schemas"]["StatusEnum"] | components["schemas"]["NullEnum"]) | null;
         };
@@ -1711,7 +1710,6 @@ export interface components {
              *     * `Paused` - Paused
              *     * `Dropped` - Dropped
              *     * `Owned` - Owned
-             *     * `Wanted` - Wanted
              */
             status?: components["schemas"]["StatusEnum"];
         };
@@ -1900,7 +1898,6 @@ export interface components {
              *     * `Paused` - Paused
              *     * `Dropped` - Dropped
              *     * `Owned` - Owned
-             *     * `Wanted` - Wanted
              */
             status: (components["schemas"]["StatusEnum"] | components["schemas"]["NullEnum"]) | null;
             yamtrack_url: string;
@@ -1996,10 +1993,9 @@ export interface components {
          *     * `Paused` - Paused
          *     * `Dropped` - Dropped
          *     * `Owned` - Owned
-         *     * `Wanted` - Wanted
          * @enum {string}
          */
-        StatusEnum: "Completed" | "In progress" | "Planning" | "Paused" | "Dropped" | "Owned" | "Wanted";
+        StatusEnum: "Completed" | "In progress" | "Planning" | "Paused" | "Dropped" | "Owned";
         /** @description Where the syncs of this browser stopped. */
         Stopped: {
             /**
@@ -3244,7 +3240,7 @@ export interface operations {
                  *     * `listed` - listed
                  */
                 sort?: "touched" | "added" | "finished" | "score" | "title" | "listed";
-                status?: ("Completed" | "In progress" | "Planning" | "Paused" | "Dropped" | "Owned" | "Wanted")[];
+                status?: ("Completed" | "In progress" | "Planning" | "Paused" | "Dropped" | "Owned")[];
                 /** @description Titles must have every tag given. */
                 tag?: string[];
                 unrated?: boolean;

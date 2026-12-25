@@ -1,4 +1,4 @@
-// "Arrumar a fila": os jogos que a importação da Steam deixou nela sem nunca terem sido jogados.
+// Os jogos que a importação da Steam deixou como desejados sem nunca terem sido jogados.
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
