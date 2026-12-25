@@ -150,6 +150,10 @@ class TitleSerializer(serializers.Serializer):
         help_text="Games only: the platforms the user played it on.",
     )
     on_steam = serializers.BooleanField(help_text="It is on the user's Steam.")
+    steam_last_played = serializers.DateTimeField(
+        allow_null=True,
+        help_text="When Steam says it was last played.",
+    )
 
 
 class LibrarySerializer(serializers.Serializer):

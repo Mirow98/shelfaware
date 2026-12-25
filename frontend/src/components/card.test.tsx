@@ -24,6 +24,7 @@ const TITLE: Title = {
   tags: [],
   played_on: [],
   on_steam: false,
+  steam_last_played: null,
 }
 
 beforeAll(async () => {

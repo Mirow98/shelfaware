@@ -2730,6 +2730,11 @@ components:
         on_steam:
           type: boolean
           description: It is on the user's Steam.
+        steam_last_played:
+          type: string
+          format: date-time
+          nullable: true
+          description: When Steam says it was last played.
         next:
           $ref: '#/components/schemas/NextStep'
       required:
@@ -2749,6 +2754,7 @@ components:
       - score
       - source
       - status
+      - steam_last_played
       - tags
       - title
       - yamtrack_url
@@ -5179,6 +5185,11 @@ components:
         on_steam:
           type: boolean
           description: It is on the user's Steam.
+        steam_last_played:
+          type: string
+          format: date-time
+          nullable: true
+          description: When Steam says it was last played.
       required:
       - added_at
       - colors
@@ -5195,6 +5206,7 @@ components:
       - score
       - source
       - status
+      - steam_last_played
       - tags
       - title
       - yamtrack_url

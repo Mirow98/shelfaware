@@ -3,6 +3,7 @@
 import { useParams } from '@tanstack/react-router'
 import { Globe, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { formatDay } from '../app/format'
 import { HttpError } from '../app/session'
 import { useTitleData, useTitleInfo, type TitleData, type TitleInfo } from '../app/titleData'
 import { useDelayed } from '../app/useDelayed'
@@ -95,7 +96,7 @@ type PageProps = {
 }
 
 function Page({ identity, name, data, info, error, retry }: PageProps) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const phone = useMediaQuery(PHONE)
   const wide = useMediaQuery(WIDE)
   const title = data.title
@@ -157,7 +158,10 @@ function Page({ identity, name, data, info, error, retry }: PageProps) {
                 </p>
               )}
               {title?.on_steam && (
-                <p className="mt-2 w-fit rounded-md bg-black/30 px-2.5 py-1 text-[13px] font-semibold">{t('title.onSteam')}</p>
+                <p className="mt-2 w-fit rounded-md bg-black/30 px-2.5 py-1 text-[13px] font-semibold">{title.steam_last_played
+                    ? t('title.onSteamPlayed', { day: formatDay(title.steam_last_played, i18n.language) })
+                    : t('title.onSteam')}
+                </p>
               )}
             </div>
             {!phone && info && <Facts media={media} info={info} />}

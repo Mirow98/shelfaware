@@ -53,9 +53,20 @@ class FakeSteam:
         self.status = None
         self.asked = []
 
-    def own(self, app_id, minutes=0, *, name=None, played=None, steam_id=STEAM_ID):
+    def own(
+        self,
+        app_id,
+        minutes=0,
+        *,
+        name=None,
+        played=None,
+        recent=0,
+        steam_id=STEAM_ID,
+    ):
         game = {"appid": app_id, "name": name or f"Game {app_id}"}
         game["playtime_forever"] = minutes
+        if recent:
+            game["playtime_2weeks"] = recent
         if played:
             game["rtime_last_played"] = int(played.timestamp())
         self.games[steam_id][app_id] = game
@@ -296,20 +307,70 @@ class FirstUpdateTests(SteamTestCase):
         self.have(110, 0, Status.PAUSED)
         # More than Steam has: hours from another device.
         self.have(120, 900, Status.COMPLETED)
+        self.have(140, 7)
 
         self.connected()
 
         self.assertEqual(self.game(110).progress, 600)
         self.assertEqual(self.game(110).status, Status.PAUSED.value)
         self.assertEqual(self.game(120).progress, 900)
-        self.assertIsNone(self.game(130))
-        self.assertEqual(Game.objects.count(), 2)
-        self.assertEqual(Item.objects.filter(media_type="game").count(), 3)
+        # Missing from the library: it comes in, once.
+        self.assertEqual(self.game(130).progress, 50)
+        self.assertEqual(self.game(130).status, Status.IN_PROGRESS.value)
+        # Not on Steam: left as it was.
+        self.assertEqual(self.game(140).progress, 7)
+        self.assertEqual(Game.objects.count(), 4)
+        self.assertEqual(Item.objects.filter(media_type="game").count(), 4)
         self.assertEqual(self.dated(), [])
         card = self.client.get(URL).json()["account"]
         self.assertEqual(card["unrecognised"], ["Nobody Knows It"])
-        self.assertEqual((card["games"], card["in_library"]), (4, 2))
+        self.assertEqual((card["games"], card["in_library"]), (4, 3))
+        SteamAccount.objects.update(asked_at=timezone.now())
+        self.update()
+        self.assertEqual(Game.objects.count(), 4)
         self.assertFalse(card["working"])
+
+    def test_what_comes_in_gets_the_status_its_last_day_says(self):
+        long_ago = timezone.now() - timedelta(days=200)
+        lately = timezone.now() - timedelta(days=2)
+        self.steam.own(10, 0)
+        self.steam.own(20, 300, played=long_ago)
+        self.steam.own(30, 300, played=lately)
+
+        self.connected()
+
+        self.assertEqual(
+            [
+                (self.game(number).status, self.game(number).progress)
+                for number in (110, 120, 130)
+            ],
+            [("Planning", 0), ("Paused", 300), ("In progress", 300)],
+        )
+        self.assertEqual(TitleState.objects.get().item, self.game(110).item)
+        self.assertIsNone(self.game(130).start_date)
+        self.assertEqual(self.dated(), [])
+
+    def test_only_the_hours_of_the_last_two_weeks_have_a_day(self):
+        lately = timezone.now() - timedelta(days=2)
+        self.steam.own(10, 600, played=lately, recent=90)
+        self.steam.own(20, 600, played=lately, recent=90)
+        self.have(110, 560, Status.COMPLETED)
+
+        self.connected()
+
+        day = timezone.localtime(lately).date()
+        # Only what the library did not have can be dated.
+        self.assertEqual(
+            sorted(self.dated()),
+            sorted(
+                [
+                    (day, self.game(110).item_id, 40),
+                    (day, self.game(120).item_id, 90),
+                ],
+            ),
+        )
+        self.assertEqual(self.game(110).status, Status.COMPLETED.value)
+        self.assertEqual((self.game(110).progress, self.game(120).progress), (600, 600))
 
     def test_pc_is_marked_once(self):
         self.steam.own(10, 60)
@@ -443,6 +504,16 @@ class LaterUpdateTests(SteamTestCase):
 
         self.assertEqual(self.game(110).progress, 760)
 
+    def test_removed_before_the_first_update_of_a_new_key_stays_out(self):
+        self.steam.own(10, 60)
+        self.connected()
+        actions.remove_title(self.user, self.game(110).item_id)
+
+        self.assertEqual(self.connect().status_code, 200)
+        self.update()
+
+        self.assertIsNone(self.game(110))
+
     def test_bought_and_never_played_is_owned(self):
         self.connected()
 
@@ -566,7 +637,7 @@ class LaterUpdateTests(SteamTestCase):
 
 class MarkTests(SteamTestCase):
     def test_on_steam_shows_and_filters(self):
-        self.steam.own(10, 60)
+        self.steam.own(10, 60, played=PLAYED)
         self.steam.own(20, 0)
         self.have(110, 60, Status.COMPLETED)
         self.have(130)
@@ -576,11 +647,19 @@ class MarkTests(SteamTestCase):
         titles = self.client.get(LIBRARY_URL).json()["results"]
         self.assertEqual(
             {title["title"]: title["on_steam"] for title in titles},
-            {"IGDB 110": True, "IGDB 130": False},
+            {"IGDB 110": True, "IGDB 120": True, "IGDB 130": False},
         )
         asked = self.client.get(LIBRARY_URL, {"steam": "true"}).json()
-        self.assertEqual([title["title"] for title in asked["results"]], ["IGDB 110"])
-        self.assertEqual((asked["total"], asked["library_total"]), (1, 2))
+        self.assertEqual(
+            sorted(title["title"] for title in asked["results"]),
+            ["IGDB 110", "IGDB 120"],
+        )
+        self.assertEqual((asked["total"], asked["library_total"]), (2, 3))
+        last = {
+            title["title"]: title["steam_last_played"] for title in asked["results"]
+        }
+        self.assertEqual(datetime.fromisoformat(last["IGDB 110"]), PLAYED)
+        self.assertIsNone(last["IGDB 120"])
         self.assertTrue(self.client.get(f"{LIBRARY_URL}facets/").json()["steam"])
 
         # Given back to the store.
@@ -588,5 +667,5 @@ class MarkTests(SteamTestCase):
         self.update()
         self.assertEqual(
             self.client.get(LIBRARY_URL, {"steam": "true"}).json()["total"],
-            0,
+            1,
         )

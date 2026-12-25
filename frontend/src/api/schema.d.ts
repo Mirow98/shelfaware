@@ -1157,6 +1157,11 @@ export interface components {
             played_on: string[];
             /** @description It is on the user's Steam. */
             on_steam: boolean;
+            /**
+             * Format: date-time
+             * @description When Steam says it was last played.
+             */
+            steam_last_played: string | null;
             next: components["schemas"]["NextStep"];
         };
         /** @description The title of the user that another one continues. */
@@ -2226,6 +2231,11 @@ export interface components {
             played_on: string[];
             /** @description It is on the user's Steam. */
             on_steam: boolean;
+            /**
+             * Format: date-time
+             * @description When Steam says it was last played.
+             */
+            steam_last_played: string | null;
         };
         /** @description Which title a name is, or that it is left out. */
         TitleAnswer: {

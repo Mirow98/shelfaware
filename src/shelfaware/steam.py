@@ -4,9 +4,10 @@ The key of a user goes to Steam in a header, so it is in no address: the errors
 of `requests` and of the logs carry addresses. Nothing here raises or logs what
 Steam was asked, only why it did not work.
 
-What the library already has is recognised and topped up, never lowered. What is
-bought after connecting comes in once. Hours that grow count on the day Steam
-says the game was last played.
+Every game of the account is in the library: what is there is topped up, never
+lowered, and what is missing comes in once. Hours that grow count on the day
+Steam says the game was last played; of the ones from before, only those of the
+last two weeks do, as Steam places no others in time.
 """
 
 import logging
@@ -38,6 +39,8 @@ BASE_URL = "https://api.steampowered.com"
 PC = "PC (Microsoft Windows)"
 DAY = timedelta(days=1)
 RETRY = timedelta(hours=1)
+# Played this lately, a game that comes in is being played; before, paused.
+RECENT = timedelta(days=14)
 # A game IGDB did not know may have been added there since.
 MATCH_AGAIN = timedelta(days=7)
 LOCK_SECONDS = 600
@@ -216,14 +219,14 @@ def _record(account, games):
     """Store what Steam said of each game."""
     if not _connected(account):
         return False
-    # Nothing is new the first time: it is what the account already had.
+    # Nothing was bought the first time: it is what the account already had.
     first = account.updated_at is None
     rows = {row.app_id: row for row in SteamGame.objects.filter(user=account.user)}
     added, changed = [], []
     for app_id, game in {one["appid"]: one for one in games}.items():
         row = rows.pop(app_id, None)
         if row is None:
-            row = SteamGame(user=account.user, app_id=app_id, new=not first)
+            row = SteamGame(user=account.user, app_id=app_id, bought=not first)
             added.append(row)
         else:
             changed.append(row)
@@ -231,6 +234,7 @@ def _record(account, games):
         row.owned = True
         row.total = game.get("playtime_forever") or 0
         row.last_played = _when(game.get("rtime_last_played")) or row.last_played
+        row.recent = game.get("playtime_2weeks") or 0
     # A list cut short would be taken for games given back.
     if games:
         for row in rows.values():
@@ -239,7 +243,7 @@ def _record(account, games):
     SteamGame.objects.bulk_create(added)
     SteamGame.objects.bulk_update(
         changed,
-        ["name", "owned", "total", "last_played"],
+        ["name", "owned", "total", "last_played", "recent"],
     )
     return True
 
@@ -322,11 +326,11 @@ def _apply_title(user, rows):
     item = rows[0].item
     entries = _entries(user, item)
     if not entries:
-        if not any(row.new for row in rows):
-            # Removed, or never added: it stays out, and starts over if it returns.
-            _save_rows(rows, applied=None, pc_marked=False)
+        if not any(row.to_bring for row in rows):
+            # Removed here: it stays out, and starts over if added again.
+            _save_rows(rows, applied=None, pc_marked=False, bought=False)
             return
-        _create(user, item, played=any(row.total for row in rows))
+        _create(user, item, rows)
         entries = _entries(user, item)
 
     _carry(entries[-1], rows, sum(entry.progress for entry in entries))
@@ -335,9 +339,12 @@ def _apply_title(user, rows):
         PlayedPlatform.objects.get_or_create(user=user, item=item, name=PC)
     for row in rows:
         row.applied = row.total
-        row.new = False
+        row.to_bring = row.bought = False
         row.pc_marked = row.pc_marked or mark
-    SteamGame.objects.bulk_update(rows, ["applied", "new", "pc_marked"])
+    SteamGame.objects.bulk_update(
+        rows,
+        ["applied", "to_bring", "bought", "pc_marked"],
+    )
 
 
 def _carry(latest, rows, have):
@@ -345,16 +352,27 @@ def _carry(latest, rows, have):
     # Played since the last update.
     for row in rows:
         if row.applied is not None and row.total > row.applied:
-            have += _add(latest, row.total - row.applied, row.last_played)
-    # Already there when first seen: bring the hours up to Steam's, on no day.
-    if any(row.applied is None and not row.new for row in rows):
-        missing = sum(row.total for row in rows if not row.new) - have
-        if missing > 0:
-            _add(latest, missing, None, played=False)
+            grown = row.total - row.applied
+            have += _add(latest, grown, row.last_played, played=True)
+    _top_up(latest, [row for row in rows if not row.bought], have)
     # Bought since connecting: all of it was played since.
     for row in rows:
-        if row.applied is None and row.new and row.total:
-            _add(latest, row.total, row.last_played)
+        if row.applied is None and row.bought and row.total:
+            _add(latest, row.total, row.last_played, played=True)
+
+
+def _top_up(latest, rows, have):
+    """Bring the hours up to Steam's, for what is seen for the first time."""
+    first = [row for row in rows if row.applied is None]
+    if not first:
+        return
+    missing = sum(row.total for row in rows) - have
+    for row in first:
+        lately = min(row.recent, missing) if row.last_played else 0
+        if lately > 0:
+            missing -= _add(latest, lately, row.last_played)
+    if missing > 0:
+        _add(latest, missing, None)
 
 
 def _save_rows(rows, **values):
@@ -370,37 +388,49 @@ def _save_rows(rows, **values):
         SteamGame.objects.bulk_update(changed, list(values))
 
 
-def _create(user, item, *, played):
-    """Put a bought game in the library: owned, or in progress if played."""
+def _create(user, item, rows):
+    """Put a missing game in the library, with no hours yet.
+
+    Never played: owned. Played lately, or bought and played: in progress.
+    Played before that: paused.
+    """
+    played = any(row.total for row in rows)
+    last = max((row.last_played for row in rows if row.last_played), default=None)
+    bought = any(row.bought for row in rows)
+    if not played:
+        status = Status.PLANNING
+    elif not bought and last and timezone.now() - last > RECENT:
+        status = Status.PAUSED
+    else:
+        status = Status.IN_PROGRESS
     entry = Game(
         item=item,
         user=user,
-        status=Status.IN_PROGRESS.value if played else Status.PLANNING.value,
+        status=status.value,
         progress=0,
-        start_date=timezone.now().replace(second=0, microsecond=0) if played else None,
+        # When an older game was started is not known.
+        start_date=last if bought and played else None,
     )
     # As the imports do: nothing is asked of the providers.
     bulk_create_with_history([entry], Game, default_user=user)
     states.put(user, item, None if played else states.OWNED)
 
 
-def _add(entry, minutes, when, *, played=True):
+def _add(entry, minutes, when, *, played=False):
     """Add minutes to an entry, on the day given; return them.
 
-    With `played` false they are hours of before: they count on no day and do
-    not move the status.
+    With `played` they are a session since the last update: the status moves,
+    and without a day they count today. Else they are hours of before, which
+    count on no day when there is none.
     """
     # A fresh instance each time: the reason given to one save stays on it.
     media = Game.objects.select_related("item", "user").get(pk=entry.pk)
     media.progress += minutes
-    if not played:
-        media._change_reason = seen_on(None)
-    else:
-        if when:
-            media._change_reason = seen_on(when)
-        if media.status in (Status.PLANNING.value, Status.PAUSED.value):
-            media.status = Status.IN_PROGRESS.value
-            media.start_date = media.start_date or when or timezone.now()
+    if when or not played:
+        media._change_reason = seen_on(when)
+    if played and media.status in (Status.PLANNING.value, Status.PAUSED.value):
+        media.status = Status.IN_PROGRESS.value
+        media.start_date = media.start_date or when or timezone.now()
     media.save()
     return minutes
 

@@ -24,6 +24,7 @@ const ALIEN: Title = {
   tags: [],
   played_on: [],
   on_steam: false,
+  steam_last_played: null,
 }
 
 /** Um servidor com um filme só, que guarda o que for gravado. */

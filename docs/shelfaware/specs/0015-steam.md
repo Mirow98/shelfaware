@@ -1,6 +1,6 @@
 # Spec 0015: Games enriched by Steam
 
-- **Status:** Approved on 2026-12-25. Part A built on `feat/steam`, not in `main`; task 1 (a try with a real key) is still to be run. Part B not started
+- **Status:** Approved on 2026-12-25. Part A built on `feat/steam`, not in `main`, not yet tried with a connected account. Part B not started
 - **Date:** 2026-12-25
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md) (title page), [spec 0004](0004-home.md) ("Seu mês"), [spec 0012](0012-usability.md) (platforms), [spec 0014](0014-queue-backlog-owned.md) ("Quero jogar", "Adquirido")
@@ -44,7 +44,7 @@ The profile's "Game details" must be visible to the key.
 |---|---|
 | Steam in "Sincronização": own key, SteamID, state, sync now, disconnect | Other stores (PSN, Xbox, GOG, Epic) |
 | Daily update of hours and last time played | Following the game while it is being played |
-| Games bought since, as "Adquirido" | |
+| Every game of the Steam library in this one, once | |
 | "Na sua Steam": a mark on the game, and a filter | A mark of ownership for other stores or physical copies |
 | Achievements on the title page | Achievements of games outside the library |
 | Wishlist as "Quero jogar", both ways of the change: in and out | Changing the wishlist on Steam; prices and sales |
@@ -114,9 +114,15 @@ Once a day, and when asked, the system SHALL bring the hours of each Steam game 
 
 The library SHALL follow what the person has on Steam, and say it.
 
-#### Scenario: Bought since
-- **WHEN** a game appears on Steam that is not in the library
-- **THEN** it comes in as "Adquirido", or "Em andamento" if already played [Assumption]
+#### Scenario: Missing from the library
+- **WHEN** a game on Steam is not in the library, at the first update or later
+- **THEN** it comes in, once [Decision]
+- **AND** as "Adquirido" if never played; "Em andamento" if played in the last two weeks, or bought after connecting; "Pausado" if played before that [Assumption]
+
+#### Scenario: Dates at the first update
+- **WHEN** hours that the library did not have are brought by the first update
+- **THEN** those of the last two weeks count on the day last played, and the older ones on no day, as Steam places them in none
+- **AND** no status of a game already there changes
 
 #### Scenario: Taken out of the library
 - **WHEN** the user removes from the library a game they have on Steam
@@ -124,7 +130,7 @@ The library SHALL follow what the person has on Steam, and say it.
 
 #### Scenario: The mark
 - **WHEN** a game is on the person's Steam, whatever its status, finished included
-- **THEN** its page says "Na sua Steam", and the library can be filtered by it
+- **THEN** its page says "Na sua Steam", with the day it was last played there, and the library can be filtered by it
 
 ### Requirement: Achievements
 
@@ -210,8 +216,8 @@ Yamtrack's code is not changed, and its own import keeps working.
 | Hours that grew | A. on the day last played / B. on the day of the update / C. on no day | A | It is when the last session was. After days without an update, all fall on that one day | [Assumption] |
 | First connection | A. counts as an import, on no day / B. spread over the achievements | A | Old hours have no known day | [Assumption] |
 | Hours at the first connection | A. raise each game to Steam's number / B. add Steam's number / C. leave them | A | The library has 403 games already imported from Steam: B would count them twice. Nothing is ever lowered | [Assumption] |
-| Games on Steam at the first connection, not in the library | A. leave them out / B. bring them all | A | Only what is bought after connecting comes in; B can be added as a button | [Assumption] |
-| Where the key goes in a request | A. in the address, as Yamtrack's import does / B. in the `x-webapi-key` header | B | The address is what errors and logs carry. Steam names the header in its refusal of a wrong key [Confirm] with a real one | [Assumption] |
+| Games on Steam at the first connection, not in the library | A. leave them out / B. bring them all | B | The library should follow the account. Games removed here before connecting come in once more | [Decision] |
+| Where the key goes in a request | A. in the address, as Yamtrack's import does / B. in the `x-webapi-key` header | B | The address is what errors and logs carry. Accepted with a real key, 2026-12-25 | [Assumption] |
 | Finished | A. never / B. ask at 100% / C. let the user choose which achievement means the end | A | Every achievement does not mean the game was finished, nor the reverse | [Decision] |
 | Off the wishlist | A. remove always / B. remove what the wishlist brought and nobody touched / C. never | B | A would erase what the user wrote | [Decision] to remove; [Assumption] for the limits |
 | Achievements stored | A. asked at every visit / B. stored, updated when hours grow | B | The page does not wait | [Assumption] |
@@ -219,7 +225,7 @@ Yamtrack's code is not changed, and its own import keeps working.
 ### Data
 
 - `SteamAccount`: user, key (encrypted), SteamID, name of the profile, last update, last problem, whether games are still to be recognised.
-- `SteamGame`: user, Steam number, name, item if matched, owned or not, minutes Steam said, how many of them the library has had (none while the game is not in it), last played, whether it was bought after connecting and is still to come in, whether "PC" was marked.
+- `SteamGame`: user, Steam number, name, item if matched, owned or not, minutes Steam said, how many of them the library has had (none while the game is not in it), minutes of the last two weeks, last played, whether it is still to come in, whether it was bought after connecting, whether "PC" was marked.
 - Part B adds what the wishlist needs, in a table of its own.
 - `SteamAchievement`: the game's list, shared by users; and what each user unlocked, with the day.
 
@@ -263,6 +269,21 @@ Two parts, the second after the owner has used the first:
 - [ ] Achievements show with the day each was unlocked, and finish nothing.
 - [ ] Off the wishlist, an untouched game leaves; one touched, bought or already there stays; an empty answer removes nothing.
 - [ ] A private profile, a wrong key and Steam down each say what happened, and erase nothing.
+
+## Tried with a real key (task 1, 2026-12-25)
+
+Field names and counts only.
+
+| Asked | What came |
+|---|---|
+| Key in the `x-webapi-key` header | Accepted |
+| Games | `appid`, `name`, `playtime_forever`, `playtime_2weeks` (only on the few played lately), `rtime_last_played` |
+| Last time played | On every game with hours; none on the others |
+| History of hours by day | None: only the total, the last two weeks and the last day |
+| Wishlist | `appid`, `date_added`, `priority`; the count matches the list |
+| Achievements of one game | `apiname`, `name`, `description`, `achieved`, `unlocktime` |
+
+Still to see: a private and an empty wishlist (part B), and the limits.
 
 ## Tasks
 

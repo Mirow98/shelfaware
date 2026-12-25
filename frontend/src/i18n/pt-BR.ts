@@ -516,6 +516,7 @@ export default {
     yours: 'Seus dados',
     notFound: 'Título não encontrado.',
     onSteam: 'Na sua Steam',
+    onSteamPlayed: 'Na sua Steam · jogado pela última vez em {{day}}',
     failed: 'Não foi possível carregar este título.',
     infoFailed: 'Não foi possível carregar as informações do título.',
     loadingInfo: 'Carregando informações…',
@@ -839,7 +840,7 @@ export default {
   sync: {
     steam: {
       intro:
-        'Traga as horas e o último dia jogado dos seus jogos, e os jogos que comprar. Cada pessoa conecta a própria conta, com a própria chave.',
+        'Traga os jogos da sua Steam, com as horas e o último dia jogado. Cada pessoa conecta a própria conta, com a própria chave.',
       getKey: 'Crie a sua chave na Steam.',
       getKeyHint: 'Ela pede o nome de um domínio: pode ser localhost. Não passe a chave para ninguém.',
       idHint: 'O SteamID são 17 números que aparecem no alto da',
@@ -859,7 +860,7 @@ export default {
       inLibrary_one: '{{count}} título da biblioteca está nela.',
       inLibrary_many: '{{count}} títulos da biblioteca estão nela.',
       inLibrary_other: '{{count}} títulos da biblioteca estão nela.',
-      what: 'Atualiza sozinha uma vez por dia. Os jogos comprados depois de conectar entram na biblioteca.',
+      what: 'Atualiza sozinha uma vez por dia. Os jogos que faltam na biblioteca entram nela; o que você remover não volta.',
       unrecognised_one: '{{count}} jogo não reconhecido',
       unrecognised_many: '{{count}} jogos não reconhecidos',
       unrecognised_other: '{{count}} jogos não reconhecidos',

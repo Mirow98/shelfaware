@@ -24,6 +24,7 @@ const SHOW: Title = {
   tags: ['ver a dois'],
   played_on: [],
   on_steam: false,
+  steam_last_played: null,
 }
 
 const DATA: TitleData = {
@@ -143,6 +144,13 @@ describe('title page', () => {
     await renderApp(PATH)
 
     expect(await screen.findByText('Na sua Steam')).toBeInTheDocument()
+  })
+
+  it('says when it was last played there', async () => {
+    server({ data: { ...DATA, title: { ...SHOW, on_steam: true, steam_last_played: '2020-03-10T22:00:00-03:00' } } })
+    await renderApp(PATH)
+
+    expect(await screen.findByText(/Na sua Steam · jogado pela última vez em 10 de mar\. de 2020/)).toBeInTheDocument()
   })
 
   it('removes the title from the library only after asking', async () => {

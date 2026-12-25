@@ -519,6 +519,7 @@ const en: typeof ptBR = {
     yours: 'Your records',
     notFound: 'Title not found.',
     onSteam: 'On your Steam',
+    onSteamPlayed: 'On your Steam · last played {{day}}',
     failed: 'Could not load this title.',
     infoFailed: 'Could not load the details of this title.',
     loadingInfo: 'Loading details…',
@@ -842,7 +843,7 @@ const en: typeof ptBR = {
   sync: {
     steam: {
       intro:
-        'Bring the hours and last day played of your games, and the games you buy. Each person connects their own account, with their own key.',
+        'Bring the games of your Steam, with the hours and the last day played. Each person connects their own account, with their own key.',
       getKey: 'Create your key on Steam.',
       getKeyHint: 'It asks for a domain name: localhost will do. Do not give the key to anyone.',
       idHint: 'The SteamID is 17 digits shown at the top of',
@@ -862,7 +863,7 @@ const en: typeof ptBR = {
       inLibrary_one: '{{count}} title of the library is on it.',
       inLibrary_many: '{{count}} titles of the library are on it.',
       inLibrary_other: '{{count}} titles of the library are on it.',
-      what: 'It updates by itself once a day. Games bought after connecting come into the library.',
+      what: 'It updates by itself once a day. Games missing from the library come into it; what you remove does not return.',
       unrecognised_one: '{{count}} game not recognised',
       unrecognised_many: '{{count}} games not recognised',
       unrecognised_other: '{{count}} games not recognised',

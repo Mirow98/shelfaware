@@ -234,16 +234,12 @@ def _marked(user, filters):
         there = PlayedPlatform.objects.filter(user=user, name__in=played)
         yield set(there.values_list("item_id", flat=True))
     if filters.get("steam"):
-        yield set(_on_steam(user))
+        yield set(_on_steam(user).values_list("item_id", flat=True))
 
 
 def _on_steam(user):
     """Return the item ids of the titles on the user's Steam (spec 0015)."""
-    return SteamGame.objects.filter(
-        user=user,
-        owned=True,
-        item__isnull=False,
-    ).values_list("item_id", flat=True)
+    return SteamGame.objects.filter(user=user, owned=True, item__isnull=False)
 
 
 def _described(filters):
@@ -427,7 +423,15 @@ def _marks(user, item_ids):
     played = PlayedPlatform.objects.filter(user=user, item_id__in=item_ids)
     for item_id, name in played.order_by("name").values_list("item_id", "name"):
         platforms.setdefault(item_id, []).append(name)
-    on_steam = set(_on_steam(user).filter(item_id__in=item_ids))
+    # The last day played on Steam of each title on it; two editions, the latest.
+    on_steam = {}
+    for item_id, played_at in (
+        _on_steam(user)
+        .filter(item_id__in=item_ids)
+        .values_list("item_id", "last_played")
+    ):
+        dates = [date for date in (on_steam.get(item_id), played_at) if date]
+        on_steam[item_id] = max(dates, default=None)
     return favorites, tags, platforms, on_steam
 
 
@@ -486,6 +490,7 @@ def describe(user, entries):
             "tags": tags.get(entry.item_id, []),
             "played_on": platforms.get(entry.item_id, []),
             "on_steam": entry.item_id in on_steam,
+            "steam_last_played": on_steam.get(entry.item_id),
             "status": states.shown(entry.status, ours.get(entry.item_id)),
         }
         if entry.item_id in finished:

@@ -672,8 +672,12 @@ class SteamGame(models.Model):
     total = models.PositiveIntegerField(default=0)
     applied = models.PositiveIntegerField(null=True, blank=True)
     last_played = models.DateTimeField(null=True, blank=True)
-    # Bought after connecting and not in the library yet: it is brought, once.
-    new = models.BooleanField(default=False)
+    # Minutes of the last two weeks: the only old ones Steam places in time.
+    recent = models.PositiveIntegerField(default=0)
+    # Not in the library yet: it is brought, once. Removed there, it stays out.
+    to_bring = models.BooleanField(default=True)
+    # Bought after connecting: all its hours were played since.
+    bought = models.BooleanField(default=False)
     # "PC" was marked as played on; if the user unmarks it, it stays so.
     pc_marked = models.BooleanField(default=False)
 
