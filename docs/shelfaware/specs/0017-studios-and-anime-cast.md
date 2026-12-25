@@ -149,11 +149,20 @@ The migration adds columns and marks rows to be asked again; nothing is erased. 
 
 | Risk | Mitigation |
 |---|---|
-| Films bring many companies, and the list gets long | It has a search field already. Measured in task 3 [Confirm] |
+| Films bring many companies, and the list gets long | It has a search field already, and 924 names open in 0.12 s |
 | Refetching about 1,200 titles | In the background, at the providers' own rate limits |
 | The cast of a whole series tells of characters of later seasons | Main ones first, at most 30. If it bothers in use, MyAnimeList's cast is by season |
 | MyAnimeList stops answering characters | Only the fallback is lost |
 | The key to TVDB is the one Yamtrack ships | If refused, the fallback shows. The instance can set `TVDB_API` |
+
+## Verification
+
+On 2026-12-25, with a copy of the owner's data (1,181 titles):
+
+- Filled by `fetch_info`: 680 of 687 films, 10 of 10 series and 66 of 67 anime have a studio; 406 of 414 games a developer and 407 a publisher.
+- Films make the list of studios long: 924 names, against 354 developers and 345 publishers. Each opens in under 0.2 s, at 360 and 1440 px, with the search field at the top.
+- All 67 anime have a cast: 57 from TVDB, 10 from MyAnimeList. 16 of 1,314 characters have no picture.
+- Choosing something no title has used to show the whole library, since spec 0013. It shows none now.
 
 ## Open questions
 
