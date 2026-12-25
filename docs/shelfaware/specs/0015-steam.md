@@ -1,6 +1,6 @@
 # Spec 0015: Games enriched by Steam
 
-- **Status:** Approved on 2026-12-25. Part A built on `feat/steam`, not in `main`, not yet tried with a connected account. Part B not started
+- **Status:** Approved on 2026-12-25. Part A tried by the owner on a copy of the library, in `main` and on the instance since 2026-12-25. Part B not started
 - **Date:** 2026-12-25
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md) (title page), [spec 0004](0004-home.md) ("Seu mês"), [spec 0012](0012-usability.md) (platforms), [spec 0014](0014-queue-backlog-owned.md) ("Quero jogar", "Adquirido")
