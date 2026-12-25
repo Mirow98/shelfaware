@@ -6,7 +6,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from app.models import TV, Episode, Game, Item, MediaTypes, Movie, Season, Status
-from shelfaware.models import Favorite, Tag, TaggedItem
+from shelfaware.models import Favorite, ItemInfo, PlayedPlatform, Tag, TaggedItem
 from shelfaware.tests.base import LIBRARY_URL, LibraryTestCase
 
 
@@ -198,3 +198,119 @@ class FilterAndSortTests(LibraryTestCase):
             title=season.item.title,
             image="",
         )
+
+
+FACETS_URL = f"{LIBRARY_URL}facets/"
+
+
+@patch(
+    "app.models.providers.services.get_media_metadata", return_value={"max_progress": 0}
+)
+class GenreYearPlatformTests(LibraryTestCase):
+    """What a title is, as a filter (spec 0013)."""
+
+    def titles(self, **query):
+        response = self.client.get(LIBRARY_URL, {"sort": "title", **query})
+        self.assertEqual(response.status_code, 200, response.content)
+        return [entry["title"] for entry in response.json()["results"]]
+
+    def facets(self, **query):
+        response = self.client.get(FACETS_URL, query)
+        self.assertEqual(response.status_code, 200, response.content)
+        return response.json()
+
+    def stored(self, entry, **known):
+        ItemInfo.objects.create(item=entry.item, detailed=True, **known)
+
+    def library(self):
+        self.stored(self.add(Movie, "movie", "Filme"), genres=["Drama"], year=1999)
+        zelda = self.add(Game, "game", "Zelda")
+        self.stored(
+            zelda,
+            genres=["Adventure", "Role-playing (RPG)"],
+            year=2017,
+            platforms=["Switch", "Wii U"],
+        )
+        other = self.add(Game, "game", "Antigo")
+        self.stored(other, genres=["Puzzle"], year=2000, platforms=["PC"])
+        # Nothing stored: left out as soon as one of these is asked for.
+        self.add(Game, "game", "Sem dado")
+        PlayedPlatform.objects.create(user=self.user, item=zelda.item, name="Wii U")
+        PlayedPlatform.objects.create(user=self.other, item=other.item, name="PC")
+
+    def test_any_of_the_genres(self, _):
+        self.library()
+
+        self.assertEqual(
+            self.titles(genre=["Drama", "Puzzle"]),
+            ["Antigo", "Filme"],
+        )
+
+    def test_years_with_both_ends_or_one(self, _):
+        self.library()
+
+        self.assertEqual(
+            self.titles(year_from=1999, year_to=2000),
+            ["Antigo", "Filme"],
+        )
+        self.assertEqual(self.titles(year_from=2001), ["Zelda"])
+        self.assertEqual(self.titles(year_to=1999), ["Filme"])
+
+    def test_platforms_of_the_game_and_where_it_was_played(self, _):
+        self.library()
+
+        self.assertEqual(self.titles(platform=["PC", "Switch"]), ["Antigo", "Zelda"])
+        self.assertEqual(self.titles(played_on="Wii U"), ["Zelda"])
+        # What another account marked is not the user's.
+        self.assertEqual(self.titles(played_on="PC"), [])
+
+    def test_they_combine(self, _):
+        self.library()
+
+        self.assertEqual(
+            self.titles(genre=["Puzzle", "Adventure"], year_to=2010, platform="PC"),
+            ["Antigo"],
+        )
+
+    def test_a_year_that_is_not_one_is_refused(self, _):
+        response = self.client.get(LIBRARY_URL, {"year_from": 3000})
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_the_choices_are_those_of_the_users_titles(self, _):
+        self.library()
+        theirs = self.add(Movie, "movie", "De outra pessoa", user=self.other)
+        self.stored(theirs, genres=["Horror"])
+
+        self.assertEqual(
+            self.facets(),
+            {
+                "genres": ["Adventure", "Drama", "Puzzle", "Role-playing (RPG)"],
+                "platforms": ["PC", "Switch", "Wii U"],
+                "played_on": ["Wii U"],
+                "first_year": 1999,
+                "last_year": 2017,
+            },
+        )
+        movies = self.facets(media="movie")
+        self.assertEqual(
+            (movies["genres"], movies["platforms"], movies["first_year"]),
+            (["Drama"], [], 1999),
+        )
+
+    def test_nothing_in_the_library_is_no_choice(self, _):
+        self.assertEqual(
+            self.facets(),
+            {
+                "genres": [],
+                "platforms": [],
+                "played_on": [],
+                "first_year": None,
+                "last_year": None,
+            },
+        )
+
+    def test_the_choices_need_a_login(self, _):
+        self.client.logout()
+
+        self.assertIn(self.client.get(FACETS_URL).status_code, (401, 403))

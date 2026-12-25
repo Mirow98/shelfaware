@@ -438,6 +438,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/library/facets/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the genres and platforms among the user's titles. */
+        get: operations["library_facets_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/me/": {
         parameters: {
             query?: never;
@@ -1269,6 +1286,14 @@ export interface components {
             finished_at: string | null;
             release_date: string | null;
             kind: components["schemas"]["KindEnum"];
+        };
+        /** @description What the user's titles can be filtered by. */
+        Facets: {
+            genres: string[];
+            platforms: string[];
+            played_on: string[];
+            first_year: number | null;
+            last_year: number | null;
         };
         /** @description One of the titles shown one at a time. */
         Featured: {
@@ -3187,6 +3212,8 @@ export interface operations {
                 favorite?: boolean;
                 /** @description Only titles with a finish date. */
                 finished?: boolean;
+                /** @description Titles of any of these genres, named as the source names them. */
+                genre?: string[];
                 limit?: number;
                 /** @description Only titles on this list of the user's. */
                 list?: number;
@@ -3203,6 +3230,10 @@ export interface operations {
                 media?: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
                 min_score?: number;
                 offset?: number;
+                /** @description Games that exist on any of these. */
+                platform?: string[];
+                /** @description Games marked as played on any of these. */
+                played_on?: string[];
                 q?: string;
                 /**
                  * @description * `touched` - touched
@@ -3217,6 +3248,8 @@ export interface operations {
                 /** @description Titles must have every tag given. */
                 tag?: string[];
                 unrated?: boolean;
+                year_from?: number;
+                year_to?: number;
             };
             header?: never;
             path?: never;
@@ -3255,6 +3288,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Added"];
+                };
+            };
+        };
+    };
+    library_facets_retrieve: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `tv` - tv
+                 *     * `movie` - movie
+                 *     * `anime` - anime
+                 *     * `manga` - manga
+                 *     * `game` - game
+                 *     * `book` - book
+                 *     * `comic` - comic
+                 *     * `boardgame` - boardgame
+                 */
+                media?: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Facets"];
                 };
             };
         };

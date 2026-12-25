@@ -1,10 +1,13 @@
-import { Heart, Star, Tag } from 'lucide-react'
+import { Gamepad2, Heart, Shapes, Star, Tag } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useFacets } from '../app/library'
 import { MIN_SCORES, STATUSES, type LibrarySearch } from '../routes/library-search'
+import { genreName } from './dashboard/genreNames'
 import { Chip } from './ui/chip'
 import { MultiChoice } from './ui/MultiChoice'
 import { StatusIcon } from './title/StatusIcon'
+import { YearRange } from './YearRange'
 
 type Props = {
   id: string
@@ -16,12 +19,37 @@ type Props = {
 }
 
 export function FilterPanel({ id, media, search, tags, onChange }: Props) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const facets = useFacets(media).data
 
   const toggle = <T,>(current: T[] | undefined, value: T): T[] | undefined => {
     const next = current?.includes(value) ? current.filter((item) => item !== value) : [...(current ?? []), value]
     return next.length ? next : undefined
   }
+
+  // Fontes diferentes dão nomes diferentes que se traduzem igual: uma opção só.
+  const genres = new Map<string, string[]>()
+  for (const raw of new Set([...(facets?.genres ?? []), ...(search.genres ?? [])])) {
+    const label = genreName(raw, i18n.language)
+    genres.set(label, [...(genres.get(label) ?? []), raw])
+  }
+  const genreOptions = [...genres]
+    .map(([label, raws]) => ({ key: label, label, chosen: raws.some((raw) => search.genres?.includes(raw)) }))
+    .sort((a, b) => a.label.localeCompare(b.label, i18n.language))
+  const toggleGenre = (label: string) => {
+    const raws = genres.get(label) ?? []
+    const rest = (search.genres ?? []).filter((raw) => !raws.includes(raw))
+    const next = rest.length < (search.genres?.length ?? 0) ? rest : [...rest, ...raws]
+    onChange({ genres: next.length ? next : undefined })
+  }
+
+  // O que está no endereço continua aparecendo, para poder tirar.
+  const names = (found: string[] | undefined, chosen: string[] | undefined) =>
+    [...new Set([...(found ?? []), ...(chosen ?? [])])].map((name) => ({ key: name, label: name, chosen: !!chosen?.includes(name) }))
+  const games = media === 'all' || media === 'game'
+  const platforms = names(games ? facets?.platforms : [], search.platforms)
+  const played = names(games ? facets?.played_on : [], search.played)
+  const dated = !!(facets?.first_year || search.from || search.to)
 
   return (
     <div id={id} className="flex flex-col gap-5 rounded-xl bg-panel p-4 md:p-5">
@@ -39,6 +67,52 @@ export function FilterPanel({ id, media, search, tags, onChange }: Props) {
           />
         )}
       </Group>
+      {(genreOptions.length > 0 || dated) && (
+        <div className="flex flex-wrap items-start gap-x-10 gap-y-5">
+          {genreOptions.length > 0 && (
+            <Group label={t('library.genre')}>
+              <MultiChoice
+                label={t('library.genre')}
+                button={t('choice.genres')}
+                icon={<Shapes size={15} aria-hidden="true" />}
+                options={genreOptions}
+                onToggle={toggleGenre}
+              />
+            </Group>
+          )}
+          {dated && (
+            <Group label={t('library.year')}>
+              <YearRange from={search.from} to={search.to} first={facets?.first_year} last={facets?.last_year} onChange={onChange} />
+            </Group>
+          )}
+        </div>
+      )}
+      {(platforms.length > 0 || played.length > 0) && (
+        <div className="flex flex-wrap items-start gap-x-10 gap-y-5">
+          {platforms.length > 0 && (
+            <Group label={t('library.platform')}>
+              <MultiChoice
+                label={t('library.platform')}
+                button={t('choice.platforms')}
+                icon={<Gamepad2 size={15} aria-hidden="true" />}
+                options={platforms}
+                onToggle={(name) => onChange({ platforms: toggle(search.platforms, name) })}
+              />
+            </Group>
+          )}
+          {played.length > 0 && (
+            <Group label={t('library.playedOn')}>
+              <MultiChoice
+                label={t('library.playedOn')}
+                button={t('choice.platforms')}
+                icon={<Gamepad2 size={15} aria-hidden="true" />}
+                options={played}
+                onToggle={(name) => onChange({ played: toggle(search.played, name) })}
+              />
+            </Group>
+          )}
+        </div>
+      )}
       <Group label={t('library.status')}>
         {STATUSES.map((status) => (
           <Chip

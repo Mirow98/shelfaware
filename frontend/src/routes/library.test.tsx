@@ -189,10 +189,94 @@ describe('sorting out the queue', () => {
   })
 })
 
+describe('genre, year and platform', () => {
+  const FACETS = {
+    genres: ['Puzzle', 'Science Fiction', 'Sci-Fi', 'Action'],
+    platforms: ['PC', 'Switch'],
+    played_on: [],
+    first_year: 1979,
+    last_year: 2026,
+  }
+
+  function filtered(facets = FACETS) {
+    return mockServer((path) => {
+      if (path.endsWith('/me/')) return [200, ME]
+      if (path.endsWith('/tags/')) return [200, { results: [] }]
+      if (path.endsWith('/library/facets/')) return [200, facets]
+      return [200, { results: [], total: 0, library_total: 3, next_offset: null, media_types: ['movie', 'game'] }]
+    })
+  }
+
+  const open = async () => userEvent.click(await screen.findByRole('button', { name: /Filtros/ }))
+  const asked = (calls: string[]) => calls.filter((call) => call.includes('/library/?')).at(-1) ?? ''
+
+  it('offers the genres once under their translated name and asks for every name of it', async () => {
+    const calls = filtered({ ...FACETS, genres: ['Action', 'Action & Adventure', 'Sports', 'Sport'] })
+    await renderApp('/biblioteca')
+    await open()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Escolher gêneros' }))
+    expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual(['Ação', 'Ação e aventura', 'Esporte'])
+    await userEvent.click(screen.getByRole('option', { name: 'Esporte' }))
+
+    await waitFor(() => expect(asked(calls)).toContain('genre=Sports'))
+    expect(asked(calls)).toContain('genre=Sport&')
+    await userEvent.keyboard('{Escape}')
+    await userEvent.click(screen.getByRole('button', { name: 'Tirar Esporte' }))
+    await waitFor(() => expect(asked(calls)).not.toContain('genre='))
+  })
+
+  it('asks for the years only once they are whole', async () => {
+    const calls = filtered()
+    await renderApp('/biblioteca')
+    await open()
+
+    const from = await screen.findByRole('spinbutton', { name: 'Lançado a partir de' })
+    await userEvent.type(from, '199')
+    expect(asked(calls)).not.toContain('year_from')
+    await userEvent.type(from, '0')
+    await waitFor(() => expect(asked(calls)).toContain('year_from=1990'))
+
+    // O "+" do campo vazio começa no último ano que há na biblioteca.
+    await userEvent.click(screen.getByRole('button', { name: 'Aumentar: Lançado até' }))
+    await waitFor(() => expect(asked(calls)).toContain('year_to=2026'))
+    const button = screen.getByRole('button', { name: /Filtros/ })
+    expect(within(button).getByText('1')).toBeInTheDocument()
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Limpar filtros' })[0])
+    await waitFor(() => expect(from).toHaveValue(null))
+    expect(asked(calls)).not.toContain('year_')
+  })
+
+  it('offers platforms, and played on only when something was marked', async () => {
+    const calls = filtered()
+    await renderApp('/biblioteca')
+    await open()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Escolher plataformas' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'Switch' }))
+
+    await waitFor(() => expect(asked(calls)).toContain('platform=Switch'))
+    expect(screen.queryByRole('group', { name: 'Joguei em' })).not.toBeInTheDocument()
+  })
+
+  it('keeps a chosen platform in sight under another media, to take it off', async () => {
+    localStorage.setItem('shelfaware.media', 'movie')
+    filtered({ ...FACETS, platforms: [] })
+    await renderApp('/biblioteca?platforms=%5B%22Switch%22%5D')
+    await open()
+
+    expect(await screen.findByRole('button', { name: 'Tirar Switch' })).toBeInTheDocument()
+  })
+})
+
 describe('address of the library', () => {
   it('ignores what makes no sense', () => {
     expect(parseLibrarySearch({ status: ['Planning', 'nope'], min: 3, sort: 'drop', tags: 'x', q: 5 })).toEqual({
       status: ['Planning'],
+    })
+    expect(parseLibrarySearch({ from: 30, to: '2001', genres: 'x', platforms: [7], played: ['PC'] })).toEqual({
+      played: ['PC'],
     })
   })
 })

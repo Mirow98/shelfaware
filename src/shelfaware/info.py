@@ -1,8 +1,10 @@
-"""Genres and episode counts, which Yamtrack shows but does not store.
+"""Genres, episode counts, years and platforms: shown by Yamtrack, not stored.
 
 Fetched in the background (see tasks.py) or by a command, never while
 answering a request.
 """
+
+import re
 
 from django.apps import apps
 from django.db.models import F, Q
@@ -18,10 +20,27 @@ from shelfaware.models import ItemInfo
 EPISODIC_TYPES = (MediaTypes.TV.value, MediaTypes.ANIME.value)
 # Some sources list dozens of subjects; the first ones say what it is.
 MOST_GENRES = 12
+# Where each source says when a title came out.
+DATE_KEYS = (
+    "release_date",
+    "first_air_date",
+    "start_date",
+    "publish_date",
+    "year",
+)
+YEAR = re.compile(r"(?<!\d)(1[5-9]\d\d|20\d\d)(?!\d)")
+
+
+def release_year(details):
+    """Return the year in the first date a source gives, however it writes it."""
+    for key in DATE_KEYS:
+        if found := YEAR.search(str(details.get(key) or "")):
+            return int(found[1])
+    return None
 
 
 def pending_items():
-    """Return the titles with nothing stored yet, or with an old blank."""
+    """Return the titles with nothing stored yet, part of it, or an old blank."""
     tracked = Q()
     for media_type in LIBRARY_TYPES:
         model = apps.get_model("app", media_type)
@@ -30,8 +49,10 @@ def pending_items():
         media_type__in=EPISODIC_TYPES,
         shelfaware_info__episodes__isnull=True,
     )
-    due = Q(shelfaware_info__isnull=True) | (
-        blank & Q(shelfaware_info__checked_at__lt=timezone.now() - RETRY_AFTER)
+    due = (
+        Q(shelfaware_info__isnull=True)
+        | Q(shelfaware_info__detailed=False)
+        | (blank & Q(shelfaware_info__checked_at__lt=timezone.now() - RETRY_AFTER))
     )
     return (
         Item.objects.filter(tracked, due)
@@ -47,12 +68,21 @@ def pending_items():
 
 
 def _ask(items):
-    """Return the genres and the number of episodes of one title."""
+    """Return what is kept of one title."""
     item = items[0]
     data = services.get_media_metadata(item.media_type, item.media_id, item.source)
     genres = [str(name) for name in data.get("genres") or [] if name]
     episodes = data.get("max_progress") if item.media_type in EPISODIC_TYPES else None
-    return {"genres": genres[:MOST_GENRES], "episodes": episodes or None}
+    details = data.get("details") or {}
+    platforms = (
+        details.get("platforms") if item.media_type == MediaTypes.GAME.value else None
+    )
+    return {
+        "genres": genres[:MOST_GENRES],
+        "episodes": episodes or None,
+        "year": release_year(details),
+        "platforms": [str(name) for name in platforms or [] if name],
+    }
 
 
 def fetch_pending(limit=None, seconds=None, skip=()):
@@ -65,8 +95,11 @@ def fetch_pending(limit=None, seconds=None, skip=()):
     # A list, not a cursor: SQLite would hold the read open while we write.
     groups = [[item] for item in pending_items().exclude(source__in=down)[:limit]]
     for (item,), answer in ask_providers(groups, _ask, down, seconds):
-        known = answer or {"genres": [], "episodes": None}
-        ItemInfo.objects.update_or_create(item=item, defaults=known)
-        found += bool(known["genres"])
-        blank += not known["genres"]
+        # A provider that knows nothing does not erase what was stored before.
+        stored, _ = ItemInfo.objects.update_or_create(
+            item=item,
+            defaults={**(answer or {}), "detailed": True},
+        )
+        found += bool(stored.genres)
+        blank += not stored.genres
     return found, blank, down

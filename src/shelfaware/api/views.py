@@ -37,6 +37,8 @@ from shelfaware.api.serializers import (
     DashboardSerializer,
     DiscoverQuerySerializer,
     DiscoverSerializer,
+    FacetsQuerySerializer,
+    FacetsSerializer,
     DismissSerializer,
     EntryChangeSerializer,
     EpisodeDateSerializer,
@@ -74,7 +76,7 @@ from shelfaware.api.serializers import (
     UnplayedSerializer,
     WatchDateSerializer,
 )
-from shelfaware.library import describe, library, types_with_titles
+from shelfaware.library import describe, facets, library, types_with_titles
 from shelfaware.tasks import fill_suggestions
 
 PROVIDER_ERRORS = (ProviderAPIError, requests.RequestException)
@@ -151,6 +153,8 @@ class LibraryView(APIView):
         query.is_valid(raise_exception=True)
         asked = dict(query.validated_data)
         asked["tags"] = asked.pop("tag", None)
+        asked["genres"] = asked.pop("genre", None)
+        asked["platforms"] = asked.pop("platform", None)
         data = library(request.user, **asked)
         data["media_types"] = types_with_titles(request.user)
         return Response(LibrarySerializer(data).data)
@@ -611,6 +615,19 @@ class TidyUndoView(APIView):
         body.is_valid(raise_exception=True)
         restored = states.give_back(request.user, body.validated_data["items"])
         return Response(GivenBackSerializer({"restored": restored}).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class FacetsView(APIView):
+    """What the library can be filtered by."""
+
+    @extend_schema(parameters=[FacetsQuerySerializer], responses=FacetsSerializer)
+    def get(self, request):
+        """Return the genres and platforms among the user's titles."""
+        query = FacetsQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        data = facets(request.user, **query.validated_data)
+        return Response(FacetsSerializer(data).data)
 
 
 @method_decorator(login_not_required, name="dispatch")

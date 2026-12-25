@@ -17,6 +17,11 @@ export function useLibraryPages(media: string, search: LibrarySearch) {
     unrated: search.unrated,
     favorite: search.fav,
     tag: search.tags,
+    genre: search.genres,
+    year_from: search.from,
+    year_to: search.to,
+    platform: search.platforms,
+    played_on: search.played,
   }
   return useInfiniteQuery({
     queryKey: ['library', 'pages', filters],
@@ -29,6 +34,15 @@ export function useLibraryPages(media: string, search: LibrarySearch) {
     initialPageParam: 0,
     getNextPageParam: (last) => last.next_offset ?? undefined,
     placeholderData: keepPreviousData,
+  })
+}
+
+/** Os gêneros, plataformas e anos que há nos títulos da pessoa. */
+export function useFacets(media: string) {
+  return useQuery({
+    queryKey: ['facets', media],
+    queryFn: async () =>
+      unwrap(await api.GET('/api/shelfaware/v1/library/facets/', { params: { query: mediaQuery(media) } })),
   })
 }
 

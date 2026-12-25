@@ -32,6 +32,7 @@ export function useRefreshLibrary() {
   const client = useQueryClient()
   return () => {
     void client.invalidateQueries({ queryKey: ['library'] })
+    void client.invalidateQueries({ queryKey: ['facets'] })
     void client.invalidateQueries({ queryKey: ['continuing'] })
     void client.invalidateQueries({ queryKey: ['releases'] })
     void client.invalidateQueries({ queryKey: ['month'] })

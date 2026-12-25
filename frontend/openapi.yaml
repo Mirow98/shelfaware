@@ -1103,6 +1103,14 @@ paths:
           type: boolean
         description: Only titles with a finish date.
       - in: query
+        name: genre
+        schema:
+          type: array
+          items:
+            type: string
+            maxLength: 100
+        description: Titles of any of these genres, named as the source names them.
+      - in: query
         name: limit
         schema:
           type: integer
@@ -1151,6 +1159,22 @@ paths:
           type: integer
           minimum: 0
           default: 0
+      - in: query
+        name: platform
+        schema:
+          type: array
+          items:
+            type: string
+            maxLength: 100
+        description: Games that exist on any of these.
+      - in: query
+        name: played_on
+        schema:
+          type: array
+          items:
+            type: string
+            maxLength: 100
+        description: Games marked as played on any of these.
       - in: query
         name: q
         schema:
@@ -1210,6 +1234,18 @@ paths:
         name: unrated
         schema:
           type: boolean
+      - in: query
+        name: year_from
+        schema:
+          type: integer
+          maximum: 2100
+          minimum: 1500
+      - in: query
+        name: year_to
+        schema:
+          type: integer
+          maximum: 2100
+          minimum: 1500
       tags:
       - library
       security:
@@ -1248,6 +1284,46 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Added'
+          description: ''
+  /api/shelfaware/v1/library/facets/:
+    get:
+      operationId: library_facets_retrieve
+      description: Return the genres and platforms among the user's titles.
+      parameters:
+      - in: query
+        name: media
+        schema:
+          enum:
+          - tv
+          - movie
+          - anime
+          - manga
+          - game
+          - book
+          - comic
+          - boardgame
+          type: string
+          minLength: 1
+        description: |-
+          * `tv` - tv
+          * `movie` - movie
+          * `anime` - anime
+          * `manga` - manga
+          * `game` - game
+          * `book` - book
+          * `comic` - comic
+          * `boardgame` - boardgame
+      tags:
+      - library
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Facets'
           description: ''
   /api/shelfaware/v1/me/:
     get:
@@ -3035,6 +3111,34 @@ components:
       - source
       - status
       - title
+    Facets:
+      type: object
+      description: What the user's titles can be filtered by.
+      properties:
+        genres:
+          type: array
+          items:
+            type: string
+        platforms:
+          type: array
+          items:
+            type: string
+        played_on:
+          type: array
+          items:
+            type: string
+        first_year:
+          type: integer
+          nullable: true
+        last_year:
+          type: integer
+          nullable: true
+      required:
+      - first_year
+      - genres
+      - last_year
+      - platforms
+      - played_on
     Featured:
       type: object
       description: One of the titles shown one at a time.

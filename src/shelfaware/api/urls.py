@@ -6,6 +6,11 @@ urlpatterns = [
     path("me/", views.MeView.as_view(), name="shelfaware_api_me"),
     path("library/", views.LibraryView.as_view(), name="shelfaware_api_library"),
     path(
+        "library/facets/",
+        views.FacetsView.as_view(),
+        name="shelfaware_api_facets",
+    ),
+    path(
         "items/<int:item_id>/",
         views.TitleView.as_view(),
         name="shelfaware_api_title",

@@ -75,6 +75,39 @@ class LibraryQuerySerializer(serializers.Serializer):
         required=False,
         help_text="Titles must have every tag given.",
     )
+    genre = serializers.ListField(
+        child=serializers.CharField(max_length=100),
+        required=False,
+        help_text="Titles of any of these genres, named as the source names them.",
+    )
+    year_from = serializers.IntegerField(required=False, min_value=1500, max_value=2100)
+    year_to = serializers.IntegerField(required=False, min_value=1500, max_value=2100)
+    platform = serializers.ListField(
+        child=serializers.CharField(max_length=100),
+        required=False,
+        help_text="Games that exist on any of these.",
+    )
+    played_on = serializers.ListField(
+        child=serializers.CharField(max_length=100),
+        required=False,
+        help_text="Games marked as played on any of these.",
+    )
+
+
+class FacetsQuerySerializer(serializers.Serializer):
+    """Query string of what the library can be filtered by."""
+
+    media = serializers.ChoiceField(choices=LIBRARY_TYPES, required=False)
+
+
+class FacetsSerializer(serializers.Serializer):
+    """What the user's titles can be filtered by."""
+
+    genres = serializers.ListField(child=serializers.CharField())
+    platforms = serializers.ListField(child=serializers.CharField())
+    played_on = serializers.ListField(child=serializers.CharField())
+    first_year = serializers.IntegerField(allow_null=True)
+    last_year = serializers.IntegerField(allow_null=True)
 
 
 class CoverColorsSerializer(serializers.Serializer):

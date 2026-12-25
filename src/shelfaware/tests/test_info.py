@@ -82,16 +82,71 @@ class InfoTests(LibraryTestCase):
 
     def test_a_blank_is_asked_again_after_a_month(self, _):
         movie, anime, game = self.library()
-        ItemInfo.objects.create(item=movie, genres=["Drama"])
+        ItemInfo.objects.create(item=movie, genres=["Drama"], detailed=True)
         # An anime still airing has no number of episodes yet.
-        ItemInfo.objects.create(item=anime, genres=["Action"])
-        ItemInfo.objects.create(item=game)
+        ItemInfo.objects.create(item=anime, genres=["Action"], detailed=True)
+        ItemInfo.objects.create(item=game, detailed=True)
         self.assertEqual(self.pending(), set())
 
         month_ago = timezone.now() - timedelta(days=31)
         ItemInfo.objects.update(checked_at=month_ago)
 
         self.assertEqual(self.pending(), {anime.id, game.id})
+
+    def test_keeps_the_year_and_the_platforms_of_games(self, _):
+        movie, anime, game = self.library()
+
+        def dated(media_type, *args):
+            details = {
+                MediaTypes.MOVIE.value: {"release_date": "1999-03-31"},
+                MediaTypes.ANIME.value: {"start_date": "2023-09"},
+                MediaTypes.GAME.value: {
+                    "release_date": "2017-03-03",
+                    "platforms": ["Switch", "Wii U"],
+                },
+            }[media_type]
+            return answer(media_type, *args) | {"details": details}
+
+        with patch(PROVIDER, side_effect=dated):
+            info.fetch_pending()
+
+        self.assertEqual(
+            {row.item_id: (row.year, row.platforms) for row in ItemInfo.objects.all()},
+            {
+                movie.id: (1999, []),
+                anime.id: (2023, []),
+                game.id: (2017, ["Switch", "Wii U"]),
+            },
+        )
+
+    def test_what_was_stored_before_is_asked_again_and_not_lost(self, _):
+        movie, anime, game = self.library()
+        for item in (movie, anime, game):
+            ItemInfo.objects.create(item=item, genres=["Drama"], episodes=3)
+        self.assertEqual(self.pending(), {movie.id, anime.id, game.id})
+
+        with patch(PROVIDER, side_effect=failure(404)):
+            info.fetch_pending()
+
+        self.assertEqual(
+            {(tuple(row.genres), row.episodes) for row in ItemInfo.objects.all()},
+            {(("Drama",), 3)},
+        )
+        self.assertEqual(self.pending(), set())
+
+    def test_reads_the_year_however_a_source_writes_it(self, _):
+        for details, year in (
+            ({"first_air_date": "2011-04-17"}, 2011),
+            ({"publish_date": "March 2005"}, 2005),
+            ({"publish_date": "cop. 1987"}, 1987),
+            ({"year": "1995"}, 1995),
+            ({"release_date": None, "year": 1979}, 1979),
+            ({"release_date": "unknown"}, None),
+            ({"year": "0"}, None),
+            ({}, None),
+        ):
+            with self.subTest(details):
+                self.assertEqual(info.release_year(details), year)
 
     def test_a_provider_down_is_left_for_the_next_run(self, _):
         movie, anime, game = self.library()

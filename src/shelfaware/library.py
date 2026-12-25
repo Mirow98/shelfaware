@@ -21,7 +21,13 @@ from app.models import BasicMedia, Episode, Item, MediaTypes, Status
 from app.templatetags.app_tags import media_url
 from lists.models import CustomList, CustomListItem
 from shelfaware import states
-from shelfaware.models import Favorite, PlayedPlatform, TaggedItem, TitleState
+from shelfaware.models import (
+    Favorite,
+    ItemInfo,
+    PlayedPlatform,
+    TaggedItem,
+    TitleState,
+)
 from shelfaware.text import fold
 
 # Seasons and episodes are represented by their series.
@@ -212,7 +218,73 @@ def _matcher(user, filters):
             .values_list("item_id", flat=True),
         )
         tests.append(lambda row: row.item_id in tagged)
+    if described := _described(filters):
+        tests.append(lambda row: row.item_id in described)
+    if played := set(filters.get("played_on") or ()):
+        there = set(
+            PlayedPlatform.objects.filter(user=user, name__in=played).values_list(
+                "item_id",
+                flat=True,
+            ),
+        )
+        tests.append(lambda row: row.item_id in there)
     return lambda row: all(test(row) for test in tests)
+
+
+def _described(filters):
+    """Return the titles that pass what is asked of genre, year and platform.
+
+    None when nothing is asked. Any of the genres, and any of the platforms.
+    """
+    genres = set(filters.get("genres") or ())
+    platforms = set(filters.get("platforms") or ())
+    first = filters.get("year_from")
+    last = filters.get("year_to")
+    if not (genres or platforms or first or last):
+        return None
+    stored = ItemInfo.objects.all()
+    if first:
+        stored = stored.filter(year__gte=first)
+    if last:
+        stored = stored.filter(year__lte=last)
+    # Lists are matched here: SQLite cannot look inside them.
+    return {
+        item_id
+        for item_id, its_genres, its_platforms in stored.values_list(
+            "item_id",
+            "genres",
+            "platforms",
+        )
+        if (not genres or genres.intersection(its_genres))
+        and (not platforms or platforms.intersection(its_platforms))
+    }
+
+
+def facets(user, media=None):
+    """Return the genres, platforms and years among the user's titles."""
+    mine = Q(pk__in=())
+    for media_type in enabled_types(user):
+        if media in (None, media_type):
+            model = apps.get_model("app", media_type)
+            mine |= Q(item_id__in=model.objects.filter(user=user).values("item_id"))
+    genres, platforms, years = set(), set(), set()
+    for its_genres, its_platforms, year in ItemInfo.objects.filter(mine).values_list(
+        "genres",
+        "platforms",
+        "year",
+    ):
+        genres.update(its_genres)
+        platforms.update(its_platforms)
+        if year:
+            years.add(year)
+    played = PlayedPlatform.objects.filter(mine, user=user)
+    return {
+        "genres": sorted(genres, key=fold),
+        "platforms": sorted(platforms, key=fold),
+        "played_on": sorted(set(played.values_list("name", flat=True)), key=fold),
+        "first_year": min(years, default=None),
+        "last_year": max(years, default=None),
+    }
 
 
 def _load(user, rows):

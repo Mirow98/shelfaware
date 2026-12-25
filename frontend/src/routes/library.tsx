@@ -54,7 +54,19 @@ export function Library() {
   const clear = () => {
     written.current = ''
     setTyped('')
-    update({ q: undefined, status: undefined, min: undefined, unrated: undefined, fav: undefined, tags: undefined })
+    update({
+      q: undefined,
+      status: undefined,
+      min: undefined,
+      unrated: undefined,
+      fav: undefined,
+      tags: undefined,
+      genres: undefined,
+      from: undefined,
+      to: undefined,
+      platforms: undefined,
+      played: undefined,
+    })
   }
 
   const label = t(online ? 'online.search' : 'library.search')

@@ -59,7 +59,7 @@ class ItemDuration(models.Model):
 
 
 class ItemInfo(models.Model):
-    """The genres of a title and how many episodes it has, for the Dashboard.
+    """What says what a title is: genres, episodes, year and platforms.
 
     Yamtrack shows them but does not store them. Empty means the provider does
     not know.
@@ -72,6 +72,12 @@ class ItemInfo(models.Model):
     )
     genres = models.JSONField(default=list)
     episodes = models.PositiveIntegerField(null=True, blank=True)
+    # Of release; of the first episode for a series.
+    year = models.PositiveSmallIntegerField(null=True, blank=True)
+    # Of a game only.
+    platforms = models.JSONField(default=list, blank=True)
+    # False in what was stored before year and platforms were asked for.
+    detailed = models.BooleanField(default=False)
     checked_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
