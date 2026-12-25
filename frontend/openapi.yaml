@@ -1573,6 +1573,69 @@ paths:
               schema:
                 $ref: '#/components/schemas/Uploaded'
           description: ''
+  /api/shelfaware/v1/sync/imports/:
+    get:
+      operationId: sync_imports_retrieve
+      description: Return what is scheduled and what was asked lately.
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Imports'
+          description: ''
+    post:
+      operationId: sync_imports_create
+      description: Queue an import now, or schedule it.
+      tags:
+      - sync
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImportRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '202':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportStarted'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportRefused'
+          description: ''
+  /api/shelfaware/v1/sync/imports/schedules/{schedule_id}/:
+    delete:
+      operationId: sync_imports_schedules_destroy
+      description: Stop it from running again.
+      parameters:
+      - in: path
+        name: schedule_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+        '404':
+          description: No response body
   /api/shelfaware/v1/sync/links/:
     get:
       operationId: shelfaware_sync_links_list
@@ -3416,6 +3479,158 @@ components:
           maxItems: 100
       required:
       - sections
+    ImportRefused:
+      type: object
+      description: Why nothing was queued.
+      properties:
+        reason:
+          $ref: '#/components/schemas/ImportRefusedReasonEnum'
+      required:
+      - reason
+    ImportRefusedReasonEnum:
+      enum:
+      - user
+      - file
+      - too_large
+      - time
+      - frequency
+      - duplicate
+      type: string
+      description: |-
+        * `user` - user
+        * `file` - file
+        * `too_large` - too_large
+        * `time` - time
+        * `frequency` - frequency
+        * `duplicate` - duplicate
+    ImportRequest:
+      type: object
+      description: What one import asks.
+      properties:
+        service:
+          $ref: '#/components/schemas/ServiceEnum'
+        user:
+          type: string
+          maxLength: 100
+        file:
+          type: string
+          format: uri
+        mode:
+          $ref: '#/components/schemas/ModeEnum'
+        frequency:
+          allOf:
+          - $ref: '#/components/schemas/ImportRequestFrequencyEnum'
+          default: once
+        time:
+          type: string
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+      required:
+      - mode
+      - service
+    ImportRequestFrequencyEnum:
+      enum:
+      - once
+      - daily
+      - 2days
+      type: string
+      description: |-
+        * `once` - once
+        * `daily` - daily
+        * `2days` - 2days
+    ImportResult:
+      type: object
+      description: An import asked in the last days. The texts are Yamtrack's, in
+        English.
+      properties:
+        id:
+          type: integer
+        source:
+          type: string
+        date:
+          type: string
+          format: date-time
+        state:
+          $ref: '#/components/schemas/ImportResultStateEnum'
+        summary:
+          type: string
+        warnings:
+          type: string
+      required:
+      - date
+      - id
+      - source
+      - state
+      - summary
+      - warnings
+    ImportResultStateEnum:
+      enum:
+      - waiting
+      - running
+      - done
+      - failed
+      type: string
+      description: |-
+        * `waiting` - waiting
+        * `running` - running
+        * `done` - done
+        * `failed` - failed
+    ImportSchedule:
+      type: object
+      description: An import that runs by itself.
+      properties:
+        id:
+          type: integer
+        source:
+          type: string
+        user:
+          type: string
+        mode:
+          $ref: '#/components/schemas/ModeEnum'
+        frequency:
+          $ref: '#/components/schemas/ImportScheduleFrequencyEnum'
+        next_run:
+          type: string
+          format: date-time
+      required:
+      - frequency
+      - id
+      - mode
+      - next_run
+      - source
+      - user
+    ImportScheduleFrequencyEnum:
+      enum:
+      - daily
+      - 2days
+      - other
+      type: string
+      description: |-
+        * `daily` - daily
+        * `2days` - 2days
+        * `other` - other
+    ImportStarted:
+      type: object
+      description: What became of the request.
+      properties:
+        outcome:
+          $ref: '#/components/schemas/OutcomeEnum'
+      required:
+      - outcome
+    Imports:
+      type: object
+      description: The scheduled imports and the past ones of the user.
+      properties:
+        schedules:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportSchedule'
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportResult'
+      required:
+      - results
+      - schedules
     Key:
       type: object
       description: The key, shown this once.
@@ -3645,6 +3860,14 @@ components:
       required:
       - media_type
       - minutes
+    ModeEnum:
+      enum:
+      - new
+      - overwrite
+      type: string
+      description: |-
+        * `new` - new
+        * `overwrite` - overwrite
     Month:
       type: object
       description: The month asked for on "Seu mês" and the one before.
@@ -3880,6 +4103,14 @@ components:
       required:
       - number
       - viewings
+    OutcomeEnum:
+      enum:
+      - queued
+      - scheduled
+      type: string
+      description: |-
+        * `queued` - queued
+        * `scheduled` - scheduled
     Owned:
       type: object
       description: Titles moved from the queue to owned, to be moved back.
@@ -4653,6 +4884,26 @@ components:
       - kinds
       - logo
       - name
+    ServiceEnum:
+      enum:
+      - anilist
+      - goodreads
+      - hltb
+      - imdb
+      - kitsu
+      - myanimelist
+      - trakt
+      - yamtrack
+      type: string
+      description: |-
+        * `anilist` - anilist
+        * `goodreads` - goodreads
+        * `hltb` - hltb
+        * `imdb` - imdb
+        * `kitsu` - kitsu
+        * `myanimelist` - myanimelist
+        * `trakt` - trakt
+        * `yamtrack` - yamtrack
     ServiceState:
       type: object
       description: How one service is for a connected browser.

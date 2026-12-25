@@ -610,6 +610,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/sync/imports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return what is scheduled and what was asked lately. */
+        get: operations["sync_imports_retrieve"];
+        put?: never;
+        /** @description Queue an import now, or schedule it. */
+        post: operations["sync_imports_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/imports/schedules/{schedule_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Stop it from running again. */
+        delete: operations["sync_imports_schedules_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/sync/links/": {
         parameters: {
             query?: never;
@@ -1413,6 +1448,82 @@ export interface components {
         HomeSections: {
             sections: string[];
         };
+        /** @description Why nothing was queued. */
+        ImportRefused: {
+            reason: components["schemas"]["ImportRefusedReasonEnum"];
+        };
+        /**
+         * @description * `user` - user
+         *     * `file` - file
+         *     * `too_large` - too_large
+         *     * `time` - time
+         *     * `frequency` - frequency
+         *     * `duplicate` - duplicate
+         * @enum {string}
+         */
+        ImportRefusedReasonEnum: "user" | "file" | "too_large" | "time" | "frequency" | "duplicate";
+        /** @description What one import asks. */
+        ImportRequest: {
+            service: components["schemas"]["ServiceEnum"];
+            user?: string;
+            /** Format: uri */
+            file?: string;
+            mode: components["schemas"]["ModeEnum"];
+            /** @default once */
+            frequency: components["schemas"]["ImportRequestFrequencyEnum"];
+            time?: string;
+        };
+        /**
+         * @description * `once` - once
+         *     * `daily` - daily
+         *     * `2days` - 2days
+         * @enum {string}
+         */
+        ImportRequestFrequencyEnum: "once" | "daily" | "2days";
+        /** @description An import asked in the last days. The texts are Yamtrack's, in English. */
+        ImportResult: {
+            id: number;
+            source: string;
+            /** Format: date-time */
+            date: string;
+            state: components["schemas"]["ImportResultStateEnum"];
+            summary: string;
+            warnings: string;
+        };
+        /**
+         * @description * `waiting` - waiting
+         *     * `running` - running
+         *     * `done` - done
+         *     * `failed` - failed
+         * @enum {string}
+         */
+        ImportResultStateEnum: "waiting" | "running" | "done" | "failed";
+        /** @description An import that runs by itself. */
+        ImportSchedule: {
+            id: number;
+            source: string;
+            user: string;
+            mode: components["schemas"]["ModeEnum"];
+            frequency: components["schemas"]["ImportScheduleFrequencyEnum"];
+            /** Format: date-time */
+            next_run: string;
+        };
+        /**
+         * @description * `daily` - daily
+         *     * `2days` - 2days
+         *     * `other` - other
+         * @enum {string}
+         */
+        ImportScheduleFrequencyEnum: "daily" | "2days" | "other";
+        /** @description What became of the request. */
+        ImportStarted: {
+            outcome: components["schemas"]["OutcomeEnum"];
+        };
+        /** @description The scheduled imports and the past ones of the user. */
+        Imports: {
+            schedules: components["schemas"]["ImportSchedule"][];
+            results: components["schemas"]["ImportResult"][];
+        };
         /** @description The key, shown this once. */
         Key: {
             key: string;
@@ -1522,6 +1633,12 @@ export interface components {
             media_type: components["schemas"]["MediaTypeEnum"];
             minutes: number;
         };
+        /**
+         * @description * `new` - new
+         *     * `overwrite` - overwrite
+         * @enum {string}
+         */
+        ModeEnum: "new" | "overwrite";
         /** @description The month asked for on "Seu mês" and the one before. */
         Month: {
             /**
@@ -1636,6 +1753,12 @@ export interface components {
             number: number;
             viewings: components["schemas"]["EpisodeViewing"][];
         };
+        /**
+         * @description * `queued` - queued
+         *     * `scheduled` - scheduled
+         * @enum {string}
+         */
+        OutcomeEnum: "queued" | "scheduled";
         /** @description Titles moved from the queue to owned, to be moved back. */
         Owned: {
             items: number[];
@@ -1983,6 +2106,18 @@ export interface components {
             logo: string | null;
             kinds: components["schemas"]["KindsEnum"][];
         };
+        /**
+         * @description * `anilist` - anilist
+         *     * `goodreads` - goodreads
+         *     * `hltb` - hltb
+         *     * `imdb` - imdb
+         *     * `kitsu` - kitsu
+         *     * `myanimelist` - myanimelist
+         *     * `trakt` - trakt
+         *     * `yamtrack` - yamtrack
+         * @enum {string}
+         */
+        ServiceEnum: "anilist" | "goodreads" | "hltb" | "imdb" | "kitsu" | "myanimelist" | "trakt" | "yamtrack";
         /** @description How one service is for a connected browser. */
         ServiceState: {
             service: string;
@@ -3659,6 +3794,83 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Uploaded"];
                 };
+            };
+        };
+    };
+    sync_imports_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Imports"];
+                };
+            };
+        };
+    };
+    sync_imports_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ImportRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportStarted"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRefused"];
+                };
+            };
+        };
+    };
+    sync_imports_schedules_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schedule_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No response body */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

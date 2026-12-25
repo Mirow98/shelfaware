@@ -144,4 +144,5 @@ urlpatterns = [
     path("sync/", include("shelfaware.api.sync")),
     path("sync/", include("shelfaware.api.link")),
     path("sync/", include("shelfaware.api.steam")),
+    path("sync/", include("shelfaware.api.imports")),
 ]
