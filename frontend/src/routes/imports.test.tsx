@@ -1,6 +1,16 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { leaveTo } from '../app/leave'
 import { ME, mockServer, renderApp } from '../test-app'
+
+vi.mock('../app/leave', () => ({ leaveTo: vi.fn() }))
+
+const logins = (ready: boolean) =>
+  ['trakt', 'simkl', 'anilist'].map((service) => ({
+    service,
+    ready,
+    callback: `http://exemplo.local/import/${service}`,
+  }))
 
 // Todos os nomes são inventados.
 const result = (more: object = {}) => ({
@@ -24,9 +34,9 @@ const schedule = (more: object = {}) => ({
   ...more,
 })
 
-type Setup = { results?: object[]; schedules?: object[]; refused?: [number, object] }
+type Setup = { results?: object[]; schedules?: object[]; refused?: [number, object]; ready?: boolean }
 
-function server({ results = [], schedules = [], refused }: Setup = {}) {
+function server({ results = [], schedules = [], refused, ready = true }: Setup = {}) {
   const sent: [string, string][] = []
   let kept = schedules
   mockServer((path, method) => {
@@ -34,7 +44,7 @@ function server({ results = [], schedules = [], refused }: Setup = {}) {
     const sync = path.replace('/api/shelfaware/v1/sync', '')
     if (sync === path) return [200, { results: [], media_types: [] }]
     if (method === 'GET') {
-      if (sync === '/imports/') return [200, { schedules: kept, results }]
+      if (sync === '/imports/') return [200, { logins: logins(ready), schedules: kept, results }]
       if (sync === '/steam/') return [200, { account: null, scheduled_import: false }]
       if (sync === '/review/') return [200, { titles: [], episodes: [], ignored: [] }]
       return [200, { results: [] }]
@@ -44,6 +54,7 @@ function server({ results = [], schedules = [], refused }: Setup = {}) {
       kept = []
       return [204]
     }
+    if (sync === '/imports/login/') return refused ?? [200, { url: 'https://servico.example/oauth?state=x' }]
     return refused ?? [202, { outcome: 'queued' }]
   })
   return sent
@@ -122,14 +133,11 @@ describe('imports by user name and by file', () => {
     expect(forms).toEqual([{ service: 'imdb', mode: 'new', frequency: 'once', file: 'notas.csv' }])
   })
 
-  it('offers Trakt both ways, and the login of a private profile', async () => {
+  it('offers Trakt by name, by file and by login', async () => {
     server()
     const dialog = await panel('trakt', 'Trakt')
 
-    expect(dialog.getByRole('link', { name: /Perfil privado/ })).toHaveAttribute(
-      'href',
-      expect.stringContaining('/settings/import'),
-    )
+    expect(dialog.getAllByRole('option', { name: /Pelo|Entrando/ })).toHaveLength(3)
     expect(dialog.getByLabelText('Nome de usuário')).toBeInTheDocument()
     await userEvent.selectOptions(dialog.getByLabelText('Como importar'), 'file')
     expect(dialog.getByLabelText('Arquivo')).toHaveAttribute('accept', '.zip')
@@ -191,5 +199,48 @@ describe('imports by user name and by file', () => {
 
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Agendadas' })).not.toBeInTheDocument())
     expect(sent).toEqual([['DELETE', '/imports/schedules/5/']])
+  })
+})
+
+describe('imports by logging in', () => {
+  beforeEach(() => vi.mocked(leaveTo).mockClear())
+
+  it('sends the choices and goes to the service', async () => {
+    const forms = recordForms()
+    const sent = server()
+    const dialog = await panel('simkl', 'SIMKL')
+
+    await userEvent.selectOptions(dialog.getByLabelText('Quando'), '2days')
+    await userEvent.click(await dialog.findByRole('button', { name: 'Entrar no SIMKL e importar' }))
+
+    await waitFor(() => expect(leaveTo).toHaveBeenCalledWith('https://servico.example/oauth?state=x'))
+    expect(sent).toEqual([['POST', '/imports/login/']])
+    expect(forms).toEqual([{ service: 'simkl', mode: 'new', frequency: '2days', time: '03:00' }])
+    // Enquanto o navegador vai, não se aperta de novo.
+    expect(dialog.getByRole('button', { name: 'Indo para o SIMKL…' })).toBeDisabled()
+  })
+
+  it('says what is missing when the instance has no application', async () => {
+    server({ ready: false })
+    const dialog = await panel('anilist', 'AniList')
+
+    await userEvent.selectOptions(dialog.getByLabelText('Como importar'), 'login')
+
+    expect(await dialog.findByText(/ainda não tem um aplicativo registrado no AniList/)).toBeInTheDocument()
+    expect(dialog.getByText('http://exemplo.local/import/anilist')).toBeInTheDocument()
+    expect(dialog.getByText(/ANILIST_ID e ANILIST_SECRET/)).toBeInTheDocument()
+    expect(dialog.queryByRole('button', { name: /Entrar/ })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['queued', 'Trakt: a importação entrou na fila.'],
+    ['failed', 'Trakt: o login não foi concluído. Tente de novo.'],
+    ['duplicate', 'Trakt: essa importação já está agendada.'],
+  ])('tells how it went on the way back: %s', async (outcome, message) => {
+    server()
+    const { history } = await renderApp(`/app/sincronizacao?login=${outcome}&via=trakt`)
+
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    await waitFor(() => expect(history.location.search).not.toContain('login'))
   })
 })

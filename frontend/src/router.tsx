@@ -13,7 +13,7 @@ import { Home } from './routes/home'
 import { Library } from './routes/library'
 import { parseLibrarySearch } from './routes/library-search'
 import { Pending } from './routes/pending'
-import { PANELS, type Panel } from './components/sync/panels'
+import { LOGIN_OUTCOMES, PANELS, type LoginOutcome, type Panel } from './components/sync/panels'
 import { Sync } from './routes/sync'
 import { TitlePage } from './routes/title'
 
@@ -80,9 +80,14 @@ const routes = [
     path: '/sincronizacao',
     // Sem `batch`, a visão geral; com ele, uma importação. `service` diz qual
     // painel está aberto.
-    validateSearch: (raw: Record<string, unknown>): { batch?: number; service?: Panel } => ({
+    // `login` e `via` são a volta de um login: viram um aviso e saem do endereço.
+    validateSearch: (
+      raw: Record<string, unknown>,
+    ): { batch?: number; service?: Panel; login?: LoginOutcome; via?: Panel } => ({
       batch: Number.isInteger(raw.batch) ? (raw.batch as number) : undefined,
       service: PANELS.find((one) => one === raw.service),
+      login: LOGIN_OUTCOMES.find((one) => one === raw.login),
+      via: PANELS.find((one) => one === raw.via),
     }),
     component: Sync,
   }),

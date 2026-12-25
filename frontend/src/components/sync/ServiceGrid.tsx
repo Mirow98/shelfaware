@@ -1,12 +1,11 @@
 // Os serviços em grade (spec 0018): um cartão para cada, com o ícone, o que traz
-// e como está. Cada um abre um painel; o SIMKL, que entra por login, ainda leva à
-// tela de importação do Yamtrack.
+// e como está. Cada um abre um painel.
 import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Clapperboard, ExternalLink } from 'lucide-react'
+import { Clapperboard } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useExtension } from '../../app/extension'
-import { pending, useImports, type ImportService } from '../../app/imports'
+import { pending, useImports, type Source } from '../../app/imports'
 import { useSteam } from '../../app/steam'
 import { useConnections } from '../../app/sync'
 import { yamtrackUrl } from '../../app/yamtrack'
@@ -14,10 +13,12 @@ import { DialogPanel, DialogRoot, DialogTrigger } from '../ui/dialog'
 import { Connections } from './Connections'
 import { ImportPanel } from './ImportPanel'
 import type { Panel } from './panels'
-import { SERVICES, sourceName, type Brings } from './services'
+import { SERVICES, sourceName } from './services'
 import { SECONDARY } from './shared'
 import { SteamPanel } from './SteamPanel'
 import { UploadCard } from './UploadCard'
+
+const IMPORTS: Source[] = ['trakt', 'simkl', 'myanimelist', 'anilist', 'kitsu', 'hltb', 'imdb', 'goodreads', 'yamtrack']
 
 const ICON = 'size-10 flex-none rounded-lg object-contain'
 const ACTION = `${SECONDARY} flex items-center gap-2 self-start`
@@ -159,7 +160,7 @@ function Steam({ open }: Opening) {
 }
 
 /** O cartão de uma importação do Yamtrack: o que roda, o que falhou, o que está agendado. */
-function Imported({ id, open }: Opening & { id: ImportService }) {
+function Imported({ id, open }: Opening & { id: Source }) {
   const { t } = useTranslation()
   const show = usePanel()
   const imports = useImports().data
@@ -196,20 +197,6 @@ function Imported({ id, open }: Opening & { id: ImportService }) {
   )
 }
 
-/** O SIMKL só entra por login, que ainda é na tela do Yamtrack. */
-function Elsewhere({ name, picture, brings }: { name: string; picture: string; brings: Brings }) {
-  const { t } = useTranslation()
-
-  return (
-    <Card name={name} picture={icon(picture)} brings={t(`sync.grid.brings.${brings}`)}>
-      <a href={yamtrackUrl('/settings/import')} aria-label={t('sync.grid.importOf', { name })} className={ACTION}>
-        {t('sync.grid.import')}
-        <ExternalLink size={16} aria-hidden="true" />
-      </a>
-    </Card>
-  )
-}
-
 export function ServiceGrid({ open }: Opening) {
   const { t } = useTranslation()
 
@@ -221,13 +208,10 @@ export function ServiceGrid({ open }: Opening) {
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Netflix open={open} />
         <Steam open={open} />
-        <Imported id="trakt" open={open} />
-        <Elsewhere name="SIMKL" picture="img/simkl-logo.png" brings="filmsAnime" />
-        {(['myanimelist', 'anilist', 'kitsu', 'hltb', 'imdb', 'goodreads', 'yamtrack'] as const).map((id) => (
+        {IMPORTS.map((id) => (
           <Imported key={id} id={id} open={open} />
         ))}
       </ul>
-      <p className="text-sm text-quiet">{t('sync.grid.elsewhere')}</p>
     </section>
   )
 }

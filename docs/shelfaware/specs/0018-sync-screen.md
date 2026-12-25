@@ -1,6 +1,6 @@
 # Spec 0018: Sincronização as a grid of services
 
-- **Status:** Approved on 2026-12-25. Parts A and B in `main` and on the instance since 2026-12-25; part C not started
+- **Status:** Approved on 2026-12-25. Parts A and B in `main` and on the instance since 2026-12-25; part C built on `feat/sync-logins`, a real login still to be tried by the owner
 - **Date:** 2026-12-25
 - **Owner:** Project owner
 - **Related:** [spec 0006](0006-netflix-file.md) (Netflix file), [spec 0009](0009-extension-netflix.md) (extension), [spec 0015](0015-steam.md) (Steam)
@@ -151,6 +151,8 @@ Part B as built: MyAnimeList, AniList, Kitsu and Trakt take a user name; Trakt, 
 
 **C. Login**
 4. Trakt, SIMKL and AniList, coming back to the app - **Verify:** tests with the service faked; a real login tried by the owner.
+
+Part C as built: the app asks `imports/login/` for the page of the service (Yamtrack's start view builds it) and keeps the `state` in the session. The three callback addresses are wrapped: a login with a kept `state` returns to "Sincronização" with how it went; any other is left to Yamtrack's page as before. Where the instance has no application registered, the panel shows the callback address to register and the two settings to fill. SIMKL has Yamtrack's default application; Trakt and AniList have none. The round trip was tried in a browser with the service's page intercepted (refused); no real login was made.
 
 ## Open questions (owner)
 

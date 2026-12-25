@@ -91,7 +91,7 @@ class LoginTestCase(LibraryTestCase):
     def assert_returns(self, response, service, outcome):
         self.assertRedirects(
             response,
-            f"/app/sincronizacao?login={outcome}&from={service}",
+            f"/app/sincronizacao?login={outcome}&via={service}",
             fetch_redirect_response=False,
         )
 

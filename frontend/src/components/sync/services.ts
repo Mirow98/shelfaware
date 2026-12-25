@@ -1,7 +1,7 @@
 // Os serviços que o Yamtrack importa: o nome, o ícone que ele já serve, o que
 // trazem e o que se informa a cada um.
 import type { TFunction } from 'i18next'
-import type { ImportService } from '../../app/imports'
+import type { Source } from '../../app/imports'
 
 export type Brings = 'films' | 'filmsAnime' | 'animeManga' | 'games' | 'books' | 'everything'
 
@@ -14,12 +14,13 @@ type Service = {
   user?: boolean
   /** Importa por um arquivo, destes tipos. */
   file?: string
-  /** A conta privada entra por login, ainda na tela do Yamtrack (parte C). */
+  /** Importa entrando na conta, no site do serviço. */
   login?: boolean
 }
 
-export const SERVICES: Record<ImportService, Service> = {
+export const SERVICES: Record<Source, Service> = {
   trakt: { name: 'Trakt', icon: 'img/trakt-logo.svg', brings: 'films', user: true, file: '.zip', login: true },
+  simkl: { name: 'SIMKL', icon: 'img/simkl-logo.png', brings: 'filmsAnime', login: true },
   myanimelist: { name: 'MyAnimeList', icon: 'img/mal-logo.ico', brings: 'animeManga', user: true },
   anilist: { name: 'AniList', icon: 'img/anilist-logo.svg', brings: 'animeManga', user: true, login: true },
   kitsu: { name: 'Kitsu', icon: 'img/kitsu-logo.png', brings: 'animeManga', user: true },
@@ -33,6 +34,5 @@ export const SERVICES: Record<ImportService, Service> = {
 export function sourceName(t: TFunction, source: string): string {
   if (source === 'yamtrack') return t('sync.grid.csv')
   if (source === 'steam') return 'Steam'
-  if (source === 'simkl') return 'SIMKL'
-  return SERVICES[source as ImportService]?.name ?? source
+  return SERVICES[source as Source]?.name ?? source
 }

@@ -1,11 +1,12 @@
-// As importações do Yamtrack pedidas daqui (spec 0018): agora ou agendadas, o que
-// está agendado e o que deu cada uma.
+// As importações do Yamtrack pedidas daqui (spec 0018): agora ou agendadas, por
+// nome, arquivo ou login, o que está agendado e o que deu cada uma.
 import { useEffect, useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import type { components } from '../api/schema'
 import { useRefreshLibrary } from './changes'
+import { leaveTo } from './leave'
 import { useNotify } from './notify'
 import { HttpError, SessionExpired, unwrap } from './session'
 
@@ -13,10 +14,14 @@ type Schemas = components['schemas']
 export type Imports = Schemas['Imports']
 export type ImportResult = Schemas['ImportResult']
 export type ImportSchedule = Schemas['ImportSchedule']
-export type ImportRefusal = Schemas['ImportRefusedReasonEnum']
+export type ImportRefusal = Schemas['ImportRefusedReasonEnum'] | Schemas['LoginRefusedReasonEnum']
 export type ImportMode = Schemas['ModeEnum']
-export type Frequency = Schemas['ImportRequestFrequencyEnum']
-export type ImportService = Schemas['ServiceEnum']
+export type Frequency = Schemas['ImportFrequencyEnum']
+export type ImportService = Schemas['ImportServiceEnum']
+export type LoginService = Schemas['LoginServiceEnum']
+export type Login = Schemas['Login']
+/** Tudo o que se importa do Yamtrack: o SIMKL só por login. */
+export type Source = ImportService | LoginService
 
 const KEY = ['imports']
 const PATH = '/api/shelfaware/v1/sync/imports/'
@@ -83,6 +88,24 @@ export function useStartImport() {
       return unwrap(result)
     },
     onSuccess: () => void client.invalidateQueries({ queryKey: KEY }),
+  })
+}
+
+/** Começa um login: o navegador vai para o serviço e volta para esta tela. */
+export function useStartLogin() {
+  return useMutation({
+    mutationFn: async ({ service, mode, frequency, time }: Schemas['LoginRequest']) => {
+      const form = new FormData()
+      form.append('service', service)
+      form.append('mode', mode)
+      form.append('frequency', frequency)
+      form.append('time', time)
+      const body = form as unknown as Schemas['LoginRequest']
+      const result = await api.POST('/api/shelfaware/v1/sync/imports/login/', { body })
+      if (result.response.status === 400 && result.error) throw new ImportRefused(result.error.reason)
+      return unwrap(result)
+    },
+    onSuccess: ({ url }) => leaveTo(url),
   })
 }
 

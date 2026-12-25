@@ -1,8 +1,10 @@
 // "Sincronização": os serviços, as dúvidas e as importações feitas.
-import { Link, useSearch } from '@tanstack/react-router'
+import { useEffect, useRef } from 'react'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import { ChevronLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { formatDay } from '../app/format'
+import { useNotify } from '../app/notify'
 import { useFollowImports, useImports } from '../app/imports'
 import { serviceName, useBatch, useBatches, useFollow, working, type Batch } from '../app/sync'
 import { Notice } from '../components/states'
@@ -11,6 +13,7 @@ import { Scheduled } from '../components/sync/Scheduled'
 import { CARD, HEADING, PRIMARY } from '../components/sync/shared'
 import { Review } from '../components/sync/Review'
 import { ServiceGrid } from '../components/sync/ServiceGrid'
+import { sourceName } from '../components/sync/services'
 import { Progress, Summary } from '../components/sync/Summary'
 import { TitleList } from '../components/sync/TitleList'
 
@@ -88,8 +91,25 @@ function Current({ batch }: { batch: Batch }) {
   )
 }
 
+/** A volta de um login: diz como terminou e limpa o endereço. */
+function useLoginReturn() {
+  const { login, via } = useSearch({ strict: false })
+  const { t } = useTranslation()
+  const notify = useNotify()
+  const navigate = useNavigate()
+  const said = useRef(false)
+
+  useEffect(() => {
+    if (!login || !via || said.current) return
+    said.current = true
+    notify(t(`sync.import.returned.${login}`, { name: sourceName(t, via) }))
+    void navigate({ to: '/sincronizacao', search: {}, replace: true })
+  })
+}
+
 export function Sync() {
   const { batch: chosen, service } = useSearch({ strict: false })
+  useLoginReturn()
   const batches = useBatches()
   useFollow(batches.data)
   const imports = useImports()

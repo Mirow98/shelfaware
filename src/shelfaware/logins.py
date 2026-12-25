@@ -142,7 +142,7 @@ def finish(service):
 
         request.session[SESSION_KEY] = pending
         outcome = _outcome(request, service, asked["frequency"])
-        query = urlencode({"login": outcome, "from": service})
+        query = urlencode({"login": outcome, "via": service})
         return redirect(f"{reverse('shelfaware_app')}/sincronizacao?{query}")
 
     return view

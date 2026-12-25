@@ -31,7 +31,7 @@ function server({ card = { account: null }, refused }: Setup = {}) {
     if (method === 'GET') {
       if (sync === '/steam/') return [200, now]
       if (sync === '/review/') return [200, { titles: [], episodes: [], ignored: [] }]
-      if (sync === '/imports/') return [200, { schedules: [], results: [] }]
+      if (sync === '/imports/') return [200, { logins: [], schedules: [], results: [] }]
       return [200, { results: [] }]
     }
     sent.push([method, sync, body ? JSON.parse(body) : null])

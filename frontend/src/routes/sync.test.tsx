@@ -94,7 +94,7 @@ function server({ batches = [], titles = [], review = NOTHING, upload = [], link
       if (sync === '/batches/') return [200, { results: state.batches }]
       if (sync === '/review/') return [200, review]
       if (sync === '/links/') return [200, { results: links }]
-      if (sync === '/imports/') return [200, { schedules: [], results: [] }]
+      if (sync === '/imports/') return [200, { logins: [], schedules: [], results: [] }]
       if (sync === '/steam/') return [200, { account: null, scheduled_import: false }]
       if (sync === '/search/') return [200, { results: [candidate(url.searchParams.get('media') ?? '', 2001)] }]
       return [200, { ...state.batches[0], titles }]
@@ -202,12 +202,9 @@ describe('sync', () => {
       'Goodreads',
       'CSV do Yamtrack',
     ])
-    // Só o SIMKL ainda sai do app: os outros abrem um painel.
-    expect(grid.getAllByRole('link')).toHaveLength(1)
-    expect(grid.getByRole('link', { name: 'Importar de SIMKL na tela do Yamtrack' })).toHaveAttribute(
-      'href',
-      expect.stringContaining('/settings/import'),
-    )
+    // Nenhum cartão sai do app: cada um abre o seu painel.
+    expect(grid.queryByRole('link')).not.toBeInTheDocument()
+    expect(grid.getAllByRole('button')).toHaveLength(11)
     expect(await grid.findByText('Não conectada.')).toBeInTheDocument()
     expect(grid.getByText('Pelo arquivo do histórico ou pela extensão.')).toBeInTheDocument()
   })

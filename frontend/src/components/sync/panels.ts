@@ -3,6 +3,7 @@ export const PANELS = [
   'netflix',
   'steam',
   'trakt',
+  'simkl',
   'myanimelist',
   'anilist',
   'kitsu',
@@ -12,3 +13,7 @@ export const PANELS = [
   'yamtrack',
 ] as const
 export type Panel = (typeof PANELS)[number]
+
+/** Como terminou um login, na volta do serviço. */
+export const LOGIN_OUTCOMES = ['queued', 'scheduled', 'failed', 'duplicate'] as const
+export type LoginOutcome = (typeof LOGIN_OUTCOMES)[number]
