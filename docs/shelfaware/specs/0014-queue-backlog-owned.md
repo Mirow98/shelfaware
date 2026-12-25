@@ -1,6 +1,6 @@
 # Spec 0014: Statuses for the queue, what is owned and what is wanted
 
-- **Status:** Approved by the owner on 2026-12-25 and built on `feat/statuses`. **Changed the same day after use: see "One status for what is wanted"**
+- **Status:** Approved by the owner on 2026-12-25 and built on `feat/statuses`. In `main` and on the instance. **Changed the same day after use: see "One status for what is wanted"**
 - **Date:** 2026-12-25
 - **Owner:** Project owner
 - **Related:** [spec 0002](0002-library.md) (statuses, filters), [spec 0004](0004-home.md) (Início), [spec 0011](0011-discover.md) (Descobrir), [spec 0012](0012-usability.md) (status icons, platforms), [spec 0015](0015-steam.md) (Steam). Number 0013 is kept for the genre, year and platform filters

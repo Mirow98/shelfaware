@@ -1,6 +1,6 @@
 # Spec 0013: Genre, year and platform filters in the library
 
-- **Status:** Approved by the owner on 2026-12-25 to be built, and built the same day on `feat/filters`. Not on the instance yet
+- **Status:** Approved by the owner on 2026-12-25 to be built, and built the same day. In `main` and on the instance
 - **Date:** 2026-12-25
 - **Owner:** Project owner
 - **Related:** [spec 0002](0002-library.md) (the library and its filters), [spec 0010](0010-calendar-dashboard.md) (stored genres), [spec 0012](0012-usability.md) ("played here")
