@@ -2,12 +2,12 @@
 // com o que cada um disse de cada serviço.
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useExtension, type ExtensionState } from '../../app/extension'
+import type { ExtensionState, useExtension } from '../../app/extension'
 import { formatDay } from '../../app/format'
 import { connectedSince, serviceName, useConnections, useDisconnect, useNewCode, type Connection } from '../../app/sync'
 import { useDelayed } from '../../app/useDelayed'
 import { ConfirmDialog } from '../ui/confirm'
-import { CARD, HEADING, PRIMARY, SECONDARY } from './shared'
+import { HEADING, PRIMARY, SECONDARY } from './shared'
 
 // Sem notícias por tanto tempo, vale avisar.
 const SILENT_AFTER = 7 * 24 * 60 * 60 * 1000
@@ -113,9 +113,9 @@ function Here({ extension }: { extension: ReturnType<typeof useExtension> }) {
   )
 }
 
-export function Connections() {
+/** A extensão é ouvida pelo cartão, que está na tela mesmo com o painel fechado. */
+export function Connections({ extension }: { extension: ReturnType<typeof useExtension> }) {
   const { t, i18n } = useTranslation()
-  const extension = useExtension()
   const here = !!extension.state?.connected
   const unheard = useDelayed(!extension.state, 800)
   const code = useNewCode()
@@ -138,7 +138,7 @@ export function Connections() {
   }
 
   return (
-    <section aria-labelledby="sync-links" className={`${CARD} flex flex-col gap-3`}>
+    <section aria-labelledby="sync-links" className="flex flex-col gap-3 border-t border-board pt-4">
       <h2 id="sync-links" className={HEADING}>
         {t('sync.links.title')}
       </h2>

@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createQueryClient } from '../app/session'
+import { useExtension } from '../app/extension'
 import { Connections } from '../components/sync/Connections'
 import i18n from '../i18n'
 import { ME, mockServer, renderApp } from '../test-app'
@@ -157,6 +158,14 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+// O painel da Netflix, aberto.
+const NETFLIX = '/app/sincronizacao?service=netflix'
+
+/** A parte dos navegadores sozinha, ouvindo a extensão como o cartão faz. */
+function Alone() {
+  return <Connections extension={useExtension()} />
+}
+
 describe('sync', () => {
   it('is in the menu and says how to get the file', async () => {
     server()
@@ -165,12 +174,74 @@ describe('sync', () => {
     await userEvent.click(within(menu).getByRole('link', { name: 'Sincronização' }))
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Sincronização' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Abrir a atividade na Netflix' })).toHaveAttribute(
+    expect(screen.queryByRole('heading', { name: 'Para revisar' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Abrir Netflix' }))
+    expect(await screen.findByRole('link', { name: 'Abrir a atividade na Netflix' })).toHaveAttribute(
       'href',
       'https://www.netflix.com/viewingactivity',
     )
     expect(screen.getByText(/Cada perfil tem o seu próprio arquivo/)).toBeInTheDocument()
-    expect(screen.queryByRole('heading', { name: 'Para revisar' })).not.toBeInTheDocument()
+  })
+
+  it('shows every service in the grid, with the Yamtrack ones leading to its page', async () => {
+    server({ links: [] })
+    await renderApp('/app/sincronizacao')
+
+    const grid = within(await screen.findByRole('region', { name: 'Serviços' }))
+    expect(grid.getAllByRole('listitem').map((card) => card.getAttribute('aria-label'))).toEqual([
+      'Netflix',
+      'Steam',
+      'Trakt',
+      'SIMKL',
+      'MyAnimeList',
+      'AniList',
+      'Kitsu',
+      'HowLongToBeat',
+      'IMDb',
+      'Goodreads',
+      'CSV do Yamtrack',
+    ])
+    expect(grid.getByRole('link', { name: 'Importar de Trakt na tela do Yamtrack' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/settings/import'),
+    )
+    expect(await grid.findByText('Não conectada.')).toBeInTheDocument()
+    expect(grid.getByText('Pelo arquivo do histórico ou pela extensão.')).toBeInTheDocument()
+  })
+
+  it('says on the card that a browser needs attention', async () => {
+    server({
+      links: [
+        {
+          id: 1,
+          name: 'Firefox',
+          created_at: '2026-12-20T12:00:00-03:00',
+          last_used_at: '2026-12-24T12:00:00-03:00',
+          services: [
+            { service: 'netflix', profile: '', state: 'needs_login', checked_at: '2026-12-24T12:00:00-03:00', last_viewing_at: null },
+          ],
+        },
+      ],
+    })
+    await renderApp('/app/sincronizacao')
+
+    const card = within(await screen.findByRole('listitem', { name: 'Netflix' }))
+    expect(await card.findByText('Precisa da sua atenção.')).toBeInTheDocument()
+  })
+
+  it('keeps the open panel in the address, and closing returns to the card', async () => {
+    server()
+    const { history } = await renderApp('/app/sincronizacao')
+
+    const open = await screen.findByRole('button', { name: 'Abrir Netflix' })
+    await userEvent.click(open)
+    const panel = await screen.findByRole('dialog', { name: 'Netflix' })
+    expect(history.location.search).toContain('service=netflix')
+    await userEvent.click(within(panel).getByRole('button', { name: 'Fechar' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(history.location.search).not.toContain('service')
+    expect(screen.getByRole('button', { name: 'Abrir Netflix' })).toHaveFocus()
   })
 
   it('asks how the dates are written, then shows the preview', async () => {
@@ -183,7 +254,7 @@ describe('sync', () => {
       ],
       titles: [row()],
     })
-    await renderApp('/app/sincronizacao')
+    await renderApp(NETFLIX)
 
     await userEvent.upload(await screen.findByLabelText(/Escolher arquivo/), file())
     await userEvent.click(await screen.findByRole('radio', { name: /Dia antes do mês/ }))
@@ -200,7 +271,7 @@ describe('sync', () => {
   it('says what is wrong with a file', async () => {
     recordForms()
     server({ upload: [[400, { detail: 'zip' }]] })
-    await renderApp('/app/sincronizacao')
+    await renderApp(NETFLIX)
 
     await userEvent.upload(await screen.findByLabelText(/Escolher arquivo/), file())
 
@@ -342,7 +413,7 @@ const link = (more: object = {}) => ({
 describe('connected browsers', () => {
   it('say how to install the extension when none answers, with no error', async () => {
     server()
-    await renderApp('/app/sincronizacao')
+    await renderApp(NETFLIX)
 
     expect(await screen.findByRole('button', { name: 'Conectar extensão' })).toBeInTheDocument()
     expect(await screen.findByText(/extension\/README\.md/, {}, { timeout: 3000 })).toBeInTheDocument()
@@ -357,7 +428,7 @@ describe('connected browsers', () => {
         link({ id: 2, name: '', last_used_at: '2026-01-05T12:00:00-03:00', services: [] }),
       ],
     })
-    await renderApp('/app/sincronizacao')
+    await renderApp(NETFLIX)
 
     expect(await screen.findByText('Firefox de casa')).toBeInTheDocument()
     expect(screen.getByText(/Netflix: precisa entrar de novo · visto até 4 de jan/)).toBeInTheDocument()
@@ -367,7 +438,7 @@ describe('connected browsers', () => {
 
   it('are disconnected only when confirmed', async () => {
     const { sent } = server({ links: [link()] })
-    await renderApp('/app/sincronizacao')
+    await renderApp(NETFLIX)
 
     await userEvent.click(await screen.findByRole('button', { name: 'Desconectar: Firefox de casa' }))
     const dialog = await screen.findByRole('dialog', { name: 'Desconectar este navegador?' })
@@ -387,7 +458,7 @@ describe('connected browsers', () => {
     await i18n.changeLanguage('pt-BR')
     render(
       <QueryClientProvider client={createQueryClient()}>
-        <Connections />
+        <Alone />
       </QueryClientProvider>,
     )
 
@@ -432,7 +503,7 @@ describe('the extension of this browser', () => {
   it('syncs from the screen, shows the progress and then what arrived', async () => {
     const extension = fakeExtension({ connected: true, services: [netflix] })
     const { calls } = server()
-    await renderApp('/app/sincronizacao')
+    await renderApp(NETFLIX)
 
     await userEvent.click(await sync())
     expect(extension.asked.map((one) => one.type)).toEqual(['hello', 'sync'])
@@ -454,7 +525,7 @@ describe('the extension of this browser', () => {
   it('ignores who is not the bridge of this page', async () => {
     const extension = fakeExtension(null)
     server()
-    await renderApp('/app/sincronizacao')
+    await renderApp(NETFLIX)
     await screen.findByRole('button', { name: 'Conectar extensão' })
     const state = { type: 'state', connected: true, running: false, version: '0.1.0', services: [] }
 
@@ -475,7 +546,7 @@ describe('the extension of this browser', () => {
     await i18n.changeLanguage('pt-BR')
     render(
       <QueryClientProvider client={createQueryClient()}>
-        <Connections />
+        <Alone />
       </QueryClientProvider>,
     )
 
@@ -489,7 +560,7 @@ describe('the extension of this browser', () => {
   it('asks to reload when the bridge stops answering', async () => {
     fakeExtension({ connected: true, services: [netflix] })
     server()
-    await renderApp('/app/sincronizacao')
+    await renderApp(NETFLIX)
 
     await userEvent.click(await sync())
 
@@ -499,7 +570,7 @@ describe('the extension of this browser', () => {
   it('asks for a new login of the service that needs it', async () => {
     const extension = fakeExtension({ connected: true, services: [netflix] })
     server()
-    await renderApp('/app/sincronizacao')
+    await renderApp(NETFLIX)
     await sync()
 
     await extension.tell({ ...extension.said, services: [{ ...netflix, state: 'needs_login' }] })
@@ -517,7 +588,7 @@ describe('a service of the extension', () => {
   it('is turned on in the extension, with nothing to sync before', async () => {
     fakeExtension({ connected: true, services: [off] })
     server()
-    await renderApp('/app/sincronizacao')
+    await renderApp(NETFLIX)
 
     expect(await screen.findByText('Para ligar a Netflix, clique no ícone da extensão.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Sincronizar agora' })).not.toBeInTheDocument()
@@ -531,7 +602,7 @@ describe('a service of the extension', () => {
   ])('says what happened: %s', async (state, words) => {
     fakeExtension({ connected: true, services: [{ ...on, state }] })
     server()
-    await renderApp('/app/sincronizacao')
+    await renderApp(NETFLIX)
 
     expect(await screen.findByText(words)).toBeInTheDocument()
   })

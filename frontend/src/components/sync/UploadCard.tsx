@@ -7,7 +7,7 @@ import { useNotify } from '../../app/notify'
 import { HttpError, SessionExpired } from '../../app/session'
 import { useUpload, type DateOrder, type Upload } from '../../app/sync'
 import { formatDay } from '../../app/format'
-import { CARD, HEADING, PRIMARY } from './shared'
+import { HEADING, PRIMARY } from './shared'
 
 // O mesmo limite do servidor: não vale mandar o que ele vai recusar.
 const MAX_BYTES = 10 * 1024 * 1024
@@ -59,7 +59,7 @@ export function UploadCard() {
       : null
 
   return (
-    <section aria-labelledby="sync-upload" className={`${CARD} flex flex-col gap-3`}>
+    <section aria-labelledby="sync-upload" className="flex flex-col gap-3">
       <h2 id="sync-upload" className={HEADING}>
         {t('sync.upload.title')}
       </h2>

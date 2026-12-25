@@ -841,6 +841,31 @@ const en: typeof ptBR = {
     error: 'Could not load the numbers.',
   },
   sync: {
+    grid: {
+      title: 'Services',
+      open: 'Open',
+      openOf: 'Open {{name}}',
+      import: 'Import',
+      importOf: "Import from {{name}} on Yamtrack's page",
+      elsewhere: "The buttons with ↗ open Yamtrack's import page for now.",
+      csv: 'Yamtrack CSV',
+      brings: {
+        films: 'Films and series',
+        filmsAnime: 'Films, series and anime',
+        animeManga: 'Anime and manga',
+        games: 'Games',
+        books: 'Books',
+        everything: 'Everything',
+      },
+      attention: 'Needs your attention.',
+      notConnected: 'Not connected.',
+      netflixIdle: 'From the history file or the extension.',
+      browsers_one: '{{count}} connected browser.',
+      browsers_many: '{{count}} connected browsers.',
+      browsers_other: '{{count}} connected browsers.',
+      netflixAbout: 'What you watched, from the history file or the extension.',
+      steamAbout: 'Your games, with the hours and the last day played.',
+    },
     steam: {
       intro:
         'Bring the games of your Steam, with the hours and the last day played. Each person connects their own account, with their own key.',

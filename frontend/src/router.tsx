@@ -13,6 +13,7 @@ import { Home } from './routes/home'
 import { Library } from './routes/library'
 import { parseLibrarySearch } from './routes/library-search'
 import { Pending } from './routes/pending'
+import { PANELS, type Panel } from './components/sync/panels'
 import { Sync } from './routes/sync'
 import { TitlePage } from './routes/title'
 
@@ -77,9 +78,11 @@ const routes = [
   createRoute({
     getParentRoute: () => rootRoute,
     path: '/sincronizacao',
-    // Sem `batch`, a visão geral; com ele, uma importação.
-    validateSearch: (raw: Record<string, unknown>): { batch?: number } => ({
+    // Sem `batch`, a visão geral; com ele, uma importação. `service` diz qual
+    // painel está aberto.
+    validateSearch: (raw: Record<string, unknown>): { batch?: number; service?: Panel } => ({
       batch: Number.isInteger(raw.batch) ? (raw.batch as number) : undefined,
+      service: PANELS.find((one) => one === raw.service),
     }),
     component: Sync,
   }),

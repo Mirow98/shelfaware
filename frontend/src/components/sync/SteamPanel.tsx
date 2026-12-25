@@ -1,5 +1,5 @@
-// A Steam em "Sincronização": conectar com a própria chave, ver como está,
-// atualizar e desconectar.
+// O painel da Steam: conectar com a própria chave, ver como está, atualizar e
+// desconectar.
 import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import {
@@ -12,7 +12,7 @@ import {
 } from '../../app/steam'
 import { yamtrackUrl } from '../../app/yamtrack'
 import { ConfirmDialog } from '../ui/confirm'
-import { CARD, HEADING, PRIMARY, SECONDARY } from './shared'
+import { PRIMARY, SECONDARY } from './shared'
 
 const KEY_PAGE = 'https://steamcommunity.com/dev/apikey'
 const ACCOUNT_PAGE = 'https://store.steampowered.com/account/'
@@ -176,17 +176,14 @@ function Connected({ account }: { account: SteamAccount }) {
   )
 }
 
-export function SteamCard() {
+export function SteamPanel() {
   const { t } = useTranslation()
   const steam = useSteam()
   if (!steam.data) return null
   const { account, scheduled_import } = steam.data
 
   return (
-    <section aria-labelledby="sync-steam" className={`${CARD} flex flex-col gap-3`}>
-      <h2 id="sync-steam" className={HEADING}>
-        Steam
-      </h2>
+    <div className="flex flex-col gap-3">
       {account && scheduled_import && (
         <p role="alert" className="text-sm font-semibold">
           {t('sync.steam.scheduled')}{' '}
@@ -205,6 +202,6 @@ export function SteamCard() {
           <p className="text-sm text-quiet">{t('sync.steam.limited')}</p>
         </>
       )}
-    </section>
+    </div>
   )
 }

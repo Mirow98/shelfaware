@@ -1,4 +1,4 @@
-// "Sincronização": o envio do histórico, as dúvidas e as importações feitas.
+// "Sincronização": os serviços, as dúvidas e as importações feitas.
 import { useState } from 'react'
 import { Link, useSearch } from '@tanstack/react-router'
 import { ChevronLeft } from 'lucide-react'
@@ -6,16 +6,16 @@ import { useTranslation } from 'react-i18next'
 import { formatDay } from '../app/format'
 import { serviceName, useBatch, useBatches, useErase, useFollow, working, type Batch } from '../app/sync'
 import { Notice } from '../components/states'
-import { Connections } from '../components/sync/Connections'
 import { CARD, HEADING, PRIMARY, SECONDARY } from '../components/sync/shared'
 import { Review } from '../components/sync/Review'
-import { SteamCard } from '../components/sync/SteamCard'
+import { ServiceGrid } from '../components/sync/ServiceGrid'
 import { Progress, Summary } from '../components/sync/Summary'
 import { TitleList } from '../components/sync/TitleList'
-import { UploadCard } from '../components/sync/UploadCard'
 import { ConfirmDialog } from '../components/ui/confirm'
 
 const PAGE = 'mx-auto flex w-full max-w-3xl flex-col gap-4 px-3 py-4 md:px-7'
+// A grade dos serviços pede mais largura que uma importação.
+const OVERVIEW = 'mx-auto flex w-full max-w-5xl flex-col gap-4 px-3 py-4 md:px-7'
 
 /** "Importação de 5 jan", e de onde, quando é o teste da extensão. */
 function useImportName() {
@@ -138,7 +138,7 @@ function History({ batches }: { batches: Batch[] }) {
 }
 
 export function Sync() {
-  const { batch: chosen } = useSearch({ strict: false })
+  const { batch: chosen, service } = useSearch({ strict: false })
   const batches = useBatches()
   useFollow(batches.data)
 
@@ -146,11 +146,9 @@ export function Sync() {
 
   const current = batches.data?.find((batch) => working(batch) || batch.stage === 'preview')
   return (
-    <div className={PAGE}>
+    <div className={OVERVIEW}>
       {current && <Current batch={current} />}
-      <UploadCard />
-      <Connections />
-      <SteamCard />
+      <ServiceGrid open={service} />
       <Review />
       {batches.isError && <Failed retry={() => void batches.refetch()} />}
       {!!batches.data?.length && <History batches={batches.data} />}

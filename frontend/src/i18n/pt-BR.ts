@@ -838,6 +838,31 @@ export default {
     error: 'Não foi possível carregar os números.',
   },
   sync: {
+    grid: {
+      title: 'Serviços',
+      open: 'Abrir',
+      openOf: 'Abrir {{name}}',
+      import: 'Importar',
+      importOf: 'Importar de {{name}} na tela do Yamtrack',
+      elsewhere: 'Os botões com ↗ abrem, por enquanto, a tela de importação do Yamtrack.',
+      csv: 'CSV do Yamtrack',
+      brings: {
+        films: 'Filmes e séries',
+        filmsAnime: 'Filmes, séries e animes',
+        animeManga: 'Animes e mangás',
+        games: 'Jogos',
+        books: 'Livros',
+        everything: 'Tudo',
+      },
+      attention: 'Precisa da sua atenção.',
+      notConnected: 'Não conectada.',
+      netflixIdle: 'Pelo arquivo do histórico ou pela extensão.',
+      browsers_one: '{{count}} navegador conectado.',
+      browsers_many: '{{count}} navegadores conectados.',
+      browsers_other: '{{count}} navegadores conectados.',
+      netflixAbout: 'O que você assistiu, pelo arquivo do histórico ou pela extensão.',
+      steamAbout: 'Os seus jogos, com as horas e o último dia jogado.',
+    },
     steam: {
       intro:
         'Traga os jogos da sua Steam, com as horas e o último dia jogado. Cada pessoa conecta a própria conta, com a própria chave.',

@@ -49,9 +49,11 @@ function server({ card = { account: null }, refused }: Setup = {}) {
 }
 
 async function steamCard() {
-  await renderApp('/app/sincronizacao')
-  const heading = await screen.findByRole('heading', { name: 'Steam' })
-  return within(heading.closest('section') as HTMLElement)
+  await renderApp('/app/sincronizacao?service=steam')
+  const panel = within(await screen.findByRole('dialog', { name: 'Steam' }))
+  // O painel abre antes de a Steam do servidor responder.
+  await waitFor(() => expect(panel.queryByLabelText('Chave da Steam Web API') ?? panel.queryByText(/Conectada como/)).not.toBeNull())
+  return panel
 }
 
 async function fill(card: ReturnType<typeof within>) {
@@ -138,7 +140,7 @@ describe('the Steam card', () => {
 
     await userEvent.click(card.getByRole('button', { name: 'Atualizar agora' }))
     await userEvent.click(card.getByRole('button', { name: 'Desconectar' }))
-    const dialog = within(await screen.findByRole('dialog'))
+    const dialog = within(await screen.findByRole('dialog', { name: 'Desconectar a Steam?' }))
     expect(dialog.getByText(/Os jogos, os status e as horas continuam/)).toBeInTheDocument()
     await userEvent.click(dialog.getByRole('button', { name: 'Desconectar' }))
 
