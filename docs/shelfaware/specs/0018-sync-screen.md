@@ -1,6 +1,6 @@
 # Spec 0018: Sincronização as a grid of services
 
-- **Status:** Approved on 2026-12-25. Part A in `main` and on the instance since 2026-12-25; part B built on `feat/sync-imports`; part C not started
+- **Status:** Approved on 2026-12-25. Parts A and B in `main` and on the instance since 2026-12-25; part C not started
 - **Date:** 2026-12-25
 - **Owner:** Project owner
 - **Related:** [spec 0006](0006-netflix-file.md) (Netflix file), [spec 0009](0009-extension-netflix.md) (extension), [spec 0015](0015-steam.md) (Steam)
