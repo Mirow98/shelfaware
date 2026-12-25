@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent, type Ref } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { QuickAction } from '../../app/record'
+import { NumberInput } from '../ui/NumberInput'
 import { asksAmount, QUICK_ICONS } from './quick'
 
 const MAIN = 'flex h-11 flex-none items-center justify-center gap-2 rounded-lg bg-ink px-4 text-sm font-semibold text-sidebar aria-disabled:opacity-60'
-const FIELD = 'h-11 w-24 rounded-lg bg-bg px-3 ring-1 ring-white/20'
 
 type Props = {
   kind: QuickAction
@@ -43,39 +43,15 @@ export function QuickSection({ kind, busy, focus, onRecord }: Props) {
   }
 
   return (
-    <form onSubmit={submit} aria-label={label} className="flex flex-none flex-wrap items-end gap-2">
+    <form onSubmit={submit} aria-label={label} className="flex flex-none flex-col gap-3">
       {kind === 'hours' && (
-        <>
-          <NumberField ref={first} label={t('quick.hours')} value={hours} onChange={setHours} />
-          <NumberField label={t('quick.minutes')} value={minutes} onChange={setMinutes} max={59} />
-        </>
+        <div className="flex gap-2">
+          <NumberInput ref={first} label={t('quick.hours')} value={hours} onChange={setHours} />
+          <NumberInput label={t('quick.minutes')} value={minutes} onChange={setMinutes} max={59} jump={5} />
+        </div>
       )}
-      {kind === 'pages' && <NumberField ref={first} label={t('quick.pages')} value={pages} onChange={setPages} />}
+      {kind === 'pages' && <NumberInput ref={first} label={t('quick.pages')} value={pages} onChange={setPages} />}
       {button}
     </form>
-  )
-}
-
-type NumberProps = {
-  ref?: Ref<HTMLInputElement>
-  label: string
-  value: string
-  onChange: (value: string) => void
-  max?: number
-}
-
-function NumberField({ label, onChange, ...input }: NumberProps) {
-  return (
-    <label className="flex flex-col gap-1 text-sm text-quiet">
-      {label}
-      <input
-        {...input}
-        type="number"
-        inputMode="numeric"
-        min={0}
-        onChange={(event) => onChange(event.target.value)}
-        className={`${FIELD} text-ink`}
-      />
-    </label>
   )
 }

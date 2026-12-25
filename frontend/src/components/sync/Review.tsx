@@ -10,7 +10,7 @@ import {
   type SyncTitle,
   type TitleViewings,
 } from '../../app/sync'
-import { FIELD } from '../title/fields'
+import { NumberInput } from '../ui/NumberInput'
 import { ChooseTitle } from './ChooseTitle'
 import { Found, Thumb } from './parts'
 import { CARD, HEADING, matchOf, named, PRIMARY, SECONDARY } from './shared'
@@ -130,28 +130,15 @@ function EpisodeRow({ title, viewing }: { title: TitleViewings; viewing: Viewing
         }}
         className="flex flex-wrap items-end gap-2"
       >
-        <label className="flex flex-col gap-1 text-xs text-quiet">
-          {t('sync.review.season')}
-          <input
-            type="number"
-            min={0}
-            value={season}
-            onChange={(event) => setSeason(event.target.value)}
-            aria-label={t('sync.review.seasonOf', { title: name })}
-            className={`${FIELD} !w-20`}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-quiet">
-          {t('sync.review.episode')}
-          <input
-            type="number"
-            min={1}
-            value={episode}
-            onChange={(event) => setEpisode(event.target.value)}
-            aria-label={t('sync.review.episodeOf', { title: name })}
-            className={`${FIELD} !w-20`}
-          />
-        </label>
+        <NumberInput label={t('sync.review.season')} name={t('sync.review.seasonOf', { title: name })} value={season} onChange={setSeason} className="w-32" />
+        <NumberInput
+          label={t('sync.review.episode')}
+          name={t('sync.review.episodeOf', { title: name })}
+          value={episode}
+          onChange={setEpisode}
+          min={1}
+          className="w-32"
+        />
         <button type="submit" disabled={!ready} className={`${PRIMARY} disabled:opacity-60`}>
           {t('sync.review.save')}
         </button>

@@ -10,6 +10,7 @@ import type { TitleData, Viewing } from '../../app/titleData'
 import type { Title } from '../title'
 import { ConfirmDialog } from '../ui/confirm'
 import { DialogPanel, DialogRoot, DialogTrigger } from '../ui/dialog'
+import { NumberInput } from '../ui/NumberInput'
 import { DateInput } from './DateInput'
 import { dateValue, FIELD, SAVE } from './fields'
 
@@ -174,7 +175,7 @@ function Form({ title, viewing, time, onDirty, onSaved }: FormProps) {
       {media === 'game' && (
         <div className="flex gap-2">
           <NumberInput label={t('quick.hours')} value={values.hours} onChange={(value) => set('hours', value)} />
-          <NumberInput label={t('quick.minutes')} value={values.minutes} onChange={(value) => set('minutes', value)} />
+          <NumberInput label={t('quick.minutes')} value={values.minutes} onChange={(value) => set('minutes', value)} max={59} jump={5} />
         </div>
       )}
       <label className="flex flex-col gap-1 text-sm text-quiet">
@@ -195,14 +196,5 @@ function Form({ title, viewing, time, onDirty, onSaved }: FormProps) {
         {edit.isPending ? t('card.saving') : t('edit.save')}
       </button>
     </form>
-  )
-}
-
-function NumberInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  return (
-    <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm text-quiet">
-      {label}
-      <input type="number" min={0} value={value} onChange={(event) => onChange(event.target.value)} className={FIELD} />
-    </label>
   )
 }
