@@ -207,7 +207,7 @@ Como as peças se encaixam:
 
 ## Sincronização dos streamings
 
-Specs [0005](specs/0005-streaming-intake.md), [0006](specs/0006-netflix-file.md), [0007](specs/0007-sync-api.md), [0008](specs/0008-extension-base.md) e [0009](specs/0009-extension-netflix.md). Toda fonte (o arquivo e a extensão) entrega a mesma lista a `streaming/intake.py`; dali em diante nada depende da fonte.
+Specs [0005](specs/0005-streaming-intake.md), [0006](specs/0006-netflix-file.md), [0007](specs/0007-sync-api.md), [0008](specs/0008-extension-base.md), [0009](specs/0009-extension-netflix.md) e [0022](specs/0022-extension-crunchyroll.md) (Crunchyroll). Toda fonte (o arquivo e a extensão) entrega a mesma lista a `streaming/intake.py`; dali em diante nada depende da fonte.
 
 | Arquivo em `shelfaware/streaming/` | O que faz |
 | --- | --- |
@@ -215,7 +215,7 @@ Specs [0005](specs/0005-streaming-intake.md), [0006](specs/0006-netflix-file.md)
 | `intake.py` | Recebe os registros, descarta os repetidos, guarda como chegaram |
 | `matching.py`, `tmdb_data.py`, `names.py` | Que título e que episódio é. Na dúvida, pergunta |
 | `processing.py` | O trabalho em segundo plano: reconhecer, comparar com a biblioteca, gravar |
-| `decisions.py` | O que a pessoa responde: confirmar, escolher, ignorar, desfazer |
+| `decisions.py` | O que a pessoa responde: confirmar, escolher, ignorar, desfazer, trazer de novo uma importação desfeita |
 | `summary.py` | O que a tela mostra. Só lê |
 | `link.py` | Os navegadores ligados pela extensão: código, chave, partes de uma sincronização e estado de cada serviço |
 
@@ -227,7 +227,9 @@ A gravação continua em `actions.py` e `episodes.py`. Os endpoints estão em `a
 
 **Um serviço de streaming** é uma pasta em `extension/src/services/` que cumpre o contrato de `types.ts`: quem está logado, o histórico do mais novo para o mais antigo e o endereço do login. Ligar, perfil, agenda, recusas, janela de login e cancelamento são de `background.ts` e valem para todos. O Firefox desliga o segundo plano parado há 30 s, mesmo com um pedido à rede em andamento: por isso a sincronização chama a API do navegador de tempos em tempos.
 
-Os testes usam um catálogo inventado no lugar do TMDB (`tests/streaming_base.py`). Arquivo real da Netflix, inteiro ou em parte, nunca vai para o repositório.
+A Netflix (`netflix/`) e o Crunchyroll (`crunchyroll/`) dividem a fila de pedidos (`requests.ts`: um por vez, com 1 s entre eles). O Crunchyroll pede um passe temporário antes de ler: ele fica só na memória, vai só para o Crunchyroll e nunca para o Shelfaware.
+
+Os testes usam um catálogo inventado no lugar do TMDB (`tests/streaming_base.py`). Arquivo real da Netflix ou histórico real de qualquer serviço, inteiro ou em parte, nunca vai para o repositório.
 
 ## Cores das lombadas
 
