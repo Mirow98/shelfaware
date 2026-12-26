@@ -1,4 +1,4 @@
-Parts of the reading of Netflix are adapted from Universal Trakt Scrobbler
+Parts of the reading of Netflix and Crunchyroll are adapted from Universal Trakt Scrobbler
 <https://github.com/trakt-tools/universal-trakt-scrobbler>, under the MIT license:
 
 Copyright (c) 2020 trakt-tools

@@ -177,6 +177,33 @@ describe('the window of the icon', () => {
     })
     const click = (name: string) => document.querySelector<HTMLButtonElement>(`[data-act="${name}"]`)!.click()
 
+    it('says the conditions of each service, and only of the one asked', async () => {
+      const other = { ...service, id: 'crunchyroll', name: 'Crunchyroll', origin: 'https://www.crunchyroll.com/*' }
+      status = connected({}, { services: [service, other] })
+      await open()
+
+      document.querySelectorAll<HTMLButtonElement>('[data-act="turn-on"]')[1]!.click()
+
+      expect($('services').textContent).toContain('um aparelho chamado “Shelfaware”')
+      expect($('services').textContent).toContain('passe de alguns minutos')
+      expect(firefox.calls.request).not.toHaveBeenCalled()
+
+      click('agree')
+
+      expect(firefox.calls.request).toHaveBeenCalledWith({ origins: ['https://www.crunchyroll.com/*'] })
+    })
+
+    it.each([
+      ['netflix', 'envie o arquivo pelo Shelfaware'],
+      ['crunchyroll', 'a extensão precisa ser atualizada'],
+    ])('says what to do when %s changes', async (id, what) => {
+      status = connected({ id, on: true, profile: 'Perfil Um', state: 'changed' })
+
+      await open()
+
+      expect($('services').textContent).toContain(what)
+    })
+
     it('says the conditions before asking Firefox for anything', async () => {
       status = connected()
       await open()

@@ -1,5 +1,6 @@
 // Quem está logado, lido da página de atividade da própria Netflix.
 // Adaptado de Universal Trakt Scrobbler (MIT), ver NOTICE.md.
+import { digest } from '../digest'
 import { Changed, NeedsLogin, type Session } from '../types'
 
 export const signedOut = (url: string) => /^\/([a-z]{2}(-[a-z]{2})?\/)?login/i.test(new URL(url).pathname)
@@ -17,10 +18,7 @@ const field = (block: string, name: string) => {
   return found ? decode(found[1]!) : ''
 }
 
-export async function digest(text: string) {
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
-  return Array.from(new Uint8Array(bytes), (one) => one.toString(16).padStart(2, '0')).join('')
-}
+export { digest }
 
 export async function readSession(page: { url: string; text: string }): Promise<Session> {
   if (signedOut(page.url)) throw new NeedsLogin()

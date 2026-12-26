@@ -44,8 +44,8 @@ export async function syncService(api: Server, service: Service, options: Option
       () => api.sendPart({ format: 1, sync_id, service: service.id, profile, language, last, viewings }),
       wait,
     )
-    // Um Shelfaware anterior a esta versão recusa todo episódio numerado.
-    const numbered = viewings.flatMap((one, at) => (one.season_size ? [at] : []))
+    // Um Shelfaware anterior recusa todo registro com um campo que não conhece.
+    const numbered = viewings.flatMap((one, at) => (one.season_size || one.air_date ? [at] : []))
     if (numbered.length && numbered.every((at) => answer.refused.includes(at))) {
       throw new Rejected(422, 'unsupported_format')
     }

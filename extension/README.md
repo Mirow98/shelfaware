@@ -1,10 +1,11 @@
 # Extensão do Shelfaware para o Firefox
 
-Traz para o Shelfaware o que você assiste nos serviços de streaming. Por enquanto, a
-Netflix ([spec 0009](../docs/shelfaware/specs/0009-extension-netflix.md)).
+Traz para o Shelfaware o que você assiste na Netflix
+([spec 0009](../docs/shelfaware/specs/0009-extension-netflix.md)) e no Crunchyroll
+([spec 0022](../docs/shelfaware/specs/0022-extension-crunchyroll.md)).
 
-Ela pede permissão só para o endereço da sua instância e, se você ligar a Netflix, para
-`www.netflix.com`. Guarda uma chave própria (nunca a sua senha), não lê os seus cookies e
+Ela pede permissão só para o endereço da sua instância e, para cada serviço que você ligar,
+para o endereço dele (`www.netflix.com`, `www.crunchyroll.com`). Guarda uma chave própria (nunca a sua senha), não lê os seus cookies e
 não manda nada a ninguém além da instância
 ([spec 0008](../docs/shelfaware/specs/0008-extension-base.md)).
 
@@ -49,6 +50,23 @@ para quem preferir não ligar.
 
 Uma sessão aberta só dentro de um contêiner do Firefox não é vista.
 
+## Ligar o Crunchyroll
+
+Os [termos do Crunchyroll](https://www.crunchyroll.com/tos/) não permitem acesso
+automatizado: a conta pode ser suspensa. Ligar é uma escolha de cada pessoa.
+
+Para ler o histórico a extensão pede ao Crunchyroll um passe de poucos minutos, como a
+página deles faz. O passe fica só na memória e não vai para o Shelfaware. A conta passa a
+mostrar um aparelho chamado “Shelfaware”, talvez com um e-mail de aviso.
+
+Os passos e os estados são os da Netflix: ligar, entrar se preciso, confirmar o perfil e
+conferir a primeira importação. Os animes entram pelo catálogo do Shelfaware; o que ficar em
+dúvida espera a sua resposta. Não há arquivo de histórico do Crunchyroll: uma importação
+desfeita volta por **Trazer de novo**, na tela dela.
+
+**Atualize o Shelfaware antes da extensão.** Um Shelfaware anterior recusa o que a
+extensão 0.3.0 manda do Crunchyroll.
+
 ## Instalar de vez: assinar
 
 O Firefox comum só instala extensão assinada pela Mozilla. A assinatura é gratuita, sem
@@ -71,8 +89,8 @@ O roteiro para em cada passo e diz o que fazer:
 Para uma versão nova, aumente `version` em [package.json](package.json) (a Mozilla recusa
 assinar o mesmo número duas vezes) e rode o roteiro outra vez: a conexão continua.
 
-Conectar de novo no mesmo endereço, sem desconectar antes, mantém a Netflix ligada. Em
-outro endereço ela é desligada: ligue e confirme o perfil de novo, porque o histórico
+Conectar de novo no mesmo endereço, sem desconectar antes, mantém os serviços ligados. Em
+outro endereço eles são desligados: ligue e confirme o perfil de novo, porque o histórico
 passa a ir para lá. Desconectar apaga tudo da extensão.
 
 ## Testar sem assinar
@@ -98,7 +116,7 @@ npm run gen:api   # tipos da API, a partir de ../frontend/openapi.yaml
 | `entrypoints/` | O que o Firefox carrega: segundo plano, ponte na página, janela do ícone |
 | `src/background.ts` | Conectar, sincronizar, agenda e quem pode falar com a extensão |
 | `src/bridge.ts`, `src/protocol.ts` | A conversa com a página (o outro lado: `frontend/src/app/extension.ts`) |
-| `src/services/` | Uma pasta por serviço, com o mesmo contrato (`types.ts`); hoje `netflix/` |
+| `src/services/` | Uma pasta por serviço, com o mesmo contrato (`types.ts`); `netflix/` e `crunchyroll/` |
 
-Os testes da Netflix usam respostas inventadas no formato das de verdade. Histórico real,
+Os testes dos serviços usam respostas inventadas no formato das de verdade. Histórico real,
 página salva ou título assistido não entram no repositório.

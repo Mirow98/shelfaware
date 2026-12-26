@@ -101,7 +101,8 @@ export function startPopup(page: Document) {
 
     if (one.on) {
       item.append(one.name)
-      const state = one.state === 'ok' && !one.lastSyncAt ? t.never : t.state[one.state]
+      const own = one.state === 'changed' ? t.own[one.id]?.changed : undefined
+      const state = one.state === 'ok' && !one.lastSyncAt ? t.never : (own ?? t.state[one.state])
       const when = one.lastSyncAt ? t.last.replace('{date}', day(one.lastSyncAt)) : ''
       say([state, when].filter(Boolean).join(' · '))
       say(one.state === 'other_profile' ? t.switchTo : t.profile)
@@ -117,7 +118,7 @@ export function startPopup(page: Document) {
       button('turn-off', t.no, send('turn-off'))
     } else if (one.turning) {
       item.append(one.name)
-      say(one.checking ? t.checking : t.state[one.state])
+      say(one.checking ? t.checking : ((one.state === 'changed' && t.own[one.id]?.changed) || t.state[one.state]))
       if (!one.checking) {
         if (one.state === 'needs_login') {
           say(t.containers)
@@ -127,7 +128,7 @@ export function startPopup(page: Document) {
       }
       button('turn-off', t.cancel, send('turn-off'))
     } else if (asking === one.id) {
-      say(t.conditions)
+      say(t.own[one.id]?.conditions ?? t.conditions)
       button('agree', t.agree, enable, true)
       button('back', t.cancel, redraw(''))
     } else {

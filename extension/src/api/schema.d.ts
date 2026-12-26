@@ -4,6 +4,24 @@
  */
 
 export interface paths {
+    "/api/shelfaware/v1/anime-viewings/{viewing_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Delete it. */
+        delete: operations["anime_viewings_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Correct when it was watched. */
+        patch: operations["anime_viewings_partial_update"];
+        trace?: never;
+    };
     "/api/shelfaware/v1/calendar/": {
         parameters: {
             query?: never;
@@ -299,6 +317,76 @@ export interface paths {
         patch: operations["items_partial_update"];
         trace?: never;
     };
+    "/api/shelfaware/v1/items/{item_id}/episodes/{number}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record one viewing. */
+        post: operations["items_episodes_create"];
+        /** @description Remove the latest viewing. */
+        delete: operations["items_episodes_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/items/{item_id}/episodes/watch-released/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record the ones not watched yet. */
+        post: operations["items_episodes_watch_released_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/items/{item_id}/group/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Join it, with all that goes with it, to another; or separate it. */
+        put: operations["items_group_update"];
+        post?: never;
+        /** @description Give it back to where MyAnimeList puts it. */
+        delete: operations["items_group_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/items/{item_id}/group/undo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Put the corrections back as they were. */
+        post: operations["items_group_undo_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/items/{item_id}/lists/": {
         parameters: {
             query?: never;
@@ -403,6 +491,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/items/{item_id}/specials/{special}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record one viewing. */
+        post: operations["items_specials_create"];
+        /** @description Remove the latest viewing. */
+        delete: operations["items_specials_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/items/{item_id}/viewings/": {
         parameters: {
             query?: never;
@@ -438,6 +544,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/library/facets/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return what the user's titles can be filtered by. */
+        get: operations["library_facets_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/me/": {
         parameters: {
             query?: never;
@@ -449,6 +572,41 @@ export interface paths {
         get: operations["me_retrieve"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/queue/tidy/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return how many imported games never played are in the queue. */
+        get: operations["queue_tidy_retrieve"];
+        put?: never;
+        /** @description Move them all to owned. */
+        post: operations["queue_tidy_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/queue/tidy/undo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Put back in the queue what was moved and not changed since. */
+        post: operations["queue_tidy_undo_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -524,6 +682,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/sync/batches/{batch_id}/restore/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Recognise again what it received; it waits in the preview. */
+        post: operations["sync_batches_restore_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/sync/data/": {
         parameters: {
             query?: never;
@@ -553,6 +728,58 @@ export interface paths {
         /** @description Read the file and start its import; the file itself is not kept. */
         post: operations["sync_files_netflix_create"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/imports/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return what is scheduled and what was asked lately. */
+        get: operations["sync_imports_retrieve"];
+        put?: never;
+        /** @description Queue an import now, or schedule it. */
+        post: operations["sync_imports_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/imports/login/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Return the page of the service where the user logs in. */
+        post: operations["sync_imports_login_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/imports/schedules/{schedule_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Stop it from running again. */
+        delete: operations["sync_imports_schedules_destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -658,6 +885,59 @@ export interface paths {
         put: operations["sync_services_update"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/steam/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the account and how it is. */
+        get: operations["sync_steam_retrieve"];
+        /** @description Try the key and the account on Steam, and keep them. */
+        put: operations["sync_steam_update"];
+        post?: never;
+        /** @description Disconnect: the key and what Steam said are forgotten. */
+        delete: operations["sync_steam_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/steam/update/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Ask for an update of the user's account. */
+        post: operations["sync_steam_update_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/steam/wishlist/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Remove the untouched games the wishlist brought. */
+        delete: operations["sync_steam_wishlist_destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -782,10 +1062,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/titles/anime/mal/{media_id}/episodes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the episodes, the specials and what was watched. */
+        get: operations["titles_anime_mal_episodes_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description One achievement of a game on the user's Steam. */
+        Achievement: {
+            name_pt: string;
+            name_en: string;
+            description_pt: string;
+            description_en: string;
+            /** @description Secret until unlocked. */
+            hidden: boolean;
+            unlocked: boolean;
+            /** Format: date-time */
+            unlocked_at: string | null;
+            /** Format: uri */
+            icon: string | null;
+            /**
+             * Format: double
+             * @description Percent of players with it.
+             */
+            rarity: number | null;
+        };
+        /** @description The achievements of a game, as last read from Steam. */
+        Achievements: {
+            unlocked: number;
+            total: number;
+            /** Format: date-time */
+            updated_at: string;
+            /** @description Unlocked ones first, the latest first. */
+            items: components["schemas"]["Achievement"][];
+        };
         /** @description A title of the catalogue to put in the library. */
         Add: {
             media_type: components["schemas"]["MediaTypeEnum"];
@@ -806,6 +1131,103 @@ export interface components {
             /** @description Null when nothing was created, so there is nothing to undo. */
             entry_id: number | null;
         };
+        /** @description What the card of an anime of several entries shows (spec 0020). */
+        AnimeCard: {
+            /** @description Stays when the current entry changes. */
+            key: string;
+            name: string;
+            /** Format: uri */
+            image: string | null;
+            colors: components["schemas"]["CoverColors"] | null;
+            /**
+             * Format: double
+             * @description Of its seasons.
+             */
+            score: number | null;
+            /** @description Another entry of it is a favourite. */
+            favorite: boolean;
+            /** @description Which season the current entry is; null for a film or extra. */
+            position: number | null;
+            /** @description Also those not in the library. */
+            seasons: number;
+            /** @description Those in the library. */
+            entries: number;
+        };
+        /** @description An entry of an anime, in the selector of the title page. */
+        AnimeEntry: {
+            media_type: components["schemas"]["MediaTypeEnum"];
+            source: string;
+            media_id: string;
+            title: string;
+            /** Format: uri */
+            image: string | null;
+            item_id: number | null;
+            status: (components["schemas"]["StatusEnum"] | components["schemas"]["NullEnum"]) | null;
+            progress: number | null;
+            /** Format: date-time */
+            finished_at: string | null;
+            release_date: string | null;
+            part: components["schemas"]["PartEnum"];
+            /** @description MyAnimeList's format. */
+            kind: string;
+            /** @description It was released. */
+            out: boolean;
+            /** Format: double */
+            score: number | null;
+        };
+        /** @description An episode of an anime, or a special of its series. */
+        AnimeEpisode: {
+            number: number;
+            title: string;
+            overview: string;
+            air_date: string | null;
+            /** @description Counts as already out. */
+            released: boolean;
+            /** @description Every episode but one announced for a later day. */
+            can_mark: boolean;
+            runtime_minutes: number | null;
+            /** Format: uri */
+            image: string | null;
+            viewings: components["schemas"]["EpisodeViewing"][];
+            /** @description The id of a special; null for an episode of the season. */
+            special: number | null;
+            /** @description Watched in the latest entry; `viewings` has those of all. */
+            seen: boolean;
+        };
+        /** @description The episodes of one anime of MyAnimeList. */
+        AnimeEpisodes: {
+            episodes: components["schemas"]["AnimeEpisode"][];
+            specials: components["schemas"]["AnimeEpisode"][];
+            /** @description The released episode after the highest one watched. */
+            next: number | null;
+            /** @description TheTVDB did not answer. */
+            failed: boolean;
+            /**
+             * Format: uri
+             * @description Where the texts and pictures are from; its terms ask for the link.
+             */
+            source_url: string | null;
+        };
+        /** @description The anime an entry is part of (spec 0020). */
+        AnimeGroup: {
+            key: string;
+            name: string;
+            /**
+             * Format: double
+             * @description Of its seasons.
+             */
+            score: number | null;
+            /** @description In the order of release. */
+            entries: components["schemas"]["AnimeEntry"][];
+        };
+        /** @description Body of a correction: the title to go with, or null for a card of its own. */
+        AnimeMove: {
+            with: number | null;
+        };
+        /** @description A correction made, and what takes it back. */
+        AnimeMoved: {
+            undo: string;
+        };
         /** @description The time to clear what is planned. */
         Backlog: {
             planned: number;
@@ -824,6 +1246,8 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             confirmed: boolean;
+            /** @description Undone, and it can be brought back. */
+            restorable: boolean;
             repeated: number;
             invalid: number;
             counts: components["schemas"]["Counts"];
@@ -840,6 +1264,8 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             confirmed: boolean;
+            /** @description Undone, and it can be brought back. */
+            restorable: boolean;
             repeated: number;
             invalid: number;
             counts: components["schemas"]["Counts"];
@@ -872,6 +1298,8 @@ export interface components {
             /** @description The status in the library that recording will change. */
             status_change: string | null;
         };
+        /** @enum {unknown} */
+        BlankEnum: "";
         /** @description A month of Calendário. */
         Calendar: {
             /**
@@ -911,6 +1339,8 @@ export interface components {
             /** @description With `last`: the numbers the progress went through. */
             first: number | null;
             last: number | null;
+            /** @description Anime only: the episodes watched, which may skip some. */
+            numbers: number[];
             finished: boolean;
             /**
              * Format: double
@@ -942,6 +1372,7 @@ export interface components {
              *     * `Planning` - Planning
              *     * `Paused` - Paused
              *     * `Dropped` - Dropped
+             *     * `Owned` - Owned
              */
             status: (components["schemas"]["StatusEnum"] | components["schemas"]["NullEnum"]) | null;
         };
@@ -970,12 +1401,22 @@ export interface components {
         CandidateList: {
             results: components["schemas"]["Candidate"][];
         };
-        /** @description Someone in the cast. */
+        /** @description Someone in the cast, or a character of an anime. */
         Cast: {
+            /** @description Blank for a character whose voice is not known. */
             name: string;
             character: string;
-            /** Format: uri */
+            /**
+             * Format: uri
+             * @description Of the person; for an anime, of the character.
+             */
             image: string | null;
+        };
+        /** @description Who has to be credited for the cast. */
+        CastSource: {
+            name: string;
+            /** Format: uri */
+            url: string;
         };
         /** @description A month of a year, or a year of everything. */
         ChartColumn: {
@@ -1062,6 +1503,21 @@ export interface components {
             colors: components["schemas"]["CoverColors"] | null;
             favorite: boolean;
             tags: string[];
+            /** @description Games only: the platforms the user played it on. */
+            played_on: string[];
+            /** @description Anime only: the episode after the highest one watched. */
+            next_episode?: number;
+            /** @description It is on the user's Steam. */
+            on_steam: boolean;
+            /**
+             * Format: date-time
+             * @description When Steam says it was last played.
+             */
+            steam_last_played: string | null;
+            /** @description Only in lists, for a card of several entries of one anime; the rest of the title is the current entry's. */
+            group?: components["schemas"]["AnimeCard"];
+            /** @description Only in lists: the user corrected which anime it goes with. */
+            moved?: boolean;
             next: components["schemas"]["NextStep"];
         };
         /** @description The title of the user that another one continues. */
@@ -1200,7 +1656,10 @@ export interface components {
             title: string;
             overview: string;
             air_date: string | null;
+            /** @description Counts as already out. */
             released: boolean;
+            /** @description Every episode but one announced for a later day. */
+            can_mark: boolean;
             runtime_minutes: number | null;
             /** Format: uri */
             image: string | null;
@@ -1228,6 +1687,19 @@ export interface components {
             release_date: string | null;
             kind: components["schemas"]["KindEnum"];
         };
+        /** @description What the user's titles can be filtered by. */
+        Facets: {
+            genres: string[];
+            studios: string[];
+            developers: string[];
+            publishers: string[];
+            platforms: string[];
+            played_on: string[];
+            /** @description Some of them are on their Steam. */
+            steam: boolean;
+            first_year: number | null;
+            last_year: number | null;
+        };
         /** @description One of the titles shown one at a time. */
         Featured: {
             media_type: components["schemas"]["SuggestedMediaEnum"];
@@ -1250,10 +1722,19 @@ export interface components {
             added_at: string | null;
             reason: components["schemas"]["SuggestionReason"];
         };
+        /** @description Videos and pictures of a title. */
+        Gallery: {
+            videos: components["schemas"]["Video"][];
+            pictures: components["schemas"]["Picture"][];
+        };
         /** @description How many titles have a genre. */
         GenreCount: {
             name: string;
             count: number;
+        };
+        /** @description How many went back to the queue. */
+        GivenBack: {
+            restored: number;
         };
         /** @description The days of one year. */
         Habit: {
@@ -1290,6 +1771,95 @@ export interface components {
         /** @description The sections to keep on Início, in order. */
         HomeSections: {
             sections: string[];
+        };
+        /**
+         * @description * `once` - once
+         *     * `daily` - daily
+         *     * `2days` - 2days
+         * @enum {string}
+         */
+        ImportFrequencyEnum: "once" | "daily" | "2days";
+        /** @description Why nothing was queued. */
+        ImportRefused: {
+            reason: components["schemas"]["ImportRefusedReasonEnum"];
+        };
+        /**
+         * @description * `user` - user
+         *     * `file` - file
+         *     * `too_large` - too_large
+         *     * `time` - time
+         *     * `frequency` - frequency
+         *     * `duplicate` - duplicate
+         * @enum {string}
+         */
+        ImportRefusedReasonEnum: "user" | "file" | "too_large" | "time" | "frequency" | "duplicate";
+        /** @description What one import asks. */
+        ImportRequest: {
+            service: components["schemas"]["ImportServiceEnum"];
+            user?: string;
+            /** Format: uri */
+            file?: string;
+            mode: components["schemas"]["ModeEnum"];
+            /** @default once */
+            frequency: components["schemas"]["ImportFrequencyEnum"];
+            time?: string;
+        };
+        /** @description An import asked in the last days. The texts are Yamtrack's, in English. */
+        ImportResult: {
+            id: number;
+            source: string;
+            /** Format: date-time */
+            date: string;
+            state: components["schemas"]["ImportResultStateEnum"];
+            summary: string;
+            warnings: string;
+        };
+        /**
+         * @description * `waiting` - waiting
+         *     * `running` - running
+         *     * `done` - done
+         *     * `failed` - failed
+         * @enum {string}
+         */
+        ImportResultStateEnum: "waiting" | "running" | "done" | "failed";
+        /** @description An import that runs by itself. */
+        ImportSchedule: {
+            id: number;
+            source: string;
+            user: string;
+            mode: components["schemas"]["ModeEnum"];
+            frequency: components["schemas"]["ImportScheduleFrequencyEnum"];
+            /** Format: date-time */
+            next_run: string;
+        };
+        /**
+         * @description * `daily` - daily
+         *     * `2days` - 2days
+         *     * `other` - other
+         * @enum {string}
+         */
+        ImportScheduleFrequencyEnum: "daily" | "2days" | "other";
+        /**
+         * @description * `anilist` - anilist
+         *     * `goodreads` - goodreads
+         *     * `hltb` - hltb
+         *     * `imdb` - imdb
+         *     * `kitsu` - kitsu
+         *     * `myanimelist` - myanimelist
+         *     * `trakt` - trakt
+         *     * `yamtrack` - yamtrack
+         * @enum {string}
+         */
+        ImportServiceEnum: "anilist" | "goodreads" | "hltb" | "imdb" | "kitsu" | "myanimelist" | "trakt" | "yamtrack";
+        /** @description What became of the request. */
+        ImportStarted: {
+            outcome: components["schemas"]["OutcomeEnum"];
+        };
+        /** @description The scheduled imports, the past ones and the logins of the instance. */
+        Imports: {
+            logins: components["schemas"]["Login"][];
+            schedules: components["schemas"]["ImportSchedule"][];
+            results: components["schemas"]["ImportResult"][];
         };
         /** @description The key, shown this once. */
         Key: {
@@ -1354,6 +1924,43 @@ export interface components {
         ListMembership: {
             results: components["schemas"]["List"][];
         };
+        /** @description A service that is entered by login, and whether the instance can. */
+        Login: {
+            service: components["schemas"]["LoginServiceEnum"];
+            ready: boolean;
+            /** @description The address to register there. */
+            callback: string;
+        };
+        /** @description Why the login was not started. */
+        LoginRefused: {
+            reason: components["schemas"]["LoginRefusedReasonEnum"];
+        };
+        /**
+         * @description * `not_set_up` - not_set_up
+         *     * `time` - time
+         *     * `other` - other
+         * @enum {string}
+         */
+        LoginRefusedReasonEnum: "not_set_up" | "time" | "other";
+        /** @description An import that starts by logging in on the service. */
+        LoginRequest: {
+            service: components["schemas"]["LoginServiceEnum"];
+            mode: components["schemas"]["ModeEnum"];
+            frequency: components["schemas"]["ImportFrequencyEnum"];
+            time: string;
+        };
+        /**
+         * @description * `anilist` - anilist
+         *     * `simkl` - simkl
+         *     * `trakt` - trakt
+         * @enum {string}
+         */
+        LoginServiceEnum: "anilist" | "simkl" | "trakt";
+        /** @description Where the browser goes to log in. */
+        LoginStarted: {
+            /** Format: uri */
+            url: string;
+        };
         /**
          * @description * `new` - new
          *     * `matched` - matched
@@ -1370,6 +1977,8 @@ export interface components {
             /** @description Return the media types the user keeps enabled. */
             readonly media_types: string[];
             readonly last_search_type: string;
+            /** @description Tell whether dates carry the time of day. */
+            readonly track_time: boolean;
         };
         /** @description The most frequent genres of one media. */
         MediaGenres: {
@@ -1398,6 +2007,12 @@ export interface components {
             media_type: components["schemas"]["MediaTypeEnum"];
             minutes: number;
         };
+        /**
+         * @description * `new` - new
+         *     * `overwrite` - overwrite
+         * @enum {string}
+         */
+        ModeEnum: "new" | "overwrite";
         /** @description The month asked for on "Seu mês" and the one before. */
         Month: {
             /**
@@ -1512,6 +2127,16 @@ export interface components {
             number: number;
             viewings: components["schemas"]["EpisodeViewing"][];
         };
+        /**
+         * @description * `queued` - queued
+         *     * `scheduled` - scheduled
+         * @enum {string}
+         */
+        OutcomeEnum: "queued" | "scheduled";
+        /** @description Titles moved from the queue to owned, to be moved back. */
+        Owned: {
+            items: number[];
+        };
         /** @description A code typed or passed to the extension. */
         Pair: {
             code: string;
@@ -1534,6 +2159,13 @@ export interface components {
             last: boolean;
             viewings: components["schemas"]["PartViewing"][];
         };
+        /**
+         * @description * `seasons` - seasons
+         *     * `films` - films
+         *     * `extras` - extras
+         * @enum {string}
+         */
+        PartEnum: "seasons" | "films" | "extras";
         /** @description A viewing as spec 0005 describes it. Only in the schema, for the types. */
         PartViewing: {
             kind: components["schemas"]["ViewingKindEnum"];
@@ -1550,6 +2182,8 @@ export interface components {
             season_size?: number;
             season_name?: string;
             episode_name?: string;
+            /** @description The day the episode first aired. */
+            air_date?: string;
             /** @description Percentage. */
             progress?: number;
             seconds_watched?: number;
@@ -1579,6 +2213,13 @@ export interface components {
             score?: number | null;
             favorite?: boolean;
             tags?: string[];
+            /** @description Games only: the platforms the user played it on. */
+            played_on?: string[];
+            /**
+             * Format: date-time
+             * @description With a status of completed: when it was, null for unknown.
+             */
+            date?: string | null;
         };
         /** @description One title drawn, and what can still be chosen. */
         Pick: {
@@ -1613,11 +2254,36 @@ export interface components {
             /** @description Minutes all of it takes. */
             total: number | null;
             reason: components["schemas"]["SuggestionReason"] | null;
+            /**
+             * @description Of a title of the library: the one starting it replaces.
+             *
+             *     * `Completed` - Completed
+             *     * `In progress` - In progress
+             *     * `Planning` - Planning
+             *     * `Paused` - Paused
+             *     * `Dropped` - Dropped
+             *     * `Owned` - Owned
+             */
+            status?: components["schemas"]["StatusEnum"];
+        };
+        /** @description A picture of a title, small and large. */
+        Picture: {
+            /** Format: uri */
+            small: string;
+            /** Format: uri */
+            large: string;
+            /** @description Taller than wide, as a cover. */
+            upright: boolean;
         };
         /** @description Body of a quick action. */
         Progress: {
             /** @description Minutes for games, pages for books; ignored by the others. */
             amount?: number;
+            /**
+             * Format: date-time
+             * @description When it was seen, null for unknown; absent means now.
+             */
+            date?: string | null;
             /** @description Anime only: the episode watched up to. */
             to?: number;
         };
@@ -1706,6 +2372,8 @@ export interface components {
             season: number | null;
             /** @description Episode, chapter or issue. */
             number: number | null;
+            /** @description On a card of an anime, the entry the release is of. */
+            part: string | null;
         };
         /** @description What comes out next. */
         Releases: {
@@ -1784,6 +2452,7 @@ export interface components {
              *     * `Planning` - Planning
              *     * `Paused` - Paused
              *     * `Dropped` - Dropped
+             *     * `Owned` - Owned
              */
             status: (components["schemas"]["StatusEnum"] | components["schemas"]["NullEnum"]) | null;
             yamtrack_url: string;
@@ -1878,9 +2547,89 @@ export interface components {
          *     * `Planning` - Planning
          *     * `Paused` - Paused
          *     * `Dropped` - Dropped
+         *     * `Owned` - Owned
          * @enum {string}
          */
-        StatusEnum: "Completed" | "In progress" | "Planning" | "Paused" | "Dropped";
+        StatusEnum: "Completed" | "In progress" | "Planning" | "Paused" | "Dropped" | "Owned";
+        /** @description The Steam card. */
+        Steam: {
+            account: components["schemas"]["SteamAccount"] | null;
+            /** @description Yamtrack also imports from Steam by itself: hours twice. */
+            scheduled_import: boolean;
+        };
+        /** @description A connected account, without its key. */
+        SteamAccount: {
+            profile_name: string;
+            /** Format: date-time */
+            connected_at: string;
+            /** Format: date-time */
+            updated_at: string | null;
+            problem: components["schemas"]["SteamProblemEnum"] | components["schemas"]["BlankEnum"];
+            /** @description An update is waiting or running. */
+            working: boolean;
+            /** @description Games on this Steam. */
+            games: number;
+            /** @description Titles of the library on it. */
+            in_library: number;
+            unrecognised: string[];
+            unrecognised_total: number;
+            wishlist: components["schemas"]["SteamWishlist"] | null;
+        };
+        /** @description What the user gives to connect. */
+        SteamConnect: {
+            key: string;
+            steam_id: string;
+        };
+        /**
+         * @description * `key` - key
+         *     * `hidden` - hidden
+         *     * `busy` - busy
+         *     * `down` - down
+         * @enum {string}
+         */
+        SteamProblemEnum: "key" | "hidden" | "busy" | "down";
+        /**
+         * @description * `key` - key
+         *     * `hidden` - hidden
+         *     * `busy` - busy
+         *     * `down` - down
+         *     * `id` - id
+         * @enum {string}
+         */
+        SteamRefusalEnum: "key" | "hidden" | "busy" | "down" | "id";
+        /** @description Why it was not connected. */
+        SteamRefused: {
+            reason: components["schemas"]["SteamRefusalEnum"];
+        };
+        /** @description The Steam wishlist, as last read. */
+        SteamWishlist: {
+            /**
+             * @description Empty (or hidden), or it did not come.
+             *
+             *     * `` - Ok
+             *     * `empty` - Empty
+             *     * `missing` - Missing
+             */
+            state: components["schemas"]["SteamWishlistStateEnum"] | components["schemas"]["BlankEnum"];
+            /** @description Games on it. */
+            count: number;
+            /** @description With an empty list: the games it brought that could leave. */
+            removable: number;
+            left: string[];
+            left_total: number;
+            /** Format: date-time */
+            left_at: string | null;
+            /** @description Steam numbers of the games IGDB does not know. */
+            unrecognised: number[];
+            unrecognised_total: number;
+        };
+        /**
+         * @description * `` - Ok
+         *     * `empty` - Empty
+         *     * `missing` - Missing
+         * @enum {string}
+         */
+        SteamWishlistStateEnum: "empty" | "missing";
         /** @description Where the syncs of this browser stopped. */
         Stopped: {
             /**
@@ -2016,6 +2765,21 @@ export interface components {
             colors: components["schemas"]["CoverColors"] | null;
             favorite: boolean;
             tags: string[];
+            /** @description Games only: the platforms the user played it on. */
+            played_on: string[];
+            /** @description Anime only: the episode after the highest one watched. */
+            next_episode?: number;
+            /** @description It is on the user's Steam. */
+            on_steam: boolean;
+            /**
+             * Format: date-time
+             * @description When Steam says it was last played.
+             */
+            steam_last_played: string | null;
+            /** @description Only in lists, for a card of several entries of one anime; the rest of the title is the current entry's. */
+            group?: components["schemas"]["AnimeCard"];
+            /** @description Only in lists: the user corrected which anime it goes with. */
+            moved?: boolean;
         };
         /** @description Which title a name is, or that it is left out. */
         TitleAnswer: {
@@ -2054,6 +2818,11 @@ export interface components {
             /** @description Latest first. */
             viewings: components["schemas"]["Viewing"][];
             numbers: components["schemas"]["Numbers"] | null;
+            achievements: components["schemas"]["Achievements"] | null;
+            /** @description Null unless it is an anime of several entries. */
+            group: components["schemas"]["AnimeGroup"] | null;
+            /** @description The user corrected which anime it goes with. */
+            moved: boolean;
         };
         /** @description What the provider says about a title. */
         TitleInfo: {
@@ -2074,12 +2843,17 @@ export interface components {
             format: string | null;
             airing_status: string | null;
             studios: string[];
+            developers: string[];
+            publishers: string[];
             languages: string[];
             platforms: string[];
             country: string | null;
             cast: components["schemas"]["Cast"][];
+            cast_source: components["schemas"]["CastSource"] | null;
             sequence: components["schemas"]["Sequence"] | null;
             extras: components["schemas"]["Extra"][];
+            /** @description Null when there is none, or it is not a game. */
+            gallery: components["schemas"]["Gallery"] | null;
             related: components["schemas"]["TitleCard"][];
             similar: components["schemas"]["TitleCard"][];
             providers: components["schemas"]["Providers"] | null;
@@ -2110,6 +2884,10 @@ export interface components {
         Undone: {
             /** @description Later edits left as they are. */
             kept: number;
+        };
+        /** @description The imported games never played that are still in the queue. */
+        Unplayed: {
+            count: number;
         };
         /** @description The episode the quick action would record. */
         UpNext: {
@@ -2143,6 +2921,21 @@ export interface components {
             date_orders: components["schemas"]["DateOrder"][];
             unreadable_lines: number[];
         };
+        /** @description A trailer or another video of a title, on YouTube. */
+        Video: {
+            name: string;
+            youtube_id: string;
+            kind: components["schemas"]["VideoKindEnum"];
+            /** @description pt or en; null when the provider does not say. */
+            language: string | null;
+        };
+        /**
+         * @description * `trailer` - trailer
+         *     * `teaser` - teaser
+         *     * `other` - other
+         * @enum {string}
+         */
+        VideoKindEnum: "trailer" | "teaser" | "other";
         /** @description One entry of a title: one viewing or playthrough. */
         Viewing: {
             id: number;
@@ -2210,6 +3003,52 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    anime_viewings_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                viewing_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    anime_viewings_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                viewing_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedEpisodeDate"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedEpisodeDate"];
+                "multipart/form-data": components["schemas"]["PatchedEpisodeDate"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     calendar_retrieve: {
         parameters: {
             query?: {
@@ -2482,9 +3321,10 @@ export interface operations {
                 media?: "movie" | "tv" | "anime" | "game";
                 /**
                  * @description * `queue` - queue
+                 *     * `held` - held
                  *     * `new` - new
                  */
-                origin?: "queue" | "new";
+                origin?: "queue" | "held" | "new";
                 /** @description source:media_type:media_id already drawn, the latest last. */
                 seen?: string[];
                 /**
@@ -2845,6 +3685,150 @@ export interface operations {
             };
         };
     };
+    items_episodes_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["WatchDate"];
+                "application/x-www-form-urlencoded": components["schemas"]["WatchDate"];
+                "multipart/form-data": components["schemas"]["WatchDate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recorded"];
+                };
+            };
+        };
+    };
+    items_episodes_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Title"];
+                };
+            };
+        };
+    };
+    items_episodes_watch_released_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recorded"];
+                };
+            };
+        };
+    };
+    items_group_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnimeMove"];
+                "application/x-www-form-urlencoded": components["schemas"]["AnimeMove"];
+                "multipart/form-data": components["schemas"]["AnimeMove"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnimeMoved"];
+                };
+            };
+        };
+    };
+    items_group_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    items_group_undo_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Undo"];
+                "application/x-www-form-urlencoded": components["schemas"]["Undo"];
+                "multipart/form-data": components["schemas"]["Undo"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     items_lists_retrieve: {
         parameters: {
             query?: never;
@@ -3036,6 +4020,56 @@ export interface operations {
             };
         };
     };
+    items_specials_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+                special: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["WatchDate"];
+                "application/x-www-form-urlencoded": components["schemas"]["WatchDate"];
+                "multipart/form-data": components["schemas"]["WatchDate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recorded"];
+                };
+            };
+        };
+    };
+    items_specials_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+                special: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Title"];
+                };
+            };
+        };
+    };
     items_viewings_create: {
         parameters: {
             query?: never;
@@ -3066,9 +4100,13 @@ export interface operations {
     library_retrieve: {
         parameters: {
             query?: {
+                /** @description Games developed by any of these. */
+                developer?: string[];
                 favorite?: boolean;
                 /** @description Only titles with a finish date. */
                 finished?: boolean;
+                /** @description Titles of any of these genres, named as the source names them. */
+                genre?: string[];
                 limit?: number;
                 /** @description Only titles on this list of the user's. */
                 list?: number;
@@ -3085,6 +4123,12 @@ export interface operations {
                 media?: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
                 min_score?: number;
                 offset?: number;
+                /** @description Games that exist on any of these. */
+                platform?: string[];
+                /** @description Games marked as played on any of these. */
+                played_on?: string[];
+                /** @description Games published by any of these. */
+                publisher?: string[];
                 q?: string;
                 /**
                  * @description * `touched` - touched
@@ -3095,10 +4139,16 @@ export interface operations {
                  *     * `listed` - listed
                  */
                 sort?: "touched" | "added" | "finished" | "score" | "title" | "listed";
-                status?: ("Completed" | "In progress" | "Planning" | "Paused" | "Dropped")[];
+                status?: ("Completed" | "In progress" | "Planning" | "Paused" | "Dropped" | "Owned")[];
+                /** @description Only the games on the user's Steam. */
+                steam?: boolean;
+                /** @description Anime, films and series of any of these, however written. */
+                studio?: string[];
                 /** @description Titles must have every tag given. */
                 tag?: string[];
                 unrated?: boolean;
+                year_from?: number;
+                year_to?: number;
             };
             header?: never;
             path?: never;
@@ -3141,6 +4191,37 @@ export interface operations {
             };
         };
     };
+    library_facets_retrieve: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `tv` - tv
+                 *     * `movie` - movie
+                 *     * `anime` - anime
+                 *     * `manga` - manga
+                 *     * `game` - game
+                 *     * `book` - book
+                 *     * `comic` - comic
+                 *     * `boardgame` - boardgame
+                 */
+                media?: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Facets"];
+                };
+            };
+        };
+    };
     me_retrieve: {
         parameters: {
             query?: never;
@@ -3156,6 +4237,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+        };
+    };
+    queue_tidy_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Unplayed"];
+                };
+            };
+        };
+    };
+    queue_tidy_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Owned"];
+                };
+            };
+        };
+    };
+    queue_tidy_undo_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Owned"];
+                "application/x-www-form-urlencoded": components["schemas"]["Owned"];
+                "multipart/form-data": components["schemas"]["Owned"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GivenBack"];
                 };
             };
         };
@@ -3275,6 +4419,27 @@ export interface operations {
             };
         };
     };
+    sync_batches_restore_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Batch"];
+                };
+            };
+        };
+    };
     sync_data_destroy: {
         parameters: {
             query?: never;
@@ -3313,6 +4478,114 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Uploaded"];
                 };
+            };
+        };
+    };
+    sync_imports_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Imports"];
+                };
+            };
+        };
+    };
+    sync_imports_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ImportRequest"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportStarted"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRefused"];
+                };
+            };
+        };
+    };
+    sync_imports_login_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["LoginRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginStarted"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoginRefused"];
+                };
+            };
+        };
+    };
+    sync_imports_schedules_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                schedule_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No response body */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -3516,6 +4789,113 @@ export interface operations {
             };
         };
     };
+    sync_steam_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Steam"];
+                };
+            };
+        };
+    };
+    sync_steam_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SteamConnect"];
+                "application/x-www-form-urlencoded": components["schemas"]["SteamConnect"];
+                "multipart/form-data": components["schemas"]["SteamConnect"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Steam"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SteamRefused"];
+                };
+            };
+        };
+    };
+    sync_steam_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sync_steam_update_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Steam"];
+                };
+            };
+        };
+    };
+    sync_steam_wishlist_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     sync_titles_create: {
         parameters: {
             query?: never;
@@ -3677,6 +5057,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SeasonEpisodes"];
+                };
+            };
+        };
+    };
+    titles_anime_mal_episodes_retrieve: {
+        parameters: {
+            query?: {
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnimeEpisodes"];
                 };
             };
         };

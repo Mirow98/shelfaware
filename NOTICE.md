@@ -14,7 +14,7 @@ If you like Yamtrack, consider supporting the original author: star the [upstrea
 
 ## Universal Trakt Scrobbler
 
-The reading of Netflix in the browser extension (`extension/src/services/netflix/`) is adapted from **[Universal Trakt Scrobbler](https://github.com/trakt-tools/universal-trakt-scrobbler)**: which internal addresses to ask and how to read their answers. Its license, MIT, also goes inside the signed extension ([extension/public/LICENSES.txt](extension/public/LICENSES.txt)):
+The reading of Netflix and Crunchyroll in the browser extension (`extension/src/services/netflix/` and `crunchyroll/`) is adapted from **[Universal Trakt Scrobbler](https://github.com/trakt-tools/universal-trakt-scrobbler)**: which internal addresses to ask and how to read their answers. Its license, MIT, also goes inside the signed extension ([extension/public/LICENSES.txt](extension/public/LICENSES.txt)):
 
 ```text
 Copyright (c) 2020 trakt-tools

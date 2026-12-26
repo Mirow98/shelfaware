@@ -35,6 +35,8 @@ export type Saved = {
   lastRunAt?: number
   services?: Record<string, ServiceRecord>
   setup?: Record<string, Setup>
+  /** O aparelho que o Crunchyroll vê: um número ao acaso, desta instalação. */
+  device?: string
 }
 
 /** Um código esperando o Firefox dar a permissão. Só na memória. */
@@ -42,7 +44,7 @@ export type Pending = { address: string; code: string }
 
 /** O que é de uma conexão; os serviços ligados continuam na seguinte, se for no mesmo endereço. */
 const CONNECTION = ['address', 'key', 'problem', 'lastRunAt', 'services'] as const
-const KEYS = [...CONNECTION, 'setup'] as const
+const KEYS = [...CONNECTION, 'setup', 'device'] as const
 
 export const load = async () => (await browser.storage.local.get([...KEYS])) as Saved
 
@@ -70,6 +72,14 @@ export async function setSetup(id: string, value: Setup | undefined) {
   const { setup = {} } = await load()
   const rest = Object.fromEntries(Object.entries(setup).filter(([name]) => name !== id))
   await save({ setup: value ? { ...rest, [id]: value } : rest })
+}
+
+export async function deviceId() {
+  const { device } = await load()
+  if (device) return device
+  const made = crypto.randomUUID()
+  await save({ device: made })
+  return made
 }
 
 export const clearConnection = () => browser.storage.local.remove([...CONNECTION])

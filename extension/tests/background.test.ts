@@ -359,6 +359,20 @@ describe('background', () => {
       expect((await record())?.lastSyncAt).toBeNull()
     })
 
+    it('stops too when the episodes refused are told by their day', async () => {
+      await turnedOn()
+      server.sendPart.mockImplementation(async (part: Part) => {
+        parts.push(part)
+        return { new: 0, repeated: 0, refused: [0] }
+      })
+      const episode = { ...viewing(2), kind: 'episode' as const, air_date: '2025-04-06' }
+      const app = run({ history: () => chunks([episode]) })
+
+      await app.sync(true)
+
+      expect(await app.status()).toMatchObject({ problem: 'outdated' })
+    })
+
     it('goes on when only one of the episodes is refused', async () => {
       await turnedOn()
       server.sendPart.mockImplementation(async (part: Part) => {

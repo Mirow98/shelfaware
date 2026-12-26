@@ -40,7 +40,7 @@ const pt = {
     ok: 'em dia',
     needs_login: 'precisa entrar de novo',
     other_profile: 'outro perfil está ativo',
-    changed: 'o serviço mudou; enquanto isso, envie o arquivo pelo Shelfaware',
+    changed: 'o serviço mudou; a extensão precisa ser atualizada',
     refused: 'o serviço recusou; tente amanhã',
     offline: 'o serviço não respondeu',
   },
@@ -53,6 +53,14 @@ const pt = {
     outdated: 'A extensão e o Shelfaware estão em versões que não se entendem. Atualize o mais antigo.',
     server: 'O Shelfaware respondeu com um erro.',
   },
+  /** O que muda de um serviço para outro. */
+  own: {
+    netflix: { changed: 'o serviço mudou; enquanto isso, envie o arquivo pelo Shelfaware' },
+    crunchyroll: {
+      conditions:
+        'A extensão vai ler o histórico do seu perfil na {name} (título, episódio, data e quanto foi visto) e enviar só para {address}. Nada muda no histórico, e a senha e os cookies não são lidos. Para isso ela pede à {name} um passe de alguns minutos, que fica só na memória, e a sua conta passa a mostrar um aparelho chamado “Shelfaware”, talvez com um e-mail de aviso. Os termos da {name} não permitem acesso automatizado: a conta pode ser suspensa.',
+    },
+  } as Partial<Record<string, { conditions?: string; changed?: string }>>,
 }
 
 export type Texts = typeof pt
@@ -98,7 +106,7 @@ const en: Texts = {
     ok: 'up to date',
     needs_login: 'needs you to sign in',
     other_profile: 'another profile is active',
-    changed: 'the service changed; meanwhile, send the file in Shelfaware',
+    changed: 'the service changed; the extension needs an update',
     refused: 'the service refused; try tomorrow',
     offline: 'the service did not answer',
   },
@@ -110,6 +118,13 @@ const en: Texts = {
     no_permission: 'Without permission for the address, the extension cannot connect.',
     outdated: 'The extension and Shelfaware are versions that do not understand each other. Update the older one.',
     server: 'Shelfaware answered with an error.',
+  },
+  own: {
+    netflix: { changed: 'the service changed; meanwhile, send the file in Shelfaware' },
+    crunchyroll: {
+      conditions:
+        'The extension will read the history of your {name} profile (title, episode, date and how far you watched) and send it only to {address}. Nothing changes in the history, and neither the password nor the cookies are read. To do that it asks {name} for a pass lasting a few minutes, kept only in memory, and your account will show a device called “Shelfaware”, maybe with an e-mail about it. The {name} terms do not allow automated access: the account could be suspended.',
+    },
   },
 }
 
