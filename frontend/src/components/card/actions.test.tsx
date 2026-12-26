@@ -336,11 +336,30 @@ describe('quick action', () => {
     await screen.findByText('1 título')
   }
 
-  it('records from the bar and undoes from the notice', async () => {
+  /** O registro é feito no painel do "⋯": a barra da capa não grava nada. */
+  const press = async (label: string) => {
+    await userEvent.click(more())
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: label }))
+  }
+
+  it('leaves only score, favourite and more on the cover', async () => {
+    for (const kind of ['episode', 'hours'] as const) {
+      quickServer({ media_type: kind === 'hours' ? 'game' : 'anime', quick_action: kind })
+      const { unmount } = await renderApp('/biblioteca')
+      await screen.findByText('1 título')
+
+      expect(screen.queryByRole('button', { name: /Próximo|Registrar/ })).not.toBeInTheDocument()
+      expect(heart()).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Nota: Alien' })).toBeInTheDocument()
+      unmount()
+    }
+  })
+
+  it('records from the panel and undoes from the notice', async () => {
     const { sent } = quickServer({ media_type: 'tv', quick_action: 'episode' })
     await show()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Próximo episódio: Alien' }))
+    await press('Próximo episódio')
     await userEvent.click(await screen.findByRole('button', { name: 'Registrar' }))
 
     expect(await screen.findByText('Alien: T1 E4 visto.')).toBeInTheDocument()
@@ -353,7 +372,7 @@ describe('quick action', () => {
   it('undoes with Ctrl+Z too', async () => {
     const { sent } = quickServer({ media_type: 'anime', quick_action: 'episode' })
     await show()
-    await userEvent.click(screen.getByRole('button', { name: 'Próximo episódio: Alien' }))
+    await press('Próximo episódio')
     await userEvent.click(await screen.findByRole('button', { name: 'Registrar' }))
     await screen.findByText('Alien: episódio 4 visto.')
 
@@ -362,14 +381,13 @@ describe('quick action', () => {
     await waitFor(() => expect(sent).toHaveLength(2))
   })
 
-  it('asks hours and minutes for a game, with the field focused', async () => {
+  it('asks hours and minutes for a game, in the panel', async () => {
     const { sent } = quickServer({ media_type: 'game', quick_action: 'hours' })
     await show()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Registrar horas: Alien' }))
+    await userEvent.click(more())
     const panel = await screen.findByRole('dialog')
-    await waitFor(() => expect(within(panel).getByRole('spinbutton', { name: 'Horas' })).toHaveFocus())
-    await userEvent.keyboard('2')
+    await userEvent.type(within(panel).getByRole('spinbutton', { name: 'Horas' }), '2')
     await userEvent.type(within(panel).getByRole('spinbutton', { name: 'Minutos' }), '15{Enter}')
 
     await waitFor(() => expect(sent).toEqual([{ amount: 135 }]))
@@ -381,7 +399,7 @@ describe('quick action', () => {
     quickServer({ media_type: 'tv', quick_action: 'episode' }, { fail: [409, 'nothing_to_watch'] })
     await show()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Próximo episódio: Alien' }))
+    await press('Próximo episódio')
     await userEvent.click(await screen.findByRole('button', { name: 'Registrar' }))
 
     expect(await screen.findByText('Ainda não há episódio lançado para ver em Alien.')).toBeInTheDocument()

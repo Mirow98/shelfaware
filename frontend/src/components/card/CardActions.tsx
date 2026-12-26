@@ -8,7 +8,7 @@ import { useScore } from '../../app/score'
 import type { components } from '../../api/schema'
 import { DialogPanel, DialogRoot, DialogTrigger } from '../ui/dialog'
 import { face, type Title } from '../title'
-import { asksAmount, QUICK_ICONS } from './quick'
+import { asksAmount } from './quick'
 import { useAskWhen } from '../title/useAskWhen'
 import { ScorePopover } from './ScorePopover'
 import { TitlePanel } from './TitlePanel'
@@ -16,13 +16,14 @@ import { TitlePanel } from './TitlePanel'
 type Change = components['schemas']['PatchedTitleChange']
 
 const ROUND = 'grid place-items-center rounded-full bg-black/75 text-ink hover:bg-black aria-disabled:opacity-60'
-// Com mouse ou teclado são quatro botões sobre a capa: encolhem com ela.
+// Com mouse ou teclado são três botões sobre a capa: encolhem com ela.
 const SMALL = `${ROUND} aspect-square max-w-9 min-w-0 flex-1`
 const HOVER_ONLY = `${SMALL} [@media(hover:none)]:hidden`
 
 /**
  * A barra sobre a capa e o painel do título. Com mouse ou teclado a barra
- * aparece sobre o card; no toque fica só o "⋯", sempre à vista.
+ * aparece sobre o card; no toque fica só o "⋯", sempre à vista. A barra não
+ * registra nada: isso é do painel e da página do título (spec 0021).
  */
 export function CardActions({ title }: { title: Title }) {
   const { t } = useTranslation()
@@ -33,7 +34,6 @@ export function CardActions({ title }: { title: Title }) {
   const refresh = useRefreshLibrary()
   const [scoring, setScoring] = useState(false)
   const [open, setOpen] = useState(false)
-  const [focusAmount, setFocusAmount] = useState(false)
   const star = useRef<HTMLButtonElement>(null)
   const bar = useRef<HTMLDivElement>(null)
   const isOpen = useRef(false)
@@ -41,15 +41,11 @@ export function CardActions({ title }: { title: Title }) {
   const busy = useRef(false)
   const { ask, dialog } = useAskWhen()
   const kind = title.quick_action
-  const QuickIcon = kind && QUICK_ICONS[kind]
 
   const show = (next: boolean) => {
     isOpen.current = next
     setOpen(next)
-    if (!next) {
-      setFocusAmount(false)
-      if (changed.current) refresh()
-    }
+    if (!next && changed.current) refresh()
     changed.current = false
   }
 
@@ -111,23 +107,6 @@ export function CardActions({ title }: { title: Title }) {
             : '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-has-[:focus-visible]:opacity-100'
         }`}
       >
-            {kind && QuickIcon && (
-              <button
-                type="button"
-                aria-label={t(`quick.of.${kind}`, { title: title.title })}
-                title={t(`quick.label.${kind}`)}
-                aria-disabled={quick.isPending}
-                aria-busy={quick.isPending}
-                onClick={() => {
-                  if (!asksAmount(kind)) return record()
-                  setFocusAmount(true)
-                  show(true)
-                }}
-                className={HOVER_ONLY}
-              >
-                <QuickIcon size={18} aria-hidden="true" className={quick.isPending ? 'animate-pulse' : ''} />
-              </button>
-            )}
             <button
               ref={star}
               type="button"
@@ -179,7 +158,6 @@ export function CardActions({ title }: { title: Title }) {
           title={title}
           saving={change.isPending && change.variables.change.status !== undefined}
           recording={quick.isPending}
-          focusAmount={focusAmount}
           onRecord={record}
           onSave={saveFromPanel}
           onRegroup={() => show(false)}

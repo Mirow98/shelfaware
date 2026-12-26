@@ -164,15 +164,6 @@ const en: typeof ptBR = {
       hours: 'Log hours',
       pages: 'Log pages',
     },
-    of: {
-      watch: 'Mark as watched: {{title}}',
-      episode: 'Next episode: {{title}}',
-      chapter: 'Next chapter: {{title}}',
-      issue: 'Next issue: {{title}}',
-      play: 'Log a play: {{title}}',
-      hours: 'Log hours: {{title}}',
-      pages: 'Log pages: {{title}}',
-    },
     done: {
       watch: '{{title}}: marked as watched.',
       series: '{{title}}: S{{season}} E{{episode}} watched.',

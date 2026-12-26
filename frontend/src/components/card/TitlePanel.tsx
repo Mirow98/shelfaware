@@ -23,14 +23,13 @@ type Props = {
   title: Title
   saving: boolean
   recording: boolean
-  focusAmount: boolean
   onRecord: (amount?: number) => void
   onSave: (change: Change, message?: string, action?: NoticeAction) => void
   /** O card muda de grupo: o painel fecha. */
   onRegroup: () => void
 }
 
-export function TitlePanel({ title, saving, recording, focusAmount, onRecord, onSave, onRegroup }: Props) {
+export function TitlePanel({ title, saving, recording, onRecord, onSave, onRegroup }: Props) {
   const { t } = useTranslation()
   const score = useScore(title.score, (next, message, action) => onSave({ score: next }, message, action))
   const [removing, setRemoving] = useState(false)
@@ -39,7 +38,7 @@ export function TitlePanel({ title, saving, recording, focusAmount, onRecord, on
   return (
     <>
       {title.quick_action && (
-        <QuickSection kind={title.quick_action} busy={recording} focus={focusAmount} onRecord={onRecord} />
+        <QuickSection kind={title.quick_action} busy={recording} onRecord={onRecord} />
       )}
 
       <button type="button" aria-pressed={title.favorite} onClick={() => onSave({ favorite: !title.favorite })} className={ROW}>

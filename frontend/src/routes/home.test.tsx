@@ -72,6 +72,8 @@ function shelfOf(reply: (url: URL) => { results: unknown[]; total: number }) {
   return mockServer((path, method, url) => {
     if (path.endsWith('/me/')) return [200, ME]
     if (path.endsWith('/home/layout/')) return [200, layoutOf(['continue'], ['movie', 'tv', 'game'])]
+    // O painel do "⋯" lê as listas e as tags.
+    if (path.endsWith('/lists/') || path.endsWith('/tags/')) return [200, { results: [] }]
     if (method === 'POST') {
       return [200, { title: title(1, 'tv', 'Uma série'), undo: 'x', season: 2, episode: 4 }]
     }
@@ -183,7 +185,8 @@ describe('home', () => {
     }))
     await renderApp('/')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Próximo episódio: Uma série' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Mais ações: Uma série' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Próximo episódio' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Registrar' }))
 
     await waitFor(() => expect(calls).toContain('GET /api/shelfaware/v1/home/continue/?keep=1'))

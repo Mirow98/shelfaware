@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { QuickAction } from '../../app/record'
 import { NumberInput } from '../ui/NumberInput'
@@ -9,23 +9,16 @@ const MAIN = 'flex h-11 flex-none items-center justify-center gap-2 rounded-lg b
 type Props = {
   kind: QuickAction
   busy: boolean
-  /** Aberto pelo botão da barra: o foco já cai no campo. */
-  focus: boolean
   onRecord: (amount?: number) => void
 }
 
-export function QuickSection({ kind, busy, focus, onRecord }: Props) {
+export function QuickSection({ kind, busy, onRecord }: Props) {
   const { t } = useTranslation()
   const [hours, setHours] = useState('')
   const [minutes, setMinutes] = useState('')
   const [pages, setPages] = useState('')
-  const first = useRef<HTMLInputElement>(null)
   const Icon = QUICK_ICONS[kind]
   const label = t(`quick.label.${kind}`)
-
-  useEffect(() => {
-    if (focus) first.current?.focus()
-  }, [focus])
 
   const button = (
     <button type="submit" aria-disabled={busy} className={MAIN}>
@@ -46,11 +39,11 @@ export function QuickSection({ kind, busy, focus, onRecord }: Props) {
     <form onSubmit={submit} aria-label={label} className="flex flex-none flex-col gap-3">
       {kind === 'hours' && (
         <div className="flex gap-2">
-          <NumberInput ref={first} label={t('quick.hours')} value={hours} onChange={setHours} />
+          <NumberInput label={t('quick.hours')} value={hours} onChange={setHours} />
           <NumberInput label={t('quick.minutes')} value={minutes} onChange={setMinutes} max={59} jump={5} />
         </div>
       )}
-      {kind === 'pages' && <NumberInput ref={first} label={t('quick.pages')} value={pages} onChange={setPages} />}
+      {kind === 'pages' && <NumberInput label={t('quick.pages')} value={pages} onChange={setPages} />}
       {button}
     </form>
   )

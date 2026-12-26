@@ -25,7 +25,7 @@ export function MainAction({ title, info }: { title: Title; info?: TitleInfo }) 
   }
 
   if (asksAmount(kind)) {
-    return <QuickSection kind={kind} busy={quick.isPending} focus={false} onRecord={record} />
+    return <QuickSection kind={kind} busy={quick.isPending} onRecord={record} />
   }
 
   let label = t(`quick.label.${kind}`)

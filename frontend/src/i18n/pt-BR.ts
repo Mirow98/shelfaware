@@ -161,15 +161,6 @@ export default {
       hours: 'Registrar horas',
       pages: 'Registrar páginas',
     },
-    of: {
-      watch: 'Marcar como visto: {{title}}',
-      episode: 'Próximo episódio: {{title}}',
-      chapter: 'Próximo capítulo: {{title}}',
-      issue: 'Próxima edição: {{title}}',
-      play: 'Registrar partida: {{title}}',
-      hours: 'Registrar horas: {{title}}',
-      pages: 'Registrar páginas: {{title}}',
-    },
     done: {
       watch: '{{title}}: marcado como visto.',
       series: '{{title}}: T{{season}} E{{episode}} visto.',
