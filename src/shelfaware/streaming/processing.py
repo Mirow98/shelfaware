@@ -70,6 +70,7 @@ def _episode(viewing, title, language):
         season_size=viewing.season_size,
         season_name=viewing.season_name,
         episode_names=episode_names,
+        air_date=viewing.air_date,
     )
 
 
@@ -404,7 +405,8 @@ def _move_on(batch):
             confirmed_at__isnull=False,
         ).exclude(state=SyncBatch.State.UNDONE)
         # After its first import was confirmed, the extension just records.
-        if batch.origin == SyncBatch.Origin.EXTENSION and earlier.exists():
+        first = batch.asks_first or not earlier.exists()
+        if batch.origin == SyncBatch.Origin.EXTENSION and not first:
             batch.confirmed_at = batch.confirmed_at or timezone.now()
         batch.state = (
             SyncBatch.State.RECORDING if batch.confirmed_at else SyncBatch.State.PREVIEW

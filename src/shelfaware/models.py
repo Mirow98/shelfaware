@@ -283,6 +283,8 @@ class SyncBatch(models.Model):
     latest_at = models.DateTimeField(null=True, blank=True)
     repeated = models.PositiveIntegerField(default=0)
     invalid = models.PositiveIntegerField(default=0)
+    # Brought back after being undone: it waits in the preview once more.
+    asks_first = models.BooleanField(default=False)
     # Why the job stopped, as a short code; empty while all is well.
     error = models.CharField(max_length=40, blank=True)
     # What was added to the library or changed in it, so it can be undone.
@@ -403,6 +405,8 @@ class StreamingViewing(models.Model):
     episode = models.PositiveIntegerField(null=True, blank=True)
     # How many episodes the service says the season has.
     season_size = models.PositiveSmallIntegerField(null=True, blank=True)
+    # The day the episode first aired, to find it when its name does not.
+    air_date = models.DateField(null=True, blank=True)
     # The season and number above were said by the user, not by the service.
     answered = models.BooleanField(default=False)
     season_name = models.CharField(max_length=200, blank=True)

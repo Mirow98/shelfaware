@@ -6,6 +6,7 @@ from django.db.models import Count, Max, Q
 from app.models import MediaTypes, Sources, Status
 from shelfaware import actions
 from shelfaware.models import StreamingTitle, StreamingViewing, SyncBatch
+from shelfaware.streaming import decisions
 
 STATE = StreamingViewing.State
 # Under a title in doubt they wait for the user, not for the job.
@@ -61,6 +62,7 @@ def batch_summary(batch):
         "error": batch.error,
         "created_at": batch.created_at,
         "confirmed": batch.confirmed_at is not None,
+        "restorable": decisions.restorable(batch),
         "repeated": batch.repeated,
         "invalid": batch.invalid,
         "counts": counts,

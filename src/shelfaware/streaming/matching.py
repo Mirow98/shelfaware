@@ -5,6 +5,7 @@ here writes anything.
 """
 
 import re
+from datetime import date
 
 from django.apps import apps
 from django.utils import timezone
@@ -16,6 +17,8 @@ from shelfaware.models import StreamingTitle
 from shelfaware.streaming import names, tmdb_data
 
 MAX_CANDIDATES = 5
+# Services of anime: of two titles with one name, the animation is meant.
+ANIMATION_SERVICES = frozenset({"crunchyroll"})
 # How many names under a series are tried, and how many of them must be episodes
 # of it, to take one that is not as an episode too.
 SIBLINGS_TRIED = 20
@@ -131,7 +134,7 @@ def _identity(result):
     return result["media_type"], result["media_id"]
 
 
-def _search(types, name, year, language):
+def _search(types, name, year, language, *, animation=False):
     """Return the one sure result, or None and the candidates to choose from."""
     key = names.key(name)
     exact, others = {}, {}
@@ -142,6 +145,9 @@ def _search(types, name, year, language):
                 bucket.setdefault(_identity(result), result)
         if exact:
             break
+    if animation:
+        drawn = {where: one for where, one in exact.items() if one.get("animated")}
+        exact = drawn or exact
     if len(exact) == 1:
         return next(iter(exact.values())), []
     others = [one for where, one in others.items() if where not in exact]
@@ -178,6 +184,14 @@ def _lists_episodes(row, series, media_id, language):
     return False
 
 
+def _is_animation(found, language):
+    """Tell whether a title of the library is an animation."""
+    ask = tmdb_data.languages(language)[0]
+    if found["media_type"] == MediaTypes.MOVIE.value:
+        return tmdb_data.movie(found["media_id"], ask).get("animated")
+    return tmdb_data.show(found["media_id"], ask).get("animated")
+
+
 def _as_an_episode(row, language):
     """Read a name of unknown kind as "series: episode".
 
@@ -186,7 +200,13 @@ def _as_an_episode(row, language):
     a movie of the same franchise must not pass for one.
     """
     for series, episode_name in suffixes(row.name):
-        found, _ = _search((MediaTypes.TV.value,), series, row.year, language)
+        found, _ = _search(
+            (MediaTypes.TV.value,),
+            series,
+            row.year,
+            language,
+            animation=row.service in ANIMATION_SERVICES,
+        )
         if not found:
             continue
         media_id = found["media_id"]
@@ -209,9 +229,11 @@ def recognise(row, library, language):
         return
 
     types = TYPES[row.kind]
+    animation = row.service in ANIMATION_SERVICES
     found = None
     mine = library.find(types, row.key)
-    if len(mine) == 1:
+    # A live-action in the library does not stand for the anime of its name.
+    if len(mine) == 1 and (not animation or _is_animation(mine[0], language)):
         year = None
         if row.year:
             year = _release_year(mine[0]["media_type"], mine[0]["media_id"])
@@ -220,7 +242,13 @@ def recognise(row, library, language):
 
     candidates = []
     if not found:
-        found, candidates = _search(types, row.name, row.year, language)
+        found, candidates = _search(
+            types,
+            row.name,
+            row.year,
+            language,
+            animation=animation,
+        )
     if not found and row.kind == StreamingTitle.Kind.UNKNOWN:
         found = _as_an_episode(row, language)
 
@@ -319,7 +347,34 @@ def _numbered(data, season_name, episode_name):
     return _by_number(data, seasons[0]["number"], int(found.group(1)))
 
 
-def find_episode(
+def _by_date(data, air_date, number, named):
+    """Return the episode that aired then and has this number, when only one does.
+
+    Within a day, as the service and the catalogue may count from different
+    places. The number may be the one in its season or counted from the start of
+    the series; a regular episode comes before a special.
+    """
+    wanted = {(one["season"], one["number"]) for one in named}
+    regular, special = [], []
+    position = 0
+    for season in sorted(data["seasons"], key=lambda one: one["number"]):
+        for episode in season["episodes"]:
+            if season["number"]:
+                position += 1
+            where = (season["number"], episode["number"])
+            if not episode["air_date"] or (wanted and where not in wanted):
+                continue
+            if abs((date.fromisoformat(episode["air_date"]) - air_date).days) > 1:
+                continue
+            counted = position if season["number"] else None
+            if number in (episode["number"], counted):
+                found = {"season": season["number"], **episode}
+                (regular if season["number"] else special).append(found)
+    found = regular or special
+    return found[0] if len(found) == 1 else None
+
+
+def find_episode(  # noqa: PLR0913
     media_id,
     language,
     *,
@@ -328,12 +383,14 @@ def find_episode(
     season_size=None,
     season_name="",
     episode_names=(),
+    air_date=None,
 ):
     """Return the season, number and runtime of an episode, or None when unsure.
 
-    By name first. A service may split or join seasons its own way, so its
-    numbers only settle what the name does not, and only when the season has as
-    many episodes in the catalogue as the service says.
+    By name first. Then by the day it aired together with its number. A service
+    may split or join seasons its own way, so its numbers alone only settle what
+    the name does not, and only when the season has as many episodes in the
+    catalogue as the service says.
     """
     spoken = tmdb_data.languages(language)
     numbered = season is not None and episode is not None
@@ -345,6 +402,11 @@ def find_episode(
             break
     if len(named) == 1:
         return named[0]
+    if air_date and episode is not None:
+        data = tmdb_data.show(media_id, spoken[0])
+        dated = _by_date(data, air_date, episode, named)
+        if dated:
+            return dated
     if numbered:
         data = tmdb_data.show(media_id, spoken[0])
         return _sized_number(data, season, episode, season_size, named)

@@ -151,6 +151,10 @@ class PartViewingSerializer(serializers.Serializer):
     )
     season_name = serializers.CharField(required=False)
     episode_name = serializers.CharField(required=False)
+    air_date = serializers.CharField(
+        required=False,
+        help_text="The day the episode first aired.",
+    )
     progress = serializers.IntegerField(required=False, help_text="Percentage.")
     seconds_watched = serializers.IntegerField(required=False)
 

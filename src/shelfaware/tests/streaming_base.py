@@ -36,15 +36,35 @@ class Catalogue:
         # Ids the provider no longer has.
         self.gone = set()
 
-    def movie(self, media_id, title, *, year=2000, original=None, runtime=100):
+    def movie(
+        self,
+        media_id,
+        title,
+        *,
+        year=2000,
+        original=None,
+        runtime=100,
+        animated=False,
+    ):
         self.movies[str(media_id)] = {
             "title": title,
             "original": original or said(title, "en-US"),
             "year": year,
             "runtime": runtime,
+            "genres": [16] if animated else [18],
         }
 
-    def show(self, media_id, title, seasons, *, year=2000, original=None, tvdb=None):
+    def show(
+        self,
+        media_id,
+        title,
+        seasons,
+        *,
+        year=2000,
+        original=None,
+        tvdb=None,
+        animated=False,
+    ):
         """Add a series; `seasons` maps a number to its episode names.
 
         A season may also be {"name": ..., "episodes": [...]}, and an episode
@@ -67,6 +87,7 @@ class Catalogue:
             "year": year,
             "tvdb": tvdb,
             "seasons": built,
+            "genres": [16] if animated else [18],
         }
 
     # --- what Yamtrack's request function would answer --------------------
@@ -88,6 +109,7 @@ class Catalogue:
                 "title": said(one["title"], language),
                 "release_date": f"{one['year']}-05-05",
                 "runtime": one["runtime"],
+                "genres": [{"id": genre} for genre in one["genres"]],
             }
         return self._show(media_id, language, params["append_to_response"])
 
@@ -114,6 +136,7 @@ class Catalogue:
                         original: one["original"],
                         date: f"{one['year']}-05-05",
                         "poster_path": None,
+                        "genre_ids": one["genres"],
                     },
                 )
         return {"results": found, "total_pages": 1}
@@ -125,6 +148,7 @@ class Catalogue:
             "first_air_date": f"{one['year']}-05-05",
             "seasons": [{"season_number": number} for number in one["seasons"]],
             "external_ids": {"tvdb_id": one["tvdb"]},
+            "genres": [{"id": genre} for genre in one["genres"]],
         }
         for wanted in append.split(","):
             if not wanted.startswith("season/"):

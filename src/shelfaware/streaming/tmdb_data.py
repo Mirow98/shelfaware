@@ -15,6 +15,8 @@ from app.providers import services, tmdb
 # What TMDB accepts in one request.
 SEASONS_PER_REQUEST = 20
 SEARCH_PAGES = 3
+# The genre of TMDB that tells an anime from a live-action of the same name.
+ANIMATION = 16
 CACHE_SECONDS = 60 * 60 * 24
 
 
@@ -46,6 +48,11 @@ def _year(date):
     return int(date[:4]) if date and date[:4].isdigit() else None
 
 
+def _animated(data):
+    """Tell whether the details of a title say it is an animation."""
+    return any(one.get("id") == ANIMATION for one in data.get("genres") or [])
+
+
 def _result(media_type, found):
     return {
         "media_type": media_type,
@@ -57,6 +64,7 @@ def _result(media_type, found):
         or "",
         "year": _year(found.get("release_date") or found.get("first_air_date")),
         "image": tmdb.get_image_url(found.get("poster_path")),
+        "animated": ANIMATION in (found.get("genre_ids") or []),
     }
 
 
@@ -118,6 +126,7 @@ def show(media_id, language):
             "title": base.get("name") or "",
             "year": _year(base.get("first_air_date")),
             "tvdb_id": (base.get("external_ids") or {}).get("tvdb_id"),
+            "animated": _animated(base),
             "seasons": seasons,
         }
         cache.set(cache_key, data, CACHE_SECONDS)
@@ -134,6 +143,7 @@ def movie(media_id, language):
             "title": answer.get("title") or "",
             "year": _year(answer.get("release_date")),
             "runtime": answer.get("runtime"),
+            "animated": _animated(answer),
         }
         cache.set(cache_key, data, CACHE_SECONDS)
     return data

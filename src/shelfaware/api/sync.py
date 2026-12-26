@@ -74,6 +74,9 @@ class BatchSerializer(serializers.Serializer):
     error = serializers.CharField(help_text="Empty while all is well.")
     created_at = serializers.DateTimeField()
     confirmed = serializers.BooleanField()
+    restorable = serializers.BooleanField(
+        help_text="Undone, and it can be brought back.",
+    )
     repeated = serializers.IntegerField()
     invalid = serializers.IntegerField()
     counts = CountsSerializer()
@@ -339,6 +342,22 @@ class ConfirmView(APIView):
 
 
 @method_decorator(login_not_required, name="dispatch")
+class RestoreView(APIView):
+    """An undone import of the extension, brought back."""
+
+    @extend_schema(request=None, responses=BatchSerializer)
+    def post(self, request, batch_id):
+        """Recognise again what it received; it waits in the preview."""
+        batch = _batch(request.user, batch_id)
+        try:
+            decisions.restore(batch)
+        except decisions.NotAvailableError:
+            return _not_available()
+        batch.refresh_from_db()
+        return Response(BatchSerializer(summary.batch_summary(batch)).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
 class ReviewView(APIView):
     """What waits for an answer."""
 
@@ -520,6 +539,11 @@ urlpatterns = [
         "batches/<int:batch_id>/confirm/",
         ConfirmView.as_view(),
         name="shelfaware_api_sync_confirm",
+    ),
+    path(
+        "batches/<int:batch_id>/restore/",
+        RestoreView.as_view(),
+        name="shelfaware_api_sync_restore",
     ),
     path("review/", ReviewView.as_view(), name="shelfaware_api_sync_review"),
     path("search/", CatalogueView.as_view(), name="shelfaware_api_sync_search"),

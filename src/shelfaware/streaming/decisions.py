@@ -192,6 +192,42 @@ def _take_back(batch):
     batch.viewings.update(state=STATE.UNDONE, entry_type="", entry_id=None)
 
 
+def restorable(batch):
+    """Tell whether an import that was undone can be brought back.
+
+    Only one of the extension: it keeps what it received, and would never send
+    it again. A file is just sent once more.
+    """
+    return (
+        batch.origin == SyncBatch.Origin.EXTENSION
+        and batch.state == SyncBatch.State.UNDONE
+        and batch.viewings.filter(state=STATE.UNDONE).exists()
+    )
+
+
+@transaction.atomic
+def restore(batch):
+    """Look at an undone import again; it waits in the preview as a first one."""
+    processing.lock(batch)
+    if not restorable(batch):
+        raise NotAvailableError
+    batch.viewings.filter(state=STATE.UNDONE).update(
+        state=STATE.PENDING,
+        media_type="",
+        media_id="",
+        season_number=None,
+        episode_number=None,
+    )
+    batch.state = SyncBatch.State.RECOGNISING
+    batch.asks_first = True
+    batch.confirmed_at = None
+    batch.error = ""
+    batch.save(
+        update_fields=["state", "asks_first", "confirmed_at", "error", "updated_at"],
+    )
+    _start(batch.pk)
+
+
 @transaction.atomic
 def undo(batch):
     """Take an import back; return how many later edits were kept."""

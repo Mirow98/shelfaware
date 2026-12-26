@@ -1840,6 +1840,28 @@ paths:
               schema:
                 $ref: '#/components/schemas/Batch'
           description: ''
+  /api/shelfaware/v1/sync/batches/{batch_id}/restore/:
+    post:
+      operationId: sync_batches_restore_create
+      description: Recognise again what it received; it waits in the preview.
+      parameters:
+      - in: path
+        name: batch_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Batch'
+          description: ''
   /api/shelfaware/v1/sync/data/:
     delete:
       operationId: sync_data_destroy
@@ -2857,6 +2879,9 @@ components:
           format: date-time
         confirmed:
           type: boolean
+        restorable:
+          type: boolean
+          description: Undone, and it can be brought back.
         repeated:
           type: integer
         invalid:
@@ -2875,6 +2900,7 @@ components:
       - origin
       - progress
       - repeated
+      - restorable
       - service
       - stage
     BatchDetail:
@@ -2897,6 +2923,9 @@ components:
           format: date-time
         confirmed:
           type: boolean
+        restorable:
+          type: boolean
+          description: Undone, and it can be brought back.
         repeated:
           type: integer
         invalid:
@@ -2919,6 +2948,7 @@ components:
       - origin
       - progress
       - repeated
+      - restorable
       - service
       - stage
       - titles
@@ -5008,6 +5038,9 @@ components:
           type: string
         episode_name:
           type: string
+        air_date:
+          type: string
+          description: The day the episode first aired.
         progress:
           type: integer
           description: Percentage.

@@ -682,6 +682,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/sync/batches/{batch_id}/restore/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Recognise again what it received; it waits in the preview. */
+        post: operations["sync_batches_restore_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/sync/data/": {
         parameters: {
             query?: never;
@@ -1229,6 +1246,8 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             confirmed: boolean;
+            /** @description Undone, and it can be brought back. */
+            restorable: boolean;
             repeated: number;
             invalid: number;
             counts: components["schemas"]["Counts"];
@@ -1245,6 +1264,8 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             confirmed: boolean;
+            /** @description Undone, and it can be brought back. */
+            restorable: boolean;
             repeated: number;
             invalid: number;
             counts: components["schemas"]["Counts"];
@@ -2161,6 +2182,8 @@ export interface components {
             season_size?: number;
             season_name?: string;
             episode_name?: string;
+            /** @description The day the episode first aired. */
+            air_date?: string;
             /** @description Percentage. */
             progress?: number;
             seconds_watched?: number;
@@ -4376,6 +4399,27 @@ export interface operations {
         };
     };
     sync_batches_confirm_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Batch"];
+                };
+            };
+        };
+    };
+    sync_batches_restore_create: {
         parameters: {
             query?: never;
             header?: never;

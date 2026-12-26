@@ -4,8 +4,9 @@ A source hands over a list of dictionaries: `kind` ("movie", "episode" or
 "unknown"), `title` (the series, for an episode) and `watched_at` (a moment or
 only a day), and whatever else it knows: `external_id`, `external_series_id`,
 `year`, `season`, `episode`, `season_size` (how many episodes the service says
-the season has), `season_name`, `episode_name`, and `progress` (percentage) or
-`seconds_watched`. Nothing here touches the library.
+the season has), `season_name`, `episode_name`, `air_date` (the day the episode
+first aired), and `progress` (percentage) or `seconds_watched`. Nothing here
+touches the library.
 """
 
 from datetime import date, datetime, timedelta
@@ -41,6 +42,7 @@ FIELDS = frozenset(
         "season_size",
         "season_name",
         "episode_name",
+        "air_date",
         "progress",
         "seconds_watched",
     },
@@ -115,6 +117,20 @@ def _moment(value):
     return moment.replace(second=0, microsecond=0)
 
 
+def _aired(entry):
+    """Return the day an episode aired, or None when it is not a believable one.
+
+    Only a hint to find the episode: a bad one does not refuse the viewing.
+    """
+    try:
+        day = parse_date(_text(entry, "air_date", 10))
+    except ValueError:
+        return None
+    if day and date(1900, 1, 1) <= day <= timezone.localdate() + timedelta(days=366):
+        return day
+    return None
+
+
 def _read(entry, *, strict=False):
     """Check one viewing and return its title and its own fields."""
     if not isinstance(entry, dict) or not isinstance(entry.get("kind"), str):
@@ -151,6 +167,7 @@ def _read(entry, *, strict=False):
         "answered": False,
         "season_name": _text(entry, "season_name", 200),
         "episode_name": _text(entry, "episode_name", 500),
+        "air_date": _aired(entry),
         "progress": _number(entry, "progress", 100),
         "seconds_watched": _number(entry, "seconds_watched", 10_000_000),
     }
