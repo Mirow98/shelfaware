@@ -908,6 +908,7 @@ export default {
       csv: 'CSV do Yamtrack',
       brings: {
         films: 'Filmes e séries',
+        anime: 'Animes',
         filmsAnime: 'Filmes, séries e animes',
         animeManga: 'Animes e mangás',
         games: 'Jogos',
@@ -916,11 +917,14 @@ export default {
       },
       attention: 'Precisa da sua atenção.',
       notConnected: 'Não conectada.',
-      netflixIdle: 'Pelo arquivo do histórico ou pela extensão.',
+      idle: { netflix: 'Pelo arquivo do histórico ou pela extensão.', crunchyroll: 'Pela extensão.' },
       browsers_one: '{{count}} navegador conectado.',
       browsers_many: '{{count}} navegadores conectados.',
       browsers_other: '{{count}} navegadores conectados.',
-      netflixAbout: 'O que você assistiu, pelo arquivo do histórico ou pela extensão.',
+      about: {
+        netflix: 'O que você assistiu, pelo arquivo do histórico ou pela extensão.',
+        crunchyroll: 'O que você assistiu no Crunchyroll, pela extensão.',
+      },
       steamAbout: 'Os seus jogos, com as horas e o último dia jogado.',
     },
     steam: {
@@ -1127,13 +1131,14 @@ export default {
     discardAsk: 'Descartar a importação?',
     discardHint: 'Nada foi gravado na biblioteca. O arquivo pode ser enviado de novo.',
     discardHintExtension:
-      'Nada foi gravado na biblioteca. A extensão não envia estes itens de novo; para trazê-los, use o arquivo da Netflix.',
+      'Nada foi gravado na biblioteca. A extensão não envia estes itens de novo; dá para trazê-los por aqui, quando quiser.',
     undo: 'Desfazer importação',
     undoAsk: 'Desfazer a importação?',
     undoHint: 'Sai da biblioteca o que ela gravou. O que você editou depois fica.',
     undoHintExtension:
-      'Sai da biblioteca o que ela gravou. O que você editou depois fica. A extensão não envia estes itens de novo; para trazê-los, use o arquivo da Netflix.',
+      'Sai da biblioteca o que ela gravou. O que você editou depois fica. A extensão não envia estes itens de novo; dá para trazê-los por aqui.',
     undone: 'Importação desfeita.',
+    restoreImport: 'Trazer de novo',
     undoneKept_one: 'Importação desfeita. {{count}} edição posterior foi mantida.',
     undoneKept_many: 'Importação desfeita. {{count}} edições posteriores foram mantidas.',
     undoneKept_other: 'Importação desfeita. {{count}} edições posteriores foram mantidas.',
@@ -1154,7 +1159,7 @@ export default {
     erase: 'Apagar dados recebidos',
     eraseAsk: 'Apagar os dados recebidos?',
     eraseHint:
-      'Somem as importações da Netflix e da extensão, as dúvidas e as respostas lembradas. O que foi gravado continua na biblioteca, e já não dá para desfazer de uma vez.',
+      'Somem as importações dos streamings, as dúvidas e as respostas lembradas. O que foi gravado continua na biblioteca, e já não dá para desfazer de uma vez.',
     erased: 'Dados apagados.',
     links: {
       title: 'Navegadores conectados',
@@ -1172,9 +1177,11 @@ export default {
       reading: 'Lidos do histórico da {{service}}: {{read}}',
       cancelSync: 'Cancelar sincronização',
       turnOn: 'Para ligar a {{service}}, clique no ícone da extensão.',
+      outdated: 'Esta versão da extensão não lê a {{service}}. Instale a mais nova.',
       trouble: {
         other_profile: 'Nada foi lido: na {{service}}, troque para o perfil “{{profile}}”.',
-        changed: 'A {{service}} mudou e a extensão precisa ser atualizada. Enquanto isso, envie o arquivo do histórico.',
+        changed: 'A {{service}} mudou e a extensão precisa ser atualizada.',
+        changedFile: 'A {{service}} mudou e a extensão precisa ser atualizada. Enquanto isso, envie o arquivo do histórico.',
         refused: 'A {{service}} recusou o acesso. A extensão só tenta de novo amanhã.',
         offline: 'A {{service}} não respondeu. A extensão tenta de novo mais tarde.',
       },

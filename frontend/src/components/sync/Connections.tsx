@@ -12,7 +12,9 @@ import { HEADING, PRIMARY, SECONDARY } from './shared'
 // Sem notícias por tanto tempo, vale avisar.
 const SILENT_AFTER = 7 * 24 * 60 * 60 * 1000
 
-function Browser({ link, now, disconnect }: { link: Connection; now: number; disconnect: () => void }) {
+type BrowserProps = { link: Connection; service: string; now: number; disconnect: () => void }
+
+function Browser({ link, service, now, disconnect }: BrowserProps) {
   const { t, i18n } = useTranslation()
   const name = link.name || t('sync.links.unnamed')
   const day = (value: string) => formatDay(value, i18n.language)
@@ -36,7 +38,7 @@ function Browser({ link, now, disconnect }: { link: Connection; now: number; dis
         </button>
       </div>
       <p className="text-sm text-quiet">{heard}</p>
-      {link.services.map((one) => (
+      {link.services.filter((one) => one.service === service).map((one) => (
         <p key={`${one.service} ${one.profile}`} className="text-sm">
           {serviceName(t, one.service)}: {t(`sync.links.state.${one.state}`)}
           {one.last_viewing_at && ` · ${t('sync.links.upTo', { day: day(one.last_viewing_at) })}`}
@@ -61,8 +63,14 @@ function Service({ one, openLogin }: { one: ExtensionState['services'][number]; 
           </button>
         </div>
       )}
+      {/* Só a Netflix tem um arquivo para mandar enquanto isso. */}
+      {one.state === 'changed' && one.id === 'netflix' && (
+        <p role="alert" className="text-sm font-semibold">
+          {t('sync.links.trouble.changedFile', { service })}
+        </p>
+      )}
       {(one.state === 'other_profile' ||
-        one.state === 'changed' ||
+        (one.state === 'changed' && one.id !== 'netflix') ||
         one.state === 'refused' ||
         one.state === 'offline') && (
         <p role="alert" className="text-sm font-semibold">
@@ -74,17 +82,21 @@ function Service({ one, openLogin }: { one: ExtensionState['services'][number]; 
 }
 
 /** A extensão deste navegador, já conectada. */
-function Here({ extension }: { extension: ReturnType<typeof useExtension> }) {
+function Here({ extension, service }: { extension: ReturnType<typeof useExtension>; service: string }) {
   const { t } = useTranslation()
   const { state, progress, failed, silent } = extension
   if (!state) return null
+  const mine = state.services.filter((one) => one.id === service)
   return (
     <div className="flex flex-col gap-2">
       <p className="text-sm">{t('sync.links.here')}</p>
-      {state.services.map((one) => (
+      {!mine.length && (
+        <p className="text-sm font-semibold">{t('sync.links.outdated', { service: serviceName(t, service) })}</p>
+      )}
+      {mine.map((one) => (
         <Service key={one.id} one={one} openLogin={() => extension.openLogin(one.id)} />
       ))}
-      {state.running && progress && (
+      {state.running && progress?.service === service && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <p role="status" className="text-sm text-quiet">
             {t('sync.links.reading', { service: serviceName(t, progress.service), read: progress.read })}
@@ -104,7 +116,7 @@ function Here({ extension }: { extension: ReturnType<typeof useExtension> }) {
           {t('sync.links.noAnswer')}
         </p>
       )}
-      {state.services.some((one) => one.on) && (
+      {mine.some((one) => one.on) && (
         <button type="button" disabled={state.running} onClick={extension.sync} className={`${PRIMARY} self-start`}>
           {t(state.running ? 'sync.links.syncing' : 'sync.links.syncNow')}
         </button>
@@ -113,8 +125,10 @@ function Here({ extension }: { extension: ReturnType<typeof useExtension> }) {
   )
 }
 
-/** A extensão é ouvida pelo cartão, que está na tela mesmo com o painel fechado. */
-export function Connections({ extension }: { extension: ReturnType<typeof useExtension> }) {
+/** A extensão é ouvida pela grade, que está na tela mesmo com os painéis fechados. */
+type ConnectionsProps = { extension: ReturnType<typeof useExtension>; service: string }
+
+export function Connections({ extension, service }: ConnectionsProps) {
   const { t, i18n } = useTranslation()
   const here = !!extension.state?.connected
   const unheard = useDelayed(!extension.state, 800)
@@ -142,11 +156,11 @@ export function Connections({ extension }: { extension: ReturnType<typeof useExt
       <h2 id="sync-links" className={HEADING}>
         {t('sync.links.title')}
       </h2>
-      {here && <Here extension={extension} />}
+      {here && <Here extension={extension} service={service} />}
       {links.data?.length ? (
         <ul className="flex flex-col divide-y divide-board">
           {links.data.map((link) => (
-            <Browser key={link.id} link={link} now={now} disconnect={() => setLeaving(link.id)} />
+            <Browser key={link.id} link={link} service={service} now={now} disconnect={() => setLeaving(link.id)} />
           ))}
         </ul>
       ) : (

@@ -127,6 +127,17 @@ export function useConfirm() {
   })
 }
 
+/** Traz de volta uma importação da extensão que foi desfeita. */
+export function useRestore() {
+  return useMutation({
+    mutationFn: async (id: number) =>
+      unwrap(
+        await api.POST('/api/shelfaware/v1/sync/batches/{batch_id}/restore/', { params: { path: { batch_id: id } } }),
+      ),
+    ...useAfter(),
+  })
+}
+
 export function useUndo() {
   const notify = useNotify()
   const { t } = useTranslation()
@@ -191,7 +202,13 @@ export function useUpload() {
 
 /** O nome de um serviço. "trial" é o teste da extensão, com dados inventados. */
 export const serviceName = (t: TFunction, service: string) =>
-  service === 'netflix' ? 'Netflix' : service === 'trial' ? t('sync.trial') : service
+  service === 'netflix'
+    ? 'Netflix'
+    : service === 'crunchyroll'
+      ? 'Crunchyroll'
+      : service === 'trial'
+        ? t('sync.trial')
+        : service
 
 /** Há um navegador além dos que já existiam quando o código foi pedido. */
 export const connectedSince = (links: Connection[] | undefined, known: number[]) =>

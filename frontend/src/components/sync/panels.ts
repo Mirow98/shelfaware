@@ -1,6 +1,7 @@
 /** Os painéis da grade; qual está aberto fica no endereço (`?service=`). */
 export const PANELS = [
   'netflix',
+  'crunchyroll',
   'steam',
   'trakt',
   'simkl',

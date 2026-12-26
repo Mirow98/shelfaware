@@ -31,6 +31,7 @@ const batch = (more: object = {}) => ({
   error: '',
   created_at: '2026-12-20T12:00:00-03:00',
   confirmed: false,
+  restorable: false,
   repeated: 0,
   invalid: 0,
   counts: counts({ total: 4, ready: 3, movies: 1, present: 1 }),
@@ -164,7 +165,7 @@ const NETFLIX = '/app/sincronizacao?service=netflix'
 
 /** A parte dos navegadores sozinha, ouvindo a extensão como o cartão faz. */
 function Alone() {
-  return <Connections extension={useExtension()} />
+  return <Connections extension={useExtension()} service="netflix" />
 }
 
 describe('sync', () => {
@@ -191,6 +192,7 @@ describe('sync', () => {
     const grid = within(await screen.findByRole('region', { name: 'Serviços' }))
     expect(grid.getAllByRole('listitem').map((card) => card.getAttribute('aria-label'))).toEqual([
       'Netflix',
+      'Crunchyroll',
       'Steam',
       'Trakt',
       'SIMKL',
@@ -204,7 +206,7 @@ describe('sync', () => {
     ])
     // Nenhum cartão sai do app: cada um abre o seu painel.
     expect(grid.queryByRole('link')).not.toBeInTheDocument()
-    expect(grid.getAllByRole('button')).toHaveLength(11)
+    expect(grid.getAllByRole('button')).toHaveLength(12)
     expect(await grid.findByText('Não conectada.')).toBeInTheDocument()
     expect(grid.getByText('Pelo arquivo do histórico ou pela extensão.')).toBeInTheDocument()
   })
@@ -227,6 +229,26 @@ describe('sync', () => {
 
     const card = within(await screen.findByRole('listitem', { name: 'Netflix' }))
     expect(await card.findByText('Precisa da sua atenção.')).toBeInTheDocument()
+  })
+
+  it('keeps the trouble of each service on its own card and panel', async () => {
+    const at = '2026-12-24T12:00:00-03:00'
+    const said = (service: string, state: string) => ({ service, profile: '', state, checked_at: at, last_viewing_at: null })
+    server({
+      links: [link({ services: [said('netflix', 'ok'), said('crunchyroll', 'changed')] })],
+    })
+    await renderApp('/app/sincronizacao?service=crunchyroll')
+
+    const panel = within(await screen.findByRole('dialog', { name: 'Crunchyroll' }))
+    expect(await panel.findByText(/Crunchyroll: o serviço mudou/)).toBeInTheDocument()
+    expect(panel.queryByText(/Netflix/)).not.toBeInTheDocument()
+    // O Crunchyroll não tem arquivo para mandar.
+    expect(panel.queryByRole('link', { name: 'Abrir a atividade na Netflix' })).not.toBeInTheDocument()
+    await userEvent.click(panel.getByRole('button', { name: 'Fechar' }))
+
+    const card = (name: string) => within(screen.getByRole('listitem', { name }))
+    expect(card('Crunchyroll').getByText('Precisa da sua atenção.')).toBeInTheDocument()
+    expect(card('Netflix').getByText('1 navegador conectado.')).toBeInTheDocument()
   })
 
   it('keeps the open panel in the address, and closing returns to the card', async () => {
@@ -332,6 +354,15 @@ describe('sync', () => {
 
     expect(await screen.findByText('Importação desfeita. 2 edições posteriores foram mantidas.')).toBeInTheDocument()
     expect(sent).toEqual([['DELETE', '/batches/3/', null]])
+  })
+
+  it('brings back an import of the extension that was undone', async () => {
+    const { sent } = server({ batches: [batch({ origin: 'extension', stage: 'undone', restorable: true, counts: counts() })] })
+    await renderApp('/app/sincronizacao?batch=3')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Trazer de novo' }))
+
+    await waitFor(() => expect(sent).toEqual([['POST', '/batches/3/restore/', null]]))
   })
 
   it('corrects a title with one found in the catalogue', async () => {
@@ -520,6 +551,29 @@ describe('the extension of this browser', () => {
     await waitFor(() => expect(calls.filter((call) => call.endsWith('/batches/')).length).toBeGreaterThan(before))
     await extension.tell(extension.said!)
     expect(screen.queryByText('Lidos do histórico da Netflix: 40')).not.toBeInTheDocument()
+  })
+
+  it('says to update an extension that does not know the service', async () => {
+    fakeExtension({ connected: true, services: [netflix] })
+    server()
+    await renderApp('/app/sincronizacao?service=crunchyroll')
+
+    expect(await screen.findByText(/não lê a Crunchyroll/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sincronizar agora' })).not.toBeInTheDocument()
+  })
+
+  it('shows only the service of the panel', async () => {
+    const crunchyroll = { ...netflix, id: 'crunchyroll', name: 'Crunchyroll', state: 'needs_login' }
+    const extension = fakeExtension({ connected: true, services: [netflix, crunchyroll] })
+    server()
+    await renderApp('/app/sincronizacao?service=crunchyroll')
+
+    expect(await screen.findByText('Crunchyroll pede para entrar de novo.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Entrar' }))
+    expect(extension.asked.at(-1)).toMatchObject({ type: 'open-login', service: 'crunchyroll' })
+    await extension.tell({ ...extension.said, running: true })
+    await extension.tell({ type: 'progress', service: 'netflix', read: 40 })
+    expect(screen.queryByText(/Lidos do histórico/)).not.toBeInTheDocument()
   })
 
   it('ignores who is not the bridge of this page', async () => {

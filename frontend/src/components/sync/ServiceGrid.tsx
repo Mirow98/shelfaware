@@ -2,7 +2,7 @@
 // e como está. Cada um abre um painel.
 import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Clapperboard } from 'lucide-react'
+import { Clapperboard, TvMinimalPlay } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useExtension } from '../../app/extension'
 import { pending, useImports, type Source } from '../../app/imports'
@@ -90,39 +90,50 @@ function Opens({ id, open, about, narrow, children, ...card }: PanelProps) {
   )
 }
 
-function Netflix({ open }: Opening) {
+// O desenho é nosso: as marcas dos serviços não podem ser usadas sem permissão.
+const STREAMING = {
+  netflix: { name: 'Netflix', Icon: Clapperboard, brings: 'films' },
+  crunchyroll: { name: 'Crunchyroll', Icon: TvMinimalPlay, brings: 'anime' },
+} as const
+
+type Extension = ReturnType<typeof useExtension>
+
+/** Um serviço lido pela extensão; o da Netflix aceita também o arquivo. */
+function Streaming({ id, open, extension }: Opening & { id: keyof typeof STREAMING; extension: Extension }) {
   const { t } = useTranslation()
   const links = useConnections()
-  // Ouve a extensão com o painel fechado também: o que ela enviar aparece.
-  const extension = useExtension()
+  const { name, Icon, brings } = STREAMING[id]
+  const said = links.data?.flatMap((link) => link.services.filter((one) => one.service === id)) ?? []
   const trouble =
-    !!extension.state?.services.some((one) => one.on && one.state === 'needs_login') ||
-    !!links.data?.some((link) => link.services.some((one) => one.state !== 'ok'))
-  const count = links.data?.length ?? 0
+    !!extension.state?.services.some((one) => one.id === id && one.on && one.state === 'needs_login') ||
+    said.some((one) => one.state !== 'ok')
+  // Todo navegador conectado serve ao arquivo e à Netflix; do Crunchyroll, os que o ligaram.
+  const count =
+    links.data?.filter((link) => id === 'netflix' || link.services.some((one) => one.service === id)).length ?? 0
 
   return (
     <Opens
-      id="netflix"
+      id={id}
       open={open}
-      name="Netflix"
+      name={name}
       picture={
         <span className={`${ICON} grid place-items-center bg-control`}>
-          <Clapperboard size={22} aria-hidden="true" />
+          <Icon size={22} aria-hidden="true" />
         </span>
       }
-      brings={t('sync.grid.brings.films')}
+      brings={t(`sync.grid.brings.${brings}`)}
       state={
         trouble
           ? t('sync.grid.attention')
           : count
             ? t('sync.grid.browsers', { count })
-            : t('sync.grid.netflixIdle')
+            : t(`sync.grid.idle.${id}`)
       }
       attention={trouble}
-      about={t('sync.grid.netflixAbout')}
+      about={t(`sync.grid.about.${id}`)}
     >
-      <UploadCard />
-      <Connections extension={extension} />
+      {id === 'netflix' && <UploadCard />}
+      <Connections extension={extension} service={id} />
     </Opens>
   )
 }
@@ -199,6 +210,8 @@ function Imported({ id, open }: Opening & { id: Source }) {
 
 export function ServiceGrid({ open }: Opening) {
   const { t } = useTranslation()
+  // Ouve a extensão com os painéis fechados também: o que ela enviar aparece.
+  const extension = useExtension()
 
   return (
     <section aria-labelledby="sync-services" className="flex flex-col gap-2">
@@ -206,7 +219,8 @@ export function ServiceGrid({ open }: Opening) {
         {t('sync.grid.title')}
       </h2>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Netflix open={open} />
+        <Streaming id="netflix" open={open} extension={extension} />
+        <Streaming id="crunchyroll" open={open} extension={extension} />
         <Steam open={open} />
         {IMPORTS.map((id) => (
           <Imported key={id} id={id} open={open} />

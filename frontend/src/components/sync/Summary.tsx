@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { useConfirm, useUndo, working, type Batch } from '../../app/sync'
+import { useConfirm, useRestore, useUndo, working, type Batch } from '../../app/sync'
 import { ConfirmDialog } from '../ui/confirm'
 import { CARD, PRIMARY, SECONDARY } from './shared'
 
@@ -83,13 +83,30 @@ export function Summary({ batch, changing }: { batch: Batch; changing: number })
   const { t } = useTranslation()
   const confirm = useConfirm()
   const undo = useUndo()
+  const restore = useRestore()
   const [asking, setAsking] = useState(false)
   const preview = batch.stage === 'preview'
   const busy = confirm.isPending || undo.isPending
   // O que veio da extensão não volta sozinho; um arquivo pode ser enviado de novo.
   const from = batch.origin === 'extension' ? 'Extension' : ''
 
-  if (batch.stage === 'undone') return <p className={`${CARD} text-soft`}>{t('sync.undone')}</p>
+  if (batch.stage === 'undone') {
+    return (
+      <div className={`${CARD} flex flex-col gap-3`}>
+        <p className="text-soft">{t('sync.undone')}</p>
+        {batch.restorable && (
+          <button
+            type="button"
+            disabled={restore.isPending}
+            onClick={() => restore.mutate(batch.id)}
+            className={`${SECONDARY} self-start`}
+          >
+            {t('sync.restoreImport')}
+          </button>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className={`${CARD} flex flex-col gap-4`}>

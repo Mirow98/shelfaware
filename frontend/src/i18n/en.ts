@@ -911,6 +911,7 @@ const en: typeof ptBR = {
       csv: 'Yamtrack CSV',
       brings: {
         films: 'Films and series',
+        anime: 'Anime',
         filmsAnime: 'Films, series and anime',
         animeManga: 'Anime and manga',
         games: 'Games',
@@ -919,11 +920,14 @@ const en: typeof ptBR = {
       },
       attention: 'Needs your attention.',
       notConnected: 'Not connected.',
-      netflixIdle: 'From the history file or the extension.',
+      idle: { netflix: 'From the history file or the extension.', crunchyroll: 'From the extension.' },
       browsers_one: '{{count}} connected browser.',
       browsers_many: '{{count}} connected browsers.',
       browsers_other: '{{count}} connected browsers.',
-      netflixAbout: 'What you watched, from the history file or the extension.',
+      about: {
+        netflix: 'What you watched, from the history file or the extension.',
+        crunchyroll: 'What you watched on Crunchyroll, from the extension.',
+      },
       steamAbout: 'Your games, with the hours and the last day played.',
     },
     steam: {
@@ -1128,13 +1132,14 @@ const en: typeof ptBR = {
     discardAsk: 'Discard the import?',
     discardHint: 'Nothing was recorded in the library. The file can be sent again.',
     discardHintExtension:
-      'Nothing was recorded in the library. The extension will not send these again; to bring them back, use the Netflix file.',
+      'Nothing was recorded in the library. The extension will not send these again; you can bring them back from here whenever you like.',
     undo: 'Undo import',
     undoAsk: 'Undo the import?',
     undoHint: 'What it recorded leaves the library. What you edited afterwards stays.',
     undoHintExtension:
-      'What it recorded leaves the library. What you edited afterwards stays. The extension will not send these again; to bring them back, use the Netflix file.',
+      'What it recorded leaves the library. What you edited afterwards stays. The extension will not send these again; you can bring them back from here.',
     undone: 'Import undone.',
+    restoreImport: 'Bring back',
     undoneKept_one: 'Import undone. {{count}} later edit was kept.',
     undoneKept_many: 'Import undone. {{count}} later edits were kept.',
     undoneKept_other: 'Import undone. {{count}} later edits were kept.',
@@ -1155,7 +1160,7 @@ const en: typeof ptBR = {
     erase: 'Erase received data',
     eraseAsk: 'Erase the received data?',
     eraseHint:
-      'The Netflix and extension imports, the doubts and the remembered answers go away. What was recorded stays in the library, and can no longer be undone at once.',
+      'The streaming imports, the doubts and the remembered answers go away. What was recorded stays in the library, and can no longer be undone at once.',
     erased: 'Data erased.',
     links: {
       title: 'Connected browsers',
@@ -1173,9 +1178,11 @@ const en: typeof ptBR = {
       reading: 'Read from the {{service}} history: {{read}}',
       cancelSync: 'Cancel sync',
       turnOn: 'To turn on {{service}}, click the icon of the extension.',
+      outdated: 'This version of the extension does not read {{service}}. Install the newest one.',
       trouble: {
         other_profile: 'Nothing was read: on {{service}}, switch to the profile “{{profile}}”.',
-        changed: '{{service}} changed and the extension needs an update. Meanwhile, send the history file.',
+        changed: '{{service}} changed and the extension needs an update.',
+        changedFile: '{{service}} changed and the extension needs an update. Meanwhile, send the history file.',
         refused: '{{service}} refused access. The extension only tries again tomorrow.',
         offline: '{{service}} did not answer. The extension tries again later.',
       },
