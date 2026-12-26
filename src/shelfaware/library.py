@@ -21,7 +21,7 @@ from django.http import Http404
 from app.models import BasicMedia, Episode, Item, MediaTypes, Status
 from app.templatetags.app_tags import media_url
 from lists.models import CustomList, CustomListItem
-from shelfaware import anime_cards, states
+from shelfaware import anime_cards, anime_marks, states
 from shelfaware.companies import ROLES
 from shelfaware.models import (
     Favorite,
@@ -574,6 +574,11 @@ def describe(user, entries):
     favorites, tags, platforms, on_steam = _marks(user, item_ids)
     finished = _finish_dates(user, entries)
     ours = states.of(user, [entry.item_id for entry in entries])
+    episodes = anime_marks.watched(
+        (entry.id, entry.progress)
+        for entry in entries
+        if entry.item.media_type == MediaTypes.ANIME.value
+    )
     described = []
     for entry in entries:
         title = _title(entry) | {
@@ -584,6 +589,8 @@ def describe(user, entries):
             "steam_last_played": on_steam.get(entry.item_id),
             "status": states.shown(entry.status, ours.get(entry.item_id)),
         }
+        if entry.item.media_type == MediaTypes.ANIME.value:
+            title["next_episode"] = anime_marks.following(episodes[entry.id])
         if entry.item_id in finished:
             title["finished_at"] = finished[entry.item_id]
         described.append(title)

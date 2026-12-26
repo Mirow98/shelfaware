@@ -4,6 +4,24 @@
  */
 
 export interface paths {
+    "/api/shelfaware/v1/anime-viewings/{viewing_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Delete it. */
+        delete: operations["anime_viewings_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Correct when it was watched. */
+        patch: operations["anime_viewings_partial_update"];
+        trace?: never;
+    };
     "/api/shelfaware/v1/calendar/": {
         parameters: {
             query?: never;
@@ -299,6 +317,41 @@ export interface paths {
         patch: operations["items_partial_update"];
         trace?: never;
     };
+    "/api/shelfaware/v1/items/{item_id}/episodes/{number}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record one viewing. */
+        post: operations["items_episodes_create"];
+        /** @description Remove the latest viewing. */
+        delete: operations["items_episodes_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/items/{item_id}/episodes/watch-released/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record the ones not watched yet. */
+        post: operations["items_episodes_watch_released_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/items/{item_id}/group/": {
         parameters: {
             query?: never;
@@ -433,6 +486,24 @@ export interface paths {
         /** @description Record the ones not seen yet. */
         post: operations["items_seasons_watch_released_create"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/items/{item_id}/specials/{special}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record one viewing. */
+        post: operations["items_specials_create"];
+        /** @description Remove the latest viewing. */
+        delete: operations["items_specials_destroy"];
         options?: never;
         head?: never;
         patch?: never;
@@ -974,6 +1045,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/titles/anime/mal/{media_id}/episodes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the episodes, the specials and what was watched. */
+        get: operations["titles_anime_mal_episodes_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1069,6 +1157,39 @@ export interface components {
             out: boolean;
             /** Format: double */
             score: number | null;
+        };
+        /** @description An episode of an anime, or a special of its series. */
+        AnimeEpisode: {
+            number: number;
+            title: string;
+            overview: string;
+            air_date: string | null;
+            /** @description Counts as already out. */
+            released: boolean;
+            /** @description Every episode but one announced for a later day. */
+            can_mark: boolean;
+            runtime_minutes: number | null;
+            /** Format: uri */
+            image: string | null;
+            viewings: components["schemas"]["EpisodeViewing"][];
+            /** @description The id of a special; null for an episode of the season. */
+            special: number | null;
+            /** @description Watched in the latest entry; `viewings` has those of all. */
+            seen: boolean;
+        };
+        /** @description The episodes of one anime of MyAnimeList. */
+        AnimeEpisodes: {
+            episodes: components["schemas"]["AnimeEpisode"][];
+            specials: components["schemas"]["AnimeEpisode"][];
+            /** @description The released episode after the highest one watched. */
+            next: number | null;
+            /** @description TheTVDB did not answer. */
+            failed: boolean;
+            /**
+             * Format: uri
+             * @description Where the texts and pictures are from; its terms ask for the link.
+             */
+            source_url: string | null;
         };
         /** @description The anime an entry is part of (spec 0020). */
         AnimeGroup: {
@@ -1197,6 +1318,8 @@ export interface components {
             /** @description With `last`: the numbers the progress went through. */
             first: number | null;
             last: number | null;
+            /** @description Anime only: the episodes watched, which may skip some. */
+            numbers: number[];
             finished: boolean;
             /**
              * Format: double
@@ -1361,6 +1484,8 @@ export interface components {
             tags: string[];
             /** @description Games only: the platforms the user played it on. */
             played_on: string[];
+            /** @description Anime only: the episode after the highest one watched. */
+            next_episode?: number;
             /** @description It is on the user's Steam. */
             on_steam: boolean;
             /**
@@ -2619,6 +2744,8 @@ export interface components {
             tags: string[];
             /** @description Games only: the platforms the user played it on. */
             played_on: string[];
+            /** @description Anime only: the episode after the highest one watched. */
+            next_episode?: number;
             /** @description It is on the user's Steam. */
             on_steam: boolean;
             /**
@@ -2853,6 +2980,52 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    anime_viewings_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                viewing_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    anime_viewings_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                viewing_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedEpisodeDate"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedEpisodeDate"];
+                "multipart/form-data": components["schemas"]["PatchedEpisodeDate"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     calendar_retrieve: {
         parameters: {
             query?: {
@@ -3489,6 +3662,77 @@ export interface operations {
             };
         };
     };
+    items_episodes_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["WatchDate"];
+                "application/x-www-form-urlencoded": components["schemas"]["WatchDate"];
+                "multipart/form-data": components["schemas"]["WatchDate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recorded"];
+                };
+            };
+        };
+    };
+    items_episodes_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Title"];
+                };
+            };
+        };
+    };
+    items_episodes_watch_released_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recorded"];
+                };
+            };
+        };
+    };
     items_group_update: {
         parameters: {
             query?: never;
@@ -3749,6 +3993,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Recorded"];
+                };
+            };
+        };
+    };
+    items_specials_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+                special: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["WatchDate"];
+                "application/x-www-form-urlencoded": components["schemas"]["WatchDate"];
+                "multipart/form-data": components["schemas"]["WatchDate"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recorded"];
+                };
+            };
+        };
+    };
+    items_specials_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+                special: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Title"];
                 };
             };
         };
@@ -4719,6 +5013,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SeasonEpisodes"];
+                };
+            };
+        };
+    };
+    titles_anime_mal_episodes_retrieve: {
+        parameters: {
+            query?: {
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnimeEpisodes"];
                 };
             };
         };

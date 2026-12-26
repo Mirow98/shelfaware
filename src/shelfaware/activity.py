@@ -13,6 +13,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from app.models import Episode, MediaTypes, Status
+from shelfaware.models import AnimeViewing
 
 # Written in Yamtrack's history when a viewing is logged here as one more. An
 # entry born complete is otherwise an import, and counts on no day.
@@ -123,6 +124,19 @@ def midnight(day):
     return timezone.make_aware(datetime.combine(day, clock.min))
 
 
+def _anime_viewings(user, start, end):
+    """Return (item id, moment, number) of the episodes watched in a period.
+
+    By the episodes marked, not by the rises of the counter.
+    """
+    return AnimeViewing.objects.filter(
+        entry__user=user,
+        number__isnull=False,
+        watched_at__gte=start,
+        watched_at__lt=end,
+    ).values_list("entry__item_id", "watched_at", "number")
+
+
 def done(user, first, last, types):
     """Return what was consumed from `first` to `last`, days included.
 
@@ -154,8 +168,12 @@ def done(user, first, last, types):
         for show_id, episode_id, when in episodes:
             add(when, MediaTypes.TV.value, show_id, part_id=episode_id)
 
+    if MediaTypes.ANIME.value in types:
+        for item_id, when, number in _anime_viewings(user, start, end):
+            add(when, MediaTypes.ANIME.value, item_id, upto=number)
+
     for media_type in PROGRESS_TYPES:
-        if media_type not in types:
+        if media_type not in types or media_type == MediaTypes.ANIME.value:
             continue
         model = apps.get_model("app", media_type)
         mine = model.objects.filter(user=user)

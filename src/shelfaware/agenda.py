@@ -12,7 +12,7 @@ from django.utils import timezone
 from app.models import TV, Anime, Episode, Item, MediaTypes, Status
 from app.templatetags.app_tags import media_url
 from events.models import Event
-from shelfaware import activity, states
+from shelfaware import activity, anime_marks, states
 from shelfaware.home import current_scores, has_time, release_order
 from shelfaware.library import enabled_types, spine_colors
 from shelfaware.models import ItemDuration
@@ -143,6 +143,10 @@ def _consumed(user, first, last, types):
                         default=None,
                     ),
                     "last": max((one.upto for one in reached), default=None),
+                    # Episodes of an anime may not be in a row.
+                    "numbers": sorted({one.upto for one in reached})
+                    if media_type == MediaTypes.ANIME.value
+                    else [],
                     "finished": done,
                     "score": float(score) if done and score is not None else None,
                 },
@@ -266,8 +270,8 @@ def _releases(user, first, last, types):
 def _markable(user, releases):
     """Return the status of a title whose release can be marked from here.
 
-    A released episode of a series can; of an anime, only the next one, since
-    its progress is one number. Anything else answers None.
+    A released episode of a series can; of an anime, only the next one, after
+    the highest watched. Anything else answers None.
     """
     shows = dict(
         TV.objects.filter(
@@ -281,19 +285,16 @@ def _markable(user, releases):
         .order_by("created_at", "id")
         .values_list("item_id", "status"),
     )
+    followed = [
+        event.item_id for kind, event in releases if kind == MediaTypes.ANIME.value
+    ]
+    numbers = anime_marks.watched_by_item(user, followed)
     anime = {
-        item_id: (status, progress)
+        item_id: (status, numbers[item_id])
         # The newest entry, which comes last, is the one marked.
-        for item_id, status, progress in Anime.objects.filter(
-            user=user,
-            item_id__in=[
-                event.item_id
-                for kind, event in releases
-                if kind == MediaTypes.ANIME.value
-            ],
-        )
+        for item_id, status in Anime.objects.filter(user=user, item_id__in=followed)
         .order_by("created_at", "id")
-        .values_list("item_id", "status", "progress")
+        .values_list("item_id", "status")
     }
     now = timezone.now()
 
@@ -307,10 +308,28 @@ def _markable(user, releases):
             return None
         if kind == MediaTypes.TV.value:
             return shows.get(item_id)
-        status, progress = anime.get(item_id, (None, None))
-        return status if progress == event.content_number - 1 else None
+        status, numbers = anime.get(item_id, (None, set()))
+        return (
+            status if anime_marks.following(numbers) == event.content_number else None
+        )
 
     return mark
+
+
+def _anime_watched(user, item_ids):
+    """Return the episodes watched of each anime, in any of its entries."""
+    rows = list(
+        Anime.objects.filter(user=user, item_id__in=item_ids or []).values_list(
+            "id",
+            "item_id",
+            "progress",
+        ),
+    )
+    found = anime_marks.watched((pk, progress) for pk, _, progress in rows)
+    numbers = {}
+    for entry_id, item_id, _ in rows:
+        numbers.setdefault(item_id, set()).update(found[entry_id])
+    return numbers
 
 
 def _seen(user, releases):
@@ -345,6 +364,8 @@ def _seen(user, releases):
         ):
             entries.setdefault(item_id, []).append((status, progress or 0))
 
+    numbers = _anime_watched(user, others.get(MediaTypes.ANIME.value))
+
     def seen(kind, event):
         item = event.item
         if kind == MediaTypes.TV.value:
@@ -360,6 +381,8 @@ def _seen(user, releases):
             return True
         if kind == MediaTypes.MOVIE.value:
             return False
+        if kind == MediaTypes.ANIME.value:
+            return (event.content_number or 1) in numbers.get(event.item_id, ())
         if kind == MediaTypes.GAME.value:
             return any(
                 status == Status.IN_PROGRESS.value or progress

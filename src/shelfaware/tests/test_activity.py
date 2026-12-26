@@ -157,7 +157,13 @@ class ActivityTests(LibraryTestCase):
 
         self.assertEqual(
             sorted(self.done()),
-            [(TODAY(), "anime", 2), (TODAY(), "book", 30), (TODAY(), "game", 90)],
+            [
+                # One for each episode.
+                (TODAY(), "anime", 1),
+                (TODAY(), "anime", 1),
+                (TODAY(), "book", 30),
+                (TODAY(), "game", 90),
+            ],
         )
         self.assertEqual(self.done(user=self.other), [])
 
@@ -227,12 +233,12 @@ class ActivityTests(LibraryTestCase):
 
         self.assertEqual(self.done(), [(TODAY(), "game", 60)])
 
-    def test_finishing_an_anime_from_the_menu_counts_the_rest(self, _):
+    def test_finishing_an_anime_from_the_menu_says_no_day(self, _):
         anime = self.anime(progress=10)
 
         self.change(anime, status=Status.COMPLETED.value)
 
-        self.assertEqual(self.done(), [(TODAY(), "anime", 2)])
+        self.assertEqual(self.done(), [])
 
     def test_an_anime_watched_again_counts_on_the_date_given(self, _):
         self.anime(status=Status.COMPLETED, progress=12)
@@ -241,11 +247,11 @@ class ActivityTests(LibraryTestCase):
         again = actions.watch_again(self.user, entry, at(2026, 3, 8))
 
         march = (date(2026, 3, 1), date(2026, 3, 31))
-        self.assertEqual(self.done(*march), [(date(2026, 3, 8), "anime", 12)])
+        self.assertEqual(self.done(*march), [(date(2026, 3, 8), "anime", 1)] * 12)
         self.assertEqual(self.done(), [], "not on the day it was typed")
 
         actions.edit_entry(self.user, "anime", again.id, {"end_date": at(2026, 3, 9)})
-        self.assertEqual(self.done(*march), [(date(2026, 3, 9), "anime", 12)])
+        self.assertEqual(self.done(*march), [(date(2026, 3, 9), "anime", 1)] * 12)
 
         actions.edit_entry(self.user, "anime", again.id, {"end_date": None})
         self.assertEqual(self.done(*march), [])

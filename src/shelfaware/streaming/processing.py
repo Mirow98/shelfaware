@@ -18,7 +18,7 @@ from app.mixins import disable_fetch_releases
 from app.models import TV, Anime, Episode, MediaTypes, Movie, Sources, Status
 from app.providers.services import ProviderAPIError
 from events.tasks import reload_calendar
-from shelfaware import actions, episodes
+from shelfaware import actions, anime_marks, episodes
 from shelfaware.models import StreamingTitle, StreamingViewing, SyncBatch
 from shelfaware.streaming import matching, tmdb_data
 
@@ -205,7 +205,10 @@ def _library_records(user, viewing):
         .order_by("-created_at", "-id")
         .first()
     )
-    if not entry or viewing.episode_number > entry.progress:
+    if not entry:
+        return []
+    watched = anime_marks.watched([(entry.pk, entry.progress)])[entry.pk]
+    if viewing.episode_number not in watched:
         return []
     # An anime keeps one date and one counter, so whatever is later covers it.
     completed = entry.status == Status.COMPLETED.value

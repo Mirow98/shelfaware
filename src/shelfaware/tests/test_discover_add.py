@@ -82,8 +82,7 @@ class AddWatchedTests(LibraryTestCase):
         self.post("anime", date=WHEN)
 
         day = timezone.localtime(datetime.fromisoformat(WHEN)).date()
-        (one,) = self.counted("anime", day)
-        self.assertEqual(one.amount, 12)
+        self.assertEqual(sum(one.amount for one in self.counted("anime", day)), 12)
         self.assertEqual(self.counted("anime"), [])
 
     def test_an_anime_without_a_date_counts_on_no_day(self, _):

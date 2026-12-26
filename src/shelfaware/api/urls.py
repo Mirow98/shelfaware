@@ -81,6 +81,31 @@ urlpatterns = [
         name="shelfaware_api_viewings",
     ),
     path(
+        "titles/anime/mal/<str:media_id>/episodes/",
+        views.AnimeEpisodesView.as_view(),
+        name="shelfaware_api_anime_episodes",
+    ),
+    path(
+        "items/<int:item_id>/episodes/watch-released/",
+        views.AnimeReleasedView.as_view(),
+        name="shelfaware_api_anime_released",
+    ),
+    path(
+        "items/<int:item_id>/episodes/<int:number>/",
+        views.AnimeEpisodeView.as_view(),
+        name="shelfaware_api_anime_episode",
+    ),
+    path(
+        "items/<int:item_id>/specials/<int:special>/",
+        views.AnimeSpecialView.as_view(),
+        name="shelfaware_api_anime_special",
+    ),
+    path(
+        "anime-viewings/<int:viewing_id>/",
+        views.AnimeViewingView.as_view(),
+        name="shelfaware_api_anime_viewing",
+    ),
+    path(
         "episodes/<int:episode_id>/",
         views.EpisodeDateView.as_view(),
         name="shelfaware_api_episode_date",

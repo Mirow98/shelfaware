@@ -899,3 +899,40 @@ class AnimePlace(models.Model):
     def __str__(self):
         """Return the two ids."""
         return f"{self.media_id} with {self.anchor}"
+
+
+class AnimeViewing(models.Model):
+    """One time an episode of an anime was watched (spec 0021).
+
+    The entry's progress in Yamtrack is the number of different episodes marked.
+    A special of TheTVDB has no number on MyAnimeList and counts in no progress.
+    """
+
+    entry = models.ForeignKey(
+        "app.Anime",
+        on_delete=models.CASCADE,
+        related_name="shelfaware_viewings",
+    )
+    number = models.PositiveIntegerField(null=True, blank=True)
+    # The id of the episode in TheTVDB.
+    special = models.PositiveBigIntegerField(null=True, blank=True)
+    # Empty means watched on an unknown day.
+    watched_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        """Meta options."""
+
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(number__isnull=False, special__isnull=True)
+                | models.Q(number__isnull=True, special__isnull=False),
+                name="shelfaware_anime_viewing_one_kind",
+            ),
+        ]
+        indexes = [models.Index(fields=["entry", "number"])]
+
+    def __str__(self):
+        """Return the entry and the episode."""
+        what = self.number if self.special is None else f"special {self.special}"
+        return f"{self.entry_id}: {what}"

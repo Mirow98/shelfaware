@@ -18,6 +18,7 @@ from events import tasks as event_tasks
 from shelfaware import (
     actions,
     agenda,
+    anime_episodes,
     catalogue,
     details,
     discover,
@@ -29,6 +30,7 @@ from shelfaware import (
 from shelfaware.api.serializers import (
     AddedSerializer,
     AddSerializer,
+    AnimeEpisodesSerializer,
     AnimeMovedSerializer,
     AnimeMoveSerializer,
     CalendarQuerySerializer,
@@ -39,14 +41,15 @@ from shelfaware.api.serializers import (
     DashboardSerializer,
     DiscoverQuerySerializer,
     DiscoverSerializer,
-    FacetsQuerySerializer,
-    FacetsSerializer,
     DismissSerializer,
     EntryChangeSerializer,
     EpisodeDateSerializer,
+    FacetsQuerySerializer,
+    FacetsSerializer,
     GivenBackSerializer,
     HomeLayoutSerializer,
     HomeSectionsSerializer,
+    LanguageSerializer,
     LibraryQuerySerializer,
     LibrarySerializer,
     LibraryStatusSerializer,
@@ -774,3 +777,127 @@ class DismissedView(APIView):
         query.is_valid(raise_exception=True)
         discover.undismiss(request.user, **query.validated_data)
         return Response(status=HTTPStatus.NO_CONTENT)
+
+
+def _anime_of(user, item_id):
+    """Return the user's latest entry of this anime, or raise Http404."""
+    entry = actions.entry_for(user, item_id)
+    if entry.item.media_type != MediaTypes.ANIME.value:
+        msg = "title not found"
+        raise Http404(msg)
+    return entry
+
+
+@method_decorator(login_not_required, name="dispatch")
+class AnimeEpisodesView(APIView):
+    """The episodes of an anime, in the library or not."""
+
+    @extend_schema(
+        parameters=[LanguageSerializer],
+        responses=AnimeEpisodesSerializer,
+    )
+    def get(self, request, media_id):
+        """Return the episodes, the specials and what was watched."""
+        query = LanguageSerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        kind, source = MediaTypes.ANIME.value, Sources.MAL.value
+        try:
+            details.check_identity(request.user, kind, source, media_id)
+            data = anime_episodes.episodes(
+                request.user,
+                media_id,
+                query.validated_data["lang"],
+            )
+        except PROVIDER_ERRORS as error:
+            return _provider_down(error)
+        return Response(AnimeEpisodesSerializer(data).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class AnimeEpisodeView(APIView):
+    """One episode of an anime in the library."""
+
+    @extend_schema(request=WatchDateSerializer, responses=RecordedSerializer)
+    def post(self, request, item_id, number):
+        """Record one viewing."""
+        entry = _anime_of(request.user, item_id)
+        when = _watched_on(request)
+        return _recorded(
+            request.user,
+            item_id,
+            lambda: anime_episodes.watch(request.user, entry, number, when),
+        )
+
+    @extend_schema(responses={200: TitleSerializer})
+    def delete(self, request, item_id, number):
+        """Remove the latest viewing."""
+        entry = _anime_of(request.user, item_id)
+        try:
+            anime_episodes.unwatch(request.user, entry, number)
+        except PROVIDER_ERRORS as error:
+            return _provider_down(error)
+        return Response(TitleSerializer(_title(request.user, item_id)).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class AnimeReleasedView(APIView):
+    """Every released episode of an anime at once."""
+
+    @extend_schema(request=None, responses=RecordedSerializer)
+    def post(self, request, item_id):
+        """Record the ones not watched yet."""
+        entry = _anime_of(request.user, item_id)
+        return _recorded(
+            request.user,
+            item_id,
+            lambda: anime_episodes.watch_released(request.user, entry),
+        )
+
+
+@method_decorator(login_not_required, name="dispatch")
+class AnimeSpecialView(APIView):
+    """One special of the series of an anime in the library."""
+
+    @extend_schema(request=WatchDateSerializer, responses=RecordedSerializer)
+    def post(self, request, item_id, special):
+        """Record one viewing."""
+        entry = _anime_of(request.user, item_id)
+        when = _watched_on(request)
+        return _recorded(
+            request.user,
+            item_id,
+            lambda: anime_episodes.watch_special(request.user, entry, special, when),
+        )
+
+    @extend_schema(responses={200: TitleSerializer})
+    def delete(self, request, item_id, special):
+        """Remove the latest viewing."""
+        entry = _anime_of(request.user, item_id)
+        anime_episodes.unwatch_special(request.user, entry, special)
+        return Response(TitleSerializer(_title(request.user, item_id)).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class AnimeViewingView(APIView):
+    """One viewing of an episode of an anime."""
+
+    @extend_schema(request=EpisodeDateSerializer, responses={204: None})
+    def patch(self, request, viewing_id):
+        """Correct when it was watched."""
+        body = EpisodeDateSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        anime_episodes.change_date(
+            request.user,
+            viewing_id,
+            body.validated_data["end_date"],
+        )
+        return Response(status=204)
+
+    @extend_schema(responses={204: None})
+    def delete(self, request, viewing_id):
+        """Delete it."""
+        try:
+            anime_episodes.remove_viewing(request.user, viewing_id)
+        except PROVIDER_ERRORS as error:
+            return _provider_down(error)
+        return Response(status=204)

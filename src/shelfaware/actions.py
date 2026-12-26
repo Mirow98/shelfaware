@@ -25,8 +25,9 @@ from app.models import (
     Status,
 )
 from app.providers import services
+from events.models import Event
 from lists.models import CustomList
-from shelfaware import anime_groups, states
+from shelfaware import anime_groups, anime_marks, states
 from shelfaware.activity import REWATCH, seen_on
 from shelfaware.library import LIBRARY_TYPES, quick_action
 from shelfaware.models import (
@@ -166,11 +167,22 @@ def _save_entry(user, entry, data):
         media.end_date = data["date"]
         media._change_reason = seen_on(data["date"])
     before = _newest_episode(media) if completing and series else None
+    if completing and media.item.media_type == MediaTypes.ANIME.value:
+        _mark_the_rest(entry, data.get("date"))
     media.save()
     if before is not None and not told:
         _date_episodes(user, media, None, since=before)
     if "status" in data:
         states.put(user, media.item, state)
+
+
+def _mark_the_rest(entry, when):
+    """Mark, on the day told or none, what completing an anime adds to it."""
+    stored = Anime.objects.select_related("item").get(pk=entry.pk)
+    total = _metadata(stored.item).get("max_progress")
+    if total:
+        anime_marks.settle(stored)
+        anime_marks.add(stored, anime_marks.missing(stored, total), when)
 
 
 @transaction.atomic
@@ -241,10 +253,13 @@ def _state(media):
             "episodes": [total["count"], total["newest"] or 0],
         }
     row = type(media).objects.values(*STATE_FIELDS).get(pk=media.pk)
-    return {
+    state = {
         key: value.isoformat() if isinstance(value, datetime) else value
         for key, value in row.items()
     }
+    if media.item.media_type == MediaTypes.ANIME.value:
+        state["marks"] = anime_marks.rows_of(media)
+    return state
 
 
 def _advance(media, amount, when=NOT_GIVEN):
@@ -274,6 +289,50 @@ def _advance(media, amount, when=NOT_GIVEN):
             ["end_date"],
             default_user=media.user,
         )
+
+
+def unreleased_from(item):
+    """Return the first episode of an anime still to air, or None.
+
+    With no date stored, nothing is held back.
+    """
+    return (
+        Event.objects.filter(
+            item=item,
+            datetime__gt=timezone.now(),
+            content_number__isnull=False,
+        )
+        .order_by("content_number")
+        .values_list("content_number", flat=True)
+        .first()
+    )
+
+
+def refuse_unmarkable(media, numbers):
+    """Refuse episodes an anime does not have or that are not out yet."""
+    total = _metadata(media.item).get("max_progress")
+    first = unreleased_from(media.item)
+    if total and max(numbers) > total:
+        reason = "nothing_to_watch"
+        raise QuickActionError(reason)
+    if first and max(numbers) >= first:
+        reason = "not_released"
+        raise QuickActionError(reason)
+
+
+def mark_anime(media, numbers, when=NOT_GIVEN):
+    """Record episodes of an anime not watched yet, and advance its progress.
+
+    `when` is as in `_advance`.
+    """
+    anime_marks.settle(media)
+    anime_marks.add(media, numbers, _now() if when is NOT_GIVEN else when)
+    _advance(media, len(numbers), when)
+
+
+def _next_of_anime(media):
+    have = anime_marks.watched([(media.pk, media.progress)])[media.pk]
+    return anime_marks.following(have)
 
 
 def _watch_movie(user, media, when=NOT_GIVEN):
@@ -374,6 +433,11 @@ def record(user, entry, amount=None, date=NOT_GIVEN):
         if kind == "watch":
             _watch_movie(user, media, date)
             return {}
+        if media_type == MediaTypes.ANIME.value:
+            number = _next_of_anime(media)
+            refuse_unmarkable(media, [number])
+            mark_anime(media, [number], date)
+            return {"episode": number}
         _advance(media, amount if asks else 1, NOT_GIVEN if asks else date)
         return {"amount": amount} if asks else {"episode": media.progress}
 
@@ -382,6 +446,9 @@ def record(user, entry, amount=None, date=NOT_GIVEN):
 
 def undoable(user, media, act):
     """Run a change and add the token that reverses it to what it returns."""
+    if media.item.media_type == MediaTypes.ANIME.value:
+        # So that what the change does is all the undo has to take back.
+        anime_marks.settle(media)
     before = _state(media)
     shelf = states.of(user, [media.item_id]).get(media.item_id)
     done = act()
@@ -400,6 +467,7 @@ def undoable(user, media, act):
 def set_progress(user, entry, number, date=NOT_GIVEN):
     """Say up to which episode of an anime was watched.
 
+    Raising marks the episodes after the highest one, leaving earlier holes.
     Lowering keeps a completed anime completed.
     """
     if entry.item.media_type != MediaTypes.ANIME.value:
@@ -408,12 +476,17 @@ def set_progress(user, entry, number, date=NOT_GIVEN):
     media = type(entry).objects.select_related("item", "user").get(pk=entry.pk)
 
     def act():
-        if number > media.progress:
-            _advance(media, number - media.progress, date)
-        else:
-            media.progress = number
+        have = anime_marks.watched([(media.pk, media.progress)])[media.pk]
+        top = max(have, default=0)
+        if number > top:
+            numbers = list(range(top + 1, number + 1))
+            refuse_unmarkable(media, numbers)
+            mark_anime(media, numbers, date)
+        elif number < top:
+            media.shelfaware_viewings.filter(number__gt=number).delete()
+            media.progress = sum(one <= number for one in have)
             media.save()
-        return {"episode": media.progress}
+        return {"episode": number}
 
     return undoable(user, media, act)
 
@@ -440,10 +513,16 @@ def watch_again(user, entry, when):
         media.start_date = when
     else:
         media.end_date = when
-    # So the episodes of an anime seen again count on the date given.
     media._change_reason = REWATCH
     media.save()
+    if media_type == MediaTypes.ANIME.value:
+        _date_anime(media, when)
     return media
+
+
+def _date_anime(media, when):
+    """Say when a whole anime just recorded was watched: every episode that day."""
+    anime_marks.add(media, range(1, media.progress + 1), when)
 
 
 def _editable_fields(media_type):
@@ -471,6 +550,13 @@ def edit_entry(user, media_type, entry_id, data):
     if not set(data) <= _editable_fields(media_type):
         reason = "not_available"
         raise QuickActionError(reason)
+
+    if media_type == MediaTypes.ANIME.value and "end_date" in data:
+        # Episodes recorded with the date of this viewing go where it goes.
+        if media.end_date:
+            media.shelfaware_viewings.filter(watched_at=media.end_date).update(
+                watched_at=data["end_date"],
+            )
 
     for field, value in data.items():
         if field == "progress" and value != media.progress:
@@ -518,6 +604,8 @@ def _restore_entry(user, media, before):
         list(STATE_FIELDS),
         default_user=user,
     )
+    if "marks" in before:
+        anime_marks.restore(media, before["marks"])
 
 
 @transaction.atomic
@@ -582,6 +670,8 @@ def add(user, media_type, source, media_id, status, *, score=None, date=NOT_GIVE
         # Otherwise an entry born complete is an import, and counts on no day.
         media._change_reason = REWATCH
     media.save()
+    if date and media_type == MediaTypes.ANIME.value:
+        _date_anime(media, date)
     if series:
         _date_episodes(user, media, date)
     states.put(user, item, state)
@@ -672,6 +762,8 @@ def _snapshot(media):
         IMPORTED_FIELDS if isinstance(media, TV | Season) else IMPORTED_DATED_FIELDS
     )
     row = type(media).objects.values(*fields).get(pk=media.pk)
+    if isinstance(media, Anime):
+        row["marks"] = anime_marks.rows_of(media)
     return {
         key: value.isoformat()
         if isinstance(value, datetime)
@@ -795,9 +887,10 @@ def _anime_status(media, max_progress, when, *, new):
 
 @transaction.atomic
 def record_anime(user, media_id, viewings, changes, *, again=False):
-    """Advance an anime by (episode, moment) pairs; return the entry's id.
+    """Record the (episode, moment) pairs of an anime; return the entry's id.
 
-    Each episode counts on the day it was watched. None when nothing is new.
+    Only those episodes are marked, each on the day it was watched. None when
+    nothing is new.
     """
     item, metadata = _catalogue_item(
         MediaTypes.ANIME.value,
@@ -810,9 +903,7 @@ def record_anime(user, media_id, viewings, changes, *, again=False):
     media = _latest(Anime, user, item)
     # One more time through starts its own entry, then advances it. It starts
     # at the first episode: a later one alone would claim all those before it.
-    new = not media or (
-        again and media.status == Status.COMPLETED.value and from_start
-    )
+    new = not media or (again and media.status == Status.COMPLETED.value and from_start)
 
     if new:
         rewatch = bool(media)
@@ -829,15 +920,20 @@ def record_anime(user, media_id, viewings, changes, *, again=False):
             media._change_reason = REWATCH
         bulk_create_with_history([media], Anime, default_user=user)
         changes.added(media)
-    elif max(number for number, _ in ordered) <= media.progress:
-        return None
     else:
+        have = anime_marks.watched([(media.pk, media.progress)])[media.pk]
+        if {number for number, _ in ordered} <= have:
+            return None
         changes.before(media)
 
+    anime_marks.settle(media)
+    have = anime_marks.marked_numbers(media)
     moves = new or moves_status(media, last)
     for number, when in ordered:
-        if number > media.progress:
-            _set_anime(user, media, when, progress=number, progressed_at=when)
+        if number not in have:
+            anime_marks.add(media, [number], when)
+            have.add(number)
+            _set_anime(user, media, when, progress=len(have), progressed_at=when)
     if moves:
         status = _anime_status(media, metadata.get("max_progress"), last, new=new)
         if status:
@@ -855,6 +951,8 @@ def _used(user, item):
 
 
 def _restore(user, media, before):
+    before = dict(before)
+    marks = before.pop("marks", None)
     for field, value in before.items():
         restored = value
         if value and field in DATE_FIELDS:
@@ -863,11 +961,15 @@ def _restore(user, media, before):
             restored = Decimal(value)
         setattr(media, field, restored)
     bulk_update_with_history([media], type(media), list(before), default_user=user)
+    if marks is not None:
+        anime_marks.restore(media, marks)
 
 
 def _take_back(user, media, change):
     """Undo one change to an entry; tell whether it had to be kept."""
-    if _snapshot(media) != change["after"]:
+    now = _snapshot(media)
+    # An import made before marks existed says nothing of them.
+    if {key: now[key] for key in change["after"]} != change["after"]:
         return True
     if not change.get("added"):
         _restore(user, media, change["before"])

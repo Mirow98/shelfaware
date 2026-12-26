@@ -13,6 +13,7 @@ from django.utils import timezone
 from app.models import Episode, Item, MediaTypes, Season, Status
 from events.models import Event, SentinelDatetime
 from lists.models import CustomList
+from shelfaware import anime_marks
 from shelfaware.activity import done
 from shelfaware.library import (
     LIBRARY_TYPES,
@@ -250,7 +251,7 @@ def _next_steps(user, titles):
     series = [t for t in open_titles if t["media_type"] == MediaTypes.TV.value]
     steps.update(_series_steps(user, series))
     counted = [t for t in open_titles if t["media_type"] in COUNTED_TYPES]
-    steps.update(_counted_steps(counted))
+    steps.update(_counted_steps(user, counted))
     games = [t for t in open_titles if t["media_type"] == MediaTypes.GAME.value]
     steps.update(_game_steps(games))
     return steps
@@ -288,8 +289,11 @@ def _released():
     )
 
 
-def _counted_steps(titles):
-    """Titles followed by one number: the last released against the last done."""
+def _counted_steps(user, titles):
+    """Titles followed by one number: the last released against the last done.
+
+    An anime goes on after the highest episode watched, holes left behind.
+    """
     if not titles:
         return {}
     released = dict(
@@ -300,15 +304,25 @@ def _counted_steps(titles):
         .annotate(last=Max("content_number"))
         .values_list("item_id", "last"),
     )
+    anime = anime_marks.watched_by_item(
+        user,
+        [
+            title["id"]
+            for title in titles
+            if title["media_type"] == MediaTypes.ANIME.value
+        ],
+    )
     steps = {}
     for title in titles:
         last = released.get(title["id"])
         if not last:
             continue
         done = title["progress"]
+        # The highest one watched, which for the others is the count.
+        top = max(anime.get(title["id"], ()), default=done)
         steps[title["id"]] = (
-            _step("next", number=done + 1, ratio=done / last)
-            if done < last
+            _step("next", number=top + 1, ratio=done / last)
+            if top < last
             else _step("up_to_date", ratio=1)
         )
     return steps

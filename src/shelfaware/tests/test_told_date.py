@@ -104,7 +104,8 @@ class ToldDateTests(LibraryTestCase):
             )
 
         day = timezone.localtime(self.last_week).date()
-        self.assertEqual(days(self.user), [(day, 1), (day, 3)])
+        # The film, and each of the three episodes.
+        self.assertEqual(days(self.user), [(day, 1)] * 4)
 
     def test_completing_without_a_date(self):
         anime = self.anime()

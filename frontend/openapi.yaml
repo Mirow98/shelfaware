@@ -3,6 +3,52 @@ info:
   title: Shelfaware API
   version: 0.1.0
 paths:
+  /api/shelfaware/v1/anime-viewings/{viewing_id}/:
+    patch:
+      operationId: anime_viewings_partial_update
+      description: Correct when it was watched.
+      parameters:
+      - in: path
+        name: viewing_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - anime-viewings
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEpisodeDate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEpisodeDate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEpisodeDate'
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+    delete:
+      operationId: anime_viewings_destroy
+      description: Delete it.
+      parameters:
+      - in: path
+        name: viewing_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - anime-viewings
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/shelfaware/v1/calendar/:
     get:
       operationId: calendar_retrieve
@@ -820,6 +866,92 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/shelfaware/v1/items/{item_id}/episodes/{number}/:
+    post:
+      operationId: items_episodes_create
+      description: Record one viewing.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: integer
+        required: true
+      tags:
+      - items
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WatchDate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WatchDate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WatchDate'
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recorded'
+          description: ''
+    delete:
+      operationId: items_episodes_destroy
+      description: Remove the latest viewing.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: integer
+        required: true
+      tags:
+      - items
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Title'
+          description: ''
+  /api/shelfaware/v1/items/{item_id}/episodes/watch-released/:
+    post:
+      operationId: items_episodes_watch_released_create
+      description: Record the ones not watched yet.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - items
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recorded'
+          description: ''
   /api/shelfaware/v1/items/{item_id}/group/:
     put:
       operationId: items_group_update
@@ -1135,6 +1267,70 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Recorded'
+          description: ''
+  /api/shelfaware/v1/items/{item_id}/specials/{special}/:
+    post:
+      operationId: items_specials_create
+      description: Record one viewing.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: special
+        schema:
+          type: integer
+        required: true
+      tags:
+      - items
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WatchDate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WatchDate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WatchDate'
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recorded'
+          description: ''
+    delete:
+      operationId: items_specials_destroy
+      description: Remove the latest viewing.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: special
+        schema:
+          type: integer
+        required: true
+      tags:
+      - items
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Title'
           description: ''
   /api/shelfaware/v1/items/{item_id}/viewings/:
     post:
@@ -2262,6 +2458,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/SeasonEpisodes'
           description: ''
+  /api/shelfaware/v1/titles/anime/mal/{media_id}/episodes/:
+    get:
+      operationId: titles_anime_mal_episodes_retrieve
+      description: Return the episodes, the specials and what was watched.
+      parameters:
+      - in: query
+        name: lang
+        schema:
+          type: string
+          default: en
+          maxLength: 10
+          minLength: 1
+      - in: path
+        name: media_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - titles
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimeEpisodes'
+          description: ''
 components:
   schemas:
     Achievement:
@@ -2475,6 +2700,86 @@ components:
       - source
       - status
       - title
+    AnimeEpisode:
+      type: object
+      description: An episode of an anime, or a special of its series.
+      properties:
+        number:
+          type: integer
+        title:
+          type: string
+        overview:
+          type: string
+        air_date:
+          type: string
+          nullable: true
+        released:
+          type: boolean
+          description: Counts as already out.
+        can_mark:
+          type: boolean
+          description: Every episode but one announced for a later day.
+        runtime_minutes:
+          type: integer
+          nullable: true
+        image:
+          type: string
+          format: uri
+          nullable: true
+        viewings:
+          type: array
+          items:
+            $ref: '#/components/schemas/EpisodeViewing'
+        special:
+          type: integer
+          nullable: true
+          description: The id of a special; null for an episode of the season.
+        seen:
+          type: boolean
+          description: Watched in the latest entry; `viewings` has those of all.
+      required:
+      - air_date
+      - can_mark
+      - image
+      - number
+      - overview
+      - released
+      - runtime_minutes
+      - seen
+      - special
+      - title
+      - viewings
+    AnimeEpisodes:
+      type: object
+      description: The episodes of one anime of MyAnimeList.
+      properties:
+        episodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnimeEpisode'
+        specials:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnimeEpisode'
+        next:
+          type: integer
+          nullable: true
+          description: The released episode after the highest one watched.
+        failed:
+          type: boolean
+          description: TheTVDB did not answer.
+        source_url:
+          type: string
+          format: uri
+          nullable: true
+          description: Where the texts and pictures are from; its terms ask for the
+            link.
+      required:
+      - episodes
+      - failed
+      - next
+      - source_url
+      - specials
     AnimeGroup:
       type: object
       description: The anime an entry is part of (spec 0020).
@@ -2777,6 +3082,11 @@ components:
         last:
           type: integer
           nullable: true
+        numbers:
+          type: array
+          items:
+            type: integer
+          description: 'Anime only: the episodes watched, which may skip some.'
         finished:
           type: boolean
         score:
@@ -2791,6 +3101,7 @@ components:
       - first
       - last
       - minutes
+      - numbers
       - score
       - title
     CalendarEpisode:
@@ -3158,6 +3469,9 @@ components:
           items:
             type: string
           description: 'Games only: the platforms the user played it on.'
+        next_episode:
+          type: integer
+          description: 'Anime only: the episode after the highest one watched.'
         on_steam:
           type: boolean
           description: It is on the user's Steam.
@@ -5974,6 +6288,9 @@ components:
           items:
             type: string
           description: 'Games only: the platforms the user played it on.'
+        next_episode:
+          type: integer
+          description: 'Anime only: the episode after the highest one watched.'
         on_steam:
           type: boolean
           description: It is on the user's Steam.

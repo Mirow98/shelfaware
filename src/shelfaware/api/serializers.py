@@ -186,6 +186,10 @@ class TitleSerializer(serializers.Serializer):
         child=serializers.CharField(),
         help_text="Games only: the platforms the user played it on.",
     )
+    next_episode = serializers.IntegerField(
+        required=False,
+        help_text="Anime only: the episode after the highest one watched.",
+    )
     on_steam = serializers.BooleanField(help_text="It is on the user's Steam.")
     steam_last_played = serializers.DateTimeField(
         allow_null=True,
@@ -373,6 +377,10 @@ class CalendarDoneSerializer(serializers.Serializer):
         help_text="With `last`: the numbers the progress went through.",
     )
     last = serializers.IntegerField(allow_null=True)
+    numbers = serializers.ListField(
+        child=serializers.IntegerField(),
+        help_text="Anime only: the episodes watched, which may skip some.",
+    )
     finished = serializers.BooleanField()
     score = serializers.FloatField(
         allow_null=True,
@@ -1008,6 +1016,40 @@ class SeasonEpisodesSerializer(serializers.Serializer):
     number = serializers.IntegerField()
     episodes = EpisodeSerializer(many=True)
     orphans = OrphanSerializer(many=True)
+
+
+class AnimeEpisodeSerializer(EpisodeSerializer):
+    """An episode of an anime, or a special of its series."""
+
+    special = serializers.IntegerField(
+        allow_null=True,
+        help_text="The id of a special; null for an episode of the season.",
+    )
+    seen = serializers.BooleanField(
+        help_text="Watched in the latest entry; `viewings` has those of all.",
+    )
+
+
+class AnimeEpisodesSerializer(serializers.Serializer):
+    """The episodes of one anime of MyAnimeList."""
+
+    episodes = AnimeEpisodeSerializer(many=True)
+    specials = AnimeEpisodeSerializer(many=True)
+    next = serializers.IntegerField(
+        allow_null=True,
+        help_text="The released episode after the highest one watched.",
+    )
+    failed = serializers.BooleanField(help_text="TheTVDB did not answer.")
+    source_url = serializers.URLField(
+        allow_null=True,
+        help_text="Where the texts and pictures are from; its terms ask for the link.",
+    )
+
+
+class LanguageSerializer(serializers.Serializer):
+    """The language of the screen."""
+
+    lang = serializers.CharField(required=False, default="en", max_length=10)
 
 
 class EpisodeDateSerializer(serializers.Serializer):

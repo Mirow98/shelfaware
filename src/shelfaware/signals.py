@@ -2,9 +2,10 @@ from celery.signals import task_postrun, task_prerun
 from django.apps import apps
 from django.db.models.signals import post_save
 from django.dispatch import receiver
+from django.utils import timezone
 
-from app.models import Movie, Status
-from shelfaware import states
+from app.models import Anime, Movie, Status
+from shelfaware import anime_marks, states
 from shelfaware.library import LIBRARY_TYPES
 from shelfaware.models import DiaryEntry
 
@@ -23,6 +24,17 @@ def log_completed_movie(sender, instance, **kwargs):  # noqa: ARG001
 def keep_state(sender, instance, created, **kwargs):  # noqa: ARG001
     """A status given anywhere replaces the one of our own."""
     states.saved(instance, created=created)
+
+
+@receiver(post_save, sender=Anime, dispatch_uid="shelfaware_anime_marks")
+def keep_marks(sender, instance, created, raw, **kwargs):  # noqa: ARG001
+    """A progress changed on a screen of Yamtrack carries to the episodes."""
+    # A new entry stands for its first episodes, undated, without being told.
+    if not created and not raw:
+        anime_marks.progress_saved(
+            instance,
+            timezone.now().replace(second=0, microsecond=0),
+        )
 
 
 for media_type in LIBRARY_TYPES:

@@ -9,4 +9,11 @@ class ShelfawareConfig(AppConfig):
 
     def ready(self):
         """Register signal handlers."""
-        from shelfaware import signals  # noqa: F401, PLC0415
+        # Plex, Jellyfin and Emby mark only the episode they report (spec 0021).
+        from integrations.webhooks.anime import AnimeWebhookMixin  # noqa: PLC0415
+        from shelfaware import (
+            anime_webhook,
+            signals,  # noqa: F401
+        )
+
+        AnimeWebhookMixin._handle_anime = anime_webhook.handle
