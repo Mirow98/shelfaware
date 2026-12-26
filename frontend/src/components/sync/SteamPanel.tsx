@@ -6,6 +6,7 @@ import {
   Refused,
   useConnectSteam,
   useDisconnectSteam,
+  useRemoveWished,
   useSteam,
   useUpdateSteam,
   type SteamAccount,
@@ -14,6 +15,7 @@ import { ConfirmDialog } from '../ui/confirm'
 import { PRIMARY, SECONDARY } from './shared'
 
 const KEY_PAGE = 'https://steamcommunity.com/dev/apikey'
+const STORE_PAGE = 'https://store.steampowered.com/app/'
 const ACCOUNT_PAGE = 'https://store.steampowered.com/account/'
 const INPUT = 'h-11 w-full rounded-lg bg-control px-3 font-mono text-sm'
 const LINK = 'font-semibold underline'
@@ -94,6 +96,61 @@ function Form({ steamId, onDone }: { steamId: boolean; onDone?: () => void }) {
   )
 }
 
+function Wishlist({ wishlist }: { wishlist: NonNullable<SteamAccount['wishlist']> }) {
+  const { t, i18n } = useTranslation()
+  const remove = useRemoveWished()
+  const [asking, setAsking] = useState(false)
+  const { state, count, removable, left, left_at, unrecognised } = wishlist
+  const more = wishlist.left_total - left.length
+  const day = left_at && new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short' }).format(new Date(left_at))
+
+  return (
+    <section className="flex flex-col gap-2 border-t border-board pt-3 text-sm">
+      <h3 className="font-bold">{t('sync.steam.wishlist.title')}</h3>
+      {state === '' && <p>{t('sync.steam.wishlist.count', { count })}</p>}
+      {state === 'missing' && <p role="alert">{t('sync.steam.wishlist.missing')}</p>}
+      {state === 'empty' && <p role="alert">{t('sync.steam.wishlist.empty')}</p>}
+      {removable > 0 && (
+        <button type="button" disabled={remove.isPending} onClick={() => setAsking(true)} className={`${SECONDARY} self-start`}>
+          {t('sync.steam.wishlist.remove', { count: removable })}
+        </button>
+      )}
+      {day && (
+        <p className="text-soft">
+          {t('sync.steam.wishlist.left', { day, names: left.join(', ') })}
+          {more > 0 && ` ${t('sync.steam.andMore', { count: more })}`}
+        </p>
+      )}
+      {wishlist.unrecognised_total > 0 && (
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
+            {t('sync.steam.unrecognised', { count: wishlist.unrecognised_total })}
+          </summary>
+          <ul className="flex flex-col gap-1 pb-1">
+            {unrecognised.map((number) => (
+              <li key={number}>
+                <a href={`${STORE_PAGE}${number}/`} target="_blank" rel="noreferrer" className={LINK}>
+                  {t('sync.steam.wishlist.inStore', { number })}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <ConfirmDialog
+        open={asking}
+        title={t('sync.steam.wishlist.removeAsk')}
+        description={t('sync.steam.wishlist.removeHint')}
+        confirm={t('sync.steam.wishlist.remove', { count: removable })}
+        cancel={t('common.cancel')}
+        closeLabel={t('common.close')}
+        onConfirm={() => remove.mutate()}
+        onClose={() => setAsking(false)}
+      />
+    </section>
+  )
+}
+
 function Connected({ account }: { account: SteamAccount }) {
   const { t, i18n } = useTranslation()
   const update = useUpdateSteam()
@@ -142,6 +199,7 @@ function Connected({ account }: { account: SteamAccount }) {
           {more > 0 && <p className="text-quiet">{t('sync.steam.andMore', { count: more })}</p>}
         </details>
       )}
+      {account.wishlist && <Wishlist wishlist={account.wishlist} />}
       <div className="flex flex-wrap gap-2">
         <button
           type="button"

@@ -1,10 +1,11 @@
 import * as Tabs from '@radix-ui/react-tabs'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Images, Info, Layers, Play, Sparkles, Users, type LucideIcon } from 'lucide-react'
+import { Images, Info, Layers, Play, Sparkles, Trophy, Users, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Identity, TitleData, TitleInfo } from '../../app/titleData'
 import type { Title } from '../title'
+import { Achievements, type Found } from './Achievements'
 import { AnimeGrid } from './AnimeGrid'
 import { Cast } from './Cast'
 import { Details } from './Details'
@@ -15,10 +16,17 @@ import { RelatedGrid } from './RelatedGrid'
 
 type Tab = { id: string; label: string; icon: LucideIcon; content: ReactNode }
 
-type Props = { info: TitleInfo; title: Title | null; identity: Identity; trackTime: TitleData['track_time']; accent: string }
+type Props = {
+  info: TitleInfo
+  title: Title | null
+  identity: Identity
+  trackTime: TitleData['track_time']
+  achievements: Found | null
+  accent: string
+}
 
 /** As abas do título. Só aparecem as que têm o que mostrar. */
-export function TitleTabs({ info, title, identity, trackTime, accent }: Props) {
+export function TitleTabs({ info, title, identity, trackTime, achievements, accent }: Props) {
   const { media_type: media, media_id: mediaId } = identity
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -42,6 +50,10 @@ export function TitleTabs({ info, title, identity, trackTime, accent }: Props) {
       icon: Layers,
       content: <Franchise sequence={info.sequence} extras={info.extras} current={mediaId} accent={accent} />,
     })
+  }
+  if (achievements) {
+    const content = <Achievements achievements={achievements} accent={accent} />
+    tabs.push({ id: 'achievements', label: t('title.tab.achievements'), icon: Trophy, content })
   }
   if (info.gallery) {
     tabs.push({ id: 'gallery', label: t('title.tab.gallery'), icon: Images, content: <Gallery gallery={info.gallery} name={info.title} /> })

@@ -670,6 +670,35 @@ class NumbersSerializer(serializers.Serializer):
     last_session = SessionSerializer(allow_null=True)
 
 
+class AchievementSerializer(serializers.Serializer):
+    """One achievement of a game on the user's Steam."""
+
+    name_pt = serializers.CharField()
+    name_en = serializers.CharField()
+    description_pt = serializers.CharField(allow_blank=True)
+    description_en = serializers.CharField(allow_blank=True)
+    hidden = serializers.BooleanField(help_text="Secret until unlocked.")
+    unlocked = serializers.BooleanField()
+    unlocked_at = serializers.DateTimeField(allow_null=True)
+    icon = serializers.URLField(allow_null=True)
+    rarity = serializers.FloatField(
+        allow_null=True,
+        help_text="Percent of players with it.",
+    )
+
+
+class AchievementsSerializer(serializers.Serializer):
+    """The achievements of a game, as last read from Steam."""
+
+    unlocked = serializers.IntegerField()
+    total = serializers.IntegerField()
+    updated_at = serializers.DateTimeField()
+    items = AchievementSerializer(
+        many=True,
+        help_text="Unlocked ones first, the latest first.",
+    )
+
+
 class TitleDataSerializer(serializers.Serializer):
     """What the user did with a title."""
 
@@ -682,6 +711,7 @@ class TitleDataSerializer(serializers.Serializer):
     )
     viewings = ViewingSerializer(many=True, help_text="Latest first.")
     numbers = NumbersSerializer(allow_null=True)
+    achievements = AchievementsSerializer(allow_null=True)
 
 
 class TitleCardSerializer(serializers.Serializer):

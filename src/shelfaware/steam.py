@@ -1,13 +1,12 @@
 """Games kept up to date by the Steam account each user connects (spec 0015).
 
-The key of a user goes to Steam in a header, so it is in no address: the errors
-of `requests` and of the logs carry addresses. Nothing here raises or logs what
-Steam was asked, only why it did not work.
-
 Every game of the account is in the library: what is there is topped up, never
 lowered, and what is missing comes in once. Hours that grow count on the day
 Steam says the game was last played; of the ones from before, only those of the
 last two weeks do, as Steam places no others in time.
+
+The requests are in `steam_web`; achievements and the wishlist have modules of
+their own.
 """
 
 import logging
@@ -28,64 +27,25 @@ from app.models import Game, Item, MediaTypes, Sources, Status
 from app.providers import services
 from app.providers.igdb import ExternalGameSource, external_game
 from integrations.imports.helpers import decrypt, encrypt
-from shelfaware import states
+from shelfaware import states, steam_achievements, steam_web, steam_wishlist
 from shelfaware.activity import seen_on
 from shelfaware.models import PlayedPlatform, SteamAccount, SteamGame
+from shelfaware.steam_web import Problem, SteamError, connected
 
 logger = logging.getLogger(__name__)
 
-BASE_URL = "https://api.steampowered.com"
 # The name IGDB gives it, which the platforms of a game use.
 PC = "PC (Microsoft Windows)"
 DAY = timedelta(days=1)
-RETRY = timedelta(hours=1)
 # Played this lately, a game that comes in is being played; before, paused.
 RECENT = timedelta(days=14)
-# A game IGDB did not know may have been added there since.
-MATCH_AGAIN = timedelta(days=7)
 LOCK_SECONDS = 600
-# Connecting waits for Steam with the page open.
-TIMEOUT = 20
-
-Problem = SteamAccount.Problem
-
-
-class SteamError(Exception):
-    """Steam did not give what was asked; `reason` is a short code."""
-
-    def __init__(self, reason):
-        """Keep only the reason: never the request."""
-        super().__init__(reason)
-        self.reason = reason
-
-
-@sensitive_variables("key")
-def _ask(path, key, params):
-    """Return Steam's answer to one request."""
-    try:
-        response = requests.get(
-            f"{BASE_URL}/{path}",
-            params=params,
-            headers={"x-webapi-key": key},
-            timeout=TIMEOUT,
-            allow_redirects=False,
-        )
-    except requests.RequestException:
-        raise SteamError(Problem.DOWN) from None
-    if response.status_code in (401, 403):
-        raise SteamError(Problem.KEY)
-    if response.status_code == requests.codes.too_many_requests:
-        raise SteamError(Problem.BUSY)
-    if response.status_code != requests.codes.ok:
-        raise SteamError(Problem.DOWN)
-    try:
-        return response.json()["response"]
-    except (ValueError, KeyError, TypeError):
-        raise SteamError(Problem.DOWN) from None
 
 
 def _profile_name(key, steam_id):
-    answer = _ask("ISteamUser/GetPlayerSummaries/v2/", key, {"steamids": steam_id})
+    answer = steam_web.ask(
+        "ISteamUser/GetPlayerSummaries/v2/", key, {"steamids": steam_id}
+    )
     players = answer.get("players") or []
     if not players:
         reason = "id"
@@ -94,7 +54,7 @@ def _profile_name(key, steam_id):
 
 
 def _owned_games(key, steam_id):
-    answer = _ask(
+    answer = steam_web.ask(
         "IPlayerService/GetOwnedGames/v1/",
         key,
         {
@@ -142,6 +102,8 @@ def connect(user, key, steam_id):
 @transaction.atomic
 def disconnect(user):
     """Forget the key, the account and what Steam said. The library stays."""
+    steam_achievements.forget(user)
+    steam_wishlist.forget(user)
     SteamGame.objects.filter(user=user).delete()
     SteamAccount.objects.filter(user=user).delete()
 
@@ -157,7 +119,9 @@ def due():
         | Q(tried_at__isnull=True)
         | Q(tried_at__lt=now - DAY)
         | Q(problem=Problem.NONE, pending=True)
-        | Q(problem__in=[Problem.BUSY, Problem.DOWN], tried_at__lt=now - RETRY),
+        | Q(
+            problem__in=[Problem.BUSY, Problem.DOWN], tried_at__lt=now - steam_web.RETRY
+        ),
     ).order_by("tried_at")
 
 
@@ -192,22 +156,20 @@ def _update(account, deadline):
         return
     recognised_all = _match(account.user, deadline)
     _apply(account)
+    # What is left of the run goes to the wishlist, then to the achievements.
+    done = recognised_all
+    if recognised_all:
+        wished = steam_wishlist.update(account, key, _item, deadline)
+        # What the wishlist left undone does not hold the achievements.
+        done = steam_achievements.update(account, key, deadline) and wished
     now = timezone.now()
     mine.update(
         problem=Problem.NONE,
         tried_at=now,
         updated_at=now,
         asked_at=None,
-        pending=not recognised_all,
+        pending=not done,
     )
-
-
-def _connected(account):
-    """Tell whether it was not disconnected while Steam was being asked."""
-    return SteamAccount.objects.filter(
-        pk=account.pk,
-        steam_id=account.steam_id,
-    ).exists()
 
 
 def _when(timestamp):
@@ -217,7 +179,7 @@ def _when(timestamp):
 @transaction.atomic
 def _record(account, games):
     """Store what Steam said of each game."""
-    if not _connected(account):
+    if not connected(account):
         return False
     # Nothing was bought the first time: it is what the account already had.
     first = account.updated_at is None
@@ -251,7 +213,8 @@ def _record(account, games):
 def _match(user, deadline):
     """Recognise games on IGDB, the most played first; tell whether all were."""
     waiting = SteamGame.objects.filter(
-        Q(matched_at__isnull=True) | Q(matched_at__lt=timezone.now() - MATCH_AGAIN),
+        Q(matched_at__isnull=True)
+        | Q(matched_at__lt=timezone.now() - steam_web.MATCH_AGAIN),
         user=user,
         item__isnull=True,
         owned=True,
@@ -307,7 +270,7 @@ def _apply(account):
     for item_rows in by_item.values():
         try:
             with transaction.atomic():
-                if not _connected(account):
+                if not connected(account):
                     return
                 _apply_title(account.user, item_rows)
         except (services.ProviderAPIError, requests.RequestException):

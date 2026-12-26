@@ -75,6 +75,21 @@ export function useUpdateSteam() {
   })
 }
 
+/** Os jogos que a lista de desejos trouxe, quando ela veio vazia. */
+export function useRemoveWished() {
+  const client = useQueryClient()
+  const refresh = useRefreshLibrary()
+  const onError = useFailed()
+  return useMutation({
+    mutationFn: async () => unwrap(await api.DELETE('/api/shelfaware/v1/sync/steam/wishlist/')),
+    onSuccess: (card) => {
+      client.setQueryData(KEY, card)
+      refresh()
+    },
+    onError,
+  })
+}
+
 export function useDisconnectSteam() {
   const client = useQueryClient()
   const refresh = useRefreshLibrary()

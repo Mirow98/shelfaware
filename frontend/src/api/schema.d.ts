@@ -803,6 +803,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/sync/steam/wishlist/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Remove the untouched games the wishlist brought. */
+        delete: operations["sync_steam_wishlist_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/sync/titles/{title_id}/": {
         parameters: {
             query?: never;
@@ -926,6 +943,34 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** @description One achievement of a game on the user's Steam. */
+        Achievement: {
+            name_pt: string;
+            name_en: string;
+            description_pt: string;
+            description_en: string;
+            /** @description Secret until unlocked. */
+            hidden: boolean;
+            unlocked: boolean;
+            /** Format: date-time */
+            unlocked_at: string | null;
+            /** Format: uri */
+            icon: string | null;
+            /**
+             * Format: double
+             * @description Percent of players with it.
+             */
+            rarity: number | null;
+        };
+        /** @description The achievements of a game, as last read from Steam. */
+        Achievements: {
+            unlocked: number;
+            total: number;
+            /** Format: date-time */
+            updated_at: string;
+            /** @description Unlocked ones first, the latest first. */
+            items: components["schemas"]["Achievement"][];
+        };
         /** @description A title of the catalogue to put in the library. */
         Add: {
             media_type: components["schemas"]["MediaTypeEnum"];
@@ -2268,6 +2313,7 @@ export interface components {
             in_library: number;
             unrecognised: string[];
             unrecognised_total: number;
+            wishlist: components["schemas"]["SteamWishlist"] | null;
         };
         /** @description What the user gives to connect. */
         SteamConnect: {
@@ -2295,6 +2341,35 @@ export interface components {
         SteamRefused: {
             reason: components["schemas"]["SteamRefusalEnum"];
         };
+        /** @description The Steam wishlist, as last read. */
+        SteamWishlist: {
+            /**
+             * @description Empty (or hidden), or it did not come.
+             *
+             *     * `` - Ok
+             *     * `empty` - Empty
+             *     * `missing` - Missing
+             */
+            state: components["schemas"]["SteamWishlistStateEnum"] | components["schemas"]["BlankEnum"];
+            /** @description Games on it. */
+            count: number;
+            /** @description With an empty list: the games it brought that could leave. */
+            removable: number;
+            left: string[];
+            left_total: number;
+            /** Format: date-time */
+            left_at: string | null;
+            /** @description Steam numbers of the games IGDB does not know. */
+            unrecognised: number[];
+            unrecognised_total: number;
+        };
+        /**
+         * @description * `` - Ok
+         *     * `empty` - Empty
+         *     * `missing` - Missing
+         * @enum {string}
+         */
+        SteamWishlistStateEnum: "empty" | "missing";
         /** @description Where the syncs of this browser stopped. */
         Stopped: {
             /**
@@ -2477,6 +2552,7 @@ export interface components {
             /** @description Latest first. */
             viewings: components["schemas"]["Viewing"][];
             numbers: components["schemas"]["Numbers"] | null;
+            achievements: components["schemas"]["Achievements"] | null;
         };
         /** @description What the provider says about a title. */
         TitleInfo: {
@@ -4268,6 +4344,24 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Steam"];
                 };
+            };
+        };
+    };
+    sync_steam_wishlist_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

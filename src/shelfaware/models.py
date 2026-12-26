@@ -700,3 +700,143 @@ class SteamGame(models.Model):
     def __str__(self):
         """Return the game's name on Steam."""
         return self.name
+
+
+class SteamAchievement(models.Model):
+    """One achievement a Steam game has: the same for everyone (spec 0015)."""
+
+    app_id = models.PositiveBigIntegerField()
+    api_name = models.CharField(max_length=200)
+    name_pt = models.CharField(max_length=200, blank=True)
+    name_en = models.CharField(max_length=200, blank=True)
+    description_pt = models.TextField(blank=True)
+    description_en = models.TextField(blank=True)
+    hidden = models.BooleanField(default=False)
+    icon = models.CharField(max_length=300, blank=True)
+    icon_locked = models.CharField(max_length=300, blank=True)
+    # Share of players with it, in percent.
+    rarity = models.FloatField(null=True, blank=True)
+
+    class Meta:
+        """One row per achievement of a game."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["app_id", "api_name"],
+                name="shelfaware_steam_achievement_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return its name."""
+        return self.name_en or self.api_name
+
+
+class SteamUnlock(models.Model):
+    """An achievement a user unlocked, and when."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    achievement = models.ForeignKey(SteamAchievement, on_delete=models.CASCADE)
+    unlocked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        """One row per user and achievement."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "achievement"],
+                name="shelfaware_steam_unlock_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return who unlocked what."""
+        return f"{self.user}: {self.achievement}"
+
+
+class SteamAchievementCheck(models.Model):
+    """When a user's achievements of a game were last asked."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    app_id = models.PositiveBigIntegerField()
+    # Minutes played when Steam last answered; more than this asks again.
+    minutes = models.PositiveIntegerField(null=True, blank=True)
+    tried_at = models.DateTimeField()
+    # The date of what is stored.
+    updated_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        """One row per game of a user."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "app_id"],
+                name="shelfaware_steam_check_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return whose game it is."""
+        return f"{self.user}: {self.app_id}"
+
+
+class SteamWishlist(models.Model):
+    """How the last reading of an account's wishlist went."""
+
+    class State(models.TextChoices):
+        """What came."""
+
+        OK = ""
+        # An empty list, or a hidden one: Steam answers the same.
+        EMPTY = "empty"
+        MISSING = "missing"
+
+    account = models.OneToOneField(
+        SteamAccount,
+        on_delete=models.CASCADE,
+        related_name="wishlist",
+    )
+    state = models.CharField(max_length=10, blank=True, choices=State)
+    # The titles that left the library the last time any did.
+    left = models.JSONField(default=list, blank=True)
+    left_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        """Return whose list it is."""
+        return f"Wishlist: {self.account}"
+
+
+class SteamWish(models.Model):
+    """One game on a user's Steam wishlist."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    app_id = models.PositiveBigIntegerField()
+    item = models.ForeignKey(
+        "app.Item",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="shelfaware_wished",
+    )
+    matched_at = models.DateTimeField(null=True, blank=True)
+    # Dealt with once: removed from the library, it does not come back.
+    handled = models.BooleanField(default=False)
+    # The entry the list created; none when the title was already there.
+    entry_id = models.PositiveBigIntegerField(null=True, blank=True)
+
+    class Meta:
+        """One row per game of a user."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "app_id"],
+                name="shelfaware_steam_wish_unique",
+            ),
+        ]
+
+    # The list brings no names: a title comes named by IGDB.
+    name = ""
+
+    def __str__(self):
+        """Return the Steam number."""
+        return str(self.app_id)

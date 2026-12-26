@@ -593,6 +593,16 @@ export default {
       done_other: '{{n}} de {{count}} concluídos',
       here: 'Você está aqui',
     },
+    achievements: {
+      count: '{{unlocked}} de {{total}} conquistas',
+      rarest: 'A mais rara que você tem: {{name}} ({{percent}}% dos jogadores).',
+      asOf: 'Lidas da Steam em {{day}}',
+      reveal: 'Mostrar descrição',
+      on: 'Conquistada em {{day}}',
+      done: 'Conquistada',
+      locked: 'Por conquistar',
+      rarity: '{{percent}}% dos jogadores',
+    },
     gallery: {
       videos: 'Vídeos',
       pictures: 'Imagens',
@@ -607,6 +617,7 @@ export default {
     tab: {
       episodes: 'Episódios',
       franchise: 'Franquia',
+      achievements: 'Conquistas',
       gallery: 'Vídeos e imagens',
       cast: 'Elenco',
       similar: 'Parecidos',
@@ -878,7 +889,7 @@ export default {
     },
     steam: {
       intro:
-        'Traga os jogos da sua Steam, com as horas e o último dia jogado. Cada pessoa conecta a própria conta, com a própria chave.',
+        'Traga os jogos da sua Steam, com as horas, o último dia jogado, as conquistas e a lista de desejos. Cada pessoa conecta a própria conta, com a própria chave.',
       getKey: 'Crie a sua chave na Steam.',
       getKeyHint: 'Ela pede o nome de um domínio: pode ser localhost. Não passe a chave para ninguém.',
       idHint: 'O SteamID são 17 números que aparecem no alto da',
@@ -898,19 +909,35 @@ export default {
       inLibrary_one: '{{count}} título da biblioteca está nela.',
       inLibrary_many: '{{count}} títulos da biblioteca estão nela.',
       inLibrary_other: '{{count}} títulos da biblioteca estão nela.',
-      what: 'Atualiza sozinha uma vez por dia. Os jogos que faltam na biblioteca entram nela; o que você remover não volta.',
+      what: 'Atualiza sozinha uma vez por dia. Os jogos que faltam na biblioteca entram nela; o que você remover não volta. Os da lista de desejos entram como "Quero jogar" e saem se você tirá-los de lá sem ter mexido neles aqui.',
       unrecognised_one: '{{count}} jogo não reconhecido',
       unrecognised_many: '{{count}} jogos não reconhecidos',
       unrecognised_other: '{{count}} jogos não reconhecidos',
       andMore_one: 'E mais {{count}}.',
       andMore_many: 'E mais {{count}}.',
       andMore_other: 'E mais {{count}}.',
+      wishlist: {
+        title: 'Lista de desejos',
+        count_one: '{{count}} jogo na lista.',
+        count_many: '{{count}} jogos na lista.',
+        count_other: '{{count}} jogos na lista.',
+        missing: 'A lista não veio desta vez. Nada foi removido.',
+        empty: 'A lista veio vazia, ou está escondida: a Steam responde igual. Nada foi removido.',
+        remove_one: 'Remover {{count}} jogo que veio dela',
+        remove_many: 'Remover {{count}} jogos que vieram dela',
+        remove_other: 'Remover {{count}} jogos que vieram dela',
+        removeAsk: 'A sua lista está mesmo vazia?',
+        removeHint:
+          'Saem da biblioteca só os jogos que a lista trouxe, que você não comprou e em que não mexeu aqui.',
+        left: 'Saíram da biblioteca em {{day}}, por saírem da lista: {{names}}.',
+        inStore: 'Jogo {{number}} na loja',
+      },
       updateNow: 'Atualizar agora',
       changeKey: 'Trocar a chave',
       disconnect: 'Desconectar',
       disconnectAsk: 'Desconectar a Steam?',
       disconnectHint:
-        'A chave, o SteamID e o selo "Na sua Steam" são apagados. Os jogos, os status e as horas continuam na biblioteca.',
+        'A chave, o SteamID, as conquistas e o selo "Na sua Steam" são apagados. Os jogos, os status e as horas continuam na biblioteca.',
       scheduled:
         'O Yamtrack também importa da Steam num agendamento, e as horas podem contar em dobro. Remova-o em Agendadas, nesta tela.',
       refused: {

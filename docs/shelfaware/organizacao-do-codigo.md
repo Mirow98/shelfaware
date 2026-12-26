@@ -35,6 +35,9 @@ src/
 │   ├── tvdb_data.py             # consultas ao TVDB e qual título de lá é cada anime
 │   ├── companies.py             # quem fez cada título: estúdios (TMDB, MyAnimeList), desenvolvedoras e publicadoras (IGDB)
 │   ├── info.py                  # gêneros, episódios e quem fez, também em segundo plano
+│   ├── steam.py                 # a conta Steam de cada pessoa: horas e jogos (spec 0015)
+│   ├── steam_web.py             # como a Steam é consultada, com a chave sempre no cabeçalho
+│   ├── steam_achievements.py, steam_wishlist.py  # conquistas e lista de desejos da Steam
 │   ├── streaming/               # o que vem dos serviços de streaming (specs 0005 a 0007)
 │   ├── tasks.py                 # as tarefas do Celery: cores, durações, gêneros e importações
 │   ├── management/commands/     # comandos próprios (compute_cover_colors, fetch_durations, fetch_info)

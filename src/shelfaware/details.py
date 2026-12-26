@@ -25,7 +25,14 @@ from app.models import (
     Status,
 )
 from app.providers import services, tmdb
-from shelfaware import cast, companies, gallery, igdb_series, states
+from shelfaware import (
+    cast,
+    companies,
+    gallery,
+    igdb_series,
+    states,
+    steam_achievements,
+)
 from shelfaware.actions import season_in_progress
 from shelfaware.activity import sessions
 from shelfaware.catalogue import default_source, owned
@@ -202,6 +209,9 @@ def title_data(user, media_type, source, media_id):
         "title": describe(user, entries[:1])[0] if entries else None,
         "viewings": _viewings(user, entries),
         "numbers": _numbers(media_type, entries) if entries else None,
+        "achievements": steam_achievements.of(user, entries[0].item_id)
+        if entries and media_type == MediaTypes.GAME.value
+        else None,
     }
 
 

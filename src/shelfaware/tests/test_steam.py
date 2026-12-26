@@ -78,6 +78,11 @@ class FakeSteam:
             return Answer(self.status)
         if key not in self.keys:
             return Answer(403)
+        # No achievements and no wishlist, unless a test gives them.
+        if "GetPlayerAchievements" in url:
+            return Answer(400)
+        if "GetWishlist" in url:
+            return Answer(200, {})
         if "GetPlayerSummaries" in url:
             known = params["steamids"] in self.games
             return Answer(200, {"players": [{"personaname": "Ana"}] if known else []})

@@ -30,6 +30,7 @@ const SHOW: Title = {
 const DATA: TitleData = {
   track_time: true,
   title: SHOW,
+  achievements: null,
   viewings: [],
   numbers: {
     times: 0,
@@ -364,7 +365,7 @@ describe('title page', () => {
   })
 
   it('offers to add a title that is not in the library', async () => {
-    const { sent } = server({ data: { track_time: true, title: null, viewings: [], numbers: null } })
+    const { sent } = server({ data: { track_time: true, title: null, viewings: [], numbers: null, achievements: null } })
     await renderApp(PATH)
 
     await userEvent.click(await screen.findByRole('button', { name: 'Adicionar: O Farol Sete' }))
@@ -379,7 +380,7 @@ describe('title page', () => {
   })
 
   it('says when the title does not exist', async () => {
-    server({ data: { track_time: true, title: null, viewings: [], numbers: null }, info: [404, { detail: 'not_found' }] })
+    server({ data: { track_time: true, title: null, viewings: [], numbers: null, achievements: null }, info: [404, { detail: 'not_found' }] })
     await renderApp(PATH)
 
     const alert = await screen.findByRole('alert')
@@ -763,3 +764,64 @@ describe('title page', () => {
     expect(sent).toEqual([['PATCH', '/api/shelfaware/v1/entries/movie/3/', { notes: 'ótimo' }]])
   })
 })
+
+describe('achievements of a Steam game', () => {
+  const GAME: Title = { ...SHOW, media_type: 'game', source: 'igdb', media_id: '2', quick_action: 'hours' }
+  const one = (name: string, more: object = {}) => ({
+    name_pt: name,
+    name_en: `${name} (en)`,
+    description_pt: `Sobre ${name}`,
+    description_en: `About ${name}`,
+    hidden: false,
+    unlocked: false,
+    unlocked_at: null,
+    icon: null,
+    rarity: 40,
+    ...more,
+  })
+  const DATA_WITH: TitleData = {
+    ...DATA,
+    title: GAME,
+    achievements: {
+      unlocked: 2,
+      total: 3,
+      updated_at: '2026-12-25T12:00:00-03:00',
+      items: [
+        one('Primeiro farol', { unlocked: true, unlocked_at: '2026-12-20T22:00:00-03:00', rarity: 2.1 }),
+        one('Comum', { unlocked: true, rarity: 80 }),
+        one('Segredo', { hidden: true }),
+      ],
+    },
+  }
+  const open = async (data: TitleData) => {
+    server({ data, info: [200, { ...INFO, seasons: [], up_next: null }] })
+    await renderApp('/titulo/game/igdb/2?tab=achievements')
+  }
+
+  it('counts them, names the rarest and says when they were read', async () => {
+    await open(DATA_WITH)
+
+    expect(await screen.findByRole('heading', { name: '2 de 3 conquistas' })).toBeInTheDocument()
+    expect(screen.getByText('A mais rara que você tem: Primeiro farol (2,1% dos jogadores).')).toBeInTheDocument()
+    expect(screen.getByText(/^Lidas da Steam em/)).toBeInTheDocument()
+    expect(screen.getByText(/Conquistada em .* · 2,1% dos jogadores/)).toBeInTheDocument()
+  })
+
+  it('keeps a secret one to its name until asked', async () => {
+    await open(DATA_WITH)
+
+    expect(await screen.findByText('Segredo')).toBeInTheDocument()
+    expect(screen.queryByText('Sobre Segredo')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar descrição' }))
+
+    expect(screen.getByText('Sobre Segredo')).toBeInTheDocument()
+  })
+
+  it('has no tab for a title without any', async () => {
+    await open({ ...DATA_WITH, achievements: null })
+
+    expect(await screen.findByRole('tab', { name: 'Detalhes' })).toBeInTheDocument()
+    expect(screen.queryByRole('tab', { name: 'Conquistas' })).not.toBeInTheDocument()
+  })
+})
+

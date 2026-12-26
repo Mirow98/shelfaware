@@ -200,7 +200,16 @@ function Page({ identity, name, data, info, error, retry }: PageProps) {
         {info?.time_to_beat && (
           <TimeToBeat times={info.time_to_beat} played={data.numbers?.watched ?? null} accent={accent} />
         )}
-        {info && <TitleTabs info={info} title={title} identity={identity} trackTime={data.track_time} accent={accent} />}
+        {info && (
+          <TitleTabs
+            info={info}
+            title={title}
+            identity={identity}
+            trackTime={data.track_time}
+            achievements={data.achievements}
+            accent={accent}
+          />
+        )}
       </div>
     </article>
   )

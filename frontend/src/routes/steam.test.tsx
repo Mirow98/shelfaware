@@ -16,6 +16,7 @@ const account = (more: object = {}) => ({
   in_library: 3,
   unrecognised: [],
   unrecognised_total: 0,
+  wishlist: null,
   ...more,
 })
 
@@ -40,6 +41,7 @@ function server({ card = { account: null }, refused }: Setup = {}) {
       now = { scheduled_import: false, account: account({ updated_at: null, working: true }) }
       return [200, now]
     }
+    if (method === 'DELETE' && sync === '/steam/wishlist/') return [200, now]
     if (method === 'DELETE') {
       now = { scheduled_import: false, account: null }
       return [204]
@@ -147,6 +149,58 @@ describe('the Steam card', () => {
 
     await waitFor(() => expect(screen.getByLabelText('Chave da Steam Web API')).toBeInTheDocument())
     expect(sent.map(([method, path]) => `${method} ${path}`)).toEqual(['POST /steam/update/', 'DELETE /steam/'])
+  })
+
+  const wishlist = (more: object = {}) => ({
+    state: '',
+    count: 12,
+    removable: 0,
+    left: [],
+    left_total: 0,
+    left_at: null,
+    unrecognised: [],
+    unrecognised_total: 0,
+    ...more,
+  })
+
+  it('tells what is on the wishlist, what left and what was not recognised', async () => {
+    const found = wishlist({
+      left: ['Farol', 'Maré'],
+      left_total: 2,
+      left_at: '2026-12-25T12:00:00-03:00',
+      unrecognised: [99],
+      unrecognised_total: 1,
+    })
+    server({ card: { account: account({ wishlist: found }) } })
+    const card = await steamCard()
+
+    expect(card.getByText('12 jogos na lista.')).toBeInTheDocument()
+    expect(card.getByText(/Saíram da biblioteca em .* por saírem da lista: Farol, Maré\./)).toBeInTheDocument()
+    await userEvent.click(card.getByText('1 jogo não reconhecido'))
+    expect(card.getByRole('link', { name: 'Jogo 99 na loja' })).toHaveAttribute(
+      'href',
+      'https://store.steampowered.com/app/99/',
+    )
+  })
+
+  it('removes what an empty wishlist brought only after confirming', async () => {
+    const { sent } = server({ card: { account: account({ wishlist: wishlist({ state: 'empty', count: 0, removable: 2 }) }) } })
+    const card = await steamCard()
+    expect(card.getByRole('alert')).toHaveTextContent('Nada foi removido')
+
+    await userEvent.click(card.getByRole('button', { name: 'Remover 2 jogos que vieram dela' }))
+    expect(sent).toEqual([])
+    const dialog = within(await screen.findByRole('dialog', { name: 'A sua lista está mesmo vazia?' }))
+    await userEvent.click(dialog.getByRole('button', { name: 'Remover 2 jogos que vieram dela' }))
+
+    await waitFor(() => expect(sent.map(([method, path]) => `${method} ${path}`)).toEqual(['DELETE /steam/wishlist/']))
+  })
+
+  it('says when the wishlist did not come', async () => {
+    server({ card: { account: account({ wishlist: wishlist({ state: 'missing' }) }) } })
+    const card = await steamCard()
+
+    expect(card.getByRole('alert')).toHaveTextContent('A lista não veio desta vez')
   })
 
   it('warns that the scheduled import of Yamtrack counts the hours twice', async () => {

@@ -18,8 +18,8 @@ from rest_framework import serializers
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from shelfaware import steam, tasks
-from shelfaware.models import SteamAccount, SteamGame
+from shelfaware import steam, steam_wishlist, tasks
+from shelfaware.models import SteamAccount, SteamGame, SteamWish, SteamWishlist
 from shelfaware.signals import STEAM_IMPORT
 
 logger = logging.getLogger(__name__)
@@ -29,6 +29,28 @@ PROBLEMS = [(value, value) for value in SteamAccount.Problem.values if value]
 REFUSALS = [*PROBLEMS, ("id", "id")]
 # More than this only says how many.
 MOST_NAMES = 100
+
+
+class SteamWishlistSerializer(serializers.Serializer):
+    """The Steam wishlist, as last read."""
+
+    state = serializers.ChoiceField(
+        choices=SteamWishlist.State.choices,
+        allow_blank=True,
+        help_text="Empty (or hidden), or it did not come.",
+    )
+    count = serializers.IntegerField(help_text="Games on it.")
+    removable = serializers.IntegerField(
+        help_text="With an empty list: the games it brought that could leave.",
+    )
+    left = serializers.ListField(child=serializers.CharField())
+    left_total = serializers.IntegerField()
+    left_at = serializers.DateTimeField(allow_null=True)
+    unrecognised = serializers.ListField(
+        child=serializers.IntegerField(),
+        help_text="Steam numbers of the games IGDB does not know.",
+    )
+    unrecognised_total = serializers.IntegerField()
 
 
 class SteamAccountSerializer(serializers.Serializer):
@@ -43,6 +65,7 @@ class SteamAccountSerializer(serializers.Serializer):
     in_library = serializers.IntegerField(help_text="Titles of the library on it.")
     unrecognised = serializers.ListField(child=serializers.CharField())
     unrecognised_total = serializers.IntegerField()
+    wishlist = SteamWishlistSerializer(allow_null=True)
 
 
 class SteamSerializer(serializers.Serializer):
@@ -79,6 +102,29 @@ def _scheduled_import(user):
     )
 
 
+def _wishlist(account):
+    found = SteamWishlist.objects.filter(account=account).first()
+    if not found:
+        return None
+    wishes = SteamWish.objects.filter(user=account.user)
+    unknown = list(
+        wishes.filter(item__isnull=True, matched_at__isnull=False)
+        .order_by("app_id")
+        .values_list("app_id", flat=True),
+    )
+    empty = found.state == SteamWishlist.State.EMPTY
+    return {
+        "state": found.state,
+        "count": 0 if empty else wishes.count(),
+        "removable": steam_wishlist.removable(account.user) if empty else 0,
+        "left": found.left[:MOST_NAMES],
+        "left_total": len(found.left),
+        "left_at": found.left_at,
+        "unrecognised": unknown[:MOST_NAMES],
+        "unrecognised_total": len(unknown),
+    }
+
+
 def _account(user):
     account = SteamAccount.objects.filter(user=user).first()
     if not account:
@@ -101,6 +147,7 @@ def _account(user):
         "in_library": len(in_library),
         "unrecognised": names[:MOST_NAMES],
         "unrecognised_total": len(names),
+        "wishlist": _wishlist(account),
     }
 
 
@@ -151,6 +198,18 @@ class SteamView(APIView):
         return Response(status=204)
 
 
+class SteamWishlistView(APIView):
+    """What "Remove them" asks when the wishlist came empty."""
+
+    @extend_schema(request=None, responses=SteamSerializer)
+    def delete(self, request):
+        """Remove the untouched games the wishlist brought."""
+        account = SteamAccount.objects.filter(user=request.user).first()
+        if account:
+            steam_wishlist.remove_brought(account)
+        return Response(_card(request.user), status=200 if account else 404)
+
+
 class SteamUpdateView(APIView):
     """What "Sync now" asks."""
 
@@ -171,5 +230,10 @@ urlpatterns = [
         "steam/update/",
         SteamUpdateView.as_view(),
         name="shelfaware_api_steam_update",
+    ),
+    path(
+        "steam/wishlist/",
+        SteamWishlistView.as_view(),
+        name="shelfaware_api_steam_wishlist",
     ),
 ]

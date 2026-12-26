@@ -1967,6 +1967,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/Steam'
           description: ''
+  /api/shelfaware/v1/sync/steam/wishlist/:
+    delete:
+      operationId: sync_steam_wishlist_destroy
+      description: Remove the untouched games the wishlist brought.
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/shelfaware/v1/sync/titles/{title_id}/:
     post:
       operationId: sync_titles_create
@@ -2171,6 +2183,67 @@ paths:
           description: ''
 components:
   schemas:
+    Achievement:
+      type: object
+      description: One achievement of a game on the user's Steam.
+      properties:
+        name_pt:
+          type: string
+        name_en:
+          type: string
+        description_pt:
+          type: string
+        description_en:
+          type: string
+        hidden:
+          type: boolean
+          description: Secret until unlocked.
+        unlocked:
+          type: boolean
+        unlocked_at:
+          type: string
+          format: date-time
+          nullable: true
+        icon:
+          type: string
+          format: uri
+          nullable: true
+        rarity:
+          type: number
+          format: double
+          nullable: true
+          description: Percent of players with it.
+      required:
+      - description_en
+      - description_pt
+      - hidden
+      - icon
+      - name_en
+      - name_pt
+      - rarity
+      - unlocked
+      - unlocked_at
+    Achievements:
+      type: object
+      description: The achievements of a game, as last read from Steam.
+      properties:
+        unlocked:
+          type: integer
+        total:
+          type: integer
+        updated_at:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Achievement'
+          description: Unlocked ones first, the latest first.
+      required:
+      - items
+      - total
+      - unlocked
+      - updated_at
     Add:
       type: object
       description: A title of the catalogue to put in the library.
@@ -5214,6 +5287,10 @@ components:
             type: string
         unrecognised_total:
           type: integer
+        wishlist:
+          allOf:
+          - $ref: '#/components/schemas/SteamWishlist'
+          nullable: true
       required:
       - connected_at
       - games
@@ -5223,6 +5300,7 @@ components:
       - unrecognised
       - unrecognised_total
       - updated_at
+      - wishlist
       - working
     SteamConnect:
       type: object
@@ -5272,6 +5350,61 @@ components:
           $ref: '#/components/schemas/SteamRefusalEnum'
       required:
       - reason
+    SteamWishlist:
+      type: object
+      description: The Steam wishlist, as last read.
+      properties:
+        state:
+          description: |-
+            Empty (or hidden), or it did not come.
+
+            * `` - Ok
+            * `empty` - Empty
+            * `missing` - Missing
+          oneOf:
+          - $ref: '#/components/schemas/SteamWishlistStateEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        count:
+          type: integer
+          description: Games on it.
+        removable:
+          type: integer
+          description: 'With an empty list: the games it brought that could leave.'
+        left:
+          type: array
+          items:
+            type: string
+        left_total:
+          type: integer
+        left_at:
+          type: string
+          format: date-time
+          nullable: true
+        unrecognised:
+          type: array
+          items:
+            type: integer
+          description: Steam numbers of the games IGDB does not know.
+        unrecognised_total:
+          type: integer
+      required:
+      - count
+      - left
+      - left_at
+      - left_total
+      - removable
+      - state
+      - unrecognised
+      - unrecognised_total
+    SteamWishlistStateEnum:
+      enum:
+      - empty
+      - missing
+      type: string
+      description: |-
+        * `` - Ok
+        * `empty` - Empty
+        * `missing` - Missing
     Stopped:
       type: object
       description: Where the syncs of this browser stopped.
@@ -5707,7 +5840,12 @@ components:
           allOf:
           - $ref: '#/components/schemas/Numbers'
           nullable: true
+        achievements:
+          allOf:
+          - $ref: '#/components/schemas/Achievements'
+          nullable: true
       required:
+      - achievements
       - numbers
       - title
       - track_time

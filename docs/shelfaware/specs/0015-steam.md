@@ -1,6 +1,6 @@
 # Spec 0015: Games enriched by Steam
 
-- **Status:** Approved on 2026-12-25. Part A tried by the owner on a copy of the library, in `main` and on the instance since 2026-12-25. Part B not started
+- **Status:** Approved on 2026-12-25. Part A tried by the owner on a copy of the library, in `main` and on the instance since 2026-12-25. Part B built on 2026-12-25, not yet tried with real answers of Steam nor by the owner
 - **Date:** 2026-12-25
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md) (title page), [spec 0004](0004-home.md) ("Seu mês"), [spec 0012](0012-usability.md) (platforms), [spec 0014](0014-queue-backlog-owned.md) ("Quero jogar", "Adquirido")
@@ -284,6 +284,20 @@ Field names and counts only.
 | Achievements of one game | `apiname`, `name`, `description`, `achieved`, `unlocktime` |
 
 Still to see: a private and an empty wishlist (part B), and the limits.
+
+## Part B as built (2026-12-25)
+
+- **Code:** `shelfaware/steam_web.py` (the requests), `steam_achievements.py`, `steam_wishlist.py`; migration `shelfaware.0018`, new tables only. In the front, the tab "Conquistas" and the part "Lista de desejos" of the Steam card.
+- **Which games are asked:** those in the library, on Steam and with hours. One never played shows no tab until it is played.
+- **Order of a run:** games, then wishlist, then achievements, in the same minute; what is left goes in the next.
+- **Failures:** one game without an answer waits (a day for the wishlist, an hour or more for achievements); three in a row stop the run. A wishlist that does not come changes nothing and the card says so.
+- **Languages:** names and descriptions are kept in Portuguese and English.
+- **Icons:** only pictures of Steam's own hosts, in the four formats of the covers.
+- **Untouched:** one entry, the one the list created, still planned, with no hours, score, note or date, saved only once, and no "Adquirido", favourite, tag, list or platform.
+- **Unrecognised on the wishlist:** Steam sends no names, so the card links each to its page in the store.
+- **Not yet seen from Steam** [Confirm]: the answers for a game without achievements (taken to be status 400), the description of secret ones, a private wishlist, and the limits.
+
+Verified with a stand-in Steam: `shelfaware/tests/test_steam_extras.py`, front tests, and the two screens in a browser at 360 and 1440 px on made-up data, with no sideways scroll and no page error.
 
 ## Tasks
 
