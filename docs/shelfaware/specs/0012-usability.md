@@ -1,6 +1,6 @@
 # Spec 0012: Adjustments from real use
 
-- **Status:** Approved by the owner on 2026-12-24, with three changes (date asked on every screen, a whole season recorded undated, an "x" on each tag). Parts A and B implemented on `feat/usability` (2026-12-24). Part C, from the owner's notes after using part B, implemented on 2026-12-25. Waiting for the owner's use
+- **Status:** Approved by the owner on 2026-12-24, with three changes (date asked on every screen, a whole season recorded undated, an "x" on each tag). Parts A and B implemented on `feat/usability` (2026-12-24). Part C, from the owner's notes after using part B, implemented on 2026-12-25. Validated by the owner on 2026-12-26. In `main` and on the instance
 - **Date:** 2026-12-24
 - **Owner:** Project owner
 - **Related:** [spec 0001](0001-front-base.md) (shelf), [spec 0002](0002-library.md) (card actions, filters, tags), [spec 0003](0003-details.md) (episodes), [spec 0011](0011-discover.md) (Descobrir)
@@ -303,14 +303,14 @@ Branch `feat/usability`. Part A goes first and can be used without part B. Rolli
 - [x] "Mark all" records the number it announces, with undated episodes in an ended series and in one still airing.
 - [x] Marking asks the date on every screen; "Sem data" takes one press; a whole season is recorded undated without asking.
 - [x] The notice closes by its button, and goes away by itself after a touch.
-- [ ] On a real phone, covers do not pass over the furniture.
+- [x] On a real phone, covers do not pass over the furniture.
 - [x] Every status shown has its icon.
 - [x] A score with a half can be given by press, slide and keyboard, in every place that gives scores, and removed.
 - [x] Lists and the tag filter use the same searchable choice.
 - [x] A tag can be added beside the genres.
 - [x] Shelves slide by drag, gesture and Shift with the wheel; the wheel scrolls the page.
 - [x] Everything works at 360 px, by keyboard, in pt-BR and English.
-- [ ] The owner used it on desktop and phone.
+- [x] The owner used it on desktop and phone.
 
 ## Tasks
 

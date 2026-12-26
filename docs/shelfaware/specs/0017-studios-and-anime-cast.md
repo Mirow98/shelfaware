@@ -1,6 +1,6 @@
 # Spec 0017: Studio filter, and the cast of an anime
 
-- **Status:** Approved by the owner on 2026-12-25. Both parts built, in `main` and on the instance since 2026-12-25
+- **Status:** Approved by the owner on 2026-12-25. Both parts built, in `main` and on the instance since 2026-12-25; accepted by the owner on 2026-12-26
 - **Date:** 2026-12-25
 - **Owner:** Project owner
 - **Related:** [spec 0013](0013-library-filters.md) (the filters this one extends), [spec 0016](0016-videos-and-pictures.md) (what may be loaded from a provider), [spec 0003](0003-details.md) (title page), [spec 0015](0015-steam.md)

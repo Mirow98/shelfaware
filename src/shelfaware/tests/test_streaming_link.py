@@ -590,7 +590,7 @@ class UndoneTests(LinkTestCase):
         key = self.connect()
         self.undo(self.imported(key, movie()))
         day = timezone.localdate() - timedelta(days=10)
-        sent = f'Title,Date\n"Filme Raro","{day.strftime("%d/%m/%Y")}"\n'
+        sent = f'Title,Date\n"Filme Raro","{day.isoformat()}"\n'
 
         with self.captureOnCommitCallbacks(execute=True):
             answer = self.browser.post(

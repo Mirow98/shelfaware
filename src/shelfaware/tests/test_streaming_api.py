@@ -15,7 +15,8 @@ API = "/api/shelfaware/v1/sync"
 
 
 def day(days_ago):
-    return (timezone.localdate() - timedelta(days=days_ago)).strftime("%d/%m/%Y")
+    # Year first: "01/03" could be either way, and the app would ask which.
+    return (timezone.localdate() - timedelta(days=days_ago)).isoformat()
 
 
 def csv_file(*rows, name="NetflixViewingHistory.csv"):

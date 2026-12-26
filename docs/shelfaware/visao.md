@@ -41,9 +41,11 @@ Em vez de começar do zero, o Shelfaware é um **fork do [Yamtrack](https://gith
 | Fase | Objetivo | Status |
 | --- | --- | --- |
 | 0. Fork e docs | Fork criado, créditos preservados, objetivo documentado | Concluída |
-| 1. Avaliação | Rodar o Yamtrack como está, usar no dia a dia e anotar lacunas ([guia](testando-o-yamtrack.md)) | A seguir |
-| 2. Ajustes de base | Identidade própria (nome, logo), configuração de deploy para mim e amigos | Pendente |
-| 3. Novas funcionalidades | Implementar as ideias priorizadas na fase 1 | Pendente |
+| 1. Avaliação | Rodar o Yamtrack como está, usar no dia a dia e anotar lacunas ([guia](testando-o-yamtrack.md)) | Concluída: a biblioteca em uso está na instância própria |
+| 2. Ajustes de base | Identidade própria (nome, logo), configuração de deploy para mim e amigos | Identidade e instância própria concluídas ([spec 0001](specs/0001-front-base.md)). Para amigos falta: HTTPS, PostgreSQL antes da VPS e os problemas de várias contas |
+| 3. Novas funcionalidades | Implementar as ideias priorizadas na fase 1 | Em andamento (ver abaixo) |
+
+Estado em 2026-12-26. Cada entrega tem a sua spec em [specs/](specs/).
 
 ## Ideias de evolução
 
@@ -53,12 +55,12 @@ Lista aberta, para preencher e priorizar depois da fase de avaliação. Cada ide
 
 Levantadas na entrevista de produto de 2026-12-22, em ordem de prioridade:
 
-- [ ] **Perfil e retrospectiva:** estatísticas ricas e "retrospectiva do ano" (estilo Spotify Wrapped / Letterboxd Year in Review) sobre filmes, séries, anime, jogos e música.
-- [ ] **Música (domínio novo, o Yamtrack não tem):** busca e páginas de álbum/artista, avaliação e review de álbuns, e histórico de escuta importado automaticamente (scrobble via Last.fm/Spotify), com estatísticas.
-- [ ] **Sugestões e recomendações:** o que assistir, jogar ou ouvir a seguir, a partir do que já foi consumido e avaliado.
+- [ ] **Perfil e retrospectiva:** estatísticas ricas e "retrospectiva do ano" (estilo Spotify Wrapped / Letterboxd Year in Review) sobre filmes, séries, anime, jogos e música. *Dashboard com a retrospectiva do ano entregue (spec 0010); falta música.*
+- [ ] **Música (domínio novo, o Yamtrack não tem):** busca e páginas de álbum/artista, avaliação e review de álbuns, e histórico de escuta importado automaticamente (scrobble via Last.fm/Spotify), com estatísticas. *Sem spec.*
+- [x] **Sugestões e recomendações:** o que assistir, jogar ou ouvir a seguir, a partir do que já foi consumido e avaliado. *Descobrir, para filmes, séries, anime e jogos (spec 0011).*
 - [ ] **Registro em dois níveis:** status/progresso por item (como o Yamtrack já faz) e, opcionalmente, um diário de entradas com data, nota e review (rewatch gera nova entrada). Verificar na fase 1 o quanto o "journal" do Yamtrack já cobre.
-- [ ] **Registro automático:** Jellyfin/Plex/Emby e Steam (o Yamtrack já tem integrações) e Spotify/Last.fm (novo).
-- [ ] **Interface própria:** com o tempo, substituir toda a interface do Yamtrack por um front com identidade visual forte, migrando tela a tela ([direcionamento.md](direcionamento.md)).
+- [ ] **Registro automático:** Jellyfin/Plex/Emby e Steam (o Yamtrack já tem integrações) e Spotify/Last.fm (novo). *Steam (spec 0015), Netflix (spec 0009) e Crunchyroll (spec 0022) entregues, os dois últimos ainda em teste com a conta real; faltam Spotify e Last.fm.*
+- [ ] **Interface própria:** com o tempo, substituir toda a interface do Yamtrack por um front com identidade visual forte, migrando tela a tela ([direcionamento.md](direcionamento.md)). *Em andamento: as telas do dia a dia já estão no front novo.*
 
 Perfil de uso que orienta as decisões:
 
