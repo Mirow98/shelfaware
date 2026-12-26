@@ -23,15 +23,19 @@ type Props = {
   trackTime: TitleData['track_time']
   achievements: Found | null
   accent: string
+  /** As entradas do anime que o seletor já mostra. */
+  grouped?: string[]
 }
 
 /** As abas do título. Só aparecem as que têm o que mostrar. */
-export function TitleTabs({ info, title, identity, trackTime, achievements, accent }: Props) {
+export function TitleTabs({ info, title, identity, trackTime, achievements, accent, grouped }: Props) {
   const { media_type: media, media_id: mediaId } = identity
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { tab } = useSearch({ from: '/titulo/$media/$source/$id' })
   const tabs: Tab[] = []
+  const inSelector = new Set(grouped)
+  const related = info.related.filter((one) => !(one.media_type === 'anime' && inSelector.has(one.media_id)))
 
   if (media === 'tv' && info.seasons.length > 0) {
     const content = (
@@ -61,19 +65,19 @@ export function TitleTabs({ info, title, identity, trackTime, achievements, acce
   if (info.cast.length > 0) {
     tabs.push({ id: 'cast', label: t('title.tab.cast'), icon: Users, content: <Cast cast={info.cast} source={info.cast_source} media={media} /> })
   }
-  if (info.similar.length > 0 || info.related.length > 0) {
+  if (info.similar.length > 0 || related.length > 0) {
     tabs.push({
       id: 'similar',
       label: t('title.tab.similar'),
       icon: Sparkles,
       content: (
         <div className="flex flex-col gap-8">
-          {info.related.length > 0 && (
+          {related.length > 0 && (
             <section aria-labelledby="related" className="flex flex-col gap-4">
               <h2 id="related" className="text-lg font-bold">
                 {t('title.related')}
               </h2>
-              <RelatedGrid items={info.related} />
+              <RelatedGrid items={related} />
             </section>
           )}
           {info.similar.length > 0 && <RelatedGrid items={info.similar} />}

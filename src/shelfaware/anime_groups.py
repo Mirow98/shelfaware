@@ -16,7 +16,7 @@ from django.utils import timezone
 from app.models import Anime, Sources
 from shelfaware import sources
 from shelfaware.durations import ask_providers
-from shelfaware.models import AnimeEntry
+from shelfaware.models import AnimeEntry, AnimePlace
 
 # Entries of one story, one after the other: the main line.
 LINE = {"sequel", "prequel"}
@@ -230,3 +230,56 @@ def fetch_pending(limit=None, seconds=None, skip=()):
             done.add(one.media_id)
     regroup()
     return len(done)
+
+
+class Placing:
+    """Which anime each one goes with, for one user.
+
+    MyAnimeList's groups, then the corrections of the user, which win. A group
+    is known by a key: MyAnimeList's, or "@" and an id for one that hand or lack
+    of information left to itself.
+    """
+
+    def __init__(self, user, media_ids=()):
+        """Read the user's corrections and what is known of these anime."""
+        self.anchors = dict(
+            AnimePlace.objects.filter(user=user).values_list("media_id", "anchor"),
+        )
+        self.entries = {}
+        self._add(media_id__in=[*media_ids, *self.anchors, *self.anchors.values()])
+
+    def _add(self, **which):
+        for entry in AnimeEntry.objects.filter(**which).exclude(group=""):
+            self.entries[entry.media_id] = entry
+
+    def chain(self, media_id):
+        """Return the anime gone through to where this one goes, itself first."""
+        chain = [media_id]
+        while (anchor := self.anchors.get(chain[-1])) and anchor not in chain:
+            chain.append(anchor)
+        return chain
+
+    def key(self, media_id):
+        """Return the key of the group this anime is in."""
+        chain = self.chain(media_id)
+        end = chain[-1]
+        if anchor := self.anchors.get(end):
+            # Itself, or a circle, which has to give the same answer from all.
+            return f"@{min(chain[chain.index(anchor) :], key=int)}"
+        entry = self.entries.get(end)
+        return entry.group if entry else f"@{end}"
+
+    def known(self, keys):
+        """Return the entries of each of these groups, by key."""
+        self._add(group__in=keys)
+        found = {}
+        for media_id, entry in self.entries.items():
+            if (key := self.key(media_id)) in keys:
+                found.setdefault(key, []).append(entry)
+        return found
+
+    def members(self, key):
+        """Return the ids of a group, also of those nothing is known about."""
+        known = self.known([key]).get(key, [])
+        moved = [media_id for media_id in self.anchors if self.key(media_id) == key]
+        return list(dict.fromkeys([entry.media_id for entry in known] + moved))

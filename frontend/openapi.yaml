@@ -820,6 +820,87 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/shelfaware/v1/items/{item_id}/group/:
+    put:
+      operationId: items_group_update
+      description: Join it, with all that goes with it, to another; or separate it.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - items
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnimeMove'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AnimeMove'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AnimeMove'
+        required: true
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimeMoved'
+          description: ''
+    delete:
+      operationId: items_group_destroy
+      description: Give it back to where MyAnimeList puts it.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - items
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/shelfaware/v1/items/{item_id}/group/undo/:
+    post:
+      operationId: items_group_undo_create
+      description: Put the corrections back as they were.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - items
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Undo'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Undo'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Undo'
+        required: true
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/shelfaware/v1/items/{item_id}/lists/:
     get:
       operationId: items_lists_retrieve
@@ -2333,6 +2414,109 @@ components:
       - position
       - score
       - seasons
+    AnimeEntry:
+      type: object
+      description: An entry of an anime, in the selector of the title page.
+      properties:
+        media_type:
+          $ref: '#/components/schemas/MediaTypeEnum'
+        source:
+          type: string
+        media_id:
+          type: string
+        title:
+          type: string
+        image:
+          type: string
+          format: uri
+          nullable: true
+        item_id:
+          type: integer
+          nullable: true
+        status:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        progress:
+          type: integer
+          nullable: true
+        finished_at:
+          type: string
+          format: date-time
+          nullable: true
+        release_date:
+          type: string
+          nullable: true
+        part:
+          $ref: '#/components/schemas/PartEnum'
+        kind:
+          type: string
+          description: MyAnimeList's format.
+        out:
+          type: boolean
+          description: It was released.
+        score:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - finished_at
+      - image
+      - item_id
+      - kind
+      - media_id
+      - media_type
+      - out
+      - part
+      - progress
+      - release_date
+      - score
+      - source
+      - status
+      - title
+    AnimeGroup:
+      type: object
+      description: The anime an entry is part of (spec 0020).
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        score:
+          type: number
+          format: double
+          nullable: true
+          description: Of its seasons.
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnimeEntry'
+          description: In the order of release.
+      required:
+      - entries
+      - key
+      - name
+      - score
+    AnimeMove:
+      type: object
+      description: 'Body of a correction: the title to go with, or null for a card
+        of its own.'
+      properties:
+        with:
+          type: integer
+          minimum: 1
+          nullable: true
+      required:
+      - with
+    AnimeMoved:
+      type: object
+      description: A correction made, and what takes it back.
+      properties:
+        undo:
+          type: string
+      required:
+      - undo
     Backlog:
       type: object
       description: The time to clear what is planned.
@@ -2987,6 +3171,9 @@ components:
           - $ref: '#/components/schemas/AnimeCard'
           description: Only in lists, for a card of several entries of one anime;
             the rest of the title is the current entry's.
+        moved:
+          type: boolean
+          description: 'Only in lists: the user corrected which anime it goes with.'
         next:
           $ref: '#/components/schemas/NextStep'
       required:
@@ -4467,6 +4654,16 @@ components:
       - service
       - sync_id
       - viewings
+    PartEnum:
+      enum:
+      - seasons
+      - films
+      - extras
+      type: string
+      description: |-
+        * `seasons` - seasons
+        * `films` - films
+        * `extras` - extras
     PartViewing:
       type: object
       description: A viewing as spec 0005 describes it. Only in the schema, for the
@@ -5790,6 +5987,9 @@ components:
           - $ref: '#/components/schemas/AnimeCard'
           description: Only in lists, for a card of several entries of one anime;
             the rest of the title is the current entry's.
+        moved:
+          type: boolean
+          description: 'Only in lists: the user corrected which anime it goes with.'
       required:
       - added_at
       - colors
@@ -5904,8 +6104,18 @@ components:
           allOf:
           - $ref: '#/components/schemas/Achievements'
           nullable: true
+        group:
+          allOf:
+          - $ref: '#/components/schemas/AnimeGroup'
+          nullable: true
+          description: Null unless it is an anime of several entries.
+        moved:
+          type: boolean
+          description: The user corrected which anime it goes with.
       required:
       - achievements
+      - group
+      - moved
       - numbers
       - title
       - track_time

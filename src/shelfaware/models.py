@@ -869,3 +869,33 @@ class AnimeEntry(models.Model):
     def __str__(self):
         """Return the title."""
         return self.title or f"anime {self.media_id}"
+
+
+class AnimePlace(models.Model):
+    """A user's correction of where one anime goes (spec 0020).
+
+    It wins over what MyAnimeList says. The anchor is the anime whose card this
+    one goes with; itself means a card of its own.
+    """
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="+",
+    )
+    media_id = models.CharField(max_length=20)
+    anchor = models.CharField(max_length=20)
+
+    class Meta:
+        """Meta options."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "media_id"],
+                name="shelfaware_anime_place_once",
+            ),
+        ]
+
+    def __str__(self):
+        """Return the two ids."""
+        return f"{self.media_id} with {self.anchor}"

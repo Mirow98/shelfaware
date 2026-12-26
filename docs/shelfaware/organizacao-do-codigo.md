@@ -33,6 +33,8 @@ src/
 │   ├── cast.py                  # personagens de um anime, com foto e voz (TVDB; na falta, MyAnimeList)
 │   ├── patience.py              # quanto a página espera pelas partes opcionais de um provedor
 │   ├── tvdb_data.py             # consultas ao TVDB e qual título de lá é cada anime
+│   ├── anime_groups.py          # quais animes do MyAnimeList andam juntos, e as correções de cada pessoa (spec 0020)
+│   ├── anime_cards.py           # um card só para as temporadas de um anime, na biblioteca e no Início
 │   ├── companies.py             # quem fez cada título: estúdios (TMDB, MyAnimeList), desenvolvedoras e publicadoras (IGDB)
 │   ├── info.py                  # gêneros, episódios e quem fez, também em segundo plano
 │   ├── steam.py                 # a conta Steam de cada pessoa: horas e jogos (spec 0015)

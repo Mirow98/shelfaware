@@ -299,6 +299,41 @@ export interface paths {
         patch: operations["items_partial_update"];
         trace?: never;
     };
+    "/api/shelfaware/v1/items/{item_id}/group/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Join it, with all that goes with it, to another; or separate it. */
+        put: operations["items_group_update"];
+        post?: never;
+        /** @description Give it back to where MyAnimeList puts it. */
+        delete: operations["items_group_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/items/{item_id}/group/undo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Put the corrections back as they were. */
+        post: operations["items_group_undo_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/items/{item_id}/lists/": {
         parameters: {
             query?: never;
@@ -1013,6 +1048,48 @@ export interface components {
             /** @description Those in the library. */
             entries: number;
         };
+        /** @description An entry of an anime, in the selector of the title page. */
+        AnimeEntry: {
+            media_type: components["schemas"]["MediaTypeEnum"];
+            source: string;
+            media_id: string;
+            title: string;
+            /** Format: uri */
+            image: string | null;
+            item_id: number | null;
+            status: (components["schemas"]["StatusEnum"] | components["schemas"]["NullEnum"]) | null;
+            progress: number | null;
+            /** Format: date-time */
+            finished_at: string | null;
+            release_date: string | null;
+            part: components["schemas"]["PartEnum"];
+            /** @description MyAnimeList's format. */
+            kind: string;
+            /** @description It was released. */
+            out: boolean;
+            /** Format: double */
+            score: number | null;
+        };
+        /** @description The anime an entry is part of (spec 0020). */
+        AnimeGroup: {
+            key: string;
+            name: string;
+            /**
+             * Format: double
+             * @description Of its seasons.
+             */
+            score: number | null;
+            /** @description In the order of release. */
+            entries: components["schemas"]["AnimeEntry"][];
+        };
+        /** @description Body of a correction: the title to go with, or null for a card of its own. */
+        AnimeMove: {
+            with: number | null;
+        };
+        /** @description A correction made, and what takes it back. */
+        AnimeMoved: {
+            undo: string;
+        };
         /** @description The time to clear what is planned. */
         Backlog: {
             planned: number;
@@ -1293,6 +1370,8 @@ export interface components {
             steam_last_played: string | null;
             /** @description Only in lists, for a card of several entries of one anime; the rest of the title is the current entry's. */
             group?: components["schemas"]["AnimeCard"];
+            /** @description Only in lists: the user corrected which anime it goes with. */
+            moved?: boolean;
             next: components["schemas"]["NextStep"];
         };
         /** @description The title of the user that another one continues. */
@@ -1934,6 +2013,13 @@ export interface components {
             last: boolean;
             viewings: components["schemas"]["PartViewing"][];
         };
+        /**
+         * @description * `seasons` - seasons
+         *     * `films` - films
+         *     * `extras` - extras
+         * @enum {string}
+         */
+        PartEnum: "seasons" | "films" | "extras";
         /** @description A viewing as spec 0005 describes it. Only in the schema, for the types. */
         PartViewing: {
             kind: components["schemas"]["ViewingKindEnum"];
@@ -2542,6 +2628,8 @@ export interface components {
             steam_last_played: string | null;
             /** @description Only in lists, for a card of several entries of one anime; the rest of the title is the current entry's. */
             group?: components["schemas"]["AnimeCard"];
+            /** @description Only in lists: the user corrected which anime it goes with. */
+            moved?: boolean;
         };
         /** @description Which title a name is, or that it is left out. */
         TitleAnswer: {
@@ -2581,6 +2669,10 @@ export interface components {
             viewings: components["schemas"]["Viewing"][];
             numbers: components["schemas"]["Numbers"] | null;
             achievements: components["schemas"]["Achievements"] | null;
+            /** @description Null unless it is an anime of several entries. */
+            group: components["schemas"]["AnimeGroup"] | null;
+            /** @description The user corrected which anime it goes with. */
+            moved: boolean;
         };
         /** @description What the provider says about a title. */
         TitleInfo: {
@@ -3394,6 +3486,79 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Title"];
                 };
+            };
+        };
+    };
+    items_group_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnimeMove"];
+                "application/x-www-form-urlencoded": components["schemas"]["AnimeMove"];
+                "multipart/form-data": components["schemas"]["AnimeMove"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnimeMoved"];
+                };
+            };
+        };
+    };
+    items_group_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    items_group_undo_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Undo"];
+                "application/x-www-form-urlencoded": components["schemas"]["Undo"];
+                "multipart/form-data": components["schemas"]["Undo"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

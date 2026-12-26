@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, within, screen } from '@testing-library/react'
 import i18n from '../i18n'
 import { render } from '../test-render'
 import { Card } from './Card'
@@ -139,6 +139,27 @@ describe('the card of an anime', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mais ações: Torre 3' }))
 
     expect(screen.getByRole('dialog', { name: 'Torre' })).toHaveAccessibleDescription('Torre 3')
+  })
+
+  it('offers in the panel to separate, join and go back', () => {
+    render(<Card title={{ ...ANIME, moved: true }} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações: Torre 3' }))
+
+    const panel = within(screen.getByRole('dialog', { name: 'Torre' }))
+    expect(panel.getByRole('button', { name: 'Separar deste anime' })).toBeInTheDocument()
+    expect(panel.getByRole('button', { name: 'Juntar a outro anime' })).toBeInTheDocument()
+    expect(panel.getByRole('button', { name: 'Voltar ao grupo original' })).toBeInTheDocument()
+  })
+
+  it('has nothing to separate on the card of a single entry', () => {
+    render(<Card title={{ ...ANIME, group: undefined }} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações: Torre 3' }))
+
+    expect(screen.queryByRole('button', { name: 'Separar deste anime' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Voltar ao grupo original' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Juntar a outro anime' })).toBeInTheDocument()
   })
 
   it('says only the episode of a film or of an anime of one season', () => {

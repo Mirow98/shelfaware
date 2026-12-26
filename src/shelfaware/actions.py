@@ -26,10 +26,11 @@ from app.models import (
 )
 from app.providers import services
 from lists.models import CustomList
-from shelfaware import states
+from shelfaware import anime_groups, states
 from shelfaware.activity import REWATCH, seen_on
 from shelfaware.library import LIBRARY_TYPES, quick_action
 from shelfaware.models import (
+    AnimePlace,
     Favorite,
     PlayedPlatform,
     Tag,
@@ -64,6 +65,8 @@ STALE_AFTER = timedelta(days=182)
 # What an import may change on an entry, to notice later edits and to restore.
 IMPORTED_FIELDS = ("status", "score", "notes")
 IMPORTED_DATED_FIELDS = (*IMPORTED_FIELDS, "progress", "start_date", "end_date")
+
+PLACE_SALT = "shelfaware.anime-place"
 
 
 class QuickActionError(Exception):
@@ -916,3 +919,101 @@ def undo_import(user, changes, episodes):
             if media:
                 kept += _take_back(user, media, change)
     return kept
+
+
+def _anime_id(item):
+    """Return the MyAnimeList id of an item, or raise Http404."""
+    if item.media_type != MediaTypes.ANIME.value or item.source != Sources.MAL.value:
+        msg = "title not found"
+        raise Http404(msg)
+    return item.media_id
+
+
+def _place(user, anchors):
+    """Set where each anime goes, None being MyAnimeList's say."""
+    for media_id, anchor in anchors.items():
+        mine = AnimePlace.objects.filter(user=user, media_id=media_id)
+        if anchor is None:
+            mine.delete()
+        else:
+            AnimePlace.objects.update_or_create(
+                user=user,
+                media_id=media_id,
+                defaults={"anchor": anchor},
+            )
+
+
+def _move(user, placing, anchors):
+    """Make corrections; return the signed token that takes them back."""
+    before = [[media_id, placing.anchors.get(media_id)] for media_id in anchors]
+    _place(user, anchors)
+    return signing.dumps(
+        {"user": user.id, "before": before},
+        salt=PLACE_SALT,
+        compress=True,
+    )
+
+
+@transaction.atomic
+def separate_anime(user, item):
+    """Give one entry of an anime a card of its own; the others stay together."""
+    media_id = _anime_id(item)
+    placing = anime_groups.Placing(user, [media_id])
+    rest = [one for one in placing.members(placing.key(media_id)) if one != media_id]
+    if not rest:
+        reason = "alone"
+        raise QuickActionError(reason)
+
+    anchors = {}
+    followers = [
+        one
+        for one, anchor in placing.anchors.items()
+        if anchor == media_id and one != media_id
+    ]
+    if followers:
+        # What was put with this one stays with the others.
+        stay = [one for one in rest if media_id not in placing.chain(one)]
+        hub = stay[0] if stay else followers[0]
+        anchors = dict.fromkeys(followers, hub)
+        if not stay:
+            anchors[hub] = None
+    anchors[media_id] = media_id
+    return _move(user, placing, anchors)
+
+
+@transaction.atomic
+def join_anime(user, item, other):
+    """Put every entry of an anime in the group of another."""
+    media_id, target = _anime_id(item), _anime_id(other)
+    placing = anime_groups.Placing(user, [media_id, target])
+    key = placing.key(media_id)
+    if key == placing.key(target):
+        reason = "same_group"
+        raise QuickActionError(reason)
+    moved = dict.fromkeys([media_id, *placing.members(key)])
+    return _move(user, placing, dict.fromkeys(moved, target))
+
+
+@transaction.atomic
+def restore_anime(user, item):
+    """Take back the correction of one entry."""
+    media_id = _anime_id(item)
+    placing = anime_groups.Placing(user, [media_id])
+    if media_id not in placing.anchors:
+        reason = "not_moved"
+        raise QuickActionError(reason)
+    return _move(user, placing, {media_id: None})
+
+
+@transaction.atomic
+def undo_anime_move(user, token):
+    """Put the corrections back as they were before one of the three above."""
+    try:
+        change = signing.loads(token, salt=PLACE_SALT, max_age=UNDO_SECONDS)
+    except signing.BadSignature as error:
+        reason = "undo_expired"
+        raise QuickActionError(reason) from error
+    if change["user"] != user.id:
+        reason = "undo_expired"
+        raise QuickActionError(reason)
+    _place(user, dict(change["before"]))

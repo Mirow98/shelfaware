@@ -198,6 +198,10 @@ class TitleSerializer(serializers.Serializer):
             "rest of the title is the current entry's."
         ),
     )
+    moved = serializers.BooleanField(
+        required=False,
+        help_text="Only in lists: the user corrected which anime it goes with.",
+    )
 
 
 class LibrarySerializer(serializers.Serializer):
@@ -729,21 +733,6 @@ class AchievementsSerializer(serializers.Serializer):
     )
 
 
-class TitleDataSerializer(serializers.Serializer):
-    """What the user did with a title."""
-
-    track_time = serializers.BooleanField(
-        help_text="Whether dates carry a time of day.",
-    )
-    title = TitleSerializer(
-        allow_null=True,
-        help_text="Null when not in the library.",
-    )
-    viewings = ViewingSerializer(many=True, help_text="Latest first.")
-    numbers = NumbersSerializer(allow_null=True)
-    achievements = AchievementsSerializer(allow_null=True)
-
-
 class TitleCardSerializer(serializers.Serializer):
     """A related title, with what the user already has of it."""
 
@@ -757,6 +746,60 @@ class TitleCardSerializer(serializers.Serializer):
     progress = serializers.IntegerField(allow_null=True)
     finished_at = serializers.DateTimeField(allow_null=True)
     release_date = serializers.CharField(allow_null=True)
+
+
+class AnimeEntrySerializer(TitleCardSerializer):
+    """An entry of an anime, in the selector of the title page."""
+
+    part = serializers.ChoiceField(choices=["seasons", "films", "extras"])
+    kind = serializers.CharField(allow_blank=True, help_text="MyAnimeList's format.")
+    out = serializers.BooleanField(help_text="It was released.")
+    score = serializers.FloatField(allow_null=True)
+
+
+class AnimeGroupSerializer(serializers.Serializer):
+    """The anime an entry is part of (spec 0020)."""
+
+    key = serializers.CharField()
+    name = serializers.CharField()
+    score = serializers.FloatField(allow_null=True, help_text="Of its seasons.")
+    entries = AnimeEntrySerializer(many=True, help_text="In the order of release.")
+
+
+class TitleDataSerializer(serializers.Serializer):
+    """What the user did with a title."""
+
+    track_time = serializers.BooleanField(
+        help_text="Whether dates carry a time of day.",
+    )
+    title = TitleSerializer(
+        allow_null=True,
+        help_text="Null when not in the library.",
+    )
+    viewings = ViewingSerializer(many=True, help_text="Latest first.")
+    numbers = NumbersSerializer(allow_null=True)
+    achievements = AchievementsSerializer(allow_null=True)
+    group = AnimeGroupSerializer(
+        allow_null=True,
+        help_text="Null unless it is an anime of several entries.",
+    )
+    moved = serializers.BooleanField(
+        help_text="The user corrected which anime it goes with.",
+    )
+
+
+class AnimeMoveSerializer(serializers.Serializer):
+    """Body of a correction: the title to go with, or null for a card of its own."""
+
+    def get_fields(self):
+        """Name a field "with", which Python keeps for itself."""
+        return {"with": serializers.IntegerField(allow_null=True, min_value=1)}
+
+
+class AnimeMovedSerializer(serializers.Serializer):
+    """A correction made, and what takes it back."""
+
+    undo = serializers.CharField()
 
 
 # Named in SPECTACULAR_SETTINGS, as another field is called "kind" too.

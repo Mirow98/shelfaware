@@ -29,6 +29,8 @@ from shelfaware import (
 from shelfaware.api.serializers import (
     AddedSerializer,
     AddSerializer,
+    AnimeMovedSerializer,
+    AnimeMoveSerializer,
     CalendarQuerySerializer,
     CalendarSerializer,
     ContinueQuerySerializer,
@@ -433,6 +435,54 @@ class UndoView(APIView):
         except PROVIDER_ERRORS:
             return _provider_down()
         return Response(TitleSerializer(_title(request.user, item_id)).data)
+
+
+def _moved(act):
+    """Answer a correction of which anime a title goes with."""
+    try:
+        token = act()
+    except actions.QuickActionError as error:
+        return _refused(error)
+    return Response(AnimeMovedSerializer({"undo": token}).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class AnimeGroupView(APIView):
+    """Which anime a title goes with (spec 0020)."""
+
+    @extend_schema(request=AnimeMoveSerializer, responses=AnimeMovedSerializer)
+    def put(self, request, item_id):
+        """Join it, with all that goes with it, to another; or separate it."""
+        item = actions.entry_for(request.user, item_id).item
+        body = AnimeMoveSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        if (other := body.validated_data["with"]) is None:
+            return _moved(lambda: actions.separate_anime(request.user, item))
+        target = actions.entry_for(request.user, other).item
+        return _moved(lambda: actions.join_anime(request.user, item, target))
+
+    @extend_schema(responses=AnimeMovedSerializer)
+    def delete(self, request, item_id):
+        """Give it back to where MyAnimeList puts it."""
+        item = actions.entry_for(request.user, item_id).item
+        return _moved(lambda: actions.restore_anime(request.user, item))
+
+
+@method_decorator(login_not_required, name="dispatch")
+class AnimeGroupUndoView(APIView):
+    """Take back a correction."""
+
+    @extend_schema(request=UndoSerializer, responses={204: None})
+    def post(self, request, item_id):
+        """Put the corrections back as they were."""
+        actions.entry_for(request.user, item_id)
+        body = UndoSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        try:
+            actions.undo_anime_move(request.user, body.validated_data["token"])
+        except actions.QuickActionError as error:
+            return _refused(error)
+        return Response(status=204)
 
 
 @method_decorator(login_not_required, name="dispatch")

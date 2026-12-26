@@ -7,7 +7,8 @@ import { useRemoveTitle } from '../../app/recording'
 import { useScore } from '../../app/score'
 import { yamtrackUrl } from '../../app/yamtrack'
 import { RemoveConfirm } from '../RemoveConfirm'
-import type { Title } from '../title'
+import { keyOf, type Title } from '../title'
+import { AnimeMoves } from './AnimeMoves'
 import { ListPicker } from './ListPicker'
 import { QuickSection } from './QuickSection'
 import { ScoreField } from './ScoreField'
@@ -25,9 +26,11 @@ type Props = {
   focusAmount: boolean
   onRecord: (amount?: number) => void
   onSave: (change: Change, message?: string, action?: NoticeAction) => void
+  /** O card muda de grupo: o painel fecha. */
+  onRegroup: () => void
 }
 
-export function TitlePanel({ title, saving, recording, focusAmount, onRecord, onSave }: Props) {
+export function TitlePanel({ title, saving, recording, focusAmount, onRecord, onSave, onRegroup }: Props) {
   const { t } = useTranslation()
   const score = useScore(title.score, (next, message, action) => onSave({ score: next }, message, action))
   const [removing, setRemoving] = useState(false)
@@ -51,6 +54,16 @@ export function TitlePanel({ title, saving, recording, focusAmount, onRecord, on
       <ListPicker title={title} />
 
       <TagEditor tags={title.tags} onChange={(tags, message, action) => onSave({ tags }, message, action)} />
+
+      {title.media_type === 'anime' && title.source === 'mal' && (
+        <AnimeMoves
+          title={title}
+          grouped={!!title.group && title.group.entries > 1}
+          moved={!!title.moved}
+          isOwn={(other) => keyOf(other) === keyOf(title)}
+          onDone={onRegroup}
+        />
+      )}
 
       <a href={yamtrackUrl(title.yamtrack_url)} className={ROW}>
         <ExternalLink size={18} aria-hidden="true" />

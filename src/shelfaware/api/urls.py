@@ -16,6 +16,16 @@ urlpatterns = [
         name="shelfaware_api_title",
     ),
     path(
+        "items/<int:item_id>/group/",
+        views.AnimeGroupView.as_view(),
+        name="shelfaware_api_anime_group",
+    ),
+    path(
+        "items/<int:item_id>/group/undo/",
+        views.AnimeGroupUndoView.as_view(),
+        name="shelfaware_api_anime_group_undo",
+    ),
+    path(
         "items/<int:item_id>/progress/",
         views.ProgressView.as_view(),
         name="shelfaware_api_progress",

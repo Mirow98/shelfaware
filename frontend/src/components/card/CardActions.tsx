@@ -182,6 +182,7 @@ export function CardActions({ title }: { title: Title }) {
           focusAmount={focusAmount}
           onRecord={record}
           onSave={saveFromPanel}
+          onRegroup={() => show(false)}
         />
       </DialogPanel>
       {dialog}

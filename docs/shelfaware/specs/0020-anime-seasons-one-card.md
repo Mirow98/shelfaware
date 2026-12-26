@@ -1,6 +1,6 @@
 # Spec 0020: The seasons of an anime as one card
 
-- **Status:** Approved by the owner on 2026-12-25. Part A (tasks 1 to 5) built on `feat/anime-groups`, not in `main` and not on the instance: waiting for the owner to try it. Part B (tasks 6 and 7) not started
+- **Status:** Approved by the owner on 2026-12-25. Built on `feat/anime-groups`, not in `main` and not on the instance. The owner tried part A and asked for part B before merging (2026-12-25); part B waits to be tried
 - **Date:** 2026-12-25
 - **Owner:** Project owner
 - **Related:** [spec 0017](0017-studios-and-anime-cast.md) (the first of the four steps on anime; this is the second), [spec 0002](0002-library.md) (library), [spec 0003](0003-details.md) (title page), [spec 0004](0004-home.md) (Início), [spec 0014](0014-queue-backlog-owned.md) (statuses), [spec 0019](0019-anime-calendar-source.md) (dates of anime)
@@ -337,8 +337,9 @@ Two tables, one migration each. No table of Yamtrack changes. `AnimeEntry` is `0
 - `GET library/`, `home/continue/` and `home/releases/`: a title that stands for several entries gains `group`, absent when alone: `{key, name, image, colors, score, favorite, position, seasons, entries}`. `favorite` says that another member is a favourite; the title's own mark is as before. A release also gains `part`, the name of the entry it belongs to.
 - Answers to changes do not carry `group`. They are about one entry, and the front merges them into the card it has [Evidence: frontend/src/app/changes.ts:18-32]; the reading that follows brings the new group.
 - `keep`, of "Continuar" and of the releases, accepts the id of any member and finds its card.
-- `GET titles/anime/mal/{id}/`: gains `group`, with the name and the entries in each part, each as a related title of today [Evidence: src/shelfaware/details.py:222].
-- `PUT` and `DELETE items/{id}/group/`: joins (`{"with": id}`) or separates (`{"with": null}`); `DELETE` returns to the original.
+- `GET titles/anime/mal/{id}/`: gains `moved` and `group`, null for an anime of one entry: `{key, name, score, entries}`. Each entry is a related title of today [Evidence: src/shelfaware/details.py:222] with `part` (`seasons`, `films`, `extras`), `kind`, `out` and `score`, in the order of release.
+- `GET library/` and the lists built on it: a title whose place was corrected gains `moved`, for the panel to offer the way back.
+- `PUT` and `DELETE items/{id}/group/`: joins (`{"with": id}`) or separates (`{"with": null}`); `DELETE` returns to the original. Each answers a signed token, and `POST items/{id}/group/undo/` puts back what the change found, also earlier corrections. 409 with `alone`, `same_group`, `not_moved` or `undo_expired`.
 
 **Job:** in the "Fetch durations" task, after what it already does and within its minute [Evidence: src/shelfaware/tasks.py:19-27]; and a command, `fetch_anime_groups`, that does everything at once. First what was never asked, then what is old: 7 days for a group with something being aired or announced, 30 for the others [Assumption]. A walk stops at 100 entries, and what is beyond is left out [Assumption].
 
@@ -354,6 +355,8 @@ Two tables, one migration each. No table of Yamtrack changes. `AnimeEntry` is `0
 | The group changes because a new relation appeared | The cards follow at the next reading; corrections stay |
 | Joining to a title that was itself moved | It goes to where that one is |
 | Two devices correct the same entry | The last one wins |
+| Separating an entry that others were joined to | They stay with the others, not with the one that leaves |
+| Name of a group joined by hand | Same rule: the first season by release, of either side |
 
 ## Affected modules
 
@@ -419,6 +422,17 @@ With another copy of the instance's database:
 - A page of the library, all media (1148 titles): 30 ms and 38 queries. Anime alone: 11 ms and 15 queries; anime completed: 9 ms and 15 queries. The number of queries does not grow with the number of titles (test).
 - In the browser at 1440 and 360 px: no page error and nothing wider than the screen. The card being watched reads "3 de 6 · Ep. 3", and the panel names the season under the name of the anime.
 - Tests: 765 of 766 of the fork pass; the one that fails (`test_the_preview_announces_no_status_for_what_is_seen_again`, of streaming) also fails on `main`. 343 of the front pass.
+
+### Tasks 6 and 7, measured on 2026-12-25
+
+With the same copy:
+
+- The data of the page of the largest group (24 entries): 169 ms the first time and 16 queries; a group of 8: 7 ms and 16 queries.
+- In the browser at 1440 and 360 px: choosing a season does not add to the history, "Voltar" leaves the anime, separate with "Desfazer" and the list of "Juntar" work, no page error and nothing wider than the screen.
+- On a wide screen of 900 px of height the tabs of the selector show without scrolling, and the covers do not: the header of the page is taller than in the mock.
+- Tests: 785 of 786 of the fork pass (the same one of streaming fails); 352 of the front.
+
+The actions to correct a group are in the panel of the card and under the selector of the page. A card of one entry offers "Juntar" in its panel only.
 
 ## Acceptance criteria
 

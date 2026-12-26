@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { Season, TitleData, TitleInfo } from '../app/titleData'
+import type { AnimeEntry, AnimeGroup, Season, TitleCard, TitleData, TitleInfo } from '../app/titleData'
 import { ME, mockServer, renderApp } from '../test-app'
 import type { Title } from '../components/title'
 import { STATUSES } from './library-search'
@@ -29,6 +29,8 @@ const SHOW: Title = {
 
 const DATA: TitleData = {
   track_time: true,
+  group: null,
+  moved: false,
   title: SHOW,
   achievements: null,
   viewings: [],
@@ -115,6 +117,8 @@ function server({ data = DATA, info = [200, INFO], tags = [] }: Options = {}) {
     if (method === 'GET' && path.includes('/seasons/')) return [200, SEASON]
     if (method === 'GET' && path.includes('/titles/')) return [200, data]
     if (method !== 'GET') sent.push([method, path, body ? JSON.parse(body) : null])
+    if (path.endsWith('/group/undo/')) return [204, null]
+    if (path.endsWith('/group/')) return [200, { undo: 'token' }]
     if (path.endsWith('/progress/')) return [200, { title: SHOW, season: 2, episode: 4, undo: 'token' }]
     if (path.includes('/seasons/')) return [200, { title: SHOW, season: 2, episode: 4, amount: 1, undo: 'token' }]
     if (path.includes('/entries/') || path.includes('/episodes/')) return [200, {}]
@@ -365,7 +369,7 @@ describe('title page', () => {
   })
 
   it('offers to add a title that is not in the library', async () => {
-    const { sent } = server({ data: { track_time: true, title: null, viewings: [], numbers: null, achievements: null } })
+    const { sent } = server({ data: { track_time: true, title: null, viewings: [], numbers: null, achievements: null, group: null, moved: false } })
     await renderApp(PATH)
 
     await userEvent.click(await screen.findByRole('button', { name: 'Adicionar: O Farol Sete' }))
@@ -380,7 +384,7 @@ describe('title page', () => {
   })
 
   it('says when the title does not exist', async () => {
-    server({ data: { track_time: true, title: null, viewings: [], numbers: null, achievements: null }, info: [404, { detail: 'not_found' }] })
+    server({ data: { track_time: true, title: null, viewings: [], numbers: null, achievements: null, group: null, moved: false }, info: [404, { detail: 'not_found' }] })
     await renderApp(PATH)
 
     const alert = await screen.findByRole('alert')
@@ -834,3 +838,145 @@ describe('achievements of a Steam game', () => {
   })
 })
 
+
+describe('the page of an anime of several entries', () => {
+  const ANIME: Title = {
+    ...SHOW,
+    id: 7,
+    media_type: 'anime',
+    source: 'mal',
+    media_id: '2',
+    title: 'Torre 2',
+    favorite: false,
+    tags: [],
+  }
+  const entry = (
+    media_id: string,
+    title: string,
+    part: 'seasons' | 'films' | 'extras',
+    mine: boolean,
+    more: Partial<AnimeEntry> = {},
+  ): AnimeEntry => ({
+    media_type: 'anime',
+    source: 'mal',
+    media_id,
+    title,
+    image: null,
+    item_id: mine ? Number(media_id) : null,
+    status: mine ? 'Completed' : null,
+    progress: mine ? 12 : null,
+    finished_at: null,
+    release_date: '2020-04-01',
+    part,
+    kind: part === 'films' ? 'movie' : 'tv',
+    out: true,
+    score: null,
+    ...more,
+  })
+  const GROUP: AnimeGroup = {
+    key: '1',
+    name: 'Torre',
+    score: 8.5,
+    entries: [
+      entry('1', 'Torre', 'seasons', true, { score: 9 }),
+      entry('2', 'Torre 2', 'seasons', true),
+      entry('3', 'Torre 3', 'seasons', false, { out: false, release_date: '2999-10' }),
+      entry('7', 'Torre: O Cerco', 'films', false),
+    ],
+  }
+  const page: TitleData = { ...DATA, title: ANIME, numbers: null, group: GROUP }
+  const info: TitleInfo = {
+    ...INFO,
+    title: 'Torre 2',
+    seasons: [],
+    up_next: null,
+    episodes: 12,
+    // Os mesmos títulos como o provedor os liga, sem o que só o seletor tem.
+    related: [entry('3', 'Torre 3', 'seasons', false), entry('50', 'Outra Torre', 'seasons', false)].map(
+      (one) => Object.fromEntries(Object.entries(one).filter(([name]) => !['part', 'kind', 'out', 'score'].includes(name))) as TitleCard,
+    ),
+  }
+  const PAGE = '/titulo/anime/mal/2'
+
+  const open = async (data: TitleData = page) => {
+    const found = server({ data, info: [200, info] })
+    const app = await renderApp(PAGE)
+    await screen.findByRole('heading', { level: 1 })
+    return { ...found, ...app }
+  }
+  const parts = () => screen.getByRole('region', { name: 'Partes do anime' })
+
+  it('shows the anime, its parts and what the library lacks', async () => {
+    await open()
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Torre' })).toBeInTheDocument()
+    expect(within(parts()).getByRole('tab', { name: /Temporadas\s*3/ })).toHaveAttribute('aria-selected', 'true')
+    expect(within(parts()).getByRole('tab', { name: /Filmes\s*1/ })).toBeInTheDocument()
+    expect(within(parts()).queryByRole('tab', { name: /Extras/ })).not.toBeInTheDocument()
+    expect(within(parts()).getByRole('link', { name: 'Torre 2' }).closest('article')).toHaveAttribute('aria-current', 'true')
+    expect(within(parts()).getByText('sai em out. de 2999')).toBeInTheDocument()
+    expect(within(parts()).getByRole('button', { name: 'Adicionar: Torre 3' })).toBeInTheDocument()
+    expect(within(parts()).getByText('8,5')).toBeInTheDocument()
+  })
+
+  it('goes to another season without adding to the history', async () => {
+    const { history } = await open()
+    const before = history.length
+
+    await userEvent.click(within(parts()).getByRole('link', { name: 'Torre' }))
+
+    await waitFor(() => expect(history.location.pathname).toBe('/app/titulo/anime/mal/1'))
+    expect(history.length).toBe(before)
+  })
+
+  it('adds only the chosen entry', async () => {
+    const { sent } = await open()
+
+    await userEvent.click(within(parts()).getByRole('button', { name: 'Adicionar: Torre 3' }))
+
+    await waitFor(() =>
+      expect(sent[0]).toEqual(['POST', '/api/shelfaware/v1/library/', { media_type: 'anime', source: 'mal', media_id: '3', status: 'Planning' }]),
+    )
+  })
+
+  it('separates the entry of the page, with undo', async () => {
+    const { sent } = await open()
+
+    await userEvent.click(within(parts()).getByRole('button', { name: 'Separar deste anime' }))
+
+    await screen.findByText('“Torre 2” agora tem um card próprio.')
+    await userEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
+    await screen.findByText('Desfeito.')
+    expect(sent.map(([method, path]) => [method, path])).toEqual([
+      ['PUT', '/api/shelfaware/v1/items/7/group/'],
+      ['POST', '/api/shelfaware/v1/items/7/group/undo/'],
+    ])
+    expect(sent[0][2]).toEqual({ with: null })
+  })
+
+  it('offers to take a correction back where the entry is now alone', async () => {
+    const { sent } = await open({ ...page, group: null, moved: true })
+
+    await userEvent.click(within(parts()).getByRole('button', { name: 'Voltar ao grupo original' }))
+
+    await screen.findByText('“Torre 2” voltou ao grupo original.')
+    expect(sent[0].slice(0, 2)).toEqual(['DELETE', '/api/shelfaware/v1/items/7/group/'])
+    expect(within(parts()).queryByRole('button', { name: 'Separar deste anime' })).not.toBeInTheDocument()
+  })
+
+  it('has no selector for an anime of one entry', async () => {
+    await open({ ...page, group: null })
+
+    expect(screen.queryByRole('region', { name: 'Partes do anime' })).not.toBeInTheDocument()
+  })
+
+  it('leaves in "Da mesma história" only what the selector does not show', async () => {
+    await open()
+
+    await userEvent.click(await screen.findByRole('tab', { name: 'Parecidos' }))
+
+    const related = screen.getByRole('region', { name: 'Da mesma história' })
+    expect(within(related).getByRole('link', { name: 'Outra Torre' })).toBeInTheDocument()
+    expect(within(related).queryByRole('link', { name: 'Torre 3' })).not.toBeInTheDocument()
+  })
+})

@@ -8,6 +8,8 @@ import { unwrap } from './session'
 export type TitleData = components['schemas']['TitleData']
 export type TitleInfo = components['schemas']['TitleInfo']
 export type TitleCard = components['schemas']['TitleCard']
+export type AnimeGroup = components['schemas']['AnimeGroup']
+export type AnimeEntry = components['schemas']['AnimeEntry']
 export type Season = components['schemas']['SeasonEpisodes']
 export type Episode = components['schemas']['Episode']
 export type Viewing = components['schemas']['Viewing']
@@ -17,8 +19,9 @@ export type Identity = { media_type: string; source: string; media_id: string }
 
 const key = (kind: string, { media_type, source, media_id }: Identity) => [kind, media_type, source, media_id]
 
-export function useTitleData(identity: Identity) {
-  return useQuery({
+/** O que a pessoa fez com o título: só o banco, por isso dá para buscar antes de abrir. */
+export function titleQuery(identity: Identity) {
+  return {
     queryKey: key('title', identity),
     queryFn: async () =>
       unwrap(
@@ -26,7 +29,11 @@ export function useTitleData(identity: Identity) {
           params: { path: identity },
         }),
       ),
-  })
+  }
+}
+
+export function useTitleData(identity: Identity) {
+  return useQuery(titleQuery(identity))
 }
 
 export function useTitleInfo(identity: Identity) {

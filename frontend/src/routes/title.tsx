@@ -12,6 +12,7 @@ import { Poster } from '../components/Poster'
 import { Notice } from '../components/states'
 import { Chips, Facts, Highlights, Scores, Synopsis } from '../components/title/About'
 import { FavoriteButton, MoreSheet } from '../components/title/Actions'
+import { AnimeParts } from '../components/title/AnimeParts'
 import { Platforms } from '../components/title/Platforms'
 import { BackButton } from '../components/title/BackButton'
 import { StatusPanel } from '../components/title/StatusPanel'
@@ -118,6 +119,8 @@ function Page({ identity, name, data, info, error, retry }: PageProps) {
   // Mais claro que a linha: uma cor de capa escura não serviria para texto.
   const lettering = colors ? `color-mix(in srgb, ${colors.accent} 35%, white)` : 'var(--color-soft)'
   const studio = info?.studios[0] ?? info?.developers[0]
+  // O nome é o do anime; o desta temporada vai embaixo, quando é outro.
+  const heading = data.group?.name ?? name
 
   const panel = (
     <StatusPanel
@@ -151,7 +154,8 @@ function Page({ identity, name, data, info, error, retry }: PageProps) {
           </div>
           <div className="flex min-w-0 flex-col gap-4 pb-3 md:self-stretch md:pb-7">
             <div>
-              <h1 className="text-3xl leading-tight font-extrabold break-words [font-stretch:80%] md:text-5xl">{name}</h1>
+              <h1 className="text-3xl leading-tight font-extrabold break-words [font-stretch:80%] md:text-5xl">{heading}</h1>
+              {heading !== name && <p className="mt-1.5 text-lg font-semibold break-words text-soft">{name}</p>}
               {studio && (
                 <p className="mt-1.5" style={{ color: lettering }}>
                   {studio}
@@ -178,6 +182,7 @@ function Page({ identity, name, data, info, error, retry }: PageProps) {
           )}
         </div>
       </div>
+      <AnimeParts group={data.group} moved={data.moved} title={title} current={identity.media_id} />
       <div className="flex flex-col gap-5 px-4 py-5 md:px-7">
         {!wide && <div className="max-w-md">{panel}</div>}
         {phone && info && <Facts media={media} info={info} withYear={false} />}
@@ -208,6 +213,7 @@ function Page({ identity, name, data, info, error, retry }: PageProps) {
             trackTime={data.track_time}
             achievements={data.achievements}
             accent={accent}
+            grouped={data.group?.entries.map((entry) => entry.media_id)}
           />
         )}
       </div>

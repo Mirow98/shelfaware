@@ -63,6 +63,8 @@ class Row:
     members: tuple = ()
     names: tuple = ()
     card: dict | None = None
+    # The user corrected which anime this one goes with.
+    moved: bool = False
 
     @property
     def items(self):
@@ -371,7 +373,7 @@ def library(
             with_touched=with_touched or value == MediaTypes.ANIME.value,
         )
     ]
-    rows = anime_cards.fold(rows)
+    rows = anime_cards.fold(user, rows)
     library_total = len(rows)
 
     list_id = filters.get("list")
@@ -428,7 +430,10 @@ def _kept(rows, keep):
 
 
 def _dress(user, rows, titles):
-    """Add to the titles that stand for several entries what the anime shows."""
+    """Add to the titles of anime what the grouping says of them."""
+    for row, title in zip(rows, titles, strict=True):
+        if row.moved:
+            title["moved"] = True
     cards = [(row, title) for row, title in zip(rows, titles, strict=True) if row.card]
     if not cards:
         return

@@ -26,6 +26,7 @@ from app.models import (
 )
 from app.providers import services, tmdb
 from shelfaware import (
+    anime_cards,
     cast,
     companies,
     gallery,
@@ -200,11 +201,63 @@ def _numbers(media_type, entries):
     return numbers
 
 
+def _anime_group(user, media_id):
+    """Return the group of an anime, or None for one of a single entry, and if moved."""
+    moved, key, entries = anime_cards.group_of(user, media_id)
+    if len(entries) <= 1:
+        return None, moved
+
+    kind, source = MediaTypes.ANIME.value, Sources.MAL.value
+    mine = owned(user, kind, source, [entry.media_id for entry in entries])
+    cards = _cards(
+        user,
+        [
+            {
+                "media_type": kind,
+                "source": source,
+                "media_id": entry.media_id,
+                "title": mine[entry.media_id].item.title
+                if entry.media_id in mine
+                else entry.title,
+                "image": mine[entry.media_id].item.image
+                if entry.media_id in mine
+                else entry.image,
+                "release_date": entry.start_date or None,
+            }
+            for entry in entries
+        ],
+    )
+    today = timezone.localdate().isoformat()
+    for card, entry in zip(cards, entries, strict=True):
+        ours = mine.get(entry.media_id)
+        card["part"] = anime_cards.part_of(entry)
+        card["kind"] = entry.kind
+        card["out"] = anime_cards.is_out(entry, card["status"], today)
+        card["score"] = float(ours.score) if ours and ours.score is not None else None
+    score = anime_cards.score_of(
+        [(entry, mine[entry.media_id]) for entry in entries if entry.media_id in mine]
+    )
+    group = {
+        "key": key,
+        "name": anime_cards.name_of(entries),
+        "score": None if score is None else float(score),
+        "entries": cards,
+    }
+    return group, moved
+
+
 def title_data(user, media_type, source, media_id):
     """Return what the user did with a title; empty when not in the library."""
     check_identity(user, media_type, source, media_id)
     entries = _entries(user, media_type, source, media_id)
+    group, moved = (
+        _anime_group(user, media_id)
+        if media_type == MediaTypes.ANIME.value and source == Sources.MAL.value
+        else (None, False)
+    )
     return {
+        "group": group,
+        "moved": moved,
         "track_time": settings.TRACK_TIME,
         "title": describe(user, entries[:1])[0] if entries else None,
         "viewings": _viewings(user, entries),
