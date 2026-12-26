@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next'
 import type { Identity, TitleData, TitleInfo } from '../../app/titleData'
 import type { Title } from '../title'
 import { Achievements, type Found } from './Achievements'
+import { AnimeEpisodes } from './AnimeEpisodes'
 import { AnimeGrid } from './AnimeGrid'
 import { Cast } from './Cast'
 import { Details } from './Details'
@@ -43,8 +44,11 @@ export function TitleTabs({ info, title, identity, trackTime, achievements, acce
     )
     tabs.push({ id: 'episodes', label: t('title.tab.episodes'), icon: Play, content })
   }
-  // Fora da biblioteca não há o que marcar.
-  if (media === 'anime' && title) {
+  if (media === 'anime' && identity.source === 'mal') {
+    const content = <AnimeEpisodes key={mediaId} mediaId={mediaId} title={title} trackTime={trackTime} />
+    tabs.push({ id: 'episodes', label: t('title.tab.episodes'), icon: Play, content })
+  } else if (media === 'anime' && title) {
+    // Um anime criado à mão só tem a contagem, e fora da biblioteca nada a marcar.
     tabs.push({ id: 'episodes', label: t('title.tab.episodes'), icon: Play, content: <AnimeGrid title={title} total={info.episodes} /> })
   }
   if (info.sequence || info.extras.length > 0) {

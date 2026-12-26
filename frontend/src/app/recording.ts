@@ -140,7 +140,7 @@ export function useUnwatchEpisode() {
   })
 }
 
-export function useEpisodeDate() {
+export function useEpisodeDate(anime = false) {
   const notify = useNotify()
   const refresh = useRefreshLibrary()
   const failed = useFailure()
@@ -149,10 +149,15 @@ export function useEpisodeDate() {
   return useMutation({
     mutationFn: async ({ id, end_date }: { title: Title; id: number; end_date: string | null }) =>
       check(
-        await api.PATCH('/api/shelfaware/v1/episodes/{episode_id}/', {
-          params: { path: { episode_id: id } },
-          body: { end_date },
-        }),
+        anime
+          ? await api.PATCH('/api/shelfaware/v1/anime-viewings/{viewing_id}/', {
+              params: { path: { viewing_id: id } },
+              body: { end_date },
+            })
+          : await api.PATCH('/api/shelfaware/v1/episodes/{episode_id}/', {
+              params: { path: { episode_id: id } },
+              body: { end_date },
+            }),
       ),
     onSuccess: () => {
       refresh()
@@ -162,7 +167,7 @@ export function useEpisodeDate() {
   })
 }
 
-export function useDeleteEpisodeViewing() {
+export function useDeleteEpisodeViewing(anime = false) {
   const notify = useNotify()
   const refresh = useRefreshLibrary()
   const failed = useFailure()
@@ -171,9 +176,13 @@ export function useDeleteEpisodeViewing() {
   return useMutation({
     mutationFn: async ({ id }: { title: Title; id: number }) =>
       check(
-        await api.DELETE('/api/shelfaware/v1/episodes/{episode_id}/', {
-          params: { path: { episode_id: id } },
-        }),
+        anime
+          ? await api.DELETE('/api/shelfaware/v1/anime-viewings/{viewing_id}/', {
+              params: { path: { viewing_id: id } },
+            })
+          : await api.DELETE('/api/shelfaware/v1/episodes/{episode_id}/', {
+              params: { path: { episode_id: id } },
+            }),
       ),
     onSuccess: () => {
       refresh()
@@ -283,4 +292,70 @@ export function useWatchAgain() {
     },
     onError: (error, { title }) => failed(error, title.title),
   })
+}
+
+/** O que se marca na lista de um anime: um episódio da temporada ou um especial. */
+export type AnimeMark = { title: Marked; number: number; special: number | null }
+
+export function useWatchAnimeEpisode() {
+  const { t } = useTranslation()
+  return useRecorded(
+    async ({ title, number, special, date }: AnimeMark & { date?: string | null }) => {
+      // Sem data no corpo, vale o momento em que o servidor grava.
+      const body = date === undefined ? undefined : { date }
+      return unwrap(
+        special === null
+          ? await api.POST('/api/shelfaware/v1/items/{item_id}/episodes/{number}/', {
+              params: { path: { item_id: title.id, number } },
+              body,
+            })
+          : await api.POST('/api/shelfaware/v1/items/{item_id}/specials/{special}/', {
+              params: { path: { item_id: title.id, special } },
+              body,
+            }),
+      )
+    },
+    // A resposta traz o número, também o de um especial.
+    (done) => t('episode.animeDone', { title: done.title.title, n: done.episode }),
+  )
+}
+
+export function useUnwatchAnimeEpisode() {
+  const client = useQueryClient()
+  const notify = useNotify()
+  const refresh = useRefreshLibrary()
+  const failed = useFailure()
+  const { t } = useTranslation()
+
+  return useMutation({
+    mutationFn: async ({ title, number, special }: AnimeMark) =>
+      unwrap(
+        special === null
+          ? await api.DELETE('/api/shelfaware/v1/items/{item_id}/episodes/{number}/', {
+              params: { path: { item_id: title.id, number } },
+            })
+          : await api.DELETE('/api/shelfaware/v1/items/{item_id}/specials/{special}/', {
+              params: { path: { item_id: title.id, special } },
+            }),
+      ),
+    onSuccess: (saved, { number }) => {
+      patchTitles(client, saved.id, saved)
+      refresh()
+      notify(t('episode.animeUnmarked', { title: saved.title, n: number }))
+    },
+    onError: (error, { title }) => failed(error, title.title),
+  })
+}
+
+export function useWatchAnimeReleased() {
+  const { t } = useTranslation()
+  return useRecorded(
+    async ({ title }: { title: Title }) =>
+      unwrap(
+        await api.POST('/api/shelfaware/v1/items/{item_id}/episodes/watch-released/', {
+          params: { path: { item_id: title.id } },
+        }),
+      ),
+    (done) => t('episode.allDone', { title: done.title.title, count: done.amount }),
+  )
 }

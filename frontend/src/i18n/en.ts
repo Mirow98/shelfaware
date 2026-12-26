@@ -433,6 +433,7 @@ const en: typeof ptBR = {
     played: 'Played',
     episodesOfSeason: 'Season {{season}} · Episodes {{numbers}}',
     specials: 'Specials: {{numbers}}',
+    animeList: 'Episodes {{numbers}}',
     range: {
       anime: 'Episodes {{first}}–{{last}}',
       manga: 'Chapters {{first}}–{{last}}',
@@ -703,6 +704,13 @@ const en: typeof ptBR = {
     confirm: 'Log it',
   },
   episode: {
+    animeDone: '{{title}}: episode {{n}} watched.',
+    animeUnmarked: '{{title}}: episode {{n}} unmarked.',
+    markSpecial: 'Mark as watched: {{name}}',
+    optionsSpecial: 'Watched: {{name}}. Options',
+    datesOfSpecial: 'Dates of {{name}}',
+    tvdbCredit: 'Texts and pictures: TheTVDB',
+    tvdbFailed: 'TheTVDB did not answer: the episodes show their number only.',
     seasons: 'Seasons',
     blocks: 'Episode ranges',
     number: 'Episode {{n}}',

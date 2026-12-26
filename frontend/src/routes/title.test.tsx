@@ -108,6 +108,31 @@ const SEASON: Season = {
 
 type Options = { data?: TitleData; info?: [number, unknown]; tags?: string[] }
 
+const animeEpisode = (number: number, more: object = {}) => ({
+  number,
+  special: null,
+  title: `Andar ${number}`,
+  overview: '',
+  air_date: '2020-01-01',
+  released: true,
+  can_mark: true,
+  runtime_minutes: 24,
+  image: null,
+  viewings: [],
+  seen: false,
+  ...more,
+})
+
+const seen = { seen: true, viewings: [{ id: 41, end_date: null }] }
+
+const ANIME_LIST = {
+  episodes: [animeEpisode(1, seen), animeEpisode(2), animeEpisode(3, seen), animeEpisode(4)],
+  specials: [animeEpisode(1, { special: 900, title: 'O Recreio' })],
+  next: 4,
+  failed: false,
+  source_url: 'https://thetvdb.com/dereferrer/series/1',
+}
+
 function server({ data = DATA, info = [200, INFO], tags = [] }: Options = {}) {
   const sent: [string, string, unknown][] = []
   const calls = mockServer((path, method, _url, body) => {
@@ -115,12 +140,15 @@ function server({ data = DATA, info = [200, INFO], tags = [] }: Options = {}) {
     if (path.endsWith('/tags/')) return [200, { results: tags }]
     if (path.endsWith('/info/')) return info as [number, unknown]
     if (method === 'GET' && path.includes('/seasons/')) return [200, SEASON]
+    if (method === 'GET' && path.includes('/titles/anime/') && path.endsWith('/episodes/')) return [200, ANIME_LIST]
     if (method === 'GET' && path.includes('/titles/')) return [200, data]
     if (method !== 'GET') sent.push([method, path, body ? JSON.parse(body) : null])
     if (path.endsWith('/group/undo/')) return [204, null]
     if (path.endsWith('/group/')) return [200, { undo: 'token' }]
     if (path.endsWith('/progress/')) return [200, { title: SHOW, season: 2, episode: 4, undo: 'token' }]
     if (path.includes('/seasons/')) return [200, { title: SHOW, season: 2, episode: 4, amount: 1, undo: 'token' }]
+    if (method === 'POST' && /\/(episodes|specials)\//.test(path)) return [200, { title: SHOW, episode: 2, amount: 2, undo: 'token' }]
+    if (method === 'DELETE' && /\/items\/\d+\/episodes\//.test(path)) return [200, SHOW]
     if (path.includes('/entries/') || path.includes('/episodes/')) return [200, {}]
     if (path.endsWith('/viewings/')) return [201, { title: SHOW, entry_id: 9 }]
     if (method === 'PATCH') return [200, { ...SHOW, ...JSON.parse(body) }]
@@ -671,18 +699,66 @@ describe('title page', () => {
     expect(sent[0]).toEqual(['POST', '/api/shelfaware/v1/items/5/seasons/2/watch-released/', null])
   })
 
-  it('asks before going back in an anime', async () => {
-    const anime: Title = { ...SHOW, media_type: 'anime', source: 'mal', progress: 3 }
-    const { sent } = server({ data: { ...DATA, title: anime }, info: [200, { ...INFO, seasons: [], episodes: 12 }] })
-    await renderApp('/titulo/anime/mal/8')
+  describe('episodes of an anime', () => {
+    const anime: Title = { ...SHOW, media_type: 'anime', source: 'mal', progress: 2, next_episode: 4 }
+    const open = async (title: Title | null = anime) => {
+      const found = server({ data: { ...DATA, title }, info: [200, { ...INFO, seasons: [], up_next: null, episodes: 4 }] })
+      await renderApp('/titulo/anime/mal/8')
+      await screen.findByText('Andar 2')
+      return found
+    }
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Episódio 2' }))
-    expect(sent).toEqual([])
-    await userEvent.click(await screen.findByRole('button', { name: 'Voltar para 2' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Episódio 7' }))
-    await userEvent.click(await screen.findByRole('button', { name: 'Sem data' }))
+    it('lists them with their names, the specials below and the credit', async () => {
+      await open()
 
-    expect(sent.map((one) => one[2])).toEqual([{ to: 2 }, { to: 7, date: null }])
+      expect(screen.getByRole('heading', { name: 'Especiais' })).toBeInTheDocument()
+      expect(screen.getByText('O Recreio')).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: 'Textos e imagens: TheTVDB' })).toHaveAttribute('href', ANIME_LIST.source_url)
+    })
+
+    it('marks one out of order, asking when', async () => {
+      const { sent } = await open()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Marcar como visto: episódio 4' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Sem data' }))
+
+      expect(sent[0]).toEqual(['POST', '/api/shelfaware/v1/items/5/episodes/4/', { date: null }])
+    })
+
+    it('unmarks a seen one, and marks a special', async () => {
+      const { sent } = await open()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Visto: episódio 1. Opções' }))
+      await userEvent.click(await screen.findByRole('menuitem', { name: 'Desmarcar' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Marcar como visto: O Recreio' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Sem data' }))
+
+      expect(sent.map(([method, path]) => [method, path])).toEqual([
+        ['DELETE', '/api/shelfaware/v1/items/5/episodes/1/'],
+        ['POST', '/api/shelfaware/v1/items/5/specials/900/'],
+      ])
+    })
+
+    it('confirms before marking every released one', async () => {
+      const { sent } = await open()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Marcar todos os que já saíram' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Marcar 2 episódios' }))
+
+      expect(sent[0]).toEqual(['POST', '/api/shelfaware/v1/items/5/episodes/watch-released/', null])
+    })
+
+    it('names the one after the highest watched on the button', async () => {
+      await open()
+
+      expect(screen.getByRole('button', { name: 'Marcar episódio 4 como visto' })).toBeInTheDocument()
+    })
+
+    it('shows them outside the library, with nothing to mark', async () => {
+      await open(null)
+
+      expect(screen.queryByRole('button', { name: /Marcar/ })).not.toBeInTheDocument()
+    })
   })
 
   const MOVIE: Title = { ...SHOW, media_type: 'movie', status: 'Completed', quick_action: null }

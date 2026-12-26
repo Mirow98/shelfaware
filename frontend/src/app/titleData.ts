@@ -12,6 +12,7 @@ export type AnimeGroup = components['schemas']['AnimeGroup']
 export type AnimeEntry = components['schemas']['AnimeEntry']
 export type Season = components['schemas']['SeasonEpisodes']
 export type Episode = components['schemas']['Episode']
+export type AnimeEpisode = components['schemas']['AnimeEpisode']
 export type Viewing = components['schemas']['Viewing']
 
 /** O que identifica um título, na biblioteca ou fora dela. */
@@ -46,6 +47,18 @@ export function useTitleInfo(identity: Identity) {
         }),
       ),
     staleTime: 5 * 60 * 1000,
+  })
+}
+
+export function useAnimeEpisodes(mediaId: string, lang: string) {
+  return useQuery({
+    queryKey: ['anime-episodes', mediaId, lang],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/shelfaware/v1/titles/anime/mal/{media_id}/episodes/', {
+          params: { path: { media_id: mediaId }, query: { lang } },
+        }),
+      ),
   })
 }
 

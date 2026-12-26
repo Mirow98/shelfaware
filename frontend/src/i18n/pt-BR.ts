@@ -430,6 +430,7 @@ export default {
     played: 'Jogado',
     episodesOfSeason: 'Temporada {{season}} · Episódios {{numbers}}',
     specials: 'Especiais: {{numbers}}',
+    animeList: 'Episódios {{numbers}}',
     range: {
       anime: 'Episódios {{first}}–{{last}}',
       manga: 'Capítulos {{first}}–{{last}}',
@@ -700,6 +701,13 @@ export default {
     confirm: 'Registrar',
   },
   episode: {
+    animeDone: '{{title}}: episódio {{n}} visto.',
+    animeUnmarked: '{{title}}: episódio {{n}} desmarcado.',
+    markSpecial: 'Marcar como visto: {{name}}',
+    optionsSpecial: 'Visto: {{name}}. Opções',
+    datesOfSpecial: 'Datas de {{name}}',
+    tvdbCredit: 'Textos e imagens: TheTVDB',
+    tvdbFailed: 'O TheTVDB não respondeu: os episódios aparecem só com o número.',
     seasons: 'Temporadas',
     blocks: 'Faixas de episódios',
     number: 'Episódio {{n}}',

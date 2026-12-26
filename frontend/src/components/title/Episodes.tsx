@@ -1,27 +1,16 @@
 // Os episódios de uma temporada por vez: marcar, rever, desmarcar e corrigir a data.
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { CalendarDays, Check, CheckCheck, ExternalLink, Layers, Star, Trash2 } from 'lucide-react'
+import { CheckCheck, ExternalLink, Layers, Star } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { formatDay } from '../../app/format'
-import {
-  useDeleteEpisodeViewing,
-  useEpisodeDate,
-  useUnwatchEpisode,
-  useWatchEpisode,
-  useWatchReleased,
-} from '../../app/recording'
+import { useUnwatchEpisode, useWatchEpisode, useWatchReleased } from '../../app/recording'
 import { useSeason, type Episode, type Identity, type TitleData, type TitleInfo } from '../../app/titleData'
 import { yamtrackUrl } from '../../app/yamtrack'
 import type { Title } from '../title'
 import { Notice } from '../states'
 import { Chip } from '../ui/chip'
 import { ConfirmDialog } from '../ui/confirm'
-import { DialogPanel, DialogRoot } from '../ui/dialog'
-import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '../ui/menu'
-import { DateInput } from './DateInput'
-import { dateValue, SAVE } from './fields'
-import { useAskWhen } from './useAskWhen'
+import { EpisodeRow } from './EpisodeRow'
 
 type Props = {
   identity: Identity
@@ -175,175 +164,30 @@ function SeasonEpisodes({ identity, title, number, name, next, trackTime }: Seas
 
 type RowProps = { title: Title | null; season: number; episode: Episode; next: boolean; trackTime: boolean }
 
-const TOGGLE = 'grid size-11 flex-none place-items-center rounded-full aria-disabled:opacity-60'
-
 function Row({ title, season, episode, next, trackTime }: RowProps) {
-  const { t, i18n } = useTranslation()
+  const { t } = useTranslation()
   const watch = useWatchEpisode()
   const unwatch = useUnwatchEpisode()
-  const [editing, setEditing] = useState(false)
-  const { ask, dialog } = useAskWhen()
-  const busy = watch.isPending || unwatch.isPending
-  const times = episode.viewings.length
-  const named = episode.title || t('episode.number', { n: episode.number })
-
-  let meta = episode.air_date
-    ? t(episode.released ? 'episode.aired' : 'episode.airs', { date: formatDay(episode.air_date, i18n.language) })
-    : t('episode.noDate')
-  if (times > 1) meta = t('title.seenTimes', { count: times })
-  else if (times === 1) {
-    const date = episode.viewings[0].end_date
-    meta = date ? t('episode.seenOn', { date: formatDay(date, i18n.language) }) : t('episode.seen')
-  }
-
-  const record = () => {
-    if (!title || busy) return
-    const code = t('title.code', { season, episode: episode.number })
-    ask({
-      heading: title.title,
-      question: t(times ? 'again.whenEpisode' : 'when.episode', { code }),
-      run: (date) => watch.mutate({ title, season, episode: episode.number, date }),
-    })
-  }
-  const Icon = times ? Check : CalendarDays
+  const n = episode.number
+  const code = t('title.code', { season, episode: n })
 
   return (
-    <li className={`flex items-center gap-3 rounded-xl p-2 ${next ? 'bg-panel ring-2 ring-ink/70' : ''}`}>
-      <div className={`aspect-video w-24 flex-none overflow-hidden rounded-md bg-panel md:w-38 ${episode.can_mark ? '' : 'opacity-50'}`}>
-        {episode.image && <img src={episode.image} alt="" loading="lazy" className="size-full object-cover" />}
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="font-semibold break-words">
-          <span className="mr-2 text-quiet">{episode.number}</span>
-          {named}
-        </p>
-        {episode.overview && <p className="line-clamp-2 text-sm text-soft">{episode.overview}</p>}
-        <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-quiet">
-          <Icon size={13} aria-hidden="true" className="flex-none" />
-          {meta}
-        </p>
-      </div>
-      {title && times > 0 && (
-        <MenuRoot>
-          <MenuTrigger
-            aria-label={t('episode.options', { n: episode.number })}
-            aria-busy={busy}
-            className={`${TOGGLE} bg-ink text-sidebar`}
-          >
-            <Check size={20} aria-hidden="true" />
-          </MenuTrigger>
-          <MenuContent>
-            {episode.can_mark && <MenuItem onSelect={record}>{t('episode.again')}</MenuItem>}
-            <MenuItem onSelect={() => setEditing(true)}>{t('episode.editDate')}</MenuItem>
-            <MenuItem onSelect={() => !busy && unwatch.mutate({ title, season, episode: episode.number })}>
-              {t('episode.unmark')}
-            </MenuItem>
-          </MenuContent>
-        </MenuRoot>
-      )}
-      {title && times === 0 && episode.can_mark && (
-        <button
-          type="button"
-          aria-label={t('episode.mark', { n: episode.number })}
-          aria-disabled={busy}
-          aria-busy={busy}
-          onClick={record}
-          className={`${TOGGLE} ring-2 ring-selected hover:bg-control`}
-        >
-          <Check size={20} aria-hidden="true" />
-        </button>
-      )}
-      {dialog}
-      {title && editing && times > 0 && (
-        <Dates title={title} episode={episode} time={trackTime} onClose={() => setEditing(false)} />
-      )}
-    </li>
-  )
-}
-
-type DatesProps = { title: Title; episode: Episode; time: boolean; onClose: () => void }
-
-/** A data de cada vez que o episódio foi visto, para corrigir ou excluir. */
-function Dates({ title, episode, time, onClose }: DatesProps) {
-  const { t } = useTranslation()
-  const remove = useDeleteEpisodeViewing()
-  const [removing, setRemoving] = useState<number | null>(null)
-  const last = episode.viewings.length === 1
-
-  return (
-    <DialogRoot open onOpenChange={(open) => !open && onClose()}>
-      <DialogPanel title={title.title} description={t('episode.datesOf', { n: episode.number })} closeLabel={t('common.close')}>
-        <ul className="flex flex-col gap-3">
-          {episode.viewings.map((viewing, index) => {
-            const label = t('edit.viewing', { n: episode.viewings.length - index })
-            return (
-              <DateForm
-                key={viewing.id}
-                title={title}
-                id={viewing.id}
-                value={dateValue(viewing.end_date, time)}
-                time={time}
-                label={label}
-                onDelete={() => !remove.isPending && setRemoving(viewing.id)}
-              />
-            )
-          })}
-        </ul>
-        <ConfirmDialog
-          open={removing !== null}
-          title={t('edit.deleteTitle')}
-          description={t(last ? 'edit.deleteLastEpisode' : 'edit.deleteEpisode')}
-          confirm={t('edit.delete')}
-          cancel={t('common.cancel')}
-          closeLabel={t('common.close')}
-          onConfirm={() => remove.mutate({ title, id: removing! }, { onSuccess: last ? onClose : undefined })}
-          onClose={() => setRemoving(null)}
-        />
-      </DialogPanel>
-    </DialogRoot>
-  )
-}
-
-type DateFormProps = {
-  title: Title
-  id: number
-  value: string
-  time: boolean
-  label: string
-  onDelete: () => void
-}
-
-function DateForm({ title, id, value, time, label, onDelete }: DateFormProps) {
-  const { t } = useTranslation()
-  const save = useEpisodeDate()
-  const [date, setDate] = useState(value)
-  return (
-    <li>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (!save.isPending) save.mutate({ title, id, end_date: date || null })
-        }}
-        noValidate
-        className="flex flex-col gap-2"
-      >
-        <DateInput label={label} time={time} value={date} onChange={setDate} />
-        <div className="flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onDelete}
-            aria-label={t('edit.deleteOf', { viewing: label })}
-            className="flex h-11 items-center gap-2 rounded-lg px-3 text-sm font-semibold hover:bg-control"
-          >
-            <Trash2 size={16} aria-hidden="true" />
-            {t('edit.delete')}
-          </button>
-          <button type="submit" aria-disabled={save.isPending} className={SAVE}>
-            {t('edit.save')}
-          </button>
-        </div>
-      </form>
-    </li>
+    <EpisodeRow
+      title={title}
+      episode={episode}
+      next={next}
+      trackTime={trackTime}
+      busy={watch.isPending || unwatch.isPending}
+      labels={{
+        mark: t('episode.mark', { n }),
+        options: t('episode.options', { n }),
+        dates: t('episode.datesOf', { n }),
+        watch: t('when.episode', { code }),
+        again: t('again.whenEpisode', { code }),
+      }}
+      onWatch={(date) => title && watch.mutate({ title, season, episode: n, date })}
+      onUnwatch={() => title && unwatch.mutate({ title, season, episode: n })}
+    />
   )
 }
 

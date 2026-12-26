@@ -36,6 +36,11 @@ export function doneText(type: string, done: CalendarDone, t: TFunction): string
   if (type === 'movie') return done.amount > 1 ? t('calendar.times', { count: done.amount }) : t('calendar.kind.movie')
   if (type === 'game') return t('calendar.played')
   if (type === 'tv' && done.episodes.length) return episodesText(done.episodes, t)
+  // Os episódios de um anime podem pular alguns.
+  if (type === 'anime' && done.numbers.length > 1) {
+    const listed = runs(done.numbers)
+    if (listed.includes(',')) return t('calendar.animeList', { numbers: listed })
+  }
   if (type in NUMBERED && done.first !== null && done.last !== null) {
     const kind = type as keyof typeof NUMBERED
     return done.first === done.last

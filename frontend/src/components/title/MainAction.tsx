@@ -32,7 +32,12 @@ export function MainAction({ title, info }: { title: Title; info?: TitleInfo }) 
   let nothing = false
   // Numa série, o registro é o episódio que vem a seguir.
   let episode: TitleInfo['up_next'] = null
-  if (title.media_type === 'anime') label = t('title.watchNumber', { n: title.progress + 1 })
+  // Num anime, é o que vem depois do mais adiantado, mesmo com buracos atrás.
+  const number = title.next_episode ?? title.progress + 1
+  if (title.media_type === 'anime') {
+    nothing = !!info?.episodes && number > info.episodes
+    label = nothing ? t('title.upToDate') : t('title.watchNumber', { n: number })
+  }
   if (title.media_type === 'tv' && info) {
     const next = info.up_next
     nothing = !next?.released
@@ -57,7 +62,7 @@ export function MainAction({ title, info }: { title: Title; info?: TitleInfo }) 
     const question = code
       ? t('when.episode', { code })
       : title.media_type === 'anime'
-        ? t('when.number', { n: title.progress + 1 })
+        ? t('when.number', { n: number })
         : t('when.question')
     ask({ heading: title.title, question, run: (date) => quick.mutate({ title, date }) })
   }
