@@ -598,6 +598,7 @@ export default {
       rarest: 'A mais rara que você tem: {{name}} ({{percent}}% dos jogadores).',
       asOf: 'Lidas da Steam em {{day}}',
       reveal: 'Mostrar descrição',
+      secret: 'Secreta: a Steam não informa a descrição.',
       on: 'Conquistada em {{day}}',
       done: 'Conquistada',
       locked: 'Por conquistar',

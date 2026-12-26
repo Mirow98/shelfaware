@@ -817,6 +817,15 @@ describe('achievements of a Steam game', () => {
     expect(screen.getByText('Sobre Segredo')).toBeInTheDocument()
   })
 
+  it('says why a secret one has no description', async () => {
+    const found = DATA_WITH.achievements!
+    const items = [one('Calado', { hidden: true, description_pt: '', description_en: '' })]
+    await open({ ...DATA_WITH, achievements: { ...found, items } })
+
+    expect(await screen.findByText('Secreta: a Steam não informa a descrição.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Mostrar descrição' })).not.toBeInTheDocument()
+  })
+
   it('has no tab for a title without any', async () => {
     await open({ ...DATA_WITH, achievements: null })
 

@@ -601,6 +601,7 @@ const en: typeof ptBR = {
       rarest: 'The rarest you have: {{name}} ({{percent}}% of players).',
       asOf: 'Read from Steam on {{day}}',
       reveal: 'Show description',
+      secret: 'Secret: Steam does not give its description.',
       on: 'Unlocked on {{day}}',
       done: 'Unlocked',
       locked: 'Not yet unlocked',

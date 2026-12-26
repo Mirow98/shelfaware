@@ -95,9 +95,7 @@ class FakeExtras(FakeSteam):
                 "achieved": int(name in mine),
                 "unlocktime": int(mine[name].timestamp()) if name in mine else 0,
                 "name": f"{name} {params['l']}",
-                "description": f"about {name} {params['l']}"
-                if not hidden or name in mine
-                else "",
+                "description": "" if hidden else f"about {name} {params['l']}",
             }
             for name, (_, hidden) in listed.items()
         ]
@@ -443,7 +441,8 @@ class AchievementTests(ExtrasTestCase):
         found = self.page(110)
         self.assertEqual((found["unlocked"], found["total"]), (3, 4))
         secret = found["items"][0]
-        self.assertEqual(secret["description_pt"], "about SECRET brazilian")
+        # Steam never says what a secret one is.
+        self.assertEqual((secret["hidden"], secret["description_pt"]), (True, ""))
 
     def test_played_again_right_away_it_is_asked_right_away(self):
         self.connected()

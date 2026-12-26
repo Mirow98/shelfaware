@@ -1,6 +1,6 @@
 # Spec 0015: Games enriched by Steam
 
-- **Status:** Approved on 2026-12-25. Part A tried by the owner on a copy of the library, in `main` and on the instance since 2026-12-25. Part B built on 2026-12-25, not yet tried with real answers of Steam nor by the owner
+- **Status:** Approved on 2026-12-25. Part A tried by the owner on a copy of the library, in `main` and on the instance since 2026-12-25. Part B built on 2026-12-25 and tried against the real Steam on a copy of the data, not yet used by the owner
 - **Date:** 2026-12-25
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md) (title page), [spec 0004](0004-home.md) ("Seu mês"), [spec 0012](0012-usability.md) (platforms), [spec 0014](0014-queue-backlog-owned.md) ("Quero jogar", "Adquirido")
@@ -295,7 +295,11 @@ Still to see: a private and an empty wishlist (part B), and the limits.
 - **Icons:** only pictures of Steam's own hosts, in the four formats of the covers.
 - **Untouched:** one entry, the one the list created, still planned, with no hours, score, note or date, saved only once, and no "Adquirido", favourite, tag, list or platform.
 - **Unrecognised on the wishlist:** Steam sends no names, so the card links each to its page in the store.
-- **Not yet seen from Steam** [Confirm]: the answers for a game without achievements (taken to be status 400), the description of secret ones, a private wishlist, and the limits.
+- **Seen from the real Steam** (2026-12-25, counts only): the wishlist gives `appid`, `priority` and `date_added`; a game without achievements answers 400; 2 games of 60 answered 500 to their achievements; every icon is on `steamcdn-a.akamaihd.net`.
+- **Secret achievements have no description** anywhere in the API, unlocked ones included (0 of 226, in both languages). "Its description on request" cannot be done: the card says Steam does not give it. The button stays in case one ever comes.
+- **Not yet seen** [Confirm]: a private wishlist and the limits.
+
+On a copy of the owner's data: of 218 wishlist games, 213 came in as "Quero jogar", 2 were already there and 3 are unknown to IGDB; 214 games got the tab and 3 had no answer from Steam. No other status changed. The first fill took 29 min without stopping, so in rounds of one minute every five it takes about two and a half hours.
 
 Verified with a stand-in Steam: `shelfaware/tests/test_steam_extras.py`, front tests, and the two screens in a browser at 360 and 1440 px on made-up data, with no sideways scroll and no page error.
 

@@ -182,15 +182,6 @@ def _check(account, key, game):
     listed = {}
     if set(names) - known:
         listed = {code: _described(key, app_id, name) for code, name in LANGUAGES}
-        # The list leaves the secret ones without a description.
-        if any(
-            row.get("hidden") and not row.get("description")
-            for row in listed["en"].values()
-        ):
-            for row in _unlocked(key, account.steam_id, app_id, LANGUAGES[1][1]):
-                entry = listed["en"].get(row["apiname"])
-                if entry and not entry.get("description"):
-                    entry["description"] = row.get("description")
     shares = _rarity(key, app_id) if names else {}
     with transaction.atomic():
         if not steam_web.connected(account):
@@ -225,9 +216,6 @@ def _keep_list(app_id, mine, listed, shares):
             one.hidden = bool(pt.get("hidden") or en.get("hidden"))
             one.icon = _icon(pt.get("icon") or en.get("icon"))
             one.icon_locked = _icon(pt.get("icongray") or en.get("icongray"))
-        elif not one.description_pt:
-            # A secret one says what it is once unlocked.
-            one.description_pt = _text(row.get("description"))
         one.rarity = shares.get(name, one.rarity)
         one.save()
     # Taken out of the game.

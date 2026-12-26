@@ -70,6 +70,7 @@ function Item({ one, name, description, rarity }: ItemProps) {
       <div className="min-w-0 text-sm">
         <p className="font-semibold break-words">{name}</p>
         {description && (!secret || told) && <p className="break-words text-soft">{description}</p>}
+        {one.hidden && !description && <p className="text-soft">{t('title.achievements.secret')}</p>}
         {description && secret && !told && (
           <button type="button" onClick={() => setTold(true)} className="h-11 font-semibold underline">
             {t('title.achievements.reveal')}
