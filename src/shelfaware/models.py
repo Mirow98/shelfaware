@@ -284,7 +284,7 @@ class SyncBatch(models.Model):
     repeated = models.PositiveIntegerField(default=0)
     invalid = models.PositiveIntegerField(default=0)
     # Brought back after being undone: it waits in the preview once more.
-    asks_first = models.BooleanField(default=False)
+    asks_first = models.BooleanField(default=False, db_default=False)
     # Why the job stopped, as a short code; empty while all is well.
     error = models.CharField(max_length=40, blank=True)
     # What was added to the library or changed in it, so it can be undone.
