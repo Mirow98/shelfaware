@@ -2,7 +2,7 @@ import type { MouseEventHandler } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MediaIcon } from '../icons'
 import { coverColors } from '../media'
-import type { Title } from '../title'
+import { face, type Title } from '../title'
 
 type Props = {
   title: Title
@@ -14,8 +14,9 @@ type Props = {
 }
 
 /** Um título visto pela lombada, com as cores tiradas da capa. */
-export function Book({ title, height, selected, onOpen, onMove, onLeave }: Props) {
+export function Book({ title: of, height, selected, onOpen, onMove, onLeave }: Props) {
   const { t } = useTranslation()
+  const title = face(of)
   const { background, accent, text } = coverColors(title)
 
   return (

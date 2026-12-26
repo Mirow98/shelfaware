@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next'
 import type { ContinueTitle } from '../../app/home'
+import { episodeText } from '../title'
 
 /** O que o card diz: o que vem a seguir ou, sem saber, até onde se foi. */
 export function continueLine(title: ContinueTitle, t: TFunction): string {
@@ -9,7 +10,8 @@ export function continueLine(title: ContinueTitle, t: TFunction): string {
   return what ? t('home.paused', { status, what }) : status
 }
 
-function stepText({ media_type, status, progress, next }: ContinueTitle, t: TFunction): string | null {
+function stepText(title: ContinueTitle, t: TFunction): string | null {
+  const { media_type, status, progress, next } = title
   if (status === 'Completed' || next.state === 'done') return null
   if (next.state === 'up_to_date') return t('home.upToDate')
 
@@ -28,7 +30,7 @@ function stepText({ media_type, status, progress, next }: ContinueTitle, t: TFun
     case 'tv':
       return t(known ? 'home.next.episode' : 'home.done.episode', { season, number })
     case 'anime':
-      return t(known ? 'home.next.anime' : 'home.done.anime', { number })
+      return episodeText(title, number, t, () => t(known ? 'home.next.anime' : 'home.done.anime', { number }))
     case 'manga':
       return t(known ? 'home.next.chapter' : 'home.done.chapter', { number })
     case 'comic':

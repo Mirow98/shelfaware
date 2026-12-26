@@ -7,6 +7,7 @@ import { yamtrackUrl } from '../app/yamtrack'
 import { activeFilters, SORTS, type LibrarySearch } from '../routes/library-search'
 import { Card } from './Card'
 import { TidyQueue } from './TidyQueue'
+import { keyOf } from './title'
 import { FilterPanel } from './FilterPanel'
 import { ShelfGrid } from './shelf/ShelfGrid'
 import { Notice } from './states'
@@ -135,7 +136,7 @@ export function LibraryShelves({ media, search, update, onClear, field }: Props)
         )
       ) : (
         (titles || slow) && (
-          <ShelfGrid items={titles} keyOf={(title) => title.id}>
+          <ShelfGrid items={titles} keyOf={keyOf}>
             {(title) => <Card title={title} />}
           </ShelfGrid>
         )

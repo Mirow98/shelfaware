@@ -6,6 +6,7 @@ import { MediaIcon } from '../icons'
 import { coverColors } from '../media'
 import { Poster } from '../Poster'
 import { whatComes } from '../releaseText'
+import { face } from '../title'
 import { daysBetween, parseDay } from './releaseDays'
 
 function howLong(days: number, t: TFunction): string {
@@ -16,7 +17,9 @@ function howLong(days: number, t: TFunction): string {
 /** O lançamento escolhido: a capa, o que sai, quando e quanto falta. */
 export function ReleasePanel({ release, today, height }: { release: Release; today: string; height: number }) {
   const { t, i18n } = useTranslation()
-  const { title, date, time } = release
+  const { date, time, part } = release
+  const title = face(release.title)
+  const what = whatComes(title.media_type, release.season, release.number, t)
   const { background, text } = coverColors(title)
   const day = new Intl.DateTimeFormat(i18n.language, {
     weekday: 'long',
@@ -38,7 +41,7 @@ export function ReleasePanel({ release, today, height }: { release: Release; tod
       <div className="flex min-w-0 flex-1 flex-col">
         <p className="flex items-start gap-2 text-sm font-semibold">
           <MediaIcon type={title.media_type} size={16} className="mt-0.5 flex-none" />
-          <span className="line-clamp-2">{whatComes(title.media_type, release.season, release.number, t)}</span>
+          <span className="line-clamp-2">{part ? `${part} · ${what}` : what}</span>
         </p>
         <h3 className="mt-1.5 line-clamp-2 text-2xl leading-7 font-extrabold [font-stretch:82%]">{title.title}</h3>
         <div className="min-h-2 flex-1" />

@@ -141,6 +141,25 @@ class CoverColorsSerializer(serializers.Serializer):
     text = serializers.CharField()
 
 
+class AnimeCardSerializer(serializers.Serializer):
+    """What the card of an anime of several entries shows (spec 0020)."""
+
+    key = serializers.CharField(help_text="Stays when the current entry changes.")
+    name = serializers.CharField()
+    image = serializers.URLField(allow_null=True)
+    colors = CoverColorsSerializer(allow_null=True)
+    score = serializers.FloatField(allow_null=True, help_text="Of its seasons.")
+    favorite = serializers.BooleanField(
+        help_text="Another entry of it is a favourite.",
+    )
+    position = serializers.IntegerField(
+        allow_null=True,
+        help_text="Which season the current entry is; null for a film or extra.",
+    )
+    seasons = serializers.IntegerField(help_text="Also those not in the library.")
+    entries = serializers.IntegerField(help_text="Those in the library.")
+
+
 class TitleSerializer(serializers.Serializer):
     """One title of the library."""
 
@@ -171,6 +190,13 @@ class TitleSerializer(serializers.Serializer):
     steam_last_played = serializers.DateTimeField(
         allow_null=True,
         help_text="When Steam says it was last played.",
+    )
+    group = AnimeCardSerializer(
+        required=False,
+        help_text=(
+            "Only in lists, for a card of several entries of one anime; the "
+            "rest of the title is the current entry's."
+        ),
     )
 
 
@@ -451,6 +477,10 @@ class ReleaseSerializer(serializers.Serializer):
     number = serializers.IntegerField(
         allow_null=True,
         help_text="Episode, chapter or issue.",
+    )
+    part = serializers.CharField(
+        allow_null=True,
+        help_text="On a card of an anime, the entry the release is of.",
     )
 
 

@@ -2288,6 +2288,51 @@ components:
       required:
       - entry_id
       - title
+    AnimeCard:
+      type: object
+      description: What the card of an anime of several entries shows (spec 0020).
+      properties:
+        key:
+          type: string
+          description: Stays when the current entry changes.
+        name:
+          type: string
+        image:
+          type: string
+          format: uri
+          nullable: true
+        colors:
+          allOf:
+          - $ref: '#/components/schemas/CoverColors'
+          nullable: true
+        score:
+          type: number
+          format: double
+          nullable: true
+          description: Of its seasons.
+        favorite:
+          type: boolean
+          description: Another entry of it is a favourite.
+        position:
+          type: integer
+          nullable: true
+          description: Which season the current entry is; null for a film or extra.
+        seasons:
+          type: integer
+          description: Also those not in the library.
+        entries:
+          type: integer
+          description: Those in the library.
+      required:
+      - colors
+      - entries
+      - favorite
+      - image
+      - key
+      - name
+      - position
+      - score
+      - seasons
     Backlog:
       type: object
       description: The time to clear what is planned.
@@ -2937,6 +2982,11 @@ components:
           format: date-time
           nullable: true
           description: When Steam says it was last played.
+        group:
+          allOf:
+          - $ref: '#/components/schemas/AnimeCard'
+          description: Only in lists, for a card of several entries of one anime;
+            the rest of the title is the current entry's.
         next:
           $ref: '#/components/schemas/NextStep'
       required:
@@ -4852,9 +4902,14 @@ components:
           type: integer
           nullable: true
           description: Episode, chapter or issue.
+        part:
+          type: string
+          nullable: true
+          description: On a card of an anime, the entry the release is of.
       required:
       - date
       - number
+      - part
       - season
       - time
       - title
@@ -5730,6 +5785,11 @@ components:
           format: date-time
           nullable: true
           description: When Steam says it was last played.
+        group:
+          allOf:
+          - $ref: '#/components/schemas/AnimeCard'
+          description: Only in lists, for a card of several entries of one anime;
+            the rest of the title is the current entry's.
       required:
       - added_at
       - colors

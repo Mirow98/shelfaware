@@ -196,15 +196,18 @@ def releases(user, media=None):
             if kind == MediaTypes.TV.value
             else event.item_id
         )
-        if item_id and len(by_item) < RELEASE_LIMIT:
+        if item_id:
             by_item[item_id] = event
 
-    titles = []
+    page = {"results": [], "asked": []}
     if by_item:
-        titles = library(user, media=media, keep=list(by_item))["results"]
+        page = library(user, media=media, keep=list(by_item))
     results = []
-    for title in titles:
-        event = by_item[title["id"]]
+    # An anime comes once, with the soonest release of its entries.
+    for title, item_id in zip(page["results"], page["asked"], strict=True):
+        if len(results) == RELEASE_LIMIT:
+            break
+        event = by_item[item_id]
         results.append(
             {
                 "title": title,
@@ -212,6 +215,7 @@ def releases(user, media=None):
                 "time": event.datetime if has_time(event) else None,
                 "season": event.item.season_number,
                 "number": event.content_number,
+                "part": event.item.title if "group" in title else None,
             },
         )
     return {

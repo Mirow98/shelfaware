@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Fragment, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Title } from '../title'
+import { keyOf, type Title } from '../title'
 import { Book } from './Book'
 import { layoutShelf } from './layout'
 import { coverHeight, FOOT, rowHeight, rowStyle } from './size'
@@ -51,18 +51,18 @@ export function ShelfRow<T extends Title>({ titles, width, coverWidth, first, on
         </div>
       )}
       {covers.map((title) => (
-        <div key={title.id} data-slot="cover" className="flex-none pt-2" style={{ width: coverWidth }}>
+        <div key={keyOf(title)} data-slot="cover" className="flex-none pt-2" style={{ width: coverWidth }}>
           {renderCard(title)}
         </div>
       ))}
       {shown && (
         <div data-slot="display" className="relative flex-none pt-2" style={{ width: coverWidth }}>
           <div aria-hidden="true" className="absolute inset-x-0 top-0 rounded-t-md bg-ink/10" style={{ bottom: FOOT }} />
-          <Fragment key={shown.id}>{renderCard(shown)}</Fragment>
+          <Fragment key={keyOf(shown)}>{renderCard(shown)}</Fragment>
         </div>
       )}
       {books.map((book, index) => (
-        <div key={book.id} data-slot="book" className="w-[52px] flex-none">
+        <div key={keyOf(book)} data-slot="book" className="w-[52px] flex-none">
           <Book
             title={book}
             height={Math.round(poster * BOOK_HEIGHTS[index % BOOK_HEIGHTS.length])}

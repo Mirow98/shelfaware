@@ -99,3 +99,51 @@ describe('cover size', () => {
     expect(coverSources(url)).toEqual({ src: url })
   })
 })
+
+describe('the card of an anime', () => {
+  const ANIME: Title = {
+    ...TITLE,
+    media_type: 'anime',
+    source: 'mal',
+    title: 'Torre 3',
+    status: 'In progress',
+    score: null,
+    progress: 5,
+    group: {
+      key: '1',
+      name: 'Torre',
+      image: 'https://cdn.myanimelist.net/3.jpg',
+      colors: null,
+      score: 8.3,
+      favorite: true,
+      position: 3,
+      seasons: 4,
+      entries: 3,
+    },
+  }
+
+  it('shows the anime, and where the current season stands', () => {
+    const { container } = render(<Card title={ANIME} />)
+
+    // O link é o da temporada atual, com o nome do anime.
+    expect(screen.getByRole('link', { name: 'Torre' })).toHaveAttribute('href', '/app/titulo/anime/mal/7')
+    expect(container.querySelector('img')).toHaveAttribute('src', 'https://cdn.myanimelist.net/3.jpg')
+    expect(screen.getByText('3 de 4 · Ep. 5')).toBeInTheDocument()
+    expect(screen.getByText('Nota 8,3')).toBeInTheDocument()
+    expect(screen.getByText('3 na biblioteca')).toBeInTheDocument()
+  })
+
+  it('names the season in the panel, where the buttons act', () => {
+    render(<Card title={ANIME} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mais ações: Torre 3' }))
+
+    expect(screen.getByRole('dialog', { name: 'Torre' })).toHaveAccessibleDescription('Torre 3')
+  })
+
+  it('says only the episode of a film or of an anime of one season', () => {
+    render(<Card title={{ ...ANIME, group: { ...ANIME.group!, position: null } }} />)
+
+    expect(screen.getByText('Ep. 5')).toBeInTheDocument()
+  })
+})

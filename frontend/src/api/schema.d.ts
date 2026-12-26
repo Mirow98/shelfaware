@@ -991,6 +991,28 @@ export interface components {
             /** @description Null when nothing was created, so there is nothing to undo. */
             entry_id: number | null;
         };
+        /** @description What the card of an anime of several entries shows (spec 0020). */
+        AnimeCard: {
+            /** @description Stays when the current entry changes. */
+            key: string;
+            name: string;
+            /** Format: uri */
+            image: string | null;
+            colors: components["schemas"]["CoverColors"] | null;
+            /**
+             * Format: double
+             * @description Of its seasons.
+             */
+            score: number | null;
+            /** @description Another entry of it is a favourite. */
+            favorite: boolean;
+            /** @description Which season the current entry is; null for a film or extra. */
+            position: number | null;
+            /** @description Also those not in the library. */
+            seasons: number;
+            /** @description Those in the library. */
+            entries: number;
+        };
         /** @description The time to clear what is planned. */
         Backlog: {
             planned: number;
@@ -1269,6 +1291,8 @@ export interface components {
              * @description When Steam says it was last played.
              */
             steam_last_played: string | null;
+            /** @description Only in lists, for a card of several entries of one anime; the rest of the title is the current entry's. */
+            group?: components["schemas"]["AnimeCard"];
             next: components["schemas"]["NextStep"];
         };
         /** @description The title of the user that another one continues. */
@@ -2114,6 +2138,8 @@ export interface components {
             season: number | null;
             /** @description Episode, chapter or issue. */
             number: number | null;
+            /** @description On a card of an anime, the entry the release is of. */
+            part: string | null;
         };
         /** @description What comes out next. */
         Releases: {
@@ -2514,6 +2540,8 @@ export interface components {
              * @description When Steam says it was last played.
              */
             steam_last_played: string | null;
+            /** @description Only in lists, for a card of several entries of one anime; the rest of the title is the current entry's. */
+            group?: components["schemas"]["AnimeCard"];
         };
         /** @description Which title a name is, or that it is left out. */
         TitleAnswer: {

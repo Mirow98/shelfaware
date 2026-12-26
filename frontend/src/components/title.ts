@@ -3,6 +3,33 @@ import type { components } from '../api/schema'
 
 export type Title = components['schemas']['Title']
 
+/** A chave de um título numa fileira: o card de um anime fica no lugar quando a temporada atual muda. */
+export const keyOf = (title: Title): string | number => title.group?.key ?? title.id
+
+/**
+ * Como o título aparece: o card de um anime de várias temporadas leva o nome, a
+ * capa e a nota do anime. O resto, e o que os botões mudam, é da temporada atual.
+ */
+export function face<T extends Title>(title: T): T {
+  const { group } = title
+  if (!group) return title
+  return {
+    ...title,
+    title: group.name,
+    image: group.image,
+    colors: group.colors,
+    score: group.score,
+    favorite: title.favorite || group.favorite,
+  }
+}
+
+/** A temporada e o episódio de um anime com várias; sem saber, só o episódio. */
+export function episodeText({ group }: Title, episode: number, t: TFunction, alone: () => string): string {
+  return group?.position && group.seasons > 1
+    ? t('card.seasonEpisode', { season: group.position, total: group.seasons, n: episode })
+    : alone()
+}
+
 /** A nota sempre com uma casa: 7,0 e não 7. */
 export function formatScore(score: number, language: string): string {
   return new Intl.NumberFormat(language, { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(score)
@@ -25,7 +52,7 @@ export function detailText(title: Title, t: TFunction): string {
   }
   if (status === 'In progress' && progress > 0) {
     // Anime guarda o episódio atual; série, o total de episódios vistos.
-    if (media_type === 'anime') return t('card.episode', { n: progress })
+    if (media_type === 'anime') return episodeText(title, progress, t, () => t('card.episode', { n: progress }))
     if (media_type === 'tv') return t('card.watched', { n: progress })
   }
   return t(`status.${status}`, { context: title.media_type })

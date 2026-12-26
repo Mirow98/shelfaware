@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { Release, Releases } from '../../app/home'
 import { coverColors } from '../media'
+import { face } from '../title'
 import { dayKey, fourWeeks } from './releaseDays'
 
 type Props = {
@@ -47,8 +48,8 @@ export function ReleaseCalendar({ data, selected, onSelect }: Props) {
         // Vários no mesmo dia: cada toque passa ao seguinte.
         const at = releases.findIndex((release) => release.title.id === selected?.title.id)
         const shown = releases[Math.max(at, 0)]
-        const { background, accent, text } = coverColors(shown.title)
-        const names = releases.map((release) => release.title.title).join(', ')
+        const { background, accent, text } = coverColors(face(shown.title))
+        const names = releases.map((release) => face(release.title).title).join(', ')
         return (
           <button
             key={key}

@@ -5,7 +5,7 @@ import { CoverLink } from './CoverLink'
 import { MediaIcon } from './icons'
 import { mediaColor } from './media'
 import { Poster } from './Poster'
-import { detailText, formatScore, type Title } from './title'
+import { detailText, face, formatScore, type Title } from './title'
 import { StatusIcon } from './title/StatusIcon'
 
 /** Altura da frente da tábua, com a etiqueta da cor da mídia. A tábua em si é
@@ -42,7 +42,9 @@ type Props = {
 
 export function Card({ title, line, progress }: Props) {
   const { t, i18n } = useTranslation()
-  const score = title.score === null ? null : formatScore(title.score, i18n.language)
+  // O que se vê é do anime; os botões recebem o título como ele é.
+  const shown = face(title)
+  const score = shown.score === null ? null : formatScore(shown.score, i18n.language)
   const text = line ?? detailText(title, t)
 
   // relative: os textos para leitor de tela são absolutos e, sem isto,
@@ -52,16 +54,16 @@ export function Card({ title, line, progress }: Props) {
       <div className="px-[9px]">
         {/* A capa sobe sozinha: os vizinhos não se mexem. */}
         <div className="relative transition-transform group-hover:-translate-y-1.5 group-has-[:focus-visible]:-translate-y-1.5">
-          <CoverLink item={title} className="block rounded-t">
-            <Poster title={title} />
+          <CoverLink item={shown} className="block rounded-t">
+            <Poster title={shown} />
           </CoverLink>
           <CardActions title={title} />
         </div>
       </div>
       <Board color={mediaColor(title.media_type)} progress={progress} />
       <div className="px-[9px] pt-2.5">
-        <p className="truncate text-sm leading-5 font-semibold" title={title.title}>
-          {title.title}
+        <p className="truncate text-sm leading-5 font-semibold" title={shown.title}>
+          {shown.title}
         </p>
         <div className="mt-[3px] flex items-center gap-1.5 text-[13px] leading-[18px] text-quiet">
           <MediaIcon type={title.media_type} size={14} className="flex-none" />
@@ -71,7 +73,8 @@ export function Card({ title, line, progress }: Props) {
           <span className="min-w-0 flex-1 truncate" title={line}>
             {text}
           </span>
-          {title.favorite && (
+          {title.group && <span className="sr-only">{t('card.entries', { count: title.group.entries })}</span>}
+          {shown.favorite && (
             <span className="flex flex-none text-ink">
               <Heart size={13} fill="currentColor" aria-hidden="true" />
               <span className="sr-only">{t('card.favorite')}</span>

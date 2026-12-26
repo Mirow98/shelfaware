@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useDelayed } from '../../app/useDelayed'
 import { Card } from '../Card'
 import { CardPlaceholder, Notice } from '../states'
-import type { Title } from '../title'
+import { keyOf, type Title } from '../title'
 import { layoutShelf } from './layout'
 import type { Menu } from './MediaMenu'
 import { SectionFrame, type SectionSize } from './SectionFrame'
@@ -91,7 +91,7 @@ export function Shelf<T extends Title>({
           {/* Só o miolo rola: as capas somem atrás das laterais, que ficam paradas. */}
           <div className="mx-2 flex h-full snap-x items-end overflow-x-auto">
             {titles.map((title) => (
-              <div key={title.id} data-slot="cover" className="flex-none snap-start pt-2" style={{ width: slot }}>
+              <div key={keyOf(title)} data-slot="cover" className="flex-none snap-start pt-2" style={{ width: slot }}>
                 {renderCard(title)}
               </div>
             ))}

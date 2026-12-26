@@ -7,7 +7,7 @@ import { useQuickAction } from '../../app/record'
 import { useScore } from '../../app/score'
 import type { components } from '../../api/schema'
 import { DialogPanel, DialogRoot, DialogTrigger } from '../ui/dialog'
-import type { Title } from '../title'
+import { face, type Title } from '../title'
 import { asksAmount, QUICK_ICONS } from './quick'
 import { useAskWhen } from '../title/useAskWhen'
 import { ScorePopover } from './ScorePopover'
@@ -169,7 +169,12 @@ export function CardActions({ title }: { title: Title }) {
           }}
         />
       )}
-      <DialogPanel title={title.title} description={t(`mediaOne.${title.media_type}`)} closeLabel={t('common.close')}>
+      {/* Num anime de várias temporadas, o painel diz em qual os botões mexem. */}
+      <DialogPanel
+        title={face(title).title}
+        description={title.group ? title.title : t(`mediaOne.${title.media_type}`)}
+        closeLabel={t('common.close')}
+      >
         <TitlePanel
           title={title}
           saving={change.isPending && change.variables.change.status !== undefined}

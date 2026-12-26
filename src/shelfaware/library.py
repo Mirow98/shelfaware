@@ -21,7 +21,7 @@ from django.http import Http404
 from app.models import BasicMedia, Episode, Item, MediaTypes, Status
 from app.templatetags.app_tags import media_url
 from lists.models import CustomList, CustomListItem
-from shelfaware import states
+from shelfaware import anime_cards, states
 from shelfaware.companies import ROLES
 from shelfaware.models import (
     Favorite,
@@ -56,8 +56,18 @@ class Row:
     score: Decimal | None
     created_at: datetime
     finished: datetime | None
-    # When the user last changed it; only read when sorting by that.
+    # When the user last changed it; only read when sorting by that, and of anime.
     touched: datetime | None
+    # For a card of several entries of one anime (anime_cards.py): the items
+    # and names of all of them, and what the card says beside its own row.
+    members: tuple = ()
+    names: tuple = ()
+    card: dict | None = None
+
+    @property
+    def items(self):
+        """Return the items the row stands for."""
+        return self.members or (self.item_id,)
 
 
 def enabled_types(user):
@@ -200,7 +210,9 @@ def _matcher(user, filters):
     """Return a test telling whether a row passes every filter."""
     tests = []
     if text := fold(filters.get("q", "")):
-        tests.append(lambda row: text in fold(row.title))
+        tests.append(
+            lambda row: any(text in fold(name) for name in row.names or (row.title,)),
+        )
     if statuses := set(filters.get("status") or ()):
         tests.append(lambda row: row.status in statuses)
     if (minimum := filters.get("min_score")) is not None:
@@ -213,7 +225,7 @@ def _matcher(user, filters):
         favorites = set(
             Favorite.objects.filter(user=user).values_list("item_id", flat=True),
         )
-        tests.append(lambda row: row.item_id in favorites)
+        tests.append(lambda row: not favorites.isdisjoint(row.items))
     if keys := {fold(name) for name in filters.get("tags") or ()}:
         # Every chosen tag, not any of them.
         tagged = set(
@@ -223,12 +235,12 @@ def _matcher(user, filters):
             .filter(found=len(keys))
             .values_list("item_id", flat=True),
         )
-        tests.append(lambda row: row.item_id in tagged)
+        tests.append(lambda row: not tagged.isdisjoint(row.items))
     # Empty when no title passes, which is not the same as nothing asked.
     if (described := _described(filters)) is not None:
-        tests.append(lambda row: row.item_id in described)
+        tests.append(lambda row: not described.isdisjoint(row.items))
     tests.extend(
-        lambda row, wanted=wanted: row.item_id in wanted
+        lambda row, wanted=wanted: not wanted.isdisjoint(row.items)
         for wanted in _marked(user, filters)
     )
     return lambda row: all(test(row) for test in tests)
@@ -352,39 +364,94 @@ def library(
     rows = [
         row
         for value in types
-        for row in title_rows(user, value, with_touched=with_touched)
+        # Which entry of an anime is the current one depends on the last touched.
+        for row in title_rows(
+            user,
+            value,
+            with_touched=with_touched or value == MediaTypes.ANIME.value,
+        )
     ]
+    rows = anime_cards.fold(rows)
     library_total = len(rows)
 
     list_id = filters.get("list")
     listed = _list_members(user, list_id) if list_id else {}
     matched = list(filter(_matcher(user, filters), rows))
     if list_id:
-        matched = [row for row in matched if row.item_id in listed]
+        matched = [row for row in matched if not listed.keys().isdisjoint(row.items)]
     total = len(matched)
     end = offset + limit
     if sort == "listed":
         matched.sort(
-            key=lambda row: (_newest_first(listed.get(row.item_id)), -row.entry_id),
+            key=lambda row: (
+                _newest_first(
+                    max(filter(None, map(listed.get, row.items)), default=None),
+                ),
+                -row.entry_id,
+            ),
         )
     else:
         matched.sort(key=KEYS[sort])
+    asked = []
     if keep:
-        by_item = {row.item_id: row for row in rows}
-        page = [by_item[item_id] for item_id in keep if item_id in by_item]
+        page, asked = _kept(rows, keep)
         if fill:
-            others = [row for row in matched if row.item_id not in keep]
+            others = [row for row in matched if row not in page]
             page += others[: max(0, limit - len(page))]
     else:
         page = matched[offset:end]
 
+    results = describe(user, _load(user, page))
+    _dress(user, page, results)
     return {
-        "results": describe(user, _load(user, page)),
+        "results": results,
+        # With `keep`: the item id that brought each of the first results.
+        "asked": asked,
         "total": total,
         "library_total": library_total,
         "next_offset": end if end < total else None,
         "outside_list": _outside(listed, rows, media) if list_id else None,
     }
+
+
+def _kept(rows, keep):
+    """Return the rows of these items in that order, each once, and by which id."""
+    by_item = {item_id: row for row in rows for item_id in row.items}
+    page = []
+    asked = []
+    for item_id in keep:
+        row = by_item.get(item_id)
+        if row and row not in page:
+            page.append(row)
+            asked.append(item_id)
+    return page, asked
+
+
+def _dress(user, rows, titles):
+    """Add to the titles that stand for several entries what the anime shows."""
+    cards = [(row, title) for row, title in zip(rows, titles, strict=True) if row.card]
+    if not cards:
+        return
+    covers = Item.objects.select_related("shelfaware_look").in_bulk(
+        [row.card["cover"] for row, _ in cards],
+    )
+    favorites = set(
+        Favorite.objects.filter(
+            user=user,
+            item_id__in=[item_id for row, _ in cards for item_id in row.members],
+        ).values_list("item_id", flat=True),
+    )
+    for row, title in cards:
+        card = dict(row.card)
+        cover = covers[card.pop("cover")]
+        card["image"] = _image(cover)
+        card["colors"] = spine_colors(cover)
+        card["score"] = None if card["score"] is None else float(card["score"])
+        # Of the others: the title says it of the current entry.
+        card["favorite"] = any(
+            item_id in favorites for item_id in row.members if item_id != row.item_id
+        )
+        title["group"] = card
 
 
 def _list_members(user, list_id):
@@ -403,11 +470,16 @@ def _list_members(user, list_id):
 
 def _outside(listed, rows, media):
     """Count the entries of a list that are not titles of the user's library."""
-    missing = set(listed) - {row.item_id for row in rows}
+    missing = set(listed) - {item_id for row in rows for item_id in row.items}
     if media:
         items = Item.objects.filter(id__in=missing, media_type=media)
         return items.count()
     return len(missing)
+
+
+def _image(item):
+    """Return the cover of an item, None when it has none."""
+    return item.image if item.image and item.image != settings.IMG_NONE else None
 
 
 def spine_colors(item):
@@ -516,14 +588,13 @@ def describe(user, entries):
 def _title(media):
     """Describe what Yamtrack knows about one media entry."""
     item = media.item
-    image = item.image if item.image and item.image != settings.IMG_NONE else None
     return {
         "id": item.id,
         "media_type": item.media_type,
         "source": item.source,
         "media_id": item.media_id,
         "title": item.title,
-        "image": image,
+        "image": _image(item),
         "status": media.status,
         "score": float(media.score) if media.score is not None else None,
         "progress": media.progress,
