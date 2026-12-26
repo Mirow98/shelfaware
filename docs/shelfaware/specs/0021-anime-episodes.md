@@ -1,6 +1,6 @@
 # Spec 0021: The episodes of an anime
 
-- **Status:** Approved by the owner on 2026-12-26, all parts in one branch (`feat/anime-episodes`), to be validated before merging
+- **Status:** Approved by the owner on 2026-12-26 and built in full on `feat/anime-episodes`. Waiting for the owner to validate; not merged, not on the instance (see "As built")
 - **Date:** 2026-12-26
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md) (title page; this replaces its "Anime episodes"), [spec 0002](0002-library.md) (cards), [spec 0004](0004-home.md) ("Continuar", "Seu mês"), [spec 0010](0010-calendar-dashboard.md) (calendar), [spec 0012](0012-usability.md) (dates asked on marking), [spec 0019](0019-anime-calendar-source.md) (dates from TVDB and MyAnimeList), [spec 0020](0020-anime-seasons-one-card.md) (one card per anime; this is step 3 of the four on anime)
@@ -103,8 +103,13 @@ The system SHALL record a viewing per episode. The progress of the entry is the 
 
 #### Scenario: A second time through
 
-- **WHEN** the user chooses "Registrar que revi" and marks episode 1
-- **THEN** the new entry has progress 1, and episode 1 lists both viewings
+- **WHEN** the user chooses "Ver de novo" on episode 1
+- **THEN** episode 1 lists both viewings and the progress does not change
+
+#### Scenario: The whole anime again
+
+- **WHEN** the user chooses "Registrar que revi" and tells a date
+- **THEN** a new entry has every episode marked on that date
 
 The check of a row is that of the latest entry; earlier viewings are listed on the row [Assumption].
 
@@ -215,7 +220,7 @@ Mirror the episodes of series: the list of [Evidence: frontend/src/components/ti
 | Old progress | Implied on reading | A migration that writes every mark: more to go wrong, same result | [Assumption] |
 | Title, picture, synopsis | Fetched on opening, cached for a day | A table filled by a job: needed by the page only, and would age | [Assumption] |
 | Mapping of numbers | The function of spec 0019 [Evidence: src/shelfaware/anime_calendar.py:117-136] | A second mapping | [Assumption] |
-| Webhooks | Routes of the fork over Yamtrack's three, with processors that inherit and change only the anime step [Evidence: src/integrations/urls.py:40-52; docs/shelfaware/organizacao-do-codigo.md:72] | Editing Yamtrack's processor; leaving them, against the decision | [Assumption] |
+| Webhooks | The fork's function takes the place of the anime step of Yamtrack's webhooks when the app starts (`shelfaware/anime_webhook.py`, `apps.py`) | Editing Yamtrack's processor; routes of the fork over Yamtrack's three, more to keep in step; leaving them, against the decision | Built |
 
 ### Data and interfaces
 
@@ -227,20 +232,18 @@ Mirror the episodes of series: the list of [Evidence: frontend/src/components/ti
 
 ## Affected modules
 
-| Module | Change | Evidence |
-|---|---|---|
-| `frontend/src/components/card/CardActions.tsx` | Quick button leaves the bar | :111-130 |
-| `src/shelfaware/anime_episodes.py` (new), `models.py`, `migrations/0021_*` | Marks and their rules | mirrors episodes.py |
-| `src/shelfaware/tvdb_data.py`, `anime_calendar.py` | Names, synopses, pictures, specials | anime_calendar.py:117-177 |
-| `src/shelfaware/details.py`, `api/{urls,views,serializers}.py` | The list and the writes | details.py:531-600 |
-| `src/shelfaware/actions.py` | Every writer of anime progress, undo, removal, sync | :250-276, :356-446, :508-644, :796-845 |
-| `src/shelfaware/signals.py` | Changes made outside | |
-| `src/shelfaware/urls.py`, webhook processors (new) | Only the reported episode | src/integrations/webhooks/anime.py:14 |
-| `src/shelfaware/activity.py` | Anime read from the marks | :68-118 |
-| `src/shelfaware/agenda.py` | Markable and seen by mark | :266-330 |
-| `src/shelfaware/home.py` | Next episode | :291-312 |
-| `src/shelfaware/streaming/{matching,processing}.py` | "Already seen" by mark | matching.py:362-397 |
-| `frontend/src/components/title/*`, `calendarText.ts`, `i18n/{pt-BR,en}.ts`, `api/schema` | List instead of grid, button, texts | TitleTabs.tsx:47-49; MainAction.tsx:35 |
+| Module | Change |
+|---|---|
+| `frontend/src/components/card/CardActions.tsx` | Quick button left the bar |
+| `src/shelfaware/models.py`, `migrations/0021_anime_viewing.py` | `AnimeViewing` |
+| `src/shelfaware/anime_marks.py` (new) | What counts as watched, and the writes of marks |
+| `src/shelfaware/anime_episodes.py` (new) | The list and the actions on one episode or special |
+| `src/shelfaware/anime_info.py` (new) | Titles, synopses, pictures and specials from TVDB, cached for a day |
+| `src/shelfaware/anime_webhook.py` (new), `apps.py` | Plex, Jellyfin and Emby mark only the reported episode |
+| `src/shelfaware/{actions,signals}.py` | Writers of anime progress, undo, removal, sync, changes made outside |
+| `src/shelfaware/{activity,agenda,home,library}.py`, `streaming/processing.py` | Readers use the marks |
+| `src/shelfaware/api/{urls,views,serializers}.py` | Routes and shapes |
+| `frontend/src/components/title/*` (`AnimeEpisodes.tsx`, `EpisodeRow.tsx` new), `calendarText.ts`, `i18n`, `api/schema` | List instead of grid for MyAnimeList anime, button, texts |
 
 ## Security and privacy
 
@@ -270,6 +273,32 @@ Tasks 3 to 6 reach the instance together: with marks written and readers still o
 **Part C, specials**
 
 7. "Especiais" per season, with marks. **Verify:** tests of the season windows and of the special that is also an entry; the owner checks a long anime.
+
+## As built (2026-12-26)
+
+**Differences from what was planned**
+
+- "Registrar que revi" records the whole anime again on the date told. Watching one episode again is on its row.
+- Webhooks: the anime step is replaced, with no route of the fork (see Decisions).
+- The calendar still offers to mark only the next episode of an anime.
+- The grid of numbers stays for anime that are not from MyAnimeList.
+
+**Measured on a copy of the library (task 2)**
+
+- 69 anime, 13 of them not in the map, 23 series of TVDB.
+- 992 episodes: 977 with picture; title in Portuguese of Brazil 840, of Portugal 547, either 966, English 977.
+- 394 specials, 389 with a date; 6 entries of MyAnimeList are among them.
+- Pictures come from `https://artworks.thetvdb.com/banners`, jpg.
+- The longest anime there, of 194 episodes, took about 1.1 s. More than 1,000 `[Confirm]`.
+
+**Checked**
+
+- Server: 819 tests pass, 1 fails, and it fails on `main` too (`test_the_preview_announces_no_status_for_what_is_seen_again`).
+- Front: 358 tests and the type check pass.
+- Copy of the library: progress and status of the 69 anime are the same as before the migration.
+- Browser, at 360 and 1440 px: no page errors, no horizontal overflow; mark and unmark work.
+
+**Not checked:** real Netflix, Plex, Jellyfin and Emby; Firefox; a real phone; the link to TVDB.
 
 ## Acceptance criteria
 
