@@ -1,6 +1,6 @@
 # Spec 0020: The seasons of an anime as one card
 
-- **Status:** Approved by the owner on 2026-12-25. Task 1 built on `feat/anime-groups`, not in `main`; its list of groups waits for review
+- **Status:** Approved by the owner on 2026-12-25. Task 1 built on `feat/anime-groups`, not in `main`; the owner went on from its list. Mock of task 2 drawn, waiting for approval
 - **Date:** 2026-12-25
 - **Owner:** Project owner
 - **Related:** [spec 0017](0017-studios-and-anime-cast.md) (the first of the four steps on anime; this is the second), [spec 0002](0002-library.md) (library), [spec 0003](0003-details.md) (title page), [spec 0004](0004-home.md) (Início), [spec 0014](0014-queue-backlog-owned.md) (statuses), [spec 0019](0019-anime-calendar-source.md) (dates of anime)
@@ -117,7 +117,7 @@ The library and the shelves of Início SHALL show one card for each group with t
 
 ### Requirement: The current entry
 
-The system SHALL choose the current entry among the members by the first rule that finds one:
+An entry not yet released does not count, unless no member is out [Decision]. The system SHALL choose the current entry among the others by the first rule that finds one:
 
 1. in progress, the last touched;
 2. paused, the last touched;
@@ -141,6 +141,16 @@ What is missing from the library never changes the status of the card [Decision]
 
 - **WHEN** every season is completed and a film is in the queue
 - **THEN** the card is in the queue
+
+#### Scenario: Next season announced
+
+- **WHEN** every season out is completed, and season 4, not yet released, is in the queue
+- **THEN** the card is completed, and the release shows in "Próximos lançamentos" and in the calendar
+
+#### Scenario: Nothing out yet
+
+- **WHEN** the only members are announced ones
+- **THEN** the current entry is chosen among them by the same rules
 
 #### Scenario: Dropped
 
@@ -398,7 +408,7 @@ With a copy of the instance's database, against MyAnimeList:
 - One pair of the owner's stays apart though MyAnimeList links it: a music video, called "other".
 - No line with two or more TV seasons ended up hanging as an extra.
 - Short ONA series of the main line count as seasons, and one of them can name the group (a film series of "Biohazard" takes the name of its 2021 ONA).
-- **Five anime with everything released already seen would show "Quero assistir"**, because the next season, not out before 2027, is in the queue. See question 5.
+- **Five anime with everything released already seen would show "Quero assistir"**, because the next season, not out before 2027, is in the queue. Decided on 2026-12-25: they do not count.
 
 ## Acceptance criteria
 
@@ -428,9 +438,11 @@ With a copy of the instance's database, against MyAnimeList:
 | 1 | The line under the name. Proposal: "2 de 4 · Episódio 5". "Temporada 2" may be wrong, since MyAnimeList counts "Season 3 Part 2" as an entry of its own | Project owner, with the mock | Task 5 |
 | 2 | How the selector looks: a row of covers as "Franquia", or buttons as the seasons of a series. Proposal: covers, since each season has its own | Project owner, with the mock | Task 6 |
 | 3 | Should the Dashboard say "35 animes · 60 temporadas"? Out of scope today | Project owner, after using it | Nothing |
-| 4 | Do the relations of MyAnimeList group the owner's anime as expected? | Project owner, with the list of task 1 | Task 3 |
-| 5 | Should an entry not yet released count for the status of the card? Proposal: no, unless the group has nothing else | Project owner | Task 3 |
+| ~~4~~ | ~~Do the relations of MyAnimeList group the owner's anime as expected?~~ Answered on 2026-12-25: go on | | |
+| ~~5~~ | ~~Should an entry not yet released count for the status of the card?~~ No, unless the group has nothing else (2026-12-25) | | |
 
 ## References
+
+Mock: page "Anime" of the [canvas of the other screens](https://claude.ai/artifact/RYczQUVRRa2cV6dk6J8xEw#page-anime): the title page on desktop and phone, the choices for the line under the name (question 1), the selector as covers or buttons (question 2) and the menu to separate and join.
 
 `docs/shelfaware/organizacao-do-codigo.md` (own tables, tests), specs 0002, 0003, 0004, 0014, 0017 and 0019, and the code cited above.
