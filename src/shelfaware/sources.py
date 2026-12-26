@@ -183,6 +183,31 @@ def sequels(media_id):
     ]
 
 
+def anime_relations(media_id):
+    """Return one anime of MyAnimeList with how each related one relates to it."""
+    response = _request(
+        Sources.MAL.value,
+        "GET",
+        f"{mal.base_url}/anime/{media_id}",
+        params={
+            "fields": "media_type,num_episodes,start_date,status,related_anime",
+        },
+        headers={"X-MAL-CLIENT-ID": settings.MAL_API},
+    )
+    return {
+        "title": response["title"],
+        "image": clean_image(mal.get_image_url(response)),
+        "kind": response.get("media_type") or "",
+        "episodes": response.get("num_episodes") or None,
+        "start_date": response.get("start_date") or "",
+        "airing_status": response.get("status") or "",
+        "relations": [
+            [str(one["node"]["id"]), one.get("relation_type") or ""]
+            for one in response.get("related_anime") or []
+        ],
+    }
+
+
 def animation_name():
     """Return TMDB's name for animation, in the language of the instance."""
     key = f"shelfaware_tmdb_animation_{settings.TMDB_LANG}"

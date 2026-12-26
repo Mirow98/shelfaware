@@ -253,7 +253,9 @@ class InfoTests(LibraryTestCase):
         with (
             patch(PROVIDER, side_effect=answer),
             patch("shelfaware.durations.fetch_pending", return_value=(0, 0, set())),
+            patch("shelfaware.anime_groups.fetch_pending") as relations,
         ):
             tasks.fetch_durations()
 
         self.assertEqual(ItemInfo.objects.count(), 3)
+        relations.assert_called_once()

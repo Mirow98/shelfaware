@@ -2,7 +2,7 @@ import time
 
 from celery import shared_task
 
-from shelfaware import discover_fill, durations, info, states, steam
+from shelfaware import anime_groups, discover_fill, durations, info, states, steam
 from shelfaware.covers import compute_pending
 from shelfaware.models import TitleState
 from shelfaware.streaming import processing
@@ -21,11 +21,12 @@ def compute_cover_colors():
 
 @shared_task(name="Fetch durations", ignore_result=True, track_started=False)
 def fetch_durations():
-    """Ask how long what is newly watched or played takes, then its genres."""
+    """Ask how long new titles take, then their genres, then how anime relate."""
     end = time.monotonic() + SECONDS_PER_RUN
     _, _, down = durations.fetch_pending(seconds=SECONDS_PER_RUN)
     # What is left of the minute; who did not answer is not asked again.
-    info.fetch_pending(seconds=max(0, end - time.monotonic()), skip=down)
+    _, _, down = info.fetch_pending(seconds=max(0, end - time.monotonic()), skip=down)
+    anime_groups.fetch_pending(seconds=max(0, end - time.monotonic()), skip=down)
 
 
 @shared_task(name="Fill suggestions", ignore_result=True, track_started=False)

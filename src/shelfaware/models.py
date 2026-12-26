@@ -840,3 +840,32 @@ class SteamWish(models.Model):
     def __str__(self):
         """Return the Steam number."""
         return str(self.app_id)
+
+
+class AnimeEntry(models.Model):
+    """An anime of MyAnimeList and how it relates to the others (spec 0020).
+
+    Public data, the same for every user, also of the ones no library has. A
+    blank title means MyAnimeList has no such entry.
+    """
+
+    media_id = models.CharField(max_length=20, unique=True)
+    title = models.CharField(max_length=500, blank=True)
+    image = models.URLField(max_length=500, blank=True)
+    # MyAnimeList's own names: "tv", "movie", "ova"...
+    kind = models.CharField(max_length=20, blank=True)
+    episodes = models.PositiveIntegerField(null=True, blank=True)
+    # "2019", "2019-04" or "2019-04-07".
+    start_date = models.CharField(max_length=10, blank=True)
+    airing_status = models.CharField(max_length=20, blank=True)
+    # [[media_id, relation]], of every kind.
+    relations = models.JSONField(default=list, blank=True)
+    # The entry that stands for the group, and whether this one is of its main
+    # line; worked out from all the relations.
+    group = models.CharField(max_length=20, blank=True, db_index=True)
+    trunk = models.BooleanField(default=False)
+    checked_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        """Return the title."""
+        return self.title or f"anime {self.media_id}"
