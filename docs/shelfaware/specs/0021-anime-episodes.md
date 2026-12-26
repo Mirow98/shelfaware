@@ -1,6 +1,6 @@
 # Spec 0021: The episodes of an anime
 
-- **Status:** Approved by the owner on 2026-12-26 and built in full on `feat/anime-episodes`. Waiting for the owner to validate; not merged, not on the instance (see "As built")
+- **Status:** Approved by the owner on 2026-12-26 and built in full. Validated by the owner, merged into `main` and put on the instance on 2026-12-26 (see "As built")
 - **Date:** 2026-12-26
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md) (title page; this replaces its "Anime episodes"), [spec 0002](0002-library.md) (cards), [spec 0004](0004-home.md) ("Continuar", "Seu mês"), [spec 0010](0010-calendar-dashboard.md) (calendar), [spec 0012](0012-usability.md) (dates asked on marking), [spec 0019](0019-anime-calendar-source.md) (dates from TVDB and MyAnimeList), [spec 0020](0020-anime-seasons-one-card.md) (one card per anime; this is step 3 of the four on anime)
