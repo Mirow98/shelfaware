@@ -1,6 +1,6 @@
 # Spec 0020: The seasons of an anime as one card
 
-- **Status:** Approved by the owner on 2026-12-25. Built on `feat/anime-groups`, not in `main` and not on the instance. The owner tried part A and asked for part B before merging (2026-12-25); part B waits to be tried
+- **Status:** Approved by the owner on 2026-12-25. Both parts accepted on 2026-12-26. In `main` and on the instance since 2026-12-26
 - **Date:** 2026-12-25
 - **Owner:** Project owner
 - **Related:** [spec 0017](0017-studios-and-anime-cast.md) (the first of the four steps on anime; this is the second), [spec 0002](0002-library.md) (library), [spec 0003](0003-details.md) (title page), [spec 0004](0004-home.md) (Início), [spec 0014](0014-queue-backlog-owned.md) (statuses), [spec 0019](0019-anime-calendar-source.md) (dates of anime)
