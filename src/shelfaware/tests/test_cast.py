@@ -137,7 +137,7 @@ class CastTests(SimpleTestCase):
         self.assertEqual(self.names(), ["A", "B", "C"])
         self.assertEqual(cast.of("1")["cast_source"]["name"], "TheTVDB")
 
-    def test_a_failure_goes_to_the_other_and_is_not_kept(self):
+    def test_a_failure_goes_to_the_other_and_is_asked_again_later(self):
         self.mal.return_value = {"data": [listed("Edward")]}
         for failure in (
             tvdb_data.UnavailableError(),
@@ -147,6 +147,9 @@ class CastTests(SimpleTestCase):
             with self.subTest(failure), self.assertLogs("shelfaware.cast"):
                 self.tvdb.side_effect = failure
                 self.assertEqual(self.names(), ["Edward"])
+            # As if some minutes had passed.
+            cache.delete("shelfaware_no_answer_tvdb")
+        self.mal.assert_called_once()
         self.tvdb.side_effect = None
         self.in_tvdb(played("Alphonse"))
 

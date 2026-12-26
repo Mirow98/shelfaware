@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from app.models import MediaTypes, Sources
 from app.providers import igdb, services
-from shelfaware import gallery
+from shelfaware import gallery, patience
 
 logger = logging.getLogger(__name__)
 
@@ -115,8 +115,23 @@ def _gallery(response):
     return gallery.assemble(videos, [gallery.igdb_picture(image) for image in images])
 
 
-def _known(kind, game_id):
-    """Return one part of what IGDB says, or None when unknown or unreachable."""
+def _keep(keys, game_id):
+    response = _query(int(game_id))
+    # False marks "none", so it is not asked again for a day.
+    answer = {
+        "series": _pick(response, int(game_id)) or False,
+        "gallery": _gallery(response) or False,
+    }
+    for name, key in keys.items():
+        cache.set(key, answer[name])
+    return answer
+
+
+def _known(kind, game_id, *, page):
+    """Return one part of what IGDB says, or None when unknown or unreachable.
+
+    A page does not wait long for it; a background task does.
+    """
     keys = {
         "series": f"shelfaware_igdb_series_{game_id}",
         "gallery": f"shelfaware_igdb_gallery_v2_{game_id}",
@@ -124,27 +139,24 @@ def _known(kind, game_id):
     found = cache.get(keys[kind])
     if found is None:
         try:
-            response = _query(int(game_id))
-            # False marks "none", so it is not asked again for a day.
-            answer = {
-                "series": _pick(response, int(game_id)) or False,
-                "gallery": _gallery(response) or False,
-            }
+            answer = (
+                patience.ask(Sources.IGDB.value, _keep, keys, game_id)
+                if page
+                else _keep(keys, game_id)
+            )
         except (services.ProviderAPIError, requests.RequestException, KeyError):
             # The page works without the tabs.
             logger.warning("IGDB extras of %s not available", game_id, exc_info=True)
             return None
-        for name, key in keys.items():
-            cache.set(key, answer[name])
         found = answer[kind]
     return found or None
 
 
-def series_of(game_id):
+def series_of(game_id, *, page=False):
     """Return the series of a game, or None when unknown or unreachable."""
-    return _known("series", game_id)
+    return _known("series", game_id, page=page)
 
 
 def gallery_of(game_id):
-    """Return the videos and pictures of a game, or None."""
-    return _known("gallery", game_id)
+    """Return the videos and pictures of a game for its page, or None."""
+    return _known("gallery", game_id, page=True)

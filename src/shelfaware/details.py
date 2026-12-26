@@ -564,7 +564,7 @@ def _next_part(sequence, media_id):
 
 def _game_series(user, media_id):
     """Return a game's series and the part still to come after this one."""
-    series = igdb_series.series_of(media_id)
+    series = igdb_series.series_of(media_id, page=True)
     if not series:
         return {}
     cards = _cards(user, series["items"])

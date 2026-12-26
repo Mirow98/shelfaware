@@ -229,9 +229,13 @@ class AnswerTests(GalleryTestCase):
 
         self.assertTrue(request.call_args.args[2].endswith("/tv/8"))
 
-    def test_a_failure_is_not_remembered(self):
+    def test_a_failure_is_asked_again_only_after_a_while(self):
         with patch(REQUEST, side_effect=requests.ConnectionError) as request:
             self.assertIsNone(gallery.of("movie", "5"))
+            self.assertIsNone(gallery.of("movie", "6"))
+            self.assertEqual(request.call_count, 1)
+
+            cache.delete("shelfaware_no_answer_tmdb")
             self.assertIsNone(gallery.of("movie", "5"))
 
         self.assertEqual(request.call_count, 2)

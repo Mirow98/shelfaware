@@ -14,6 +14,7 @@ from django.core.cache import cache
 
 from app.models import MediaTypes, Sources
 from app.providers import mal, services, tmdb
+from shelfaware import patience
 
 logger = logging.getLogger(__name__)
 
@@ -177,6 +178,19 @@ def _from_mal(media_id):
     return videos, [mal_picture(row) for row in pictures], len(pictures)
 
 
+def _keep(key, media_type, media_id):
+    if media_type == MediaTypes.ANIME.value:
+        videos, pictures, sent = _from_mal(media_id)
+    else:
+        videos, pictures, sent = _from_tmdb(media_type, media_id)
+    if sent and not any(pictures):
+        # The provider may have moved its pictures to another address.
+        logger.warning("No picture of %s %s accepted", media_type, media_id)
+    found = assemble(videos, pictures) or False
+    cache.set(key, found)
+    return found
+
+
 def of(media_type, media_id):
     """Return the gallery of a film, series or anime, or None.
 
@@ -185,11 +199,10 @@ def of(media_type, media_id):
     key = f"shelfaware_gallery_{media_type}_{media_id}"
     found = cache.get(key)
     if found is None:
+        anime = media_type == MediaTypes.ANIME.value
+        provider = Sources.MAL.value if anime else Sources.TMDB.value
         try:
-            if media_type == MediaTypes.ANIME.value:
-                videos, pictures, sent = _from_mal(media_id)
-            else:
-                videos, pictures, sent = _from_tmdb(media_type, media_id)
+            found = patience.ask(provider, _keep, key, media_type, media_id)
         except (services.ProviderAPIError, requests.RequestException):
             logger.warning(
                 "Gallery of %s %s not available",
@@ -198,9 +211,4 @@ def of(media_type, media_id):
                 exc_info=True,
             )
             return None
-        if sent and not any(pictures):
-            # The provider may have moved its pictures to another address.
-            logger.warning("No picture of %s %s accepted", media_type, media_id)
-        found = assemble(videos, pictures) or False
-        cache.set(key, found)
     return found or None

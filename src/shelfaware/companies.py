@@ -12,6 +12,7 @@ from django.core.cache import cache
 
 from app.models import MediaTypes, Sources
 from app.providers import igdb, services, tmdb
+from shelfaware import patience
 from shelfaware.gallery import rows
 
 logger = logging.getLogger(__name__)
@@ -94,6 +95,12 @@ def ask(media_type, source, media_id, details):
     return dict.fromkeys(ROLES, ()) | found
 
 
+def _keep(key, *title):
+    found = ask(*title)
+    cache.set(key, found)
+    return found
+
+
 def of(media_type, source, media_id, details):
     """Return who made a title for its page, kept for a day.
 
@@ -104,7 +111,15 @@ def of(media_type, source, media_id, details):
     found = cache.get(key)
     if found is None:
         try:
-            found = ask(media_type, source, media_id, details)
+            found = patience.ask(
+                source,
+                _keep,
+                key,
+                media_type,
+                source,
+                media_id,
+                details,
+            )
         except (services.ProviderAPIError, requests.RequestException):
             logger.warning(
                 "Companies of %s %s not available",
@@ -113,5 +128,4 @@ def of(media_type, source, media_id, details):
                 exc_info=True,
             )
             return dict.fromkeys(ROLES, ()) | {"studios": details.get("studios") or ()}
-        cache.set(key, found)
     return found

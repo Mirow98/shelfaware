@@ -14,7 +14,7 @@ from django.core.cache import cache
 from app.models import Sources
 from app.providers import mal, services
 from integrations.webhooks import anime_mappings
-from shelfaware import tvdb_data
+from shelfaware import patience, tvdb_data
 from shelfaware.gallery import FILE, matches, rows
 
 logger = logging.getLogger(__name__)
@@ -125,28 +125,31 @@ def _good(found):
     return bool(cast) and 2 * sum(bool(one["image"]) for one in cast) >= len(cast)
 
 
+def _keep(key, ask, media_id):
+    found = ask(media_id)
+    cache.set(key, found)
+    return found
+
+
 def of(media_id):
     """Return the cast of an anime and who to credit for it.
 
-    Kept for a day, "none" included. What was put together while a provider did not
-    answer is not, so the next visit asks again.
+    What each provider says is kept for a day, "none" included. A failure is not, so
+    a later visit asks that one again.
     """
-    key = f"shelfaware_cast_{media_id}"
-    found = cache.get(key)
-    if found is not None:
-        return found
-    best, failed = NOBODY, False
-    for ask in (_from_tvdb, _from_mal):
+    best = NOBODY
+    for provider, ask in (("tvdb", _from_tvdb), (Sources.MAL.value, _from_mal)):
+        key = f"shelfaware_cast_{provider}_{media_id}"
         try:
-            found = ask(media_id)
+            found = cache.get(key)
+            if found is None:
+                found = patience.ask(provider, _keep, key, ask, media_id)
         except FAILURES:
             logger.warning("Cast of anime %s not available", media_id, exc_info=True)
-            failed = True
             continue
         except (AttributeError, KeyError, TypeError, ValueError):
             # The page does without the cast of an answer in another shape.
             logger.exception("Cast of anime %s unreadable", media_id)
-            failed = True
             continue
         if _good(found):
             best = found
@@ -155,7 +158,4 @@ def of(media_id):
         best = best if best["cast"] else found
     if not best["cast"]:
         best = NOBODY
-    best = best | {"cast": best["cast"][:MAX_CHARACTERS]}
-    if not failed:
-        cache.set(key, best)
-    return best
+    return best | {"cast": best["cast"][:MAX_CHARACTERS]}

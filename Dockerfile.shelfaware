@@ -15,5 +15,7 @@ RUN mkdir -p ../src/shelfaware/static/shelfaware && npm run build
 FROM ${BASE_IMAGE}
 
 ENV DJANGO_SETTINGS_MODULE=config.settings_shelfaware
+# Com um processo só, uma página à espera de um provedor segura todas as outras.
+ENV WEB_CONCURRENCY=3
 COPY --from=frontend /build/src/shelfaware/static/shelfaware/app ./shelfaware/static/shelfaware/app
 RUN python manage.py collectstatic --noinput
