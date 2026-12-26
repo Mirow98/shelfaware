@@ -1,6 +1,6 @@
 # Spec 0020: The seasons of an anime as one card
 
-- **Status:** Approved by the owner on 2026-12-25. Task 1 built on `feat/anime-groups`, not in `main`; the owner went on from its list. Mock of task 2 drawn, waiting for approval
+- **Status:** Approved by the owner on 2026-12-25. Part A (tasks 1 to 5) built on `feat/anime-groups`, not in `main` and not on the instance: waiting for the owner to try it. Part B (tasks 6 and 7) not started
 - **Date:** 2026-12-25
 - **Owner:** Project owner
 - **Related:** [spec 0017](0017-studios-and-anime-cast.md) (the first of the four steps on anime; this is the second), [spec 0002](0002-library.md) (library), [spec 0003](0003-details.md) (title page), [spec 0004](0004-home.md) (Início), [spec 0014](0014-queue-backlog-owned.md) (statuses), [spec 0019](0019-anime-calendar-source.md) (dates of anime)
@@ -91,8 +91,8 @@ The library and the shelves of Início SHALL show one card for each group with t
 | Cover, and colours of the spine | The latest season out, among the members | [Decision] |
 | Status | That of the current entry | [Decision] |
 | Score | Average of the seasons with a score, one decimal; films and extras do not count | [Decision] |
-| Line under the name | Which of the seasons is the current one, and the episode | [Open], question 1 |
-| Favourite | When any member is | [Assumption] |
+| Line under the name | With two or more seasons, which one is current, and the episode: "3 de 4 · Ep. 5" | [Decision], with the mock |
+| Favourite | When any member is. The button of the card stays that of the current entry | [Assumption] |
 
 #### Scenario: Cover
 
@@ -113,7 +113,7 @@ The library and the shelves of Início SHALL show one card for each group with t
 #### Scenario: Only films have a score
 
 - **WHEN** the group has seasons and none has a score
-- **THEN** the card has no score; the average of films is used only in a group without seasons
+- **THEN** the card has no score; the average of films is used only when no member is a season
 
 ### Requirement: The current entry
 
@@ -317,7 +317,7 @@ It mirrors the fold of TMDB seasons into their series on Início [Evidence: src/
 
 ### Data and interfaces
 
-Two tables, one migration each. No table of Yamtrack changes. `AnimeEntry` is `0019_anime_entry`, built beside the Steam work of spec 0015 part B, which holds `0018_steam_achievements_wishlist` in `feat/steam-b`. Both depend on `0017_companies`: **whichever reaches `main` second must depend on the other**, or Django stops with two leaf nodes. `AnimePlace` comes with task 7.
+Two tables, one migration each. No table of Yamtrack changes. `AnimeEntry` is `0019_anime_entry`, after `0018_steam_achievements_wishlist` of spec 0015 part B, which reached `main` first. `AnimePlace` comes with task 7.
 
 **`AnimeEntry`**, public data, the same for every user:
 
@@ -334,7 +334,7 @@ Two tables, one migration each. No table of Yamtrack changes. `AnimeEntry` is `0
 
 **Answers:**
 
-- `GET library/`, `home/continue/` and `home/releases/`: each title gains `group`, empty when alone: `{name, image, colors, score, favorite, position, seasons, entries}`.
+- `GET library/`, `home/continue/` and `home/releases/`: a title that stands for several entries gains `group`, absent when alone: `{key, name, image, colors, score, favorite, position, seasons, entries}`. `favorite` says that another member is a favourite; the title's own mark is as before. A release also gains `part`, the name of the entry it belongs to.
 - Answers to changes do not carry `group`. They are about one entry, and the front merges them into the card it has [Evidence: frontend/src/app/changes.ts:18-32]; the reading that follows brings the new group.
 - `keep`, of "Continuar" and of the releases, accepts the id of any member and finds its card.
 - `GET titles/anime/mal/{id}/`: gains `group`, with the name and the entries in each part, each as a related title of today [Evidence: src/shelfaware/details.py:222].
@@ -359,8 +359,9 @@ Two tables, one migration each. No table of Yamtrack changes. `AnimeEntry` is `0
 
 | Module | Change | Evidence |
 |---|---|---|
-| `src/shelfaware/anime_groups.py` (new) | Relations, groups, current entry, corrections | mirrors src/shelfaware/info.py:43-107 |
-| `src/shelfaware/models.py`, `migrations/0019_*` | Two tables | `0018_steam_achievements_wishlist` is in `feat/steam-b`, see "Data and interfaces" |
+| `src/shelfaware/anime_groups.py` (new) | Relations, groups, corrections | mirrors src/shelfaware/info.py:43-107 |
+| `src/shelfaware/anime_cards.py` (new) | The fold: current entry, name, cover and score | |
+| `src/shelfaware/models.py`, `migrations/0019_*` | Two tables | see "Data and interfaces" |
 | `src/shelfaware/tasks.py`, `management/commands/fetch_anime_groups.py` (new) | The job | tasks.py:19-27 |
 | `src/shelfaware/library.py` | Fold, filters and sorting on cards, `keep`, `_outside` | :167-240, :332-412 |
 | `src/shelfaware/home.py` | Releases: today it looks up each card by the id it asked for, which fails when another season answers | :199-207 |
@@ -410,6 +411,15 @@ With a copy of the instance's database, against MyAnimeList:
 - Short ONA series of the main line count as seasons, and one of them can name the group (a film series of "Biohazard" takes the name of its 2021 ONA).
 - **Five anime with everything released already seen would show "Quero assistir"**, because the next season, not out before 2027, is in the queue. Decided on 2026-12-25: they do not count.
 
+### Tasks 3 to 5, measured on 2026-12-25
+
+With another copy of the instance's database:
+
+- Anime: **32 cards**, 20 under "Concluído". The five anime above show "Concluído".
+- A page of the library, all media (1148 titles): 30 ms and 38 queries. Anime alone: 11 ms and 15 queries; anime completed: 9 ms and 15 queries. The number of queries does not grow with the number of titles (test).
+- In the browser at 1440 and 360 px: no page error and nothing wider than the screen. The card being watched reads "3 de 6 · Ep. 3", and the panel names the season under the name of the anime.
+- Tests: 765 of 766 of the fork pass; the one that fails (`test_the_preview_announces_no_status_for_what_is_seen_again`, of streaming) also fails on `main`. 343 of the front pass.
+
 ## Acceptance criteria
 
 - [ ] No anime of the copied library appears in two cards, except versions, spin-offs and what was separated by hand.
@@ -435,8 +445,8 @@ With a copy of the instance's database, against MyAnimeList:
 
 | # | Question | Owner | Blocks |
 |---|---|---|---|
-| 1 | The line under the name. Proposal: "2 de 4 · Episódio 5". "Temporada 2" may be wrong, since MyAnimeList counts "Season 3 Part 2" as an entry of its own | Project owner, with the mock | Task 5 |
-| 2 | How the selector looks: a row of covers as "Franquia", or buttons as the seasons of a series. Proposal: covers, since each season has its own | Project owner, with the mock | Task 6 |
+| ~~1~~ | ~~The line under the name~~ "3 de 4 · Ep. 5", choice A of the mock (2026-12-25). "Temporada 3" would be wrong, since MyAnimeList counts "Season 3 Part 2" as an entry of its own | | |
+| ~~2~~ | ~~How the selector looks~~ A row of covers, as "Franquia" (2026-12-25) | | |
 | 3 | Should the Dashboard say "35 animes · 60 temporadas"? Out of scope today | Project owner, after using it | Nothing |
 | ~~4~~ | ~~Do the relations of MyAnimeList group the owner's anime as expected?~~ Answered on 2026-12-25: go on | | |
 | ~~5~~ | ~~Should an entry not yet released count for the status of the card?~~ No, unless the group has nothing else (2026-12-25) | | |
