@@ -22,6 +22,7 @@ from shelfaware.library import (
     types_with_titles,
 )
 from shelfaware.models import HomeLayout, ItemDuration
+from shelfaware.music import shelf
 
 # The sections that always exist; the user's lists add one each, "list:<id>".
 SECTIONS = (
@@ -100,6 +101,7 @@ def layout(user):
         "sections": described(chosen),
         "available": described(section for section in known if section not in chosen),
         "media_types": types_with_titles(user),
+        "songs": shelf.shown(user) and shelf.anything(user),
     }
 
 

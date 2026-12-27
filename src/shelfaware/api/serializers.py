@@ -7,6 +7,7 @@ from rest_framework import serializers
 
 from app.models import Status
 from shelfaware import states
+from shelfaware.api.music import PlacedSongSerializer
 from shelfaware.catalogue import default_source
 from shelfaware.completion import COLLECTION, EXPANSION, NEXT, SEQUEL
 from shelfaware.details import EXTRAS
@@ -18,6 +19,7 @@ from shelfaware.library import (
     SORTS,
     enabled_types,
 )
+from shelfaware.music import shelf
 
 OLDEST_YEAR = 1900
 # Read by the schema settings too, to name the generated types.
@@ -30,12 +32,20 @@ class MeSerializer(serializers.ModelSerializer):
     media_types = serializers.SerializerMethodField()
     last_search_type = serializers.CharField(read_only=True)
     track_time = serializers.SerializerMethodField()
+    music = serializers.SerializerMethodField()
 
     class Meta:
         """Meta options."""
 
         model = get_user_model()
-        fields = ["id", "username", "media_types", "last_search_type", "track_time"]
+        fields = [
+            "id",
+            "username",
+            "media_types",
+            "last_search_type",
+            "track_time",
+            "music",
+        ]
 
     def get_track_time(self, _) -> bool:
         """Tell whether dates carry the time of day."""
@@ -45,6 +55,10 @@ class MeSerializer(serializers.ModelSerializer):
         """Return the media types the user keeps enabled."""
         return enabled_types(user)
 
+    def get_music(self, user) -> bool:
+        """Tell whether the user keeps music shown."""
+        return shelf.shown(user)
+
 
 class LibraryQuerySerializer(serializers.Serializer):
     """Query string of the library endpoint."""
@@ -53,6 +67,10 @@ class LibraryQuerySerializer(serializers.Serializer):
     limit = serializers.IntegerField(min_value=1, max_value=60, default=40)
     offset = serializers.IntegerField(min_value=0, default=0)
     sort = serializers.ChoiceField(choices=SORTS, default="touched")
+    songs = serializers.BooleanField(
+        default=False,
+        help_text="Without `media`: the hearted and scored songs go among the titles.",
+    )
     q = serializers.CharField(required=False, allow_blank=True, max_length=200)
     status = serializers.ListField(
         child=serializers.ChoiceField(choices=states.SHOWN),
@@ -212,6 +230,7 @@ class LibrarySerializer(serializers.Serializer):
     """Response of the library endpoint."""
 
     results = TitleSerializer(many=True)
+    songs = PlacedSongSerializer(many=True)
     total = serializers.IntegerField(help_text="Titles that pass the filters.")
     library_total = serializers.IntegerField(help_text="Titles without filters.")
     next_offset = serializers.IntegerField(allow_null=True)
@@ -256,6 +275,7 @@ class HomeLayoutSerializer(serializers.Serializer):
 
     sections = SectionSerializer(many=True, help_text="In the order they are shown.")
     available = SectionSerializer(many=True, help_text="Those that can be added.")
+    songs = serializers.BooleanField(help_text="There are songs to show.")
     media_types = serializers.ListField(
         child=serializers.ChoiceField(choices=LIBRARY_TYPES),
         help_text="Enabled types that have at least one title.",

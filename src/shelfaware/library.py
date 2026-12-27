@@ -31,8 +31,11 @@ from shelfaware.models import (
     TaggedItem,
     TitleState,
 )
+from shelfaware.music import shelf
 from shelfaware.text import fold
 
+# Not one of Yamtrack's media types: songs have tables of our own (spec 0024).
+MUSIC = "music"
 # Seasons and episodes are represented by their series.
 HIDDEN_TYPES = (MediaTypes.SEASON.value, MediaTypes.EPISODE.value)
 LIBRARY_TYPES = [value for value in MediaTypes.values if value not in HIDDEN_TYPES]
@@ -352,6 +355,7 @@ def library(
     limit=40,
     keep=None,
     fill=False,
+    songs=False,
     **filters,
 ):
     """Return one page of the library.
@@ -360,6 +364,9 @@ def library(
     can say "7 of 19". `keep` returns those titles instead, by item id and in
     that order, whether or not they still pass the filters; with `fill`, others
     that pass them follow while there is room.
+
+    With `songs`, the hearted and scored songs go among the titles of all media
+    (spec 0024); they come apart, each with the place it takes in the page.
     """
     types = [value for value in enabled_types(user) if media in (None, value)]
     with_touched = sort in ("touched", "continue")
@@ -381,6 +388,12 @@ def library(
     matched = list(filter(_matcher(user, filters), rows))
     if list_id:
         matched = [row for row in matched if not listed.keys().isdisjoint(row.items)]
+    music = {}
+    if songs and media is None and not keep and sort != "continue":
+        found = shelf.among_titles(user)
+        library_total += len(found)
+        music = {song.track_id: song for song in shelf.filtered(found, filters)}
+        matched += map(_song_row, music.values())
     total = len(matched)
     end = offset + limit
     if sort == "listed":
@@ -403,10 +416,17 @@ def library(
     else:
         page = matched[offset:end]
 
+    placed = [
+        shelf.described(music[row.entry_id]) | {"at": at}
+        for at, row in enumerate(page)
+        if row.media_type == MUSIC
+    ]
+    page = [row for row in page if row.media_type != MUSIC]
     results = describe(user, _load(user, page))
     _dress(user, page, results)
     return {
         "results": results,
+        "songs": placed,
         # With `keep`: the item id that brought each of the first results.
         "asked": asked,
         "total": total,
@@ -414,6 +434,21 @@ def library(
         "next_offset": end if end < total else None,
         "outside_list": _outside(listed, rows, media) if list_id else None,
     }
+
+
+def _song_row(song):
+    """Return a song as a row, to be sorted with the titles."""
+    return Row(
+        MUSIC,
+        song.track_id,
+        0,
+        song.title,
+        song.status or "",
+        song.score,
+        song.recorded_at or song.added_at,
+        song.finished,
+        song.changed_at,
+    )
 
 
 def _kept(rows, keep):

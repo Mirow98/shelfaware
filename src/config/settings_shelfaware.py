@@ -49,6 +49,7 @@ SPECTACULAR_SETTINGS = {
         "ImportServiceEnum": "shelfaware.api.imports.IMPORT_SERVICES",
         "LoginServiceEnum": "shelfaware.api.imports.LOGIN_SERVICES",
         "ImportFrequencyEnum": "shelfaware.api.imports.WHEN",
+        "AlbumKindEnum": "shelfaware.api.music.ALBUM_KINDS",
     },
 }
 
