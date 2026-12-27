@@ -1,6 +1,6 @@
 # Spec 0024: Music
 
-- **Status:** Approved on 2026-12-27 with its mock. Part A in progress on `feat/music`
+- **Status:** Approved on 2026-12-27 with its mock. Part A built on `feat/music`, waiting for the owner's trial
 - **Date:** 2026-12-27
 - **Owner:** Project owner
 - **Related:** [direcionamento.md](../direcionamento.md) (music as a domain of our own), [spec 0005](0005-streaming-intake.md) (preview, review, undo), [spec 0010](0010-calendar-dashboard.md), [spec 0011](0011-discover.md), [spec 0014](0014-queue-backlog-owned.md) (statuses), [spec 0016](0016-videos-and-pictures.md) (YouTube), [spec 0018](0018-sync-screen.md), [spec 0023](0023-letterboxd.md) (in progress, touches the same sync files)
@@ -36,7 +36,7 @@ On 2026-12-27, with public sample titles.
 
 | Service | Found | Consequence |
 |---|---|---|
-| **MusicBrainz** (catalogue) | Search, albums and tracks without a key. [One request per second](https://musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting), and a User-Agent with a contact address. About half of the test requests got 503; they had a generic User-Agent, and those share one limit, which is the likely cause | Keep everything in the database, retry on 503, identify the app `[Confirm]` |
+| **MusicBrainz** (catalogue) | Search, albums and tracks without a key. [One request per second](https://musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting), and a User-Agent with a contact address. About half of the test requests got 503; they had a generic User-Agent, and those share one limit, which is the likely cause | Keep everything in the database, retry on 503, identify the app. Building part A: identified requests are refused too, on searches far more than on lookups (see below) |
 | **Cover Art Archive** | Cover served after two redirects to `archive.org` | Fits the limit of three [Evidence: src/shelfaware/covers.py:37] |
 | **Deezer** | Answers without a key, but its [terms](https://developers.deezer.com/termsofuse) forbid local copies and building a database | Not used, not even as a fallback |
 | **LRCLIB** (lyrics) | Plain and timed lyrics without a key, found by artist, track, album and length | Source of the lyrics. Usage rules not found `[Confirm]` |
@@ -67,6 +67,8 @@ Three differences from episodes: an album may have several artists, the same rec
 - **WHEN** the user searches with "Músicas" chosen
 - **THEN** albums, artists and tracks come in separate groups, each with cover, artist and year
 - **AND** what is already in the library is marked
+- **WHEN** nothing matches the words as typed
+- **THEN** it asks once more for words that differ by a letter, as catalogue and people spell some titles differently [Assumption]
 
 #### Scenario: Album page
 - **WHEN** an album is opened
@@ -123,6 +125,7 @@ Three differences from episodes: an album may have several artists, the same rec
 #### Scenario: MusicBrainz does not answer
 - **WHEN** a page needs it and it is busy
 - **THEN** what is stored is shown, or a notice with "Tentar de novo", within the 5 seconds a page may wait [Evidence: src/shelfaware/patience.py:14]
+- **AND** the question goes on being asked behind the page, and the screen tries again by itself a few times before showing the notice [Assumption]
 
 ### B. Lyrics and video
 
@@ -223,6 +226,14 @@ Three differences from episodes: an album may have several artists, the same rec
 - **Import:** in rounds of at most 60 seconds, as the other jobs [Evidence: src/shelfaware/tasks.py:12]. About two requests per album: 1,000 albums take more than half an hour. The screen says it can be left.
 - **Volume:** 200,000 listens for one user, with "Seu mês" and the Dashboard no more than 0.5 s slower than without music `[Confirm]`.
 - **Languages:** every text in Portuguese and English.
+
+## What building part A showed
+
+Measured on 2026-12-27 with the real services.
+
+- **MusicBrainz refuses many searches:** about five in six got "server busy" that day, while lookups answered. So an answer can take some seconds, and at a bad hour the screen may show the notice. What was opened once is kept.
+- **Covers are slow:** about 3 s each, after two redirects that the browser does not keep. A drawn cover stands in meanwhile. Keeping copies of our own would be a later change `[Open]`.
+- **Ten albums** of different kinds and countries were opened by hand: the track count of each was the expected one. One was only found after the second search, by its spelling.
 
 ## Mock
 
@@ -330,19 +341,19 @@ Tags reuse the user's `Tag`, with a link table for albums. Existing data does no
 
 ## Acceptance criteria
 
-- [ ] An album is found, added, scored, noted, finished with a date, undone and removed (automated, and in the browser).
-- [ ] A track is kept without its album (automated).
-- [ ] Opening a stored album or track makes no outside request (automated).
+- [x] An album is found, added, scored, noted, finished with a date, undone and removed (automated, and in the browser).
+- [x] A track is kept without its album (automated).
+- [x] Opening a stored album or track makes no outside request (automated).
 - [ ] No request goes to YouTube before the video is pressed (automated).
 - [ ] An invented Spotify zip with every case above is read, and no IP address or user name is in the database after it (automated).
 - [ ] Nothing of an import shows anywhere before it is confirmed, and undoing leaves the copy as it was (automated).
 - [ ] The owner's real file, on a scratch copy: at least 90% of the plays recognised without asking, and a manual check of 50 `[Confirm the target]`.
-- [ ] The screens of the other media look the same at 360, 800 and 1440 px.
-- [ ] Tests, type check, build and image pass.
+- [ ] The screens of the other media look the same at 360, 800 and 1440 px. *Part A: Início and Biblioteca of films, series, anime and games were identical, pixel by pixel, to those of `main`.*
+- [ ] Tests, type check, build and image pass. *Part A: they do.*
 
 ## Tasks
 
-**A. Base**
+**A. Base** (done on 2026-12-27)
 1. Mock of the album, artist and track pages and of the shelf, desktop and phone. **Verify:** the owner approves it.
 2. Catalogue: tables, MusicBrainz with its own limit, covers and colours. **Verify:** tests with invented answers, including 503 and joined entries; a manual check of ten albums.
 3. Recording and undo. **Verify:** a test for each scenario of part A.

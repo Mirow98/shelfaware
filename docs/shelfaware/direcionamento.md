@@ -82,19 +82,19 @@ Baseada na entrevista de produto de 2026-12-22 ([visao.md](visao.md#ideias-de-ev
 | API | **Django REST Framework + drf-spectacular** | É a mesma dupla que o Yamtrack adotou no `dev` (`djangorestframework~=3.17`, `drf-spectacular~=0.29`). Quando a API dele sair numa versão estável, as dependências coincidem (o ponto de contato no `pyproject.toml` some) e dá para reaproveitar serializers e autenticação. O drf-spectacular gera o OpenAPI que alimenta os tipos do front. |
 | Autenticação | **allauth headless** (já instalado: django-allauth 65.16) | Sessão por cookie no navegador e token para app desktop, com o mesmo login e os mesmos provedores sociais que o Yamtrack já configura. |
 | Tarefas | **Celery** (já existe) | Importação de scrobbles, retrospectivas e recomendações em segundo plano. |
-| Banco | SQLite agora; **PostgreSQL antes da VPS** ou da importação de histórico de escuta | Scrobbles geram dezenas de milhares de linhas por pessoa, com escrita concorrente do Celery. O Yamtrack já suporta Postgres (`DB_HOST`, `docker-compose.postgres.yml`). |
+| Banco | SQLite agora; **PostgreSQL antes da VPS** | A importação do histórico de escuta fica no SQLite, a medir antes do arquivo real ([spec 0024](specs/0024-music.md)): o arquivo chega raramente e é gravado em bloco. O Yamtrack já suporta Postgres (`DB_HOST`, `docker-compose.postgres.yml`). |
 
 ### Música (domínio novo)
 
 | Parte | Escolha | Por quê |
 | --- | --- | --- |
 | Catálogo | **MusicBrainz + Cover Art Archive** | Abertos, sem chave, adequados a self-hosted. Limite de 1 requisição por segundo, então metadados ficam em cache no banco. |
-| Histórico de escuta | **Last.fm** como fonte principal; **Spotify** opcional | O Last.fm guarda o histórico completo (importação inicial e contínua) e devolve os IDs do MusicBrainz. O Spotify expõe só as últimas 50 escutas, então exigiria coleta periódica. Ele pode enviar scrobbles para o Last.fm por conta própria. |
+| Histórico de escuta | **Arquivo de histórico do Spotify** ([spec 0024](specs/0024-music.md), de 2026-12-27) | Traz a vida toda da conta, sem terceiro e sem custo. O Last.fm passou a exigir conta paga para ler o histórico, e a API do Spotify exige Premium e proíbe analisar o conteúdo. |
 | Modelos | Próprios, no app `shelfaware` (artista, álbum, faixa, avaliação de álbum, escuta) | Não dá para adicionar música aos tipos de mídia do Yamtrack sem editar o código dele (decisão 2). |
 
 ### Recomendações
 
-Começar pelas sugestões dos próprios provedores (TMDB, IGDB, Last.fm/MusicBrainz para artistas parecidos), filtradas pelo que já foi consumido e ponderadas pelas suas notas. Um algoritmo próprio só depois, quando houver dados.
+Começar pelas sugestões dos próprios provedores (TMDB, IGDB, ListenBrainz para artistas parecidos), filtradas pelo que já foi consumido e ponderadas pelas suas notas. Um algoritmo próprio só depois, quando houver dados.
 
 ### Ordem de execução (revisada em 2026-12-22)
 

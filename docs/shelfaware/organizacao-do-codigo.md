@@ -233,6 +233,14 @@ Os testes usam um catálogo inventado no lugar do TMDB (`tests/streaming_base.py
 
 **O Letterboxd** ([spec 0023](specs/0023-letterboxd.md)) usa o mesmo caminho, com prévia, revisão e desfazer. O que é só dele fica em `shelfaware/letterboxd/`: ler o `.zip` (`reading.py`, `store.py`), reconhecer filmes (`recognise.py`), levar notas, favoritos, resenhas e a correção de datas (`extras.py`) e escrever o CSV que o Letterboxd importa (`writing.py`). Os endpoints estão em `api/letterboxd.py`. Um filme só marcado como visto entra sem data.
 
+## Música
+
+[Spec 0024](specs/0024-music.md). Música não é um tipo de mídia do Yamtrack: tem tabelas próprias (`Music*`, `Album*`, `Track*` em `shelfaware/models.py`), e o cartão da biblioteca é a **faixa**. O código fica em `shelfaware/music/`, os endpoints em `api/music.py` (sob `music/`) e as telas em `frontend/src/components/music/` e nas rotas `music-*`.
+
+- `musicbrainz.py` é o único que fala com o MusicBrainz: 1 pedido por segundo para a instância toda, User-Agent com o endereço do repositório (nunca um e-mail) e nova tentativa no 503. Cada pergunta roda numa linha própria, que continua depois de a página desistir: a tentativa seguinte entra nela ou acha a resposta no cache.
+- `catalogue.py` grava artistas, álbuns e faixas, compartilhados por todos; `records.py` grava o que é de cada pessoa, com "Desfazer"; `shelf.py` monta a biblioteca e a busca aproximada.
+- Os testes usam um catálogo inventado (`tests/music_base.py`).
+
 ## Cores das lombadas
 
 As cores saem da capa e ficam numa tabela própria (`ItemLook`). O Celery Beat procura, a cada 5 minutos, capas novas ou trocadas. Depois de uma importação grande, ou na primeira vez numa instância, dá para preencher tudo de uma vez:
