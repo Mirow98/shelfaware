@@ -150,6 +150,7 @@ The system SHALL record a recognised viewing once, on the date it happened. The 
 - **AND** the preview counts it apart, as "só ganham a data"
 - **AND** it moves no status, and undoing the import takes only the date back
 - **AND** for an anime, an episode counted by the progress is one with no date; a completed anime with no finish date takes it from its last episode
+- **AND** a finished anime counted as seen because the episode cannot be told gets no date: there is no episode to put it on
 
 #### Scenario: Seen again
 
