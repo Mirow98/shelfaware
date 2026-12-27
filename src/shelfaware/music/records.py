@@ -23,6 +23,7 @@ from shelfaware.models import (
     MusicTrack,
     Tag,
     TrackEntry,
+    TrackExtra,
 )
 from shelfaware.text import fold
 
@@ -241,6 +242,19 @@ def change_track(user, track, data):
         entry.changed_at = timezone.now()
         entry.save()
     return _token(user, "track", track.id, before, _track_state(user, track))
+
+
+@transaction.atomic
+def set_extra(user, track, **fields):
+    """Keep the user's own lyrics or video of a track; blank takes it away."""
+    extra = TrackExtra.objects.filter(user=user, track=track).first()
+    extra = extra or TrackExtra(user=user, track=track)
+    for name, value in fields.items():
+        setattr(extra, name, value)
+    if extra.lyrics or extra.youtube_id:
+        extra.save()
+    elif extra.pk:
+        extra.delete()
 
 
 def _restore_album(user, album, state):

@@ -88,14 +88,16 @@ const trackPage = (mine: object) => ({
   favorite: false,
   kept: false,
   in_library: true,
+  video: null,
   ...mine,
 })
 
 /** `mine` é a música guardada sozinha, sem o álbum; sem ele, o provedor está ocupado. */
-function server({ music = true, mine }: { music?: boolean; mine?: { favorite?: boolean; kept?: boolean } } = {}) {
+function server({ music = true, mine }: { music?: boolean; mine?: { favorite?: boolean; kept?: boolean; video?: string } } = {}) {
   const sent: Sent[] = []
   let entry: object | null = null
-  let said = { ...mine }
+  let said: { favorite?: boolean; kept?: boolean; video?: string | null } = { ...mine }
+  let own = ''
   const calls = mockServer((path, method, url, body) => {
     if (method !== 'GET') sent.push([method, path, body ? JSON.parse(body) : null])
     if (path.endsWith('/me/')) return [200, { ...ME, music }]
@@ -115,6 +117,16 @@ function server({ music = true, mine }: { music?: boolean; mine?: { favorite?: b
       if (method === 'GET') return [200, trackPage(said)]
       said = { ...said, ...JSON.parse(body) }
       return [200, { track: trackPage(said), undo: 'token-2' }]
+    }
+    if (path.endsWith(`/music/tracks/${TRACK}/lyrics/`)) {
+      if (method === 'GET') return [200, { state: 'found', text: own || 'uma luz acesa\nno cais', own: !!own }]
+      own = method === 'PUT' ? JSON.parse(body).text : ''
+      return [204]
+    }
+    if (path.endsWith(`/music/tracks/${TRACK}/video/`)) {
+      if (method === 'PUT' && !JSON.parse(body).url.includes('youtu')) return [400, { detail: 'not_youtube' }]
+      said = { ...said, video: method === 'PUT' ? 'abcDEF12345' : null }
+      return method === 'PUT' ? [200, { video: said.video }] : [204]
     }
     if (path.endsWith('/music/undo/')) return [204]
     if (path.endsWith('/music/search/')) {
@@ -317,5 +329,70 @@ describe('music', () => {
 
     expect(screen.queryByRole('menuitemradio', { name: 'Músicas' })).not.toBeInTheDocument()
     expect(screen.getByRole('menuitemradio', { name: 'Todas as mídias' })).toBeChecked()
+  })
+
+  it('shows the lyrics, keeps a version of the user and brings the original back', async () => {
+    const { sent } = server({ mine: {} })
+    await renderApp(`/musica/faixa/${TRACK}`)
+    const lyrics = await screen.findByRole('region', { name: 'Letra' })
+    expect(await within(lyrics).findByText(/uma luz acesa/)).toBeInTheDocument()
+    expect(within(lyrics).getByText('Letra do LRCLIB.')).toBeInTheDocument()
+
+    await userEvent.click(within(lyrics).getByRole('button', { name: 'Editar letra' }))
+    await userEvent.clear(within(lyrics).getByRole('textbox'))
+    await userEvent.type(within(lyrics).getByRole('textbox'), 'a minha')
+    await userEvent.click(within(lyrics).getByRole('button', { name: 'Guardar' }))
+
+    expect(await within(lyrics).findByText('Sua versão. Só você vê.')).toBeInTheDocument()
+
+    await userEvent.click(within(lyrics).getByRole('button', { name: 'Editar letra' }))
+    await userEvent.click(within(lyrics).getByRole('button', { name: 'Voltar à original' }))
+
+    expect(await within(lyrics).findByText('Letra do LRCLIB.')).toBeInTheDocument()
+    expect(sent).toEqual([
+      ['PUT', `/api/shelfaware/v1/music/tracks/${TRACK}/lyrics/`, { text: 'a minha' }],
+      ['DELETE', `/api/shelfaware/v1/music/tracks/${TRACK}/lyrics/`, null],
+    ])
+  })
+
+  it('links a video, and asks YouTube nothing before it is played', async () => {
+    server({ mine: {} })
+    await renderApp(`/musica/faixa/${TRACK}`)
+    const address = await screen.findByRole('textbox', { name: 'Endereço do vídeo no YouTube' })
+
+    await userEvent.type(address, 'https://vimeo.com/1')
+    await userEvent.click(screen.getByRole('button', { name: 'Ligar vídeo' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Esse endereço não é do YouTube.')
+
+    await userEvent.clear(address)
+    await userEvent.type(address, 'https://youtu.be/abcDEF12345')
+    await userEvent.click(screen.getByRole('button', { name: 'Ligar vídeo' }))
+
+    const play = await screen.findByRole('button', { name: 'Tocar o vídeo' })
+    expect(document.querySelector('iframe')).toBeNull()
+    expect(screen.getByRole('link', { name: 'Abrir no YouTube' })).toHaveAttribute(
+      'href',
+      'https://www.youtube.com/watch?v=abcDEF12345',
+    )
+    await userEvent.click(play)
+    expect(screen.getByTitle('Vídeo de Luz de Serviço')).toHaveAttribute(
+      'src',
+      'https://www.youtube-nocookie.com/embed/abcDEF12345?autoplay=1',
+    )
+  })
+
+  it('takes the video off, with undo', async () => {
+    const { sent } = server({ mine: { video: 'abcDEF12345' } })
+    await renderApp(`/musica/faixa/${TRACK}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Trocar ou tirar o vídeo' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Tirar o vídeo' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Desfazer' }))
+
+    expect(await screen.findByRole('button', { name: 'Tocar o vídeo' })).toBeInTheDocument()
+    expect(sent).toEqual([
+      ['DELETE', `/api/shelfaware/v1/music/tracks/${TRACK}/video/`, null],
+      ['PUT', `/api/shelfaware/v1/music/tracks/${TRACK}/video/`, { url: 'https://www.youtube.com/watch?v=abcDEF12345' }],
+    ])
   })
 })

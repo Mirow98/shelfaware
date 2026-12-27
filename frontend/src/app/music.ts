@@ -17,6 +17,7 @@ export type AlbumCardData = components['schemas']['AlbumCard']
 export type Credit = components['schemas']['Credit']
 export type AlbumChange = components['schemas']['PatchedAlbumChange']
 export type TrackChange = components['schemas']['PatchedTrackChange']
+export type Lyrics = components['schemas']['Lyrics']
 export type AlbumStatus = components['schemas']['AlbumAdd']['status']
 export type SearchKind = 'albums' | 'artists' | 'tracks'
 
@@ -222,5 +223,66 @@ export function useShowMusic() {
       refresh()
     },
     onError: () => notify(t('music.failed')),
+  })
+}
+
+/** O que o servidor responde sem corpo: ou deu certo, ou é um erro. */
+function done({ response }: { response: Response }) {
+  if (response.status === 401 || response.status === 403) throw new SessionExpired()
+  if (!response.ok) throw new HttpError(response.status)
+}
+
+/** A letra vem à parte: a página da música não espera o LRCLIB. */
+export function useLyrics(mbid: string) {
+  return useQuery({
+    queryKey: ['lyrics', mbid],
+    queryFn: async () =>
+      unwrap(await api.GET('/api/shelfaware/v1/music/tracks/{mbid}/lyrics/', { params: { path: { mbid } } })),
+  })
+}
+
+/** Guarda a letra da pessoa; `null` volta à original. */
+export function useSaveLyrics(mbid: string) {
+  const client = useQueryClient()
+  const notify = useNotify()
+  const { t } = useTranslation()
+  const params = { path: { mbid } }
+
+  return useMutation({
+    mutationFn: async (text: string | null) =>
+      done(
+        text === null
+          ? await api.DELETE('/api/shelfaware/v1/music/tracks/{mbid}/lyrics/', { params })
+          : await api.PUT('/api/shelfaware/v1/music/tracks/{mbid}/lyrics/', { params, body: { text } }),
+      ),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['lyrics', mbid] }),
+    onError: (error) => {
+      if (!(error instanceof SessionExpired)) notify(t('music.failed'))
+    },
+  })
+}
+
+/** Liga o vídeo do endereço à música; `null` tira o que há. Devolve o ID que ficou. */
+export function useSaveVideo(mbid: string) {
+  const client = useQueryClient()
+  const notify = useNotify()
+  const { t } = useTranslation()
+  const params = { path: { mbid } }
+
+  return useMutation({
+    mutationFn: async (url: string | null) => {
+      if (url === null) {
+        done(await api.DELETE('/api/shelfaware/v1/music/tracks/{mbid}/video/', { params }))
+        return null
+      }
+      return unwrap(await api.PUT('/api/shelfaware/v1/music/tracks/{mbid}/video/', { params, body: { url } })).video
+    },
+    onSuccess: (video) =>
+      client.setQueryData<TrackPage>(['music', 'track', mbid], (track) => track && { ...track, video }),
+    onError: (error) => {
+      // O endereço recusado é dito junto do campo.
+      const refused = error instanceof HttpError && error.status === 400
+      if (!refused && !(error instanceof SessionExpired)) notify(t('music.failed'))
+    },
   })
 }

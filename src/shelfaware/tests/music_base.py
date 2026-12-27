@@ -9,7 +9,7 @@ from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import Client, TestCase
 
-from shelfaware.music import musicbrainz
+from shelfaware.music import lrclib, musicbrainz
 
 MUSIC = "/api/shelfaware/v1/music/"
 REQUEST = "shelfaware.music.musicbrainz.services.api_request"
@@ -61,6 +61,10 @@ class Catalogue:
         self.joined = {}
         # How many of the next requests are told it is busy.
         self.busy = 0
+        # What LRCLIB has, as it answers, and what it was asked.
+        self.lyrics = []
+        self.lyrics_asked = []
+        self.lyrics_down = False
 
     def artist(self, number, name, kind="Group"):
         """Add an artist."""
@@ -188,8 +192,43 @@ class Catalogue:
             "releases": found,
         }
 
+    def words(self, title, artist, **fields):
+        """Add lyrics of a song to LRCLIB."""
+        self.lyrics.append(
+            {
+                "trackName": title,
+                "artistName": artist,
+                "albumName": "",
+                "duration": 200,
+                "instrumental": False,
+                "plainLyrics": None,
+                "syncedLyrics": None,
+                **fields,
+            },
+        )
+
+    def _lrclib(self, path, params):
+        """Answer as LRCLIB: the exact song asked, or what a search finds."""
+        self.lyrics_asked.append((path, params))
+        if self.lyrics_down:
+            raise http_error(500)
+        same = [one for one in self.lyrics if one["trackName"] == params["track_name"]]
+        if path == "search":
+            return same
+        for one in same:
+            if (
+                one["artistName"] == params["artist_name"]
+                and one["albumName"] == params.get("album_name", "")
+                and abs(one["duration"] - params.get("duration", 0)) <= 2
+            ):
+                return one
+        raise http_error(404)
+
     def __call__(self, provider, method, url, params=None, headers=None, **kwargs):
         """Answer as `services.api_request` would."""
+        if url.startswith(lrclib.API):
+            assert headers["User-Agent"] == musicbrainz.USER_AGENT
+            return self._lrclib(url.removeprefix(f"{lrclib.API}/"), params)
         path = url.removeprefix(f"{musicbrainz.API}/")
         self.asked.append(path)
         assert headers["User-Agent"] == musicbrainz.USER_AGENT

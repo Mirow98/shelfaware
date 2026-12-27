@@ -7,6 +7,8 @@ import { AlbumCard, ALBUM_GRID } from '../components/music/AlbumCard'
 import { Artists } from '../components/music/Artists'
 import { MusicCover } from '../components/music/MusicCover'
 import { Hero, MusicPage } from '../components/music/MusicPage'
+import { TrackLyrics } from '../components/music/TrackLyrics'
+import { TrackVideo } from '../components/music/TrackVideo'
 import { formatLength } from '../components/music/song'
 
 const BUTTON = 'flex h-11 items-center gap-2 rounded-lg bg-white/10 px-4 text-sm font-semibold hover:bg-white/15'
@@ -72,27 +74,34 @@ function Track({ track }: { track: TrackPage }) {
           </div>
         </div>
       </Hero>
-      <div className="flex flex-col gap-4 px-4 pt-2 pb-12 md:px-7">
-        {track.albums.length > 0 && (
-          <>
-            <h2 className="text-lg font-bold">{t('music.onAlbums')}</h2>
-            <div className={ALBUM_GRID}>
-              {track.albums.map((one) => (
-                <AlbumCard key={one.mbid} album={one} line="artist" />
-              ))}
-            </div>
-          </>
-        )}
-        <p className="text-sm">
-          <a
-            href={`https://musicbrainz.org/recording/${track.mbid}`}
-            target="_blank"
-            rel="noreferrer"
-            className="text-quiet underline underline-offset-4"
-          >
-            {t('music.onMusicBrainz')}
-          </a>
-        </p>
+      {/* No computador, a letra fica ao lado do vídeo; no celular, abaixo dele. */}
+      <div className="grid items-start gap-x-10 gap-y-6 px-4 pt-2 pb-12 md:px-7 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <TrackVideo key={track.mbid} mbid={track.mbid} title={track.title} video={track.video} />
+        <div className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <TrackLyrics key={track.mbid} mbid={track.mbid} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          {track.albums.length > 0 && (
+            <>
+              <h2 className="text-lg font-bold">{t('music.onAlbums')}</h2>
+              <div className={ALBUM_GRID}>
+                {track.albums.map((one) => (
+                  <AlbumCard key={one.mbid} album={one} line="artist" />
+                ))}
+              </div>
+            </>
+          )}
+          <p className="text-sm">
+            <a
+              href={`https://musicbrainz.org/recording/${track.mbid}`}
+              target="_blank"
+              rel="noreferrer"
+              className="text-quiet underline underline-offset-4"
+            >
+              {t('music.onMusicBrainz')}
+            </a>
+          </p>
+        </div>
       </div>
     </>
   )

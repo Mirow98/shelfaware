@@ -16,7 +16,15 @@ from rest_framework.views import APIView
 
 from app.providers.services import ProviderAPIError
 from shelfaware.models import MusicAlbum
-from shelfaware.music import catalogue, musicbrainz, pages, records, shelf
+from shelfaware.music import (
+    catalogue,
+    lyrics,
+    musicbrainz,
+    pages,
+    records,
+    shelf,
+    video,
+)
 
 ALBUM_KINDS = [(value, value) for value in MusicAlbum.Kind.values]
 SEARCH_KINDS = ["albums", "artists", "tracks"]
@@ -210,6 +218,36 @@ class TrackPageSerializer(serializers.Serializer):
     favorite = serializers.BooleanField()
     kept = serializers.BooleanField()
     in_library = serializers.BooleanField()
+    video = serializers.CharField(
+        allow_null=True,
+        help_text="The ID of the YouTube video the user linked.",
+    )
+
+
+class LyricsSerializer(serializers.Serializer):
+    """The lyrics of a track, as the user reads them."""
+
+    state = serializers.ChoiceField(choices=["found", "none", "instrumental"])
+    text = serializers.CharField(allow_blank=True)
+    own = serializers.BooleanField(help_text="Written or changed by the user.")
+
+
+class OwnLyricsSerializer(serializers.Serializer):
+    """The user's own lyrics."""
+
+    text = serializers.CharField(max_length=20_000)
+
+
+class TrackVideoLinkSerializer(serializers.Serializer):
+    """The address of a YouTube video, as pasted."""
+
+    url = serializers.CharField(max_length=500)
+
+
+class TrackVideoSerializer(serializers.Serializer):
+    """The video a track has now."""
+
+    video = serializers.CharField(allow_null=True)
 
 
 class FoundArtistSerializer(serializers.Serializer):
@@ -342,6 +380,8 @@ class MusicShownSerializer(serializers.Serializer):
 class MusicView(APIView):
     """What the views of music share."""
 
+    provider = "MusicBrainz"
+
     def handle_exception(self, error):
         """Say why nothing was done: nothing was saved either."""
         if isinstance(error, musicbrainz.MissingError):
@@ -349,7 +389,7 @@ class MusicView(APIView):
         if isinstance(error, records.QuickActionError):
             return Response({"detail": error.reason}, status=409)
         if isinstance(error, UNAVAILABLE):
-            body = {"detail": "provider_unavailable", "provider": "MusicBrainz"}
+            body = {"detail": "provider_unavailable", "provider": self.provider}
             return Response(body, status=503)
         return super().handle_exception(error)
 
@@ -485,6 +525,53 @@ class TrackView(MusicView):
         return Response(TrackChangedSerializer(data).data)
 
 
+class LyricsView(MusicView):
+    """The lyrics of a track."""
+
+    provider = "LRCLIB"
+
+    @extend_schema(responses=LyricsSerializer)
+    def get(self, request, mbid):
+        """Return them, fetching them the first time anybody opens the track."""
+        track = catalogue.track(str(mbid))
+        return Response(LyricsSerializer(lyrics.of(request.user, track)).data)
+
+    @extend_schema(request=OwnLyricsSerializer, responses={204: None})
+    def put(self, request, mbid):
+        """Keep the user's own, which only they see."""
+        body = _read(OwnLyricsSerializer, request.data)
+        track = catalogue.track(str(mbid))
+        records.set_extra(request.user, track, lyrics=body["text"])
+        return Response(status=204)
+
+    @extend_schema(request=None, responses={204: None})
+    def delete(self, request, mbid):
+        """Go back to the fetched ones."""
+        records.set_extra(request.user, catalogue.track(str(mbid)), lyrics="")
+        return Response(status=204)
+
+
+class VideoView(MusicView):
+    """The YouTube video the user links to a track."""
+
+    @extend_schema(request=TrackVideoLinkSerializer, responses=TrackVideoSerializer)
+    def put(self, request, mbid):
+        """Link the video at this address."""
+        body = _read(TrackVideoLinkSerializer, request.data)
+        try:
+            found = video.youtube_id(body["url"])
+        except video.AddressError as error:
+            return Response({"detail": str(error)}, status=400)
+        records.set_extra(request.user, catalogue.track(str(mbid)), youtube_id=found)
+        return Response({"video": found})
+
+    @extend_schema(request=None, responses={204: None})
+    def delete(self, request, mbid):
+        """Take the video off the track."""
+        records.set_extra(request.user, catalogue.track(str(mbid)), youtube_id="")
+        return Response(status=204)
+
+
 class ArtistView(MusicView):
     """An artist and their albums."""
 
@@ -539,6 +626,16 @@ urlpatterns = [
         "tracks/<uuid:mbid>/",
         TrackView.as_view(),
         name="shelfaware_api_music_track",
+    ),
+    path(
+        "tracks/<uuid:mbid>/lyrics/",
+        LyricsView.as_view(),
+        name="shelfaware_api_music_lyrics",
+    ),
+    path(
+        "tracks/<uuid:mbid>/video/",
+        VideoView.as_view(),
+        name="shelfaware_api_music_video",
     ),
     path(
         "artists/<uuid:mbid>/",

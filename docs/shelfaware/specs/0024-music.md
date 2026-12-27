@@ -1,6 +1,6 @@
 # Spec 0024: Music
 
-- **Status:** Approved on 2026-12-27 with its mock. Part A built on `feat/music`, waiting for the owner's trial
+- **Status:** Approved on 2026-12-27 with its mock. Part A in `main` and on the instance since 2026-12-27; part B built on `feat/music`, waiting for the owner's trial
 - **Date:** 2026-12-27
 - **Owner:** Project owner
 - **Related:** [direcionamento.md](../direcionamento.md) (music as a domain of our own), [spec 0005](0005-streaming-intake.md) (preview, review, undo), [spec 0010](0010-calendar-dashboard.md), [spec 0011](0011-discover.md), [spec 0014](0014-queue-backlog-owned.md) (statuses), [spec 0016](0016-videos-and-pictures.md) (YouTube), [spec 0018](0018-sync-screen.md), [spec 0023](0023-letterboxd.md) (in progress, touches the same sync files)
@@ -134,6 +134,8 @@ Three differences from episodes: an album may have several artists, the same rec
 #### Scenario: Opening a track
 - **WHEN** a track is opened for the first time
 - **THEN** its lyrics are fetched from LRCLIB and kept, and later visits ask nobody [Decision]
+- **AND** a song not found by its exact artist and album names is searched by title and first artist, and taken if the length is within 5 seconds [Assumption]
+- **AND** one with no lyrics is asked again only after 30 days [Assumption]
 - **WHEN** it is instrumental or has none
 - **THEN** the page says which, and offers "Colar letra"
 
@@ -144,6 +146,7 @@ Three differences from episodes: an album may have several artists, the same rec
 #### Scenario: Linking a video
 - **WHEN** the user pastes a YouTube address on a track
 - **THEN** the video is linked for that user, and can be changed or removed
+- **AND** neither a video nor lyrics of one's own put the track in the library [Assumption]
 - **AND** addresses of `youtube.com`, `youtu.be` and `music.youtube.com` are taken, and anything else is refused with the reason
 
 #### Scenario: Playing
@@ -237,6 +240,13 @@ Measured on 2026-12-27 with the real services.
 - **Covers are slow:** about 3 s each, after two redirects that the browser does not keep. A drawn cover stands in meanwhile. Keeping copies of our own would be a later change `[Open]`.
 - **Ten albums** of different kinds and countries were opened by hand: the track count of each was the expected one. One was only found after the second search, by its spelling.
 
+## What building part B showed
+
+Measured on 2026-12-27 with the real services.
+
+- **LRCLIB** answered in under half a second. Two of seven sample songs were only found by the search: one by two artists, one with another album name.
+- **Videos:** some refuse to play inside other sites; the player says so, and "Abrir no YouTube" stays below it.
+
 ## Mock
 
 Drawn on 2026-12-27, page "Músicas" of [the mockup](https://claude.ai/artifact/RYczQUVRRa2cV6dk6J8xEw), approved on 2026-12-27: library (songs only, with the search), album, artist and track, on desktop and phone, and songs among the other titles. All names, covers and lyrics are invented. The review of an import and the numbers of parts C and D are not drawn yet.
@@ -305,7 +315,8 @@ Music has tables of its own, as direcionamento.md decided. So nothing comes for 
 |---|---|
 | `AlbumEntry` | Status, score, note, favourite, chosen edition |
 | `AlbumHearing` | Each time the album was heard by hand; the date may be empty |
-| `TrackEntry` | Score, favourite, kept, own lyrics, YouTube ID |
+| `TrackEntry` | Score, favourite, kept |
+| `TrackExtra` | Own lyrics, YouTube ID. Apart, so that having them does not put the track in the library |
 | `ArtistFollow` | Artist followed (part D) |
 | `HeardName` | Track, artist and album as Spotify writes them, and what the user said they are |
 | `Listen` | Batch, `HeardName`, end time, seconds played. One per user, name and time |
@@ -346,7 +357,7 @@ Tags reuse the user's `Tag`, with a link table for albums. Existing data does no
 - [x] An album is found, added, scored, noted, finished with a date, undone and removed (automated, and in the browser).
 - [x] A track is kept without its album (automated).
 - [x] Opening a stored album or track makes no outside request (automated).
-- [ ] No request goes to YouTube before the video is pressed (automated).
+- [x] No request goes to YouTube before the video is pressed (automated).
 - [ ] An invented Spotify zip with every case above is read, and no IP address or user name is in the database after it (automated).
 - [ ] Nothing of an import shows anywhere before it is confirmed, and undoing leaves the copy as it was (automated).
 - [ ] The owner's real file, on a scratch copy: at least 90% of the plays recognised without asking, and a manual check of 50 `[Confirm the target]`.
@@ -362,7 +373,7 @@ Tags reuse the user's `Tag`, with a link table for albums. Existing data does no
 4. Endpoints, search and pages. **Verify:** front tests; browser at 360, 800 and 1440 px.
 5. Biblioteca, Início shelves, colour, icon and the switch. **Verify:** tests; the other media unchanged in the browser.
 
-**B. Lyrics and video**
+**B. Lyrics and video** (built on 2026-12-27)
 
 6. Lyrics. **Verify:** found, none, instrumental, own version, and service down.
 7. Video beside the lyrics. **Verify:** tests of each kind of address; a video playing in the browser, and one that refuses to.

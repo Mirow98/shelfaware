@@ -1070,6 +1070,11 @@ class MusicTrack(models.Model):
         on_delete=models.SET_NULL,
         related_name="home_tracks",
     )
+    # As LRCLIB had them. The state is empty until asked, then "found", "none"
+    # or "instrumental".
+    lyrics = models.TextField(blank=True)
+    lyrics_state = models.CharField(max_length=12, blank=True)
+    lyrics_checked_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         """Return the title of the track."""
@@ -1271,6 +1276,37 @@ class TrackEntry(models.Model):
             models.UniqueConstraint(
                 fields=["user", "track"],
                 name="shelfaware_track_entry_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return the track."""
+        return str(self.track)
+
+
+class TrackExtra(models.Model):
+    """A user's own lyrics and video of a track.
+
+    Apart from TrackEntry: having them does not put the track in the library.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    track = models.ForeignKey(
+        MusicTrack,
+        on_delete=models.CASCADE,
+        related_name="extras",
+    )
+    lyrics = models.TextField(blank=True)
+    # The ID alone, never the address that was pasted.
+    youtube_id = models.CharField(max_length=11, blank=True)
+
+    class Meta:
+        """One for each user and track."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "track"],
+                name="shelfaware_track_extra_unique",
             ),
         ]
 

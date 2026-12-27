@@ -2088,6 +2088,130 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackChanged'
           description: ''
+  /api/shelfaware/v1/music/tracks/{mbid}/lyrics/:
+    get:
+      operationId: music_tracks_lyrics_retrieve
+      description: Return them, fetching them the first time anybody opens the track.
+      parameters:
+      - in: path
+        name: mbid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - music
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lyrics'
+          description: ''
+    put:
+      operationId: music_tracks_lyrics_update
+      description: Keep the user's own, which only they see.
+      parameters:
+      - in: path
+        name: mbid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - music
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OwnLyrics'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OwnLyrics'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OwnLyrics'
+        required: true
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+    delete:
+      operationId: music_tracks_lyrics_destroy
+      description: Go back to the fetched ones.
+      parameters:
+      - in: path
+        name: mbid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - music
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/shelfaware/v1/music/tracks/{mbid}/video/:
+    put:
+      operationId: music_tracks_video_update
+      description: Link the video at this address.
+      parameters:
+      - in: path
+        name: mbid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - music
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrackVideoLink'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TrackVideoLink'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TrackVideoLink'
+        required: true
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackVideo'
+          description: ''
+    delete:
+      operationId: music_tracks_video_destroy
+      description: Take the video off the track.
+      parameters:
+      - in: path
+        name: mbid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - music
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/shelfaware/v1/music/undo/:
     post:
       operationId: music_undo_create
@@ -5713,6 +5837,31 @@ components:
           format: uri
       required:
       - url
+    Lyrics:
+      type: object
+      description: The lyrics of a track, as the user reads them.
+      properties:
+        state:
+          $ref: '#/components/schemas/LyricsStateEnum'
+        text:
+          type: string
+        own:
+          type: boolean
+          description: Written or changed by the user.
+      required:
+      - own
+      - state
+      - text
+    LyricsStateEnum:
+      enum:
+      - found
+      - none
+      - instrumental
+      type: string
+      description: |-
+        * `found` - found
+        * `none` - none
+        * `instrumental` - instrumental
     MatchEnum:
       enum:
       - new
@@ -6116,6 +6265,15 @@ components:
       description: |-
         * `queued` - queued
         * `scheduled` - scheduled
+    OwnLyrics:
+      type: object
+      description: The user's own lyrics.
+      properties:
+        text:
+          type: string
+          maxLength: 20000
+      required:
+      - text
     Owned:
       type: object
       description: Titles moved from the queue to owned, to be moved back.
@@ -8086,6 +8244,10 @@ components:
           type: boolean
         in_library:
           type: boolean
+        video:
+          type: string
+          nullable: true
+          description: The ID of the YouTube video the user linked.
       required:
       - album
       - albums
@@ -8100,6 +8262,25 @@ components:
       - number
       - score
       - title
+      - video
+    TrackVideo:
+      type: object
+      description: The video a track has now.
+      properties:
+        video:
+          type: string
+          nullable: true
+      required:
+      - video
+    TrackVideoLink:
+      type: object
+      description: The address of a YouTube video, as pasted.
+      properties:
+        url:
+          type: string
+          maxLength: 500
+      required:
+      - url
     Undo:
       type: object
       description: Body of an undo.

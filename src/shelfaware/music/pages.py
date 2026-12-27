@@ -8,6 +8,7 @@ from shelfaware.models import (
     MusicAlbum,
     MusicCredit,
     TrackEntry,
+    TrackExtra,
 )
 from shelfaware.music import musicbrainz, shelf
 
@@ -163,6 +164,7 @@ def track_page(user, track):
     if track.album and track.album not in albums:
         albums.append(track.album)
     record = TrackEntry.objects.filter(user=user, track=track).first()
+    extra = TrackExtra.objects.filter(user=user, track=track).first()
     mine = next((one for one in shelf.songs(user) if one.track_id == track.id), None)
     home = track.album
     if mine and mine.album:
@@ -183,6 +185,7 @@ def track_page(user, track):
         "favorite": bool(record and record.favorite),
         "kept": bool(record and record.kept),
         "in_library": mine is not None,
+        "video": (extra.youtube_id or None) if extra else None,
     }
 
 

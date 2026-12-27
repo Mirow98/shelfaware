@@ -752,6 +752,43 @@ export interface paths {
         patch: operations["music_tracks_partial_update"];
         trace?: never;
     };
+    "/api/shelfaware/v1/music/tracks/{mbid}/lyrics/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return them, fetching them the first time anybody opens the track. */
+        get: operations["music_tracks_lyrics_retrieve"];
+        /** @description Keep the user's own, which only they see. */
+        put: operations["music_tracks_lyrics_update"];
+        post?: never;
+        /** @description Go back to the fetched ones. */
+        delete: operations["music_tracks_lyrics_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/music/tracks/{mbid}/video/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Link the video at this address. */
+        put: operations["music_tracks_video_update"];
+        post?: never;
+        /** @description Take the video off the track. */
+        delete: operations["music_tracks_video_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/music/undo/": {
         parameters: {
             query?: never;
@@ -2432,6 +2469,20 @@ export interface components {
             /** Format: uri */
             url: string;
         };
+        /** @description The lyrics of a track, as the user reads them. */
+        Lyrics: {
+            state: components["schemas"]["LyricsStateEnum"];
+            text: string;
+            /** @description Written or changed by the user. */
+            own: boolean;
+        };
+        /**
+         * @description * `found` - found
+         *     * `none` - none
+         *     * `instrumental` - instrumental
+         * @enum {string}
+         */
+        LyricsStateEnum: "found" | "none" | "instrumental";
         /**
          * @description * `new` - new
          *     * `matched` - matched
@@ -2627,6 +2678,10 @@ export interface components {
          * @enum {string}
          */
         OutcomeEnum: "queued" | "scheduled";
+        /** @description The user's own lyrics. */
+        OwnLyrics: {
+            text: string;
+        };
         /** @description Titles moved from the queue to owned, to be moved back. */
         Owned: {
             items: number[];
@@ -3464,6 +3519,16 @@ export interface components {
             favorite: boolean;
             kept: boolean;
             in_library: boolean;
+            /** @description The ID of the YouTube video the user linked. */
+            video: string | null;
+        };
+        /** @description The video a track has now. */
+        TrackVideo: {
+            video: string | null;
+        };
+        /** @description The address of a YouTube video, as pasted. */
+        TrackVideoLink: {
+            url: string;
         };
         /** @description Body of an undo. */
         Undo: {
@@ -5170,6 +5235,120 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TrackChanged"];
                 };
+            };
+        };
+    };
+    music_tracks_lyrics_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mbid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Lyrics"];
+                };
+            };
+        };
+    };
+    music_tracks_lyrics_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mbid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnLyrics"];
+                "application/x-www-form-urlencoded": components["schemas"]["OwnLyrics"];
+                "multipart/form-data": components["schemas"]["OwnLyrics"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    music_tracks_lyrics_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mbid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    music_tracks_video_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mbid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrackVideoLink"];
+                "application/x-www-form-urlencoded": components["schemas"]["TrackVideoLink"];
+                "multipart/form-data": components["schemas"]["TrackVideoLink"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackVideo"];
+                };
+            };
+        };
+    };
+    music_tracks_video_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mbid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

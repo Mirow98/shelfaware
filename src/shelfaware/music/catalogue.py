@@ -16,6 +16,7 @@ from shelfaware.models import (
     MusicPosition,
     MusicTrack,
     TrackEntry,
+    TrackExtra,
 )
 from shelfaware.music import musicbrainz
 
@@ -145,6 +146,16 @@ def _joined_track(asked, found):
         kept.kept = kept.kept or entry.kept
         kept.score = entry.score if kept.score is None else kept.score
         kept.save()
+    for extra in TrackExtra.objects.filter(track=old):
+        kept, created = TrackExtra.objects.get_or_create(
+            track=new,
+            user=extra.user,
+            defaults={"lyrics": extra.lyrics, "youtube_id": extra.youtube_id},
+        )
+        if not created:
+            kept.lyrics = kept.lyrics or extra.lyrics
+            kept.youtube_id = kept.youtube_id or extra.youtube_id
+            kept.save()
     old.delete()
 
 

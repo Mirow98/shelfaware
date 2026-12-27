@@ -239,7 +239,9 @@ Os testes usam um catálogo inventado no lugar do TMDB (`tests/streaming_base.py
 
 - `musicbrainz.py` é o único que fala com o MusicBrainz: 1 pedido por segundo para a instância toda, User-Agent com o endereço do repositório (nunca um e-mail) e nova tentativa no 503. Cada pergunta roda numa linha própria, que continua depois de a página desistir: a tentativa seguinte entra nela ou acha a resposta no cache.
 - `catalogue.py` grava artistas, álbuns e faixas, compartilhados por todos; `records.py` grava o que é de cada pessoa, com "Desfazer"; `shelf.py` monta a biblioteca e a busca aproximada.
-- Os testes usam um catálogo inventado (`tests/music_base.py`).
+- **Letra:** `lrclib.py` é o único que fala com o LRCLIB (pela `patience`, sem tocar no banco) e `lyrics.py` busca na primeira abertura, guarda na faixa e prefere a letra da própria pessoa. É sempre mostrada como texto puro.
+- **Vídeo:** `video.py` tira o ID do endereço colado; só o ID é guardado (`TrackExtra`, junto com a letra própria, o que não põe a faixa na biblioteca). O YouTube só é contatado no clique.
+- Os testes usam um catálogo e um LRCLIB inventados (`tests/music_base.py`).
 
 ## Cores das lombadas
 
