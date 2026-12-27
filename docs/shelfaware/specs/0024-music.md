@@ -65,7 +65,7 @@ Three differences from episodes: an album may have several artists, the same rec
 
 #### Scenario: Searching
 - **WHEN** the user searches with "Músicas" chosen
-- **THEN** albums, artists and tracks come in separate groups, each with cover, artist and year
+- **THEN** tracks, albums and artists come in separate groups, in this order, each with cover, artist and year [Decision]
 - **AND** what is already in the library is marked
 - **WHEN** nothing matches the words as typed
 - **THEN** it asks once more for words that differ by a letter, as catalogue and people spell some titles differently [Assumption]
@@ -97,6 +97,8 @@ Three differences from episodes: an album may have several artists, the same rec
 - **WHEN** "Músicas" is chosen in the Biblioteca
 - **THEN** every card is a song, with the cover of its album; there are no cards of albums or artists [Decision]
 - **AND** each card opens the song, and its artist and album names open their pages
+- **AND** each card has the bar of the other cards over its cover: score, heart and "⋯" [Decision]
+- **AND** the panel of "⋯" has what is of the song (heart, score, keeping it) and what is of its album (status and dates, "Ouvi de novo", favourite, note, tags), as dates are of the album [Assumption]
 - **WHEN** all media are chosen
 - **THEN** music appears as songs too, among the other titles [Decision]
 - **AND** only favourite and scored songs are among them, so that albums and imports do not bury films and series [Assumption]

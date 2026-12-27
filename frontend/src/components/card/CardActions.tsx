@@ -1,4 +1,3 @@
-import { Ellipsis, Heart, Star } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useRefreshLibrary, useStatusUndo, useTitleChange } from '../../app/changes'
@@ -6,24 +5,18 @@ import { useNotify, type NoticeAction } from '../../app/notify'
 import { useQuickAction } from '../../app/record'
 import { useScore } from '../../app/score'
 import type { components } from '../../api/schema'
-import { DialogPanel, DialogRoot, DialogTrigger } from '../ui/dialog'
+import { DialogPanel, DialogRoot } from '../ui/dialog'
 import { face, type Title } from '../title'
+import { CoverBar } from './CoverBar'
 import { asksAmount } from './quick'
 import { useAskWhen } from '../title/useAskWhen'
-import { ScorePopover } from './ScorePopover'
 import { TitlePanel } from './TitlePanel'
 
 type Change = components['schemas']['PatchedTitleChange']
 
-const ROUND = 'grid place-items-center rounded-full bg-black/75 text-ink hover:bg-black aria-disabled:opacity-60'
-// Com mouse ou teclado são três botões sobre a capa: encolhem com ela.
-const SMALL = `${ROUND} aspect-square max-w-9 min-w-0 flex-1`
-const HOVER_ONLY = `${SMALL} [@media(hover:none)]:hidden`
-
 /**
- * A barra sobre a capa e o painel do título. Com mouse ou teclado a barra
- * aparece sobre o card; no toque fica só o "⋯", sempre à vista. A barra não
- * registra nada: isso é do painel e da página do título (spec 0021).
+ * A barra sobre a capa e o painel do título. A barra não registra nada: isso é
+ * do painel e da página do título (spec 0021).
  */
 export function CardActions({ title }: { title: Title }) {
   const { t } = useTranslation()
@@ -32,10 +25,7 @@ export function CardActions({ title }: { title: Title }) {
   const statusUndo = useStatusUndo()
   const quick = useQuickAction()
   const refresh = useRefreshLibrary()
-  const [scoring, setScoring] = useState(false)
   const [open, setOpen] = useState(false)
-  const star = useRef<HTMLButtonElement>(null)
-  const bar = useRef<HTMLDivElement>(null)
   const isOpen = useRef(false)
   const changed = useRef(false)
   const busy = useRef(false)
@@ -99,55 +89,13 @@ export function CardActions({ title }: { title: Title }) {
 
   return (
     <DialogRoot open={open} onOpenChange={show}>
-      <div
-        ref={bar}
-        className={`absolute inset-x-0 bottom-0 flex justify-end gap-0.5 p-1.5 [@media(hover:hover)]:px-0.5 [@media(hover:hover)]:justify-center [@media(hover:hover)]:bg-linear-to-t [@media(hover:hover)]:from-black/80 [@media(hover:hover)]:pt-8 [@media(hover:hover)]:pb-2.5 [@media(hover:hover)]:transition-opacity ${
-          scoring
-            ? ''
-            : '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-has-[:focus-visible]:opacity-100'
-        }`}
-      >
-            <button
-              ref={star}
-              type="button"
-              aria-label={t('card.scoreOf', { title: title.title })}
-              title={t('card.giveScore')}
-              onClick={() => setScoring(true)}
-              className={HOVER_ONLY}
-            >
-              <Star size={18} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              aria-pressed={title.favorite}
-              aria-label={t('card.favoriteOf', { title: title.title })}
-              title={t('card.favorite')}
-              onClick={() => save({ favorite: !title.favorite })}
-              className={HOVER_ONLY}
-            >
-              <Heart size={18} aria-hidden="true" fill={title.favorite ? 'currentColor' : 'none'} />
-            </button>
-            <DialogTrigger
-              aria-label={t('card.moreOf', { title: title.title })}
-              title={t('card.more')}
-              className={`${ROUND} size-11 [@media(hover:hover)]:aspect-square [@media(hover:hover)]:h-auto [@media(hover:hover)]:w-auto [@media(hover:hover)]:max-w-9 [@media(hover:hover)]:min-w-0 [@media(hover:hover)]:flex-1`}
-            >
-              <Ellipsis size={20} aria-hidden="true" />
-            </DialogTrigger>
-      </div>
-      {scoring && (
-        <ScorePopover
-          label={t('card.scoreOf', { title: title.title })}
-          value={title.score}
-          anchor={bar}
-          onClose={() => setScoring(false)}
-          onReturnFocus={() => star.current?.focus()}
-          onSave={(score) => {
-            setScoring(false)
-            scoreFromBar(score)
-          }}
-        />
-      )}
+      <CoverBar
+        name={title.title}
+        favorite={title.favorite}
+        score={title.score}
+        onFavorite={() => save({ favorite: !title.favorite })}
+        onScore={scoreFromBar}
+      />
       {/* Num anime de várias temporadas, o painel diz em qual os botões mexem. */}
       <DialogPanel
         title={face(title).title}

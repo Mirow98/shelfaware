@@ -74,23 +74,48 @@ const planned = {
 
 type Sent = [method: string, path: string, body: unknown]
 
-function server({ music = true } = {}) {
+const trackPage = (mine: object) => ({
+  mbid: TRACK,
+  title: 'Luz de Serviço',
+  length: 222000,
+  artists,
+  album: { ...card, status: null },
+  colors: null,
+  disc: 1,
+  number: 1,
+  albums: [],
+  score: null,
+  favorite: false,
+  kept: false,
+  in_library: true,
+  ...mine,
+})
+
+/** `mine` é a música guardada sozinha, sem o álbum; sem ele, o provedor está ocupado. */
+function server({ music = true, mine }: { music?: boolean; mine?: { favorite?: boolean; kept?: boolean } } = {}) {
   const sent: Sent[] = []
   let entry: object | null = null
+  let said = { ...mine }
   const calls = mockServer((path, method, url, body) => {
     if (method !== 'GET') sent.push([method, path, body ? JSON.parse(body) : null])
     if (path.endsWith('/me/')) return [200, { ...ME, music }]
     if (path.endsWith('/tags/')) return [200, { results: [] }]
     if (path.endsWith('/music/songs/')) {
       const q = url.searchParams.get('q')
-      const found = q === 'xyz' ? [] : [song({ matched: q ? ['title'] : [] })]
+      const alone = mine ? { status: null, score: null, favorite: !!said.favorite } : {}
+      const found = q === 'xyz' ? [] : [song({ matched: q ? ['title'] : [], ...alone })]
       return [200, { results: found, total: found.length, library_total: 1, next_offset: null, statuses: ['Completed'] }]
     }
     if (path.endsWith(`/music/albums/${ALBUM}/`)) {
-      if (method === 'POST') entry = planned
+      if (method === 'POST') entry = { ...planned, ...JSON.parse(body) }
       return method === 'GET' ? [200, album(entry)] : [201, { album: album(entry), undo: 'token-1' }]
     }
-    if (path.endsWith(`/music/tracks/${TRACK}/`)) return [503, { detail: 'provider_unavailable' }]
+    if (path.endsWith(`/music/tracks/${TRACK}/`)) {
+      if (!mine) return [503, { detail: 'provider_unavailable' }]
+      if (method === 'GET') return [200, trackPage(said)]
+      said = { ...said, ...JSON.parse(body) }
+      return [200, { track: trackPage(said), undo: 'token-2' }]
+    }
     if (path.endsWith('/music/undo/')) return [204]
     if (path.endsWith('/music/search/')) {
       const kind = url.searchParams.get('kind')
@@ -153,11 +178,77 @@ describe('music', () => {
     const { sent } = server()
     await renderApp('/biblioteca')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Favoritar Luz de Serviço' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Favorito: Luz de Serviço' }))
 
     await waitFor(() =>
       expect(sent).toContainEqual(['PATCH', `/api/shelfaware/v1/music/tracks/${TRACK}/`, { favorite: true }]),
     )
+  })
+
+  it('scores a song from the bar over its cover', async () => {
+    localStorage.setItem('shelfaware.media', 'music')
+    const { sent } = server()
+    await renderApp('/biblioteca')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Nota: Luz de Serviço' }))
+    await userEvent.keyboard('{End}{Enter}')
+
+    await waitFor(() =>
+      expect(sent).toContainEqual(['PATCH', `/api/shelfaware/v1/music/tracks/${TRACK}/`, { score: 10 }]),
+    )
+  })
+
+  it('records a date on the album from the panel of a song, keeping the list still', async () => {
+    localStorage.setItem('shelfaware.media', 'music')
+    const { calls, sent } = server({ mine: { kept: true } })
+    await renderApp('/biblioteca')
+    await userEvent.click(await screen.findByRole('button', { name: 'Mais ações: Luz de Serviço' }))
+    const panel = await screen.findByRole('dialog', { name: 'Luz de Serviço' })
+    const lists = () => calls.filter((call) => call.includes('/music/songs/')).length
+    const before = lists()
+
+    await userEvent.click(await within(panel).findByRole('button', { name: 'Já ouvi' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Sem data' }))
+
+    expect(await within(panel).findByRole('button', { name: /Status: Ouvido/ })).toBeInTheDocument()
+    expect(sent).toContainEqual(['POST', `/api/shelfaware/v1/music/albums/${ALBUM}/`, { status: 'Completed', date: null }])
+    expect(lists()).toBe(before)
+
+    await userEvent.keyboard('{Escape}')
+
+    await waitFor(() => expect(lists()).toBe(before + 1))
+  })
+
+  it('takes a song kept on its own out of the library from its panel', async () => {
+    localStorage.setItem('shelfaware.media', 'music')
+    const { sent } = server({ mine: { kept: true, favorite: true } })
+    await renderApp('/biblioteca')
+    await userEvent.click(await screen.findByRole('button', { name: 'Mais ações: Luz de Serviço' }))
+    const panel = await screen.findByRole('dialog')
+
+    await userEvent.click(await within(panel).findByRole('button', { name: 'Tirar a música da biblioteca' }))
+
+    await waitFor(() =>
+      expect(sent).toContainEqual([
+        'PATCH',
+        `/api/shelfaware/v1/music/tracks/${TRACK}/`,
+        { favorite: false, kept: false, score: null },
+      ]),
+    )
+  })
+
+  it('brings songs first, then albums, then artists from the catalogue', async () => {
+    localStorage.setItem('shelfaware.media', 'music')
+    server()
+    await renderApp('/biblioteca?q=cabo&online=true')
+
+    await screen.findByRole('region', { name: 'Artistas' })
+
+    expect(screen.getAllByRole('region').map((one) => one.getAttribute('aria-label'))).toEqual(
+      expect.arrayContaining(['Músicas', 'Álbuns', 'Artistas']),
+    )
+    const names = screen.getAllByRole('heading', { level: 2 }).map((one) => one.textContent)
+    expect(names).toEqual(['Músicas', 'Álbuns', 'Artistas'])
   })
 
   it('shows hearted songs among the other titles', async () => {

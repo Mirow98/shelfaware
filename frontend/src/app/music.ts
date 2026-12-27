@@ -1,5 +1,6 @@
 // Os dados de Músicas: as páginas, a busca e as gravações, com "Desfazer".
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { createContext, useContext } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import type { components } from '../api/schema'
@@ -85,12 +86,25 @@ export function useMusicSearch(kind: SearchKind, q: string) {
   })
 }
 
+/**
+ * Com um painel aberto sobre um card, as listas esperam: um filtro ligado tiraria
+ * o card, e o painel junto. Devolve se é para esperar.
+ */
+export const HoldLists = createContext<(() => boolean) | null>(null)
+
 /** Avisa do que deu certo, com "Desfazer" quando há como, e do que não deu. */
 function useSaved() {
   const client = useQueryClient()
   const notify = useNotify()
-  const refresh = useRefreshLibrary()
+  const everything = useRefreshLibrary()
+  const hold = useContext(HoldLists)
   const { t } = useTranslation()
+
+  const refresh = () => {
+    if (!hold?.()) return everything()
+    void client.invalidateQueries({ queryKey: ['music', 'album'] })
+    void client.invalidateQueries({ queryKey: ['music', 'track'] })
+  }
 
   const undo = async (token: string, title: string) => {
     try {

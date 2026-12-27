@@ -1,29 +1,26 @@
 import { Link } from '@tanstack/react-router'
 import { Heart, Music, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useTrackAction, type Song } from '../../app/music'
+import type { Song } from '../../app/music'
 import type { Status } from '../../routes/library-search'
 import { Board } from '../Card'
+import { Foil } from '../card/Foil'
 import { mediaColor } from '../media'
 import { formatScore } from '../title'
 import { StatusIcon } from '../title/StatusIcon'
 import { Artists } from './Artists'
 import { MusicCover } from './MusicCover'
+import { SongActions } from './SongActions'
 
-function HeartButton({ song }: { song: Song }) {
+/** O coração de quem é favorita, na linha do card; o botão fica sobre a capa. */
+function Favorite({ song }: { song: Song }) {
   const { t } = useTranslation()
-  const action = useTrackAction()
+  if (!song.favorite) return null
   return (
-    <button
-      type="button"
-      aria-pressed={song.favorite}
-      aria-label={t(song.favorite ? 'music.unfavorite' : 'music.favorite', { title: song.title })}
-      disabled={action.isPending}
-      onClick={() => action.mutate({ mbid: song.mbid, title: song.title, change: { favorite: !song.favorite } })}
-      className="-my-[9px] ml-auto grid size-9 flex-none place-items-center rounded-full hover:bg-control aria-pressed:text-ink"
-    >
-      <Heart size={15} aria-hidden="true" fill={song.favorite ? 'currentColor' : 'none'} />
-    </button>
+    <span className="flex flex-none text-ink">
+      <Heart size={13} fill="currentColor" aria-hidden="true" />
+      <span className="sr-only">{t('card.favorite')}</span>
+    </span>
   )
 }
 
@@ -38,6 +35,9 @@ function Score({ score }: { score: number | null }) {
   )
 }
 
+/** A capa sobe sozinha: os vizinhos não se mexem. */
+const LIFT = 'relative transition-transform group-hover:-translate-y-1.5 group-has-[:focus-visible]:-translate-y-1.5'
+
 /** O card da música na biblioteca de músicas: a capa do álbum, inteira. */
 export function SongCard({ song }: { song: Song }) {
   const { t } = useTranslation()
@@ -45,16 +45,20 @@ export function SongCard({ song }: { song: Song }) {
   const marked = (field: Song['matched'][number]) => (song.matched.includes(field) ? 'text-match' : '')
 
   return (
-    <article className="relative min-w-0">
+    <article className="group relative min-w-0">
       <div className="px-[9px]">
-        <Link
-          to="/musica/faixa/$mbid"
-          params={{ mbid: song.mbid }}
-          aria-label={t('music.open', { title: song.title })}
-          className="block rounded-t transition-transform hover:-translate-y-1.5 focus-visible:-translate-y-1.5"
-        >
-          <MusicCover image={song.image} title={song.title} className="rounded-t" />
-        </Link>
+        <div className={LIFT}>
+          <Link
+            to="/musica/faixa/$mbid"
+            params={{ mbid: song.mbid }}
+            aria-label={t('music.open', { title: song.title })}
+            className="relative block rounded-t"
+          >
+            <MusicCover image={song.image} title={song.title} className="rounded-t" />
+            {song.favorite && <Foil />}
+          </Link>
+          <SongActions song={song} />
+        </div>
       </div>
       <Board color={mediaColor('music')} />
       <div className="px-[9px] pt-2.5 text-[13px] leading-[18px]">
@@ -78,8 +82,8 @@ export function SongCard({ song }: { song: Song }) {
               <span className="sr-only">{t('music.albumStatus', { status: t(`status.${song.status as Status}`, { context: 'music' }) })}</span>
             </span>
           )}
+          <Favorite song={song} />
           <Score score={song.score} />
-          <HeartButton song={song} />
         </div>
       </div>
     </article>
@@ -94,28 +98,32 @@ export function ShelfSongCard({ song }: { song: Song }) {
   const { t } = useTranslation()
 
   return (
-    <article className="relative min-w-0">
+    <article className="group relative min-w-0">
       <div className="px-[9px]">
-        <Link
-          to="/musica/faixa/$mbid"
-          params={{ mbid: song.mbid }}
-          aria-label={t('music.open', { title: song.title })}
-          className="relative block aspect-2/3 transition-transform hover:-translate-y-1.5 focus-visible:-translate-y-1.5"
-        >
-          <svg aria-hidden="true" viewBox="0 0 100 150" className="absolute inset-0 size-full">
-            <circle cx="50" cy="50" r="47" fill="#0E0F12" />
-            <g fill="none" stroke="#2C2F37" strokeWidth="1">
-              <circle cx="50" cy="50" r="40" />
-              <circle cx="50" cy="50" r="32" />
-              <circle cx="50" cy="50" r="24" />
-            </g>
-            <circle cx="50" cy="50" r="15" fill="var(--color-music)" />
-            <circle cx="50" cy="50" r="3" fill="#0E0F12" />
-          </svg>
-          <div className="absolute inset-x-0 bottom-0 shadow-[0_-6px_12px_rgb(0_0_0/0.45)]">
-            <MusicCover image={song.image} title={song.title} />
-          </div>
-        </Link>
+        <div className={LIFT}>
+          <Link
+            to="/musica/faixa/$mbid"
+            params={{ mbid: song.mbid }}
+            aria-label={t('music.open', { title: song.title })}
+            className="relative block aspect-2/3"
+          >
+            <svg aria-hidden="true" viewBox="0 0 100 150" className="absolute inset-0 size-full">
+              <circle cx="50" cy="50" r="47" fill="#0E0F12" />
+              <g fill="none" stroke="#2C2F37" strokeWidth="1">
+                <circle cx="50" cy="50" r="40" />
+                <circle cx="50" cy="50" r="32" />
+                <circle cx="50" cy="50" r="24" />
+              </g>
+              <circle cx="50" cy="50" r="15" fill="var(--color-music)" />
+              <circle cx="50" cy="50" r="3" fill="#0E0F12" />
+            </svg>
+            <div className="absolute inset-x-0 bottom-0 shadow-[0_-6px_12px_rgb(0_0_0/0.45)]">
+              <MusicCover image={song.image} title={song.title} />
+              {song.favorite && <Foil />}
+            </div>
+          </Link>
+          <SongActions song={song} />
+        </div>
       </div>
       <Board color={mediaColor('music')} />
       <div className="px-[9px] pt-2.5">
@@ -128,8 +136,8 @@ export function ShelfSongCard({ song }: { song: Song }) {
           <span className="min-w-0 flex-1 truncate">
             <Artists artists={song.artists} />
           </span>
+          <Favorite song={song} />
           <Score score={song.score} />
-          <HeartButton song={song} />
         </div>
       </div>
     </article>

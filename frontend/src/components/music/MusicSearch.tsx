@@ -11,15 +11,15 @@ import { MusicCover } from './MusicCover'
 
 const ROW = 'flex min-h-14 min-w-0 items-center gap-3 rounded-lg bg-panel p-2 hover:bg-control'
 
-/** Álbuns, artistas e músicas do catálogo, cada grupo quando chega. */
+/** Músicas, álbuns e artistas do catálogo, cada grupo quando chega. */
 export function MusicSearch({ query }: { query: string }) {
   const { t } = useTranslation()
   if (!query) return <Notice message={t('music.searchStart')} />
   return (
     <div className="flex flex-col gap-8">
+      <Group kind="tracks" query={query} />
       <Group kind="albums" query={query} />
       <Group kind="artists" query={query} />
-      <Group kind="tracks" query={query} />
     </div>
   )
 }
