@@ -2996,6 +2996,8 @@ components:
           type: integer
         rewatch:
           type: integer
+        dated:
+          type: integer
         review:
           type: integer
         unfinished:
@@ -3009,6 +3011,7 @@ components:
           nullable: true
           description: The status in the library that recording will change.
       required:
+      - dated
       - disabled
       - id
       - ignored
@@ -3577,6 +3580,8 @@ components:
           type: integer
         rewatch:
           type: integer
+        dated:
+          type: integer
         review:
           type: integer
         unfinished:
@@ -3591,6 +3596,7 @@ components:
         recorded_movies:
           type: integer
       required:
+      - dated
       - disabled
       - ignored
       - movies

@@ -377,6 +377,8 @@ class StreamingViewing(models.Model):
         PRESENT = "present"
         # The library has it from before: to be recorded as one more viewing.
         AGAIN = "again"
+        # The library has it with no date: it takes this one.
+        DATING = "dating"
         # The episode was not found.
         REVIEW = "review"
         UNFINISHED = "unfinished"

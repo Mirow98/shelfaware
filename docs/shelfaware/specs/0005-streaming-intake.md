@@ -140,13 +140,20 @@ The system SHALL record a recognised viewing once, on the date it happened. The 
 
 #### Scenario: Already there
 
-- **WHEN** the library has a viewing of it with no date, or on the same day give or take one
-- **OR** a later viewing that was not created by an import: it is taken as this one, noted afterwards [Assumption]
+- **WHEN** the library has a viewing of it on the same day, give or take one
 - **THEN** nothing is recorded, and the existing viewing keeps its date
+
+#### Scenario: Viewing without a date
+
+- **WHEN** no viewing of it is within a day, and the library has one with no date
+- **THEN** that viewing takes the date of the source, and no other is created [Decision, 2026-12-27]
+- **AND** the preview counts it apart, as "só ganham a data"
+- **AND** it moves no status, and undoing the import takes only the date back
+- **AND** for an anime, an episode counted by the progress is one with no date; a completed anime with no finish date takes it from its last episode
 
 #### Scenario: Seen again
 
-- **WHEN** the library has viewings of it, all of them dated more than one day before
+- **WHEN** the library has viewings of it, all of them dated, none within a day, later ones included [Decision, 2026-12-27]
 - **OR** an earlier viewing arrives after a later one was imported, as when the complete file follows the quick one
 - **THEN** one more viewing is recorded, and the preview counts it apart, as "vistos de novo"
 - **AND** it moves no status
@@ -155,7 +162,7 @@ The system SHALL record a recognised viewing once, on the date it happened. The 
 
 - **WHEN** an anime already completed is seen again
 - **THEN** it counts when the viewings include its first episode, as another time through
-- **AND** a later episode alone, or one earlier than what the library has, is not recorded: an anime has one counter and one date, and it would claim episodes not seen
+- **AND** a single episode seen again takes one more mark of its own (spec 0021), and the counter does not move [Decision, 2026-12-27]
 
 #### Scenario: Not finished
 

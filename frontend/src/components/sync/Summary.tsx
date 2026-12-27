@@ -6,8 +6,8 @@ import { useConfirm, useRestore, useUndo, working, type Batch } from '../../app/
 import { ConfirmDialog } from '../ui/confirm'
 import { CARD, PRIMARY, SECONDARY } from './shared'
 
-// 'rewatch' é parte do que vai ser gravado, por isso vem logo depois.
-const GROUPS = ['rewatch', 'present', 'review', 'unfinished', 'ignored', 'disabled'] as const
+// 'rewatch' e 'dated' são parte do que vai ser gravado, por isso vêm logo depois.
+const GROUPS = ['rewatch', 'dated', 'present', 'review', 'unfinished', 'ignored', 'disabled'] as const
 
 /** "3 filmes · 10 episódios". */
 function useAmount() {

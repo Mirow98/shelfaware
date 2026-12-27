@@ -27,7 +27,7 @@ The extension also reads the user's Crunchyroll history, once a day or when aske
 | Bringing back an import that was undone | Watchlist, ratings, manga, music videos and concerts |
 | A card of its own in "Sincronização" | Writing anything to Crunchyroll |
 | | Logos of the services, in the repository or in the instance [Decision] |
-| | Dating episodes the library already has without a date: spec 0005 keeps them as they are |
+| | ~~Dating episodes the library already has without a date~~: in scope since 2026-12-27 (spec 0005, "Viewing without a date") |
 
 ## The terms: is it the same case as Netflix?
 
@@ -236,7 +236,7 @@ A new folder beside Netflix's, with the same contract [Evidence: extension/src/s
 | Device limit reached, or the device removed by the user | Shown as refused or as needing login; the extension does not register another by itself |
 | Free account, or subscription ended | The history is read if Crunchyroll gives it |
 | "Apagar dados recebidos" | As today: past history comes again only after disconnecting the browser and connecting it |
-| Episode already marked without a date | Counts as present, and stays undated (spec 0005) |
+| Episode already marked without a date | Takes the date (spec 0005, changed on 2026-12-27) |
 
 ## Logos on the cards
 

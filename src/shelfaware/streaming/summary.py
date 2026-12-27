@@ -13,10 +13,11 @@ STATE = StreamingViewing.State
 WAITING = Q(state=STATE.PENDING, title__state=StreamingTitle.State.REVIEW)
 # The groups the screen counts viewings in.
 COUNTED = {
-    "ready": Q(state__in=(STATE.READY, STATE.AGAIN)),
+    "ready": Q(state__in=(STATE.READY, STATE.AGAIN, STATE.DATING)),
     "recorded": Q(state=STATE.RECORDED),
     "present": Q(state=STATE.PRESENT),
     "rewatch": Q(state=STATE.AGAIN),
+    "dated": Q(state=STATE.DATING) | Q(state=STATE.RECORDED, entry_type="dated"),
     "review": Q(state=STATE.REVIEW) | WAITING,
     "unfinished": Q(state=STATE.UNFINISHED),
     "ignored": Q(state=STATE.IGNORED),

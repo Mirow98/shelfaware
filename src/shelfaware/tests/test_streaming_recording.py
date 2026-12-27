@@ -210,16 +210,37 @@ class MovieTests(RecordingTestCase):
         )
         return film
 
-    def test_an_undated_viewing_counts_as_this_one(self):
+    def test_an_undated_viewing_takes_the_date(self):
         self.own_movie(ended=None)
 
-        batch = self.imported(movie())
-
-        self.assertEqual(self.states(batch), [STATE.PRESENT])
+        batch = self.receive(movie())
+        self.assertEqual(self.states(batch), [STATE.DATING])
         self.assertIsNone(self.movies().get().end_date)
+        self.confirm(batch)
 
-    def test_a_day_of_difference_or_a_later_date_is_the_same_viewing(self):
-        for ended in (ago(9), ago(11), ago(1)):
+        self.assertEqual(self.states(batch), [STATE.RECORDED])
+        ended = self.movies().get().end_date
+        self.assertEqual(timezone.localdate(ended).isoformat(), ago(10))
+
+    def test_of_two_viewings_the_older_takes_the_missing_date(self):
+        self.own_movie(ended=None)
+
+        self.imported(movie(day=ago(10)), movie(day=ago(30)))
+
+        self.assertEqual(
+            [timezone.localdate(one.end_date).isoformat() for one in self.movies()],
+            [ago(30), ago(10)],
+        )
+
+    def test_a_later_date_in_the_library_is_another_viewing(self):
+        self.own_movie(ended=ago(1))
+
+        self.imported(movie())
+
+        self.assertEqual(self.movies().count(), 2)
+
+    def test_a_day_of_difference_is_the_same_viewing(self):
+        for ended in (ago(9), ago(11)):
             Movie.objects.all().delete()
             StreamingViewing.objects.all().delete()
             self.own_movie(ended=ended)
@@ -409,8 +430,47 @@ class AnimeTests(RecordingTestCase):
 
         batch = self.imported(episode(1, 3, ago(10)))
 
-        self.assertEqual(self.states(batch), [STATE.PRESENT])
-        self.assertEqual(Anime.objects.count(), 1)
+        self.assertEqual(self.states(batch), [STATE.RECORDED])
+        entry = Anime.objects.get(user=self.user)
+        self.assertEqual((entry.progress, entry.status), (3, Status.COMPLETED.value))
+        self.assertEqual(entry.shelfaware_viewings.filter(number=3).count(), 2)
+
+    def test_episodes_counted_without_a_date_take_it(self):
+        item = Item.objects.create(
+            media_id="500",
+            source="mal",
+            media_type="anime",
+            title="Anime",
+            image="none",
+        )
+        Anime.objects.bulk_create(
+            [
+                Anime(
+                    item=item,
+                    user=self.user,
+                    status=Status.COMPLETED.value,
+                    progress=3,
+                ),
+            ],
+        )
+
+        batch = self.imported(episode(1, 2, ago(12)), episode(1, 3, ago(11)))
+
+        entry = Anime.objects.get()
+        dates = {
+            mark.number: mark.watched_at
+            and timezone.localdate(mark.watched_at).isoformat()
+            for mark in entry.shelfaware_viewings.all()
+        }
+        self.assertEqual(dates, {1: None, 2: ago(12), 3: ago(11)})
+        self.assertEqual(timezone.localdate(entry.end_date).isoformat(), ago(11))
+
+        self.assertEqual(decisions.undo(batch), 0)
+
+        entry.refresh_from_db()
+        self.assertIsNone(entry.end_date)
+        self.assertFalse(entry.shelfaware_viewings.exists())
+        self.assertEqual(entry.progress, 3)
 
     def test_seen_again_from_the_first_episode_is_another_time_through(self):
         self.imported(*[episode(1, n, ago(400)) for n in (1, 2, 3)])
@@ -547,7 +607,11 @@ class FinishedAnimeTests(RecordingTestCase):
             ],
         )
 
-        self.assertEqual(self.states(batch), [STATE.PRESENT] * 3)
+        # The two found take the date; the third is covered by the completion.
+        self.assertEqual(
+            self.states(batch),
+            [STATE.RECORDED, STATE.RECORDED, STATE.PRESENT],
+        )
 
     def test_a_lone_name_under_it_may_be_a_movie_and_is_asked_about(self):
         self.completed("800", "801")
@@ -761,6 +825,32 @@ class UndoTests(RecordingTestCase):
 
         self.assertEqual(self.show().status, Status.PLANNING.value)
         self.assertFalse(Episode.objects.exists())
+
+    def test_undo_of_a_date_keeps_the_viewing(self):
+        self.imported(movie(), episode(1, 1))
+        Movie.objects.update(end_date=None)
+        Episode.objects.update(end_date=None)
+        StreamingViewing.objects.all().delete()
+        batch = self.imported(movie(), episode(1, 1))
+        self.assertEqual(self.states(batch), [STATE.RECORDED, STATE.RECORDED])
+
+        self.assertEqual(decisions.undo(batch), 0)
+
+        self.assertIsNone(self.movies().get().end_date)
+        self.assertIsNone(Episode.objects.get().end_date)
+
+    def test_a_wrong_title_gives_back_the_missing_date(self):
+        self.imported(movie())
+        Movie.objects.update(end_date=None)
+        StreamingViewing.objects.all().delete()
+        batch = self.imported(movie())
+
+        with self.captureOnCommitCallbacks(execute=True):
+            decisions.choose(batch.viewings.get().title, chosen(2))
+
+        first, second = self.movies()
+        self.assertEqual((first.item.media_id, first.end_date), ("1", None))
+        self.assertEqual(second.item.media_id, "2")
 
     def test_undo_keeps_what_was_edited_afterwards(self):
         batch = self.imported(movie(), movie("Outro Filme"), episode(1, 1))

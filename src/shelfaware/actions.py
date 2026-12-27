@@ -32,6 +32,7 @@ from shelfaware.activity import REWATCH, seen_on
 from shelfaware.library import LIBRARY_TYPES, quick_action
 from shelfaware.models import (
     AnimePlace,
+    AnimeViewing,
     Favorite,
     PlayedPlatform,
     Tag,
@@ -761,6 +762,8 @@ def _snapshot(media):
     fields = (
         IMPORTED_FIELDS if isinstance(media, TV | Season) else IMPORTED_DATED_FIELDS
     )
+    if isinstance(media, Episode):
+        fields = ("end_date",)
     row = type(media).objects.values(*fields).get(pk=media.pk)
     if isinstance(media, Anime):
         row["marks"] = anime_marks.rows_of(media)
@@ -889,8 +892,9 @@ def _anime_status(media, max_progress, when, *, new):
 def record_anime(user, media_id, viewings, changes, *, again=False):
     """Record the (episode, moment) pairs of an anime; return the entry's id.
 
-    Only those episodes are marked, each on the day it was watched. None when
-    nothing is new.
+    Only those episodes are marked, each on the day it was watched. `again` are
+    viewings of what was seen before: an episode the entry has takes one more
+    mark. None when there is nothing to record.
     """
     item, metadata = _catalogue_item(
         MediaTypes.ANIME.value,
@@ -922,23 +926,65 @@ def record_anime(user, media_id, viewings, changes, *, again=False):
         changes.added(media)
     else:
         have = anime_marks.watched([(media.pk, media.progress)])[media.pk]
-        if {number for number, _ in ordered} <= have:
+        if not again and {number for number, _ in ordered} <= have:
             return None
         changes.before(media)
 
     anime_marks.settle(media)
     have = anime_marks.marked_numbers(media)
-    moves = new or moves_status(media, last)
+    # One more mark of an episode the entry has moves no status.
+    fresh = any(number not in have for number, _ in ordered)
+    moves = fresh and (new or moves_status(media, last))
     for number, when in ordered:
         if number not in have:
             anime_marks.add(media, [number], when)
             have.add(number)
             _set_anime(user, media, when, progress=len(have), progressed_at=when)
+        elif again:
+            anime_marks.add(media, [number], when)
     if moves:
         status = _anime_status(media, metadata.get("max_progress"), last, new=new)
         if status:
             _set_anime(user, media, last, **status)
     return media.pk
+
+
+def _date_anime_episode(user, entry_id, number, when, changes):
+    media = Anime.objects.select_related("item", "user").get(pk=entry_id, user=user)
+    changes.before(media)
+    anime_marks.settle(media)
+    mark = AnimeViewing.objects.filter(
+        entry=media,
+        number=number,
+        watched_at__isnull=True,
+    ).first()
+    mark.watched_at = when
+    mark.save(update_fields=["watched_at"])
+    # The last episode is when a completed anime was finished.
+    finished = media.status == Status.COMPLETED.value and not media.end_date
+    if finished and number == max(anime_marks.marked_numbers(media)):
+        media.end_date = when
+        bulk_update_with_history([media], Anime, ["end_date"], default_user=user)
+
+
+@transaction.atomic
+def date_record(user, media_type, record_id, when, changes, *, number=None):
+    """Say when a viewing the library holds with no date happened.
+
+    `record_id` is the entry of a movie or anime, or the episode of a series;
+    `number` is the episode of an anime.
+    """
+    if media_type == MediaTypes.ANIME.value:
+        _date_anime_episode(user, record_id, number, when, changes)
+        return
+    if media_type == MediaTypes.TV.value:
+        model, owner = Episode, "related_season__user"
+    else:
+        model, owner = Movie, "user"
+    media = model.objects.select_related("item").get(pk=record_id, **{owner: user})
+    changes.before(media)
+    media.end_date = when
+    bulk_update_with_history([media], model, ["end_date"], default_user=user)
 
 
 def _used(user, item):
@@ -1007,14 +1053,15 @@ def undo_import(user, changes, episodes):
     Episode.objects.filter(pk__in=unchanged).delete()
 
     # Seasons first, so a series added by the import is left empty.
-    for model in (Season, TV, Movie, Anime):
+    for model in (Episode, Season, TV, Movie, Anime):
+        owner = "related_season__user" if model is Episode else "user"
         prefix = f"{model._meta.model_name}:"
         for key, change in changes.items():
             if not key.startswith(prefix):
                 continue
             entry_id = int(key.removeprefix(prefix))
             media = (
-                model.objects.filter(pk=entry_id, user=user)
+                model.objects.filter(pk=entry_id, **{owner: user})
                 .select_related("item")
                 .first()
             )

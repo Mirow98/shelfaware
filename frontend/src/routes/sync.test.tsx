@@ -14,6 +14,7 @@ const counts = (more: object = {}) => ({
   recorded: 0,
   present: 0,
   rewatch: 0,
+  dated: 0,
   review: 0,
   unfinished: 0,
   ignored: 0,

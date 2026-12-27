@@ -19,7 +19,12 @@ from app.models import TV, Anime, Episode, MediaTypes, Movie, Sources, Status
 from app.providers.services import ProviderAPIError
 from events.tasks import reload_calendar
 from shelfaware import actions, anime_marks, episodes
-from shelfaware.models import StreamingTitle, StreamingViewing, SyncBatch
+from shelfaware.models import (
+    AnimeViewing,
+    StreamingTitle,
+    StreamingViewing,
+    SyncBatch,
+)
 from shelfaware.streaming import matching, tmdb_data
 
 logger = logging.getLogger(__name__)
@@ -35,6 +40,8 @@ ODD_ANSWERS = (AttributeError, IndexError, KeyError, TypeError, ValueError, Http
 NOT_FOUND = 404
 # States a batch still has work in.
 RUNNING = (SyncBatch.State.RECOGNISING, SyncBatch.State.RECORDING)
+# Viewings the job still has to write.
+TO_RECORD = (STATE.READY, STATE.AGAIN, STATE.DATING)
 
 
 # --- Recognising a viewing -------------------------------------------------
@@ -149,18 +156,6 @@ def resolve(user, viewing, title, language):
 # --- Comparing with the library --------------------------------------------
 
 
-def _by_hand(user, entry_type, records):
-    """Turn (id, date) of records into (date, not created by an import)."""
-    imported = set(
-        StreamingViewing.objects.filter(
-            title__user=user,
-            entry_type=entry_type,
-            entry_id__in=[pk for pk, _ in records],
-        ).values_list("entry_id", flat=True),
-    )
-    return [(date, pk not in imported) for pk, date in records]
-
-
 def _movie_records(user, viewing):
     """Return the viewings of a movie; None when this one changes nothing."""
     entries = list(
@@ -180,12 +175,41 @@ def _movie_records(user, viewing):
     ):
         return None
     done = Status.COMPLETED.value
-    seen = [(e.pk, e.end_date) for e in entries if e.status == done]
-    return _by_hand(user, "movie", seen)
+    return [[e.end_date, e.pk] for e in entries if e.status == done]
+
+
+def _anime_records(user, viewing):
+    """Return the viewings of one episode of an anime, in all its entries.
+
+    An episode counted by the progress, with no mark of its own, has no date.
+    """
+    entries = list(
+        Anime.objects.filter(
+            user=user,
+            item__media_id=viewing.media_id,
+            item__source=Sources.MAL.value,
+        ).values_list("pk", "progress"),
+    )
+    marks = {}
+    for entry_id, when in AnimeViewing.objects.filter(
+        entry_id__in=[pk for pk, _ in entries],
+        number=viewing.episode_number,
+    ).values_list("entry_id", "watched_at"):
+        marks.setdefault(entry_id, []).append(when)
+    watched = anime_marks.watched(entries)
+
+    records = []
+    for entry_id, _ in sorted(entries):
+        mine = marks.get(entry_id, [])
+        records += [[when, entry_id] for when in mine if when]
+        counted = not mine and viewing.episode_number in watched[entry_id]
+        if counted or None in mine:
+            records.append([None, entry_id])
+    return records
 
 
 def _library_records(user, viewing):
-    """Return (date, by hand) for what the library has of a movie or episode."""
+    """Return [date, id] for what the library has of a movie or episode."""
     if viewing.media_type == MediaTypes.MOVIE.value:
         return _movie_records(user, viewing)
     if viewing.media_type == MediaTypes.TV.value:
@@ -195,41 +219,28 @@ def _library_records(user, viewing):
             item__source=Sources.TMDB.value,
             item__season_number=viewing.season_number,
             item__episode_number=viewing.episode_number,
-        ).values_list("pk", "end_date")
-        return _by_hand(user, "episode", list(episodes_seen))
-    entry = (
-        Anime.objects.filter(
-            user=user,
-            item__media_id=viewing.media_id,
-            item__source=Sources.MAL.value,
-        )
-        .order_by("-created_at", "-id")
-        .first()
-    )
-    if not entry:
-        return []
-    watched = anime_marks.watched([(entry.pk, entry.progress)])[entry.pk]
-    if viewing.episode_number not in watched:
-        return []
-    # An anime keeps one date and one counter, so whatever is later covers it.
-    completed = entry.status == Status.COMPLETED.value
-    return [(entry.end_date if completed else None, True)]
+        ).order_by("created_at", "id")
+        return [list(row) for row in episodes_seen.values_list("end_date", "pk")]
+    return _anime_records(user, viewing)
 
 
-def _seen_already(viewing, records):
-    """Tell whether the library has this very viewing.
+def _compare(viewing, records):
+    """Say what a viewing is beside what the library has, and count it there.
 
-    It does with a record within a day of it or with no date. A later record
-    made by hand is taken as this viewing noted afterwards; a later one that
-    came from a service is another viewing.
+    One within a day is this very viewing. Otherwise its date goes onto a record
+    that has none; with every record dated, it is one more viewing.
     """
-    for date, by_hand in records:
-        if date is None:
-            return True
-        days = (timezone.localdate(date) - viewing.day).days
-        if abs(days) <= 1 or (by_hand and days > 0):
-            return True
-    return False
+    for date, _ in records:
+        if date and abs((timezone.localdate(date) - viewing.day).days) <= 1:
+            return STATE.PRESENT
+    for record in records:
+        if record[0] is None:
+            record[0] = viewing.watched_at
+            viewing.fills = record[1]
+            return STATE.DATING
+    state = STATE.AGAIN if records else STATE.READY
+    records.append([viewing.watched_at, None])
+    return state
 
 
 def _target(viewing):
@@ -242,10 +253,11 @@ def _target(viewing):
 
 
 def classify(user, viewings):
-    """Set each resolved viewing as new, already there or seen again.
+    """Set each resolved viewing as new, already there, seen again or a date.
 
     The service is taken at its word: what the library does not have on that
-    date is recorded, one more time when it was seen before.
+    date is recorded, one more time when it was seen before. What it has with no
+    date takes this one.
     """
     groups = {}
     for viewing in sorted(viewings, key=lambda one: one.watched_at):
@@ -253,11 +265,9 @@ def classify(user, viewings):
     for group in groups.values():
         records = _library_records(user, group[0])
         for viewing in group:
-            if records is None or _seen_already(viewing, records):
-                viewing.state = STATE.PRESENT
-            else:
-                viewing.state = STATE.AGAIN if records else STATE.READY
-                records.append((viewing.watched_at, False))
+            viewing.state = (
+                STATE.PRESENT if records is None else _compare(viewing, records)
+            )
 
 
 # --- The two steps of a batch ----------------------------------------------
@@ -307,6 +317,9 @@ def _recognise_title(batch, title, library):
 
 def _record_group(user, viewings, changes):
     """Record the viewings of one movie, series or anime."""
+    if viewings[0].state == STATE.DATING:
+        _date_group(user, viewings, changes)
+        return
     media_type, media_id = viewings[0].media_type, viewings[0].media_id
     again = viewings[0].state == STATE.AGAIN
     if media_type == MediaTypes.TV.value:
@@ -347,17 +360,34 @@ def _record_group(user, viewings, changes):
         viewing.entry_id = entry_id
 
 
+def _date_group(user, viewings, changes):
+    """Put the dates on what the library holds without them."""
+    for viewing in viewings:
+        actions.date_record(
+            user,
+            viewing.media_type,
+            viewing.fills,
+            viewing.watched_at,
+            changes,
+            number=viewing.episode_number,
+        )
+        viewing.state = STATE.RECORDED
+        # Not a record of the import: undoing it takes back only the date.
+        viewing.entry_type = "dated"
+        viewing.entry_id = viewing.fills
+
+
 def _record_title(batch, title):
     """Record what is waiting under one title."""
     user = batch.user
     waiting = list(
-        batch.viewings.filter(title=title, state__in=(STATE.READY, STATE.AGAIN)),
+        batch.viewings.filter(title=title, state__in=TO_RECORD),
     )
     # The library may have changed since the preview, by another import too.
     classify(user, waiting)
     groups = {}
     for viewing in waiting:
-        if viewing.state in (STATE.READY, STATE.AGAIN):
+        if viewing.state in TO_RECORD:
             where = (viewing.state, viewing.media_type, viewing.media_id)
             groups.setdefault(where, []).append(viewing)
     changes = actions.Changes(batch.changes)
@@ -371,7 +401,7 @@ def _next_title(batch):
     if batch.state == SyncBatch.State.RECOGNISING:
         viewing = _unrecognised(batch)
     else:
-        viewing = batch.viewings.filter(state__in=(STATE.READY, STATE.AGAIN))
+        viewing = batch.viewings.filter(state__in=TO_RECORD)
     viewing = viewing.select_related("title").order_by("title_id").first()
     return viewing and viewing.title
 
@@ -434,7 +464,7 @@ def _set_aside(batch, title):
         return
     batch.viewings.filter(
         title=title,
-        state__in=(STATE.PENDING, STATE.READY, STATE.AGAIN),
+        state__in=(STATE.PENDING, *TO_RECORD),
     ).update(state=STATE.REVIEW)
 
 

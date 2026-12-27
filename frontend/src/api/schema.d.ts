@@ -1291,6 +1291,7 @@ export interface components {
             recorded: number;
             present: number;
             rewatch: number;
+            dated: number;
             review: number;
             unfinished: number;
             ignored: number;
@@ -1536,6 +1537,7 @@ export interface components {
             recorded: number;
             present: number;
             rewatch: number;
+            dated: number;
             review: number;
             unfinished: number;
             ignored: number;

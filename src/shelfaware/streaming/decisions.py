@@ -3,7 +3,7 @@
 from django.db import transaction
 from django.utils import timezone
 
-from app.models import TV, Anime, MediaTypes, Movie, Season, Sources
+from app.models import TV, Anime, Episode, MediaTypes, Movie, Season, Sources
 from shelfaware import actions
 from shelfaware.models import StreamingTitle, StreamingViewing, SyncBatch
 from shelfaware.streaming import matching, processing
@@ -13,7 +13,7 @@ STATE = StreamingViewing.State
 # The record kinds an import writes down, by the media type of a viewing.
 ENTRY_MODELS = {
     MediaTypes.MOVIE.value: (Movie,),
-    MediaTypes.TV.value: (Season, TV),
+    MediaTypes.TV.value: (Episode, Season, TV),
     MediaTypes.ANIME.value: (Anime,),
 }
 
