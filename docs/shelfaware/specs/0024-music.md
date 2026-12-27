@@ -1,6 +1,6 @@
 # Spec 0024: Music
 
-- **Status:** Approved on 2026-12-27 with its mock. Parts A and B in `main` and on the instance since 2026-12-27
+- **Status:** Parts A and B in `main` and on the instance since 2026-12-27. **Revised on the same day after the owner used them: the song, not the album, holds the record (part B2). The revision waits for approval; no code of it exists**
 - **Date:** 2026-12-27
 - **Owner:** Project owner
 - **Related:** [direcionamento.md](../direcionamento.md) (music as a domain of our own), [spec 0005](0005-streaming-intake.md) (preview, review, undo), [spec 0010](0010-calendar-dashboard.md), [spec 0011](0011-discover.md), [spec 0014](0014-queue-backlog-owned.md) (statuses), [spec 0016](0016-videos-and-pictures.md) (YouTube), [spec 0018](0018-sync-screen.md), [spec 0023](0023-letterboxd.md) (in progress, touches the same sync files)
@@ -9,23 +9,23 @@ Labels: `[Evidence: path:line]` fact from the code · `[Decision]` confirmed by 
 
 ## Summary
 
-Music enters Shelfaware: songs on the shelf, found by title, artist or album, each with score, favourite, lyrics and a YouTube video; albums and artists have pages of their own. The listening history comes from the file Spotify gives, is reviewed by album, and feeds "Seu mês", the Calendário and the Dashboard. Delivered in four parts, each used before the next.
+Music enters Shelfaware: songs on the shelf, found by title, artist or album, each with status, dates, score, favourite, and lyrics that follow the YouTube video; albums and artists are pages that lead to their songs. The listening history comes from the file Spotify gives, is reviewed by album, and feeds "Seu mês", the Calendário and the Dashboard. Delivered in parts, each used before the next.
 
 ## Problem and goal
 
 - **Problem:** music is among the owner's priority media and is the only one with no place here [Evidence: docs/shelfaware/visao.md, "Ideias de evolução"]. The menu left it out until it existed [Evidence: docs/shelfaware/specs/0001-front-base.md:129].
 - **Goal:** log, rate and look back on music as with films and series.
-- **Success:** the owner finds an album, rates it and its tracks, and reads the lyrics beside the video; their Spotify history is in after one review, with the hours of the year on the Dashboard.
+- **Success:** the owner marks a song as heard with one click, from its card or from the album's list, and follows the lyrics while the video plays; their Spotify history is in after one review, with the hours of the year on the Dashboard.
 
 ## Scope
 
 | In scope | Out of scope (non-goals) |
 |---|---|
 | Album, artist and track pages; search | Playing music from Spotify or from own files |
-| Status, score, dates and note of an album | Listens of own files (Jellyfin, Plex, players) [Decision] |
-| Score, favourite and play count of a track; a track kept without its album [Decision] | Continuous sync: Spotify's API, Last.fm, ListenBrainz accounts [Decision] |
-| Lyrics, fetched and kept; YouTube video by pasted link [Decision] | Searching YouTube; choosing a video by itself [Decision] |
-| Import of Spotify's history file, reviewed by album [Decision] | Lyrics following the video line by line [Decision] |
+| Status, dates, score, note and tags of a **song**; favourite of an album [Decision] | Listens of own files (Jellyfin, Plex, players) [Decision] |
+| Play count of a song; score of an album as the average of its songs [Decision] | Continuous sync: Spotify's API, Last.fm, ListenBrainz accounts [Decision] |
+| Lyrics, fetched and kept, following the video line by line when they have times; YouTube video by pasted link [Decision] | Searching YouTube; choosing a video by itself [Decision] |
+| Import of Spotify's history file, reviewed by album [Decision] | Word by word lyrics, and writing the times of a lyric here [Assumption] |
 | "Seu mês", Calendário, Dashboard, Descobrir [Decision] | A mini player that goes on across screens [Decision] |
 | Releases of followed artists [Decision] | Playlists, concerts, vinyl and CD collection [Assumption] |
 | Openings, endings and soundtracks on the pages of other media [Decision] | Podcasts and audiobooks of the Spotify file [Assumption] |
@@ -52,10 +52,10 @@ On 2026-12-27, with public sample titles.
 | Other media | Music |
 |---|---|
 | Series | Artist: a page that gathers albums, not a card [Decision] |
-| Season | Album: a page with status, score and tracks, not a card [Decision] |
-| Episode | **Track: the card on the shelf** [Decision] |
+| Season | Album: a page that is a shortcut to its songs, with a favourite of its own and nothing else to fill in [Decision] |
+| Episode | **Song: the card on the shelf, and what holds status, dates, score, note and tags** [Decision] |
 
-Three differences from episodes: an album may have several artists, the same recording may be on several albums, and hearing again is the rule. So there is no "next track", and no numeric progress.
+Three differences from episodes: an album may have several artists, the same recording may be on several albums, and hearing again is the rule. So there is no "next track"; an album only says how many of its songs were heard.
 
 **One album, many editions.** Standard, deluxe and remastered are one album; the user may choose which edition gives the track list, one being offered for each number of tracks, as most others are pressings of the same list [Assumption]. Singles, EPs, live albums, compilations and soundtracks count too, with their kind shown [Assumption].
 
@@ -70,44 +70,60 @@ Three differences from episodes: an album may have several artists, the same rec
 - **WHEN** nothing matches the words as typed
 - **THEN** it asks once more for words that differ by a letter, as catalogue and people spell some titles differently [Assumption]
 
+#### Scenario: A song heard
+- **WHEN** the user presses the heard button of a song, on its card, its page or the album's list
+- **THEN** it becomes "Ouvida" with today's date, in one click, and a notice offers "Desfazer" and "Mudar data", which has "Sem data" too [Decision]
+- **WHEN** the song was heard before
+- **THEN** the same button says "Ouvi de novo" and adds a date: a press always records a hearing and never removes one [Assumption]
+- **AND** the number of times is shown beside it, and the dates are listed on the song's page and in its panel, each of which can be changed or removed
+
+#### Scenario: Status of a song
+- **WHEN** the user picks a status
+- **THEN** there are two, "Quero ouvir" and "Ouvida" [Decision]
+- **AND** scoring or hearting a song that is not in the library, or scoring one in "Quero ouvir", makes it "Ouvida" with no date [Assumption]
+- **AND** a song whose last date is removed stays "Ouvida" [Assumption]
+- **AND** taking a song out of the library removes its record, and can be undone
+
 #### Scenario: Album page
 - **WHEN** an album is opened
-- **THEN** it shows cover, artists, year, kind, length, status, score, note, tags and the tracks by disc
-- **AND** each track has its length, score, heart and, from part C, how many times it was heard
+- **THEN** it shows cover, artists, year, kind, length, how many of its songs were heard, their average, its heart, and the songs by disc
+- **AND** each song has its heard button, score and heart right there, and its name opens its page
+- **AND** there is no status, date, score, note or tag of the album [Decision]
+- **AND** changing the edition changes only the list shown
+
+#### Scenario: Score of an album
+- **WHEN** songs of the album shown have scores
+- **THEN** its score is their plain average, with how many of them were scored, and it cannot be typed [Decision]
+- **WHEN** none has
+- **THEN** there is no score, rather than a zero
+
+#### Scenario: The whole album at once
+- **WHEN** the user presses "Ouvi o álbum"
+- **THEN** the date is asked once, with today filled in and "Sem data" available, and it goes to every song of the list [Decision]
+- **AND** if some were heard already, the user chooses between all songs and only those missing [Assumption]
+- **AND** "Quero ouvir todas" puts in the library the songs that are not there and changes no other [Assumption]
+- **AND** one "Desfazer" takes back the whole action
 
 #### Scenario: Artist page
 - **WHEN** an artist is opened
-- **THEN** their albums come grouped by kind, newest first, with the user's status and score on each
+- **THEN** their albums come grouped by kind, newest first, each with how many songs were heard and their average
 - **AND** the header is made of their album covers: the catalogue has no artist photos [Assumption]
-
-#### Scenario: Status of an album
-- **WHEN** the user picks a status
-- **THEN** the choices are "Quero ouvir", "Ouvindo", "Ouvido", "Pausado", "Largado" and "Adquirido", with the meanings of spec 0014 [Assumption]
-- **AND** "Ouvido" asks when, with today filled in and "Sem data" available, and "Ouvi de novo" adds another date
-
-#### Scenario: Scores
-- **WHEN** tracks have scores
-- **THEN** their average appears beside the album's own score and never replaces it [Assumption]
-
-#### Scenario: A track on its own
-- **WHEN** the user scores, hearts or keeps a track of an album that is not in the library
-- **THEN** the track is in the library and the album is not [Decision]
 
 #### Scenario: The shelf
 - **WHEN** "Músicas" is chosen in the Biblioteca
 - **THEN** every card is a song, with the cover of its album; there are no cards of albums or artists [Decision]
 - **AND** each card opens the song, and its artist and album names open their pages
-- **AND** each card has the bar of the other cards over its cover: score, heart and "⋯" [Decision]
-- **AND** the panel of "⋯" has what is of the song (heart, score, keeping it) and what is of its album (status and dates, "Ouvi de novo", favourite, note, tags), as dates are of the album [Assumption]
+- **AND** each card has the bar of the other cards over its cover: heard, score, heart and "⋯" [Decision]
+- **AND** the panel of "⋯" is all about the song: status, "Ouvi de novo", dates, score, heart, note and tags [Decision]
 - **WHEN** all media are chosen
 - **THEN** music appears as songs too, among the other titles [Decision]
 - **AND** only favourite and scored songs are among them, so that albums and imports do not bury films and series [Assumption]
 - **AND** square covers are shown whole and no other card changes size
 
 #### Scenario: What is in the library
-- **WHEN** an album is added
-- **THEN** all its songs are in the library [Assumption]
-- **AND** a song kept without its album is there on its own
+- **WHEN** a song has a status
+- **THEN** it is in the library, whatever happens to the other songs of its album
+- **AND** the heart of an album puts no song in the library [Assumption]
 
 #### Scenario: Searching the library
 - **WHEN** the user types in the music library
@@ -118,10 +134,10 @@ Three differences from episodes: an album may have several artists, the same rec
 
 #### Scenario: Filters
 - **WHEN** the user filters the music library
-- **THEN** there are "Favoritas", "Com nota" and the status of the song's album [Assumption]
+- **THEN** there are "Favoritas", "Com nota", "Quero ouvir" and "Ouvidas" [Assumption]
 
 #### Scenario: Undo and removal
-- **WHEN** an album or track is added, changed or removed
+- **WHEN** a song is added, changed or removed, alone or with its album
 - **THEN** undo and confirmation work as for the other titles
 
 #### Scenario: MusicBrainz does not answer
@@ -151,9 +167,28 @@ Three differences from episodes: an album may have several artists, the same rec
 
 #### Scenario: Playing
 - **WHEN** the user presses the video
-- **THEN** it plays inside the page, beside the lyrics, or above them on a phone, and stops when they leave [Decision]
+- **THEN** it plays inside the page and stops when they leave
+- **AND** the page is vertical at every width: video above, lyrics below in a box that scrolls by itself [Decision]
+- **AND** the video and the current line are visible together in a window 800 px high, and on a phone [Assumption]
 - **AND** YouTube is asked for nothing before that press, as in spec 0016
 - **AND** "Abrir no YouTube" is always there, for videos that refuse to play elsewhere
+
+#### Scenario: Lyrics that follow the video
+- **WHEN** the lyrics have times and the video plays
+- **THEN** the current line stands out and the box keeps it in the middle, while the page itself does not move [Decision]
+- **WHEN** the user scrolls the lyrics
+- **THEN** they stop following, and "Voltar à linha atual" takes them back [Assumption]
+- **WHEN** the user presses a line
+- **THEN** the video goes to that moment [Assumption]
+- **WHEN** the video starts earlier or later than the recording the times were made for
+- **THEN** the user moves the lyrics half a second at a time, and that is kept for their video [Assumption]
+- **WHEN** the lyrics have no times, there is no video, or the player tells no time
+- **THEN** the lyrics are plain text in the same box, with no notice of failure
+- **AND** for who asked for less motion, the line changes without a glide
+
+#### Scenario: Times in lyrics of one's own
+- **WHEN** the user pastes lyrics with `[mm:ss.xx]` marks
+- **THEN** they follow the video too; without marks they are plain text, and the original's times are not used for them [Assumption]
 
 ### C. Listens
 
@@ -173,12 +208,12 @@ Three differences from episodes: an album may have several artists, the same rec
 - **THEN** they wait grouped by album, with first and last date and number of plays, and one button confirms all [Decision]
 - **AND** nothing is in the library, the numbers or the Calendário before that
 
-#### Scenario: Status suggested
-- **WHEN** the listens cover every track of an album
-- **THEN** the review proposes "Ouvido" with the day the last missing track was heard, and the user may change it before confirming [Decision]
-- **WHEN** they cover only part of it
-- **THEN** the listens are recorded and the album is **not** added to the library, unless the user asks [Decision]
-- **AND** the status, score and dates of an album already there are never changed by themselves
+#### Scenario: Which songs enter the library
+- **WHEN** an import is reviewed
+- **THEN** songs heard at least a number of times become "Ouvida" in the library; the review proposes 3, and the user may change it before confirming [Decision]
+- **AND** the review says how many songs each number would bring
+- **AND** plays of the others are recorded too and count in the numbers, without a card in the library [Decision]
+- **AND** score, heart, note, tags and hand-written dates of a song already there never change, and one in "Quero ouvir" that reaches the number becomes "Ouvida" [Assumption]
 
 #### Scenario: Not recognised
 - **WHEN** no album fits, or several do
@@ -190,7 +225,7 @@ Three differences from episodes: an album may have several artists, the same rec
 
 #### Scenario: Undo
 - **WHEN** the import is undone
-- **THEN** its listens leave, and the albums it added too, except what the user edited since
+- **THEN** its listens leave, and the songs it added too, except what the user edited since
 
 #### Scenario: Numbers
 - **WHEN** listens are recorded
@@ -247,9 +282,20 @@ Measured on 2026-12-27 with the real services.
 - **LRCLIB** answered in under half a second. Two of seven sample songs were only found by the search: one by two artists, one with another album name.
 - **Videos:** some refuse to play inside other sites; the player says so, and "Abrir no YouTube" stays below it.
 
+## What was checked for part B2
+
+On 2026-12-27, before writing it.
+
+- **Times are common:** 11 of 12 sample songs have timed lyrics in LRCLIB. Today they are thrown away when plain ones exist [Evidence: src/shelfaware/music/lrclib.py:106].
+- **The player tells its time without any script of YouTube's:** the frame already in use, asked by `postMessage`, reports the current second about four times per second and obeys a jump to another. The page's rules for outside content need no change [Evidence: src/shelfaware/spa.py:10].
+- **That conversation is not documented by YouTube.** Its official way is a script of theirs running in our page, which would open the page to code from outside. If the undocumented one stops, the lyrics go back to plain scrolling.
+- **What exists to be converted:** the instance has no music recorded yet. The development copy has 6 albums and 21 songs.
+
 ## Mock
 
 Drawn on 2026-12-27, page "Músicas" of [the mockup](https://claude.ai/artifact/RYczQUVRRa2cV6dk6J8xEw), approved on 2026-12-27: library (songs only, with the search), album, artist and track, on desktop and phone, and songs among the other titles. All names, covers and lyrics are invented. The review of an import and the numbers of parts C and D are not drawn yet.
+
+Redrawn on 2026-12-27 for part B2, **waiting for approval**: the album as a list to mark, the song with status, dates and lyrics that follow the video, the panel of a song, and the library.
 
 Proposed there, to be confirmed: the colour of music is `#E8C547`, apart from the four in use also for colour-blind readers; among the other titles the square cover stands at the bottom of a card of the usual size, with a record showing above it, or else over a background of its own colour. The owner accepted the artist header without a photo and the colour of music on 2026-12-27.
 
@@ -294,6 +340,11 @@ Music has tables of its own, as direcionamento.md decided. So nothing comes for 
 | Catalogue | A. MusicBrainz only / B. with Deezer behind it | A | Deezer's terms forbid keeping its data | [Assumption] |
 | Listens | A. a row for each / B. a count per month | A | Needed for the Calendário, for repeated files and for undo; B cannot be undone or compared | [Assumption] |
 | Database | A. stay on SQLite / B. PostgreSQL first | A | The rule was written for scrobbles arriving all day; a file arrives rarely and is written in bulk. PostgreSQL stays required before the VPS. Measured in task 11, before the real file | [Decision] |
+| What holds the record | A. the album, as in part A / B. the song / C. both | B | The owner thinks of songs. C would need rules for when the two disagree | [Decision] |
+| Statuses of a song | A. two / B. the six of the other media | A | A song takes minutes: nobody pauses or drops one | [Decision] |
+| Score of an album | A. average of its songs / B. typed / C. weighted by length | A | One source, nothing to keep in step. C is hard to explain | [Decision] |
+| Time of the video | A. `postMessage` to the frame / B. YouTube's script | A | B runs outside code in our page and needs looser rules | [Assumption] |
+| Old album data | A. convert to the songs / B. drop | A | Costs one migration step, and the copies in use keep their dates | [Assumption] |
 | Import record | A. `SyncBatch` with contents of its own / B. everything new / C. the streaming tables | A | History, states and undo already work on it; the streaming titles are shaped for films and episodes | [Assumption] |
 
 ### Data
@@ -305,7 +356,7 @@ Music has tables of its own, as direcionamento.md decided. So nothing comes for 
 | `MusicArtist` | MusicBrainz ID, name, kind, when it was last checked |
 | `MusicAlbum` | ID of the release group, title, kind, first date (may be only a year), cover and its colours, default edition |
 | `MusicCredit` | Artists of an album or track, in order, with the joining words ("feat.") |
-| `MusicTrack` | ID of the recording, title, length, lyrics and their state (not asked, found, none, instrumental) |
+| `MusicTrack` | ID of the recording, title, length, lyrics, the same with times when they exist, and their state (not asked, found, none, instrumental) |
 | `MusicPosition` | Which track is at which disc and number of which edition |
 | `MusicLink` | Track or album and the title it comes from (part D) |
 
@@ -313,25 +364,31 @@ Music has tables of its own, as direcionamento.md decided. So nothing comes for 
 
 | Table | Holds |
 |---|---|
-| `AlbumEntry` | Status, score, note, favourite, chosen edition |
-| `AlbumHearing` | Each time the album was heard by hand; the date may be empty |
-| `TrackEntry` | Score, favourite, kept |
-| `TrackExtra` | Own lyrics, YouTube ID. Apart, so that having them does not put the track in the library |
+| `TrackEntry` | Status, score, note, favourite. Having one is being in the library |
+| `TrackHearing` | Each time the song was heard, by hand; the date may be empty |
+| `TrackTag` | Tags of the song |
+| `AlbumEntry` | Favourite and chosen edition, no more |
+| `TrackExtra` | Own lyrics, YouTube ID, how far to move the lyrics. Apart, so that having them does not put the song in the library |
 | `ArtistFollow` | Artist followed (part D) |
 | `HeardName` | Track, artist and album as Spotify writes them, and what the user said they are |
 | `Listen` | Batch, `HeardName`, end time, seconds played. One per user, name and time |
 
-Tags reuse the user's `Tag`, with a link table for albums. Existing data does not change.
+Tags reuse the user's `Tag`.
+
+**Migration of part B2** (`0028`). Each album date becomes a date on every song of the chosen edition; an album in "Ouvido" makes its songs "Ouvida", any other status makes them "Quero ouvir"; album tags go to its songs; the album's note goes to its first song, so that it is not lost or repeated; a song kept or scored on its own becomes "Ouvida" if it has a score or heart, else "Quero ouvir". The typed score of an album is dropped, as it is now an average. Then `AlbumHearing`, `AlbumTag` and the emptied columns go. Lyrics already found are asked for once more, to get their times. [Assumption]
 
 ### Errors and edge cases
 
 | Case | Behaviour |
 |---|---|
 | Compilation of many artists | "Vários artistas" on the card; each track with its own |
-| Same recording on two albums | One track: score, heart and lyrics are the same; the listen goes to the album Spotify named |
+| Same recording on two albums | One song: status, dates, score, heart and lyrics are the same, and it counts on both albums; the listen goes to the album Spotify named |
 | Track removed by a change of edition | Its score and listens stay, and it appears among the user's tracks |
 | MusicBrainz joins two entries | The new ID is followed, and the user's records move to it |
-| Album heard by hand on a day that also has listens of it | The hours count once |
+| Song marked by hand on a day that also has listens of it | The hours count once |
+| Another version in the video (live, clip with an intro) | The lyrics can be moved in time; if they never fit, the user scrolls them by hand |
+| Album with songs already heard, marked whole | Those get one more date only if the user picks "todas" |
+| Two quick presses on the heard button | One hearing: the button waits for the answer |
 | Listen near midnight | Goes to the day in the user's time zone |
 | 503 from MusicBrainz | Waits and tries again; an import stops and is taken up later |
 | Cover missing | Drawn cover, as today |
@@ -348,16 +405,22 @@ Tags reuse the user's `Tag`, with a link table for albums. Existing data does no
 ## Rollout and compatibility
 
 - Starts after spec 0023 is in `main`, because of the shared sync files and the order of migrations.
-- Only new tables, so an older image still runs on the migrated database.
+- Parts A and B only added tables. **Part B2 removes some: an older image does not run on the migrated database**, so going back needs the backup taken before the update.
 - "Músicas" can be hidden per user, as the other media are. That switch lives in Yamtrack's own table, so music needs one of its own.
 - Yamtrack's CSV export does not include music [Evidence: src/integrations/exports.py:52]. Until there is one of our own, the database backup is the only copy.
 
 ## Acceptance criteria
 
-- [x] An album is found, added, scored, noted, finished with a date, undone and removed (automated, and in the browser).
+- [x] An album is found, added, scored, noted, finished with a date, undone and removed (automated, and in the browser). *Part A; the record moves to the song in B2.*
 - [x] A track is kept without its album (automated).
 - [x] Opening a stored album or track makes no outside request (automated).
 - [x] No request goes to YouTube before the video is pressed (automated).
+- [ ] A song is marked as heard in one click from the card, the page and the album's list, heard again, moved to another day, undone and removed (automated, and in the browser).
+- [ ] The score of an album is the average of its songs, and there is nowhere to type it (automated).
+- [ ] A whole album is marked with one date and undone with one press (automated).
+- [ ] The migration keeps every date, tag, note, heart and song score of the development copy, counted before and after (on a scratch copy).
+- [ ] With a real video, the highlighted line is within half a second of the player's time, pressing a line moves the video, and nothing goes to YouTube before the first press (browser).
+- [ ] With the player silent, the lyrics can still be read and scrolled (automated).
 - [ ] An invented Spotify zip with every case above is read, and no IP address or user name is in the database after it (automated).
 - [ ] Nothing of an import shows anywhere before it is confirmed, and undoing leaves the copy as it was (automated).
 - [ ] The owner's real file, on a scratch copy: at least 90% of the plays recognised without asking, and a manual check of 50 `[Confirm the target]`.
@@ -378,11 +441,20 @@ Tags reuse the user's `Tag`, with a link table for albums. Existing data does no
 6. Lyrics. **Verify:** found, none, instrumental, own version, and service down.
 7. Video beside the lyrics. **Verify:** tests of each kind of address; a video playing in the browser, and one that refuses to.
 
+**B2. The song holds the record** (waiting for approval)
+
+- B2.1. Mock of album, song, panel and library, desktop and phone. **Verify:** the owner approves it.
+- B2.2. Tables and migration. **Verify:** a test for each rule of the conversion; the development copy migrated on a scratch database, with counts before and after.
+- B2.3. Recording and undo by song and by album; endpoints. **Verify:** a test for each scenario of part A that changed.
+- B2.4. Card, panel, song page, album list, artist page and filters. **Verify:** front tests; browser at 360, 800 and 1440 px; the other media unchanged.
+- B2.5. Lyrics with times, kept and served. **Verify:** tests with and without times, own lyrics with marks, and broken marks.
+- B2.6. Lyrics that follow the video. **Verify:** front tests with an invented player; one real video in the browser, with a jump, a scroll by hand and the adjustment.
+
 **C. Listens**
 
 8. Reading the file. **Verify:** invented, wrong and large files; dropped fields.
 9. Recognising and review by album. **Verify:** tests; the streaming tests stay as they are.
-10. Recording, status suggested, undo. **Verify:** tests.
+10. Recording, songs that enter the library, undo. **Verify:** tests.
 11. Numbers in "Seu mês", Calendário and Dashboard. **Verify:** 200,000 invented listens on a scratch copy, timed; this settles the database question.
 12. Trial with the owner's file on a scratch copy. **Verify:** acceptance criteria.
 
@@ -402,6 +474,9 @@ Docs are updated at the end of each part.
 | Size of the work: four parts, each touching several screens | High | High | One part at a time, used before the next |
 | MusicBrainz often busy | Medium | High | Stored catalogue, identified requests, retries |
 | Wrong album among editions, singles and compilations | High | Medium | Group editions; review by album; the answer is remembered |
+| YouTube changes the undocumented conversation with its player | Medium | Low | One module talks to it; without answer the lyrics are plain, and the video goes on |
+| Times made for another recording do not fit the video | High | Low | Adjustment kept per video; pressing a line shows at once if they fit |
+| Marking song by song is tiring for who thinks in albums | Medium | Medium | "Ouvi o álbum" and "Quero ouvir todas" on the album page |
 | Large history slows SQLite | Medium | Medium | Measured before the real file; PostgreSQL is supported |
 | Listens get old, as each update needs a new file | High | Low | The card shows the date of the last listen and how to ask for the file |
 | LRCLIB or another free service ends | Low | Medium | What was fetched is kept; each source is in one module |
@@ -409,8 +484,6 @@ Docs are updated at the end of each part.
 
 ## Open questions
 
-| # | Question | Owner | Blocks |
-|---|---|---|---|
-| 1 | Songs heard on Spotify from albums heard only in part: in the library on their own, now that the card is a song? So far they stay out | Project owner | Part C |
+None. The owner answered on 2026-12-27 the one that was left: songs enter the library from a number of plays, and all plays count in the numbers.
 
-The owner answered the five of the first draft on 2026-12-27: hours of music apart, SQLite with the measurement of task 11, the public repository in the User-Agent, albums heard in part stay out of the library, and a mock before the code.
+The owner answered the five of the first draft on 2026-12-27: hours of music apart, SQLite with the measurement of task 11, the public repository in the User-Agent, albums heard in part stay out of the library (replaced the same day by the number of plays of each song), and a mock before the code.
