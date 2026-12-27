@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 
 
 class DiaryEntry(models.Model):
@@ -990,3 +991,303 @@ class AnimeViewing(models.Model):
         """Return the entry and the episode."""
         what = self.number if self.special is None else f"special {self.special}"
         return f"{self.entry_id}: {what}"
+
+
+# --- Music (spec 0024) -------------------------------------------------------
+# Yamtrack's Item cannot take a new media type without changing its code, so
+# music has tables of its own. The catalogue is one for the instance, taken from
+# MusicBrainz; what a person records points to it.
+
+
+class MusicArtist(models.Model):
+    """A person or group of the public catalogue."""
+
+    mbid = models.CharField(max_length=36, unique=True)
+    name = models.TextField()
+    # "Person", "Group" and so on; empty when the catalogue does not say.
+    kind = models.CharField(max_length=20, blank=True)
+    # When their albums were last listed; empty when only named by a credit.
+    albums_checked_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        """Return the name of the artist."""
+        return self.name
+
+
+class MusicAlbum(models.Model):
+    """An album, whatever its editions: a release group of MusicBrainz."""
+
+    class Kind(models.TextChoices):
+        """What sort of release it is."""
+
+        ALBUM = "album"
+        SINGLE = "single"
+        EP = "ep"
+        LIVE = "live"
+        COMPILATION = "compilation"
+        SOUNDTRACK = "soundtrack"
+        OTHER = "other"
+
+    mbid = models.CharField(max_length=36, unique=True)
+    title = models.TextField()
+    kind = models.CharField(max_length=12, choices=Kind, default=Kind.ALBUM)
+    # The first release: "2019-03-01", "2019-03", "2019" or unknown.
+    released = models.CharField(max_length=10, blank=True)
+    # Address of the cover; empty when the catalogue has none.
+    image = models.TextField(blank=True)
+    background = models.CharField(max_length=7, blank=True)
+    accent = models.CharField(max_length=7, blank=True)
+    text = models.CharField(max_length=7, blank=True)
+    colors_checked_at = models.DateTimeField(null=True, blank=True)
+    # The edition whose tracks are shown unless the user chooses another.
+    edition = models.CharField(max_length=36, blank=True)
+    editions = models.JSONField(default=list, blank=True)
+    # When the tracks were fetched; empty for an album only listed or named.
+    checked_at = models.DateTimeField(null=True, blank=True)
+    artists = models.ManyToManyField(
+        MusicArtist,
+        through="MusicCredit",
+        through_fields=("album", "artist"),
+        related_name="albums",
+    )
+
+    def __str__(self):
+        """Return the title of the album."""
+        return self.title
+
+
+class MusicTrack(models.Model):
+    """A recording: the same one may be on several albums."""
+
+    mbid = models.CharField(max_length=36, unique=True)
+    title = models.TextField()
+    length_ms = models.PositiveIntegerField(null=True, blank=True)
+    # The album it is shown with when it is in no album of the user's.
+    album = models.ForeignKey(
+        MusicAlbum,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="home_tracks",
+    )
+
+    def __str__(self):
+        """Return the title of the track."""
+        return self.title
+
+
+class MusicCredit(models.Model):
+    """One artist of an album or of a track, in the order they are named."""
+
+    album = models.ForeignKey(
+        MusicAlbum,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="credits",
+    )
+    track = models.ForeignKey(
+        MusicTrack,
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="credits",
+    )
+    artist = models.ForeignKey(
+        MusicArtist,
+        on_delete=models.CASCADE,
+        related_name="credits",
+    )
+    position = models.PositiveSmallIntegerField()
+    # The name as written on this release.
+    name = models.TextField()
+    # What comes between this name and the next: " & ", " feat. ".
+    joined = models.CharField(max_length=40, blank=True)
+
+    class Meta:
+        """A credit is of an album or of a track, one for each place."""
+
+        ordering = ["position"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(album__isnull=True) ^ models.Q(track__isnull=True),
+                name="shelfaware_credit_of_one",
+            ),
+            models.UniqueConstraint(
+                fields=["album", "position"],
+                name="shelfaware_album_credit_unique",
+            ),
+            models.UniqueConstraint(
+                fields=["track", "position"],
+                name="shelfaware_track_credit_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return the name as credited."""
+        return self.name
+
+
+class MusicPosition(models.Model):
+    """Where a track is in one edition of an album."""
+
+    album = models.ForeignKey(
+        MusicAlbum,
+        on_delete=models.CASCADE,
+        related_name="positions",
+    )
+    edition = models.CharField(max_length=36)
+    disc = models.PositiveSmallIntegerField()
+    number = models.PositiveSmallIntegerField()
+    track = models.ForeignKey(
+        MusicTrack,
+        on_delete=models.CASCADE,
+        related_name="positions",
+    )
+
+    class Meta:
+        """One track in each place."""
+
+        ordering = ["disc", "number"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["album", "edition", "disc", "number"],
+                name="shelfaware_position_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return the place and the track."""
+        return f"{self.disc}.{self.number} {self.track}"
+
+
+class AlbumEntry(models.Model):
+    """An album in a user's library."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    album = models.ForeignKey(
+        MusicAlbum,
+        on_delete=models.CASCADE,
+        related_name="entries",
+    )
+    # One of states.SHOWN: the statuses of the other media, "Owned" among them.
+    status = models.CharField(max_length=20)
+    score = models.DecimalField(
+        null=True,
+        blank=True,
+        max_digits=3,
+        decimal_places=1,
+    )
+    note = models.TextField(blank=True)
+    favorite = models.BooleanField(default=False)
+    # The edition chosen; empty follows the album's own.
+    edition = models.CharField(max_length=36, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+    changed_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        """An album is in a library once."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "album"],
+                name="shelfaware_album_entry_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return the album and its status."""
+        return f"{self.album}: {self.status}"
+
+
+class AlbumHearing(models.Model):
+    """One time the album was heard, told by hand; the day may be unknown."""
+
+    entry = models.ForeignKey(
+        AlbumEntry,
+        on_delete=models.CASCADE,
+        related_name="hearings",
+    )
+    heard_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    def __str__(self):
+        """Return the album and the day."""
+        return f"{self.entry.album}: {self.heard_at or 'no date'}"
+
+
+class AlbumTag(models.Model):
+    """A tag of the user's on an album."""
+
+    tag = models.ForeignKey(Tag, on_delete=models.CASCADE, related_name="album_tags")
+    album = models.ForeignKey(
+        MusicAlbum,
+        on_delete=models.CASCADE,
+        related_name="tags",
+    )
+
+    class Meta:
+        """An album has each tag once."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tag", "album"],
+                name="shelfaware_album_tag_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return the tag and the album."""
+        return f"{self.tag}: {self.album}"
+
+
+class TrackEntry(models.Model):
+    """What a user said of a track: a score, a heart, or to keep it.
+
+    It exists only while it says something.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    track = models.ForeignKey(
+        MusicTrack,
+        on_delete=models.CASCADE,
+        related_name="entries",
+    )
+    score = models.DecimalField(
+        null=True,
+        blank=True,
+        max_digits=3,
+        decimal_places=1,
+    )
+    favorite = models.BooleanField(default=False)
+    kept = models.BooleanField(default=False)
+    created_at = models.DateTimeField(default=timezone.now)
+    changed_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        """One record of a track for each user."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "track"],
+                name="shelfaware_track_entry_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return the track."""
+        return str(self.track)
+
+
+class MusicPreference(models.Model):
+    """Whether a user wants music at all.
+
+    The other media are switched off in Yamtrack's own table of users.
+    """
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    hidden = models.BooleanField(default=False)
+
+    def __str__(self):
+        """Return the user and the choice."""
+        return f"{self.user}: {'hidden' if self.hidden else 'shown'}"

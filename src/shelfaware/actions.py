@@ -126,7 +126,11 @@ def set_tags(user, item, names):
     for tag in tags:
         TaggedItem.objects.get_or_create(tag=tag, item=item)
     # A tag nobody uses would only clutter the suggestions.
-    Tag.objects.filter(user=user, tagged__isnull=True).delete()
+    Tag.objects.filter(
+        user=user,
+        tagged__isnull=True,
+        album_tags__isnull=True,
+    ).delete()
 
 
 def set_played_on(user, item, names):
