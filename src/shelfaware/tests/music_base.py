@@ -1,5 +1,7 @@
 """An invented MusicBrainz, answering in the shape of the real one."""
 
+import re
+from difflib import SequenceMatcher
 from unittest import mock
 
 import requests
@@ -11,6 +13,7 @@ from shelfaware.music import musicbrainz
 
 MUSIC = "/api/shelfaware/v1/music/"
 REQUEST = "shelfaware.music.musicbrainz.services.api_request"
+ONE_LETTER_OFF = 0.8
 
 
 def mbid(kind, number):
@@ -251,7 +254,13 @@ class Catalogue:
 
 def _matches(query, title):
     """Tell whether a search built by the client names a word of this title."""
-    return any(f':"{word.lower()}"' in query.lower() for word in title.split())
+    words = [word.lower() for word in title.split()]
+    loose = re.findall(r":(\w+)~1", query.lower())
+    return any(f':"{word}"' in query.lower() for word in words) or any(
+        SequenceMatcher(None, asked, word).ratio() > ONE_LETTER_OFF
+        for asked in loose
+        for word in words
+    )
 
 
 class MusicTestCase(TestCase):

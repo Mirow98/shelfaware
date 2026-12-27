@@ -37,6 +37,8 @@ ATTEMPTS = 12
 WAIT = 1
 CACHE_SECONDS = 60 * 60 * 24
 SEARCH_LIMIT = 20
+# Shorter words have too many neighbours to be matched loosely.
+LOOSE_FROM = 4
 # Cover versions rank like the original, so many are read to find it.
 TRACKS_READ = 100
 BROWSE_LIMIT = 100
@@ -188,12 +190,32 @@ def _words(text):
     return re.findall(r"\w+", text)[:8]
 
 
-def _every_word(text, fields):
+def _term(word, *, loose):
+    """Quote a word, or let it differ by a letter. Lower case is never an operator."""
+    if loose and len(word) >= LOOSE_FROM:
+        return f"{word.lower()}~1"
+    return f'"{word}"'
+
+
+def _every_word(text, fields, *, loose):
     """Ask for each word in one of these fields."""
     return " AND ".join(
-        "(" + " OR ".join(f'{field}:"{word}"' for field in fields) + ")"
+        "("
+        + " OR ".join(f"{field}:{_term(word, loose=loose)}" for field in fields)
+        + ")"
         for word in _words(text)
     )
+
+
+def _search(entity, text, fields, limit, *, also=""):
+    """Search for the words as typed, then, finding nothing, for ones close to them."""
+    found = []
+    for loose in (False, True):
+        query = _every_word(text, fields, loose=loose) + also
+        found = _get(entity, {"query": query, "limit": limit})[f"{entity}s"]
+        if found or all(len(word) < LOOSE_FROM for word in _words(text)):
+            break
+    return found
 
 
 @_cached
@@ -201,13 +223,8 @@ def search_albums(query):
     """Return albums whose title or artist has every word, most released first."""
     if not _words(query):
         return []
-    found = _get(
-        "release-group",
-        {
-            "query": _every_word(query, ("releasegroup", "artist")),
-            "limit": SEARCH_LIMIT * 2,
-        },
-    )["release-groups"]
+    fields = ("releasegroup", "artist")
+    found = _search("release-group", query, fields, SEARCH_LIMIT * 2)
     found.sort(key=lambda one: -one.get("count", 0))
     return [_album(one) for one in found[:SEARCH_LIMIT]]
 
@@ -217,13 +234,8 @@ def search_artists(query):
     """Return artists by name, as the catalogue ranks them."""
     if not _words(query):
         return []
-    found = _get(
-        "artist",
-        {
-            "query": _every_word(query, ("artist", "alias", "sortname")),
-            "limit": SEARCH_LIMIT // 2,
-        },
-    )["artists"]
+    fields = ("artist", "alias", "sortname")
+    found = _search("artist", query, fields, SEARCH_LIMIT // 2)
     return [
         {
             "mbid": one["id"],
@@ -278,14 +290,13 @@ def search_tracks(query):
     """Return songs by title, artist or album, the most released recording of each."""
     if not _words(query):
         return []
-    asked = _every_word(query, ("recording", "artist", "release"))
-    found = _get(
+    found = _search(
         "recording",
-        {
-            "query": f"{asked} AND status:official AND video:false",
-            "limit": TRACKS_READ,
-        },
-    )["recordings"]
+        query,
+        ("recording", "artist", "release"),
+        TRACKS_READ,
+        also=" AND status:official AND video:false",
+    )
     found.sort(key=lambda one: -len(one.get("releases", [])))
     songs = {}
     for one in found:

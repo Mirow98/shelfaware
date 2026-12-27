@@ -125,6 +125,18 @@ class CatalogueTests(MusicTestCase):
         self.assertIsNone(song.album.checked_at)
         self.assertEqual(len(self.mb.asked), asked)
 
+    def test_search_forgives_a_letter(self):
+        """Finding nothing as typed, it asks once more for words close to them."""
+        found = musicbrainz.search_albums("branko")
+
+        self.assertEqual([one["title"] for one in found], ["Cabo Branco"])
+        self.assertEqual(len(self.mb.asked), 2)
+
+    def test_search_of_a_short_word_is_asked_once(self):
+        """A short word has too many neighbours to be matched loosely."""
+        self.assertEqual(musicbrainz.search_albums("xyz"), [])
+        self.assertEqual(len(self.mb.asked), 1)
+
     def test_joined_albums_move_the_records(self):
         """An ID that now answers as another one takes its records along."""
         old = MusicAlbum.objects.create(mbid=album_id(9), title="Cabo Branco")
