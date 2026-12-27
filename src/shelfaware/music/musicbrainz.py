@@ -1,17 +1,16 @@
 """The public catalogue of music, MusicBrainz, read into plain dictionaries.
 
-Nothing here touches the database, so that pages can ask through `patience`.
-Every answer is kept in the cache: what arrives after a page gave up is there
-for the next try.
-
 MusicBrainz asks for one request per second and a User-Agent that says who is
-asking; requests with a generic one share a single allowance. It answers 503
-when busy, which happens often enough to try again.
+asking. It answers 503 when busy, and its searches can be refused several times
+in a row, so a question is asked again and again on a thread of its own. The page
+waits a few seconds; the thread goes on, and the next try joins it or finds the
+answer in the cache. Nothing here touches the database, because of that thread.
 """
 
 import hashlib
 import json
 import re
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -33,15 +32,13 @@ COVERS = "https://coverartarchive.org/release-group"
 USER_AGENT = f"Shelfaware/{settings.VERSION} (https://github.com/Mirow98/shelfaware)"
 VARIOUS_ARTISTS = "89ad4ac3-39f7-470e-963a-56509c546377"
 BUSY = 503
-ATTEMPTS = 4
+# About twenty seconds of trying.
+ATTEMPTS = 12
 WAIT = 1
-# A page asks again a moment later; MusicBrainz being busy does not last.
-REST = 10
 CACHE_SECONDS = 60 * 60 * 24
 SEARCH_LIMIT = 20
 # Cover versions rank like the original, so many are read to find it.
 TRACKS_READ = 100
-MIN_MATCH = 75
 BROWSE_LIMIT = 100
 ARTIST_PAGES = 3
 # Formats that carry video: their tracks are not songs of the album.
@@ -66,7 +63,10 @@ services.session.mount(
 )
 
 # Its own threads: waiting here for the limiter must not hold back the others.
-_pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="musicbrainz")
+_pool = ThreadPoolExecutor(max_workers=6, thread_name_prefix="musicbrainz")
+# The questions still being asked, so that trying again does not ask twice.
+_asking = {}
+_lock = threading.Lock()
 
 
 class BusyError(requests.RequestException):
@@ -116,16 +116,28 @@ def _cached(function):
             cache.set(key, answer, CACHE_SECONDS)
         return answer
 
-    cached.peek = lambda *args: cache.get(_key(function.__name__, args))
+    cached.key = lambda *args: _key(function.__name__, args)
     return cached
 
 
 def ask(question, *args):
     """Return the answer for a page, which waits only a few seconds for it."""
-    answer = question.peek(*args)
+    key = question.key(*args)
+    answer = cache.get(key)
     if answer is not None:
         return answer
-    return patience.ask(PROVIDER, question, *args, rest=REST, pool=_pool)
+    with _lock:
+        future = _asking.get(key)
+        started = future is None
+        if started:
+            future = _asking[key] = _pool.submit(question, *args)
+    if started:
+        future.add_done_callback(lambda _: _asking.pop(key, None))
+    try:
+        return future.result(timeout=patience.SECONDS)
+    except TimeoutError as error:
+        msg = f"{PROVIDER} did not answer in {patience.SECONDS} seconds"
+        raise patience.NoAnswerError(msg) from error
 
 
 # --- Reading what comes back ---------------------------------------------------
@@ -196,7 +208,6 @@ def search_albums(query):
             "limit": SEARCH_LIMIT * 2,
         },
     )["release-groups"]
-    found = [one for one in found if one.get("score", 0) >= MIN_MATCH]
     found.sort(key=lambda one: -one.get("count", 0))
     return [_album(one) for one in found[:SEARCH_LIMIT]]
 
@@ -208,7 +219,10 @@ def search_artists(query):
         return []
     found = _get(
         "artist",
-        {"query": " ".join(_words(query)), "limit": SEARCH_LIMIT // 2},
+        {
+            "query": _every_word(query, ("artist", "alias", "sortname")),
+            "limit": SEARCH_LIMIT // 2,
+        },
     )["artists"]
     return [
         {
@@ -219,7 +233,6 @@ def search_artists(query):
             "country": one.get("country") or "",
         }
         for one in found
-        if one.get("score", 0) >= MIN_MATCH // 2
     ]
 
 
@@ -243,11 +256,14 @@ def _home_of(releases):
 
 def _track_found(data):
     release = _home_of(data.get("releases", []))
+    # When the song first came out, not when the release at hand did.
+    first = (data.get("first-release-date") or "")[:10]
     album = None
     if release:
         group = release["release-group"]
         album = _album(group, release if "artist-credit" in release else data)
-        album["released"] = album["released"] or (release.get("date") or "")[:10]
+        dates = [album["released"], first, (release.get("date") or "")[:10]]
+        album["released"] = album["released"] or min(filter(None, dates), default="")
     return {
         "mbid": data["id"],
         "title": data["title"],
@@ -270,7 +286,6 @@ def search_tracks(query):
             "limit": TRACKS_READ,
         },
     )["recordings"]
-    found = [one for one in found if one.get("score", 0) >= MIN_MATCH]
     found.sort(key=lambda one: -len(one.get("releases", [])))
     songs = {}
     for one in found:
@@ -318,25 +333,33 @@ def _order(release):
     return (release.get("date") or "9999", rank, release["id"])
 
 
-def _editions(releases):
-    """Return the different track lists on sale, the standard one first.
+def _about(release):
+    return release.get("disambiguation") or ""
 
+
+def _editions(releases):
+    """Return one edition of each length, the standard one first.
+
+    Releases of the same length are pressings of the same list, for the most part.
     The standard one is the earliest with the number of tracks most releases have.
     """
     releases = [one for one in releases if _count(one)]
     counts = [_count(one) for one in releases]
     usual = max(set(counts), key=lambda n: (counts.count(n), -n), default=0)
     distinct = {}
-    for one in sorted(releases, key=_order):
-        about = one.get("disambiguation") or ""
-        distinct.setdefault((_count(one), fold(about)), one)
-    ordered = sorted(distinct.values(), key=lambda one: _count(one) != usual)
+    # A release with nothing to tell it apart stands for its length.
+    for one in sorted(releases, key=lambda one: (bool(_about(one)), _order(one))):
+        distinct.setdefault(_count(one), one)
+    ordered = sorted(
+        distinct.values(),
+        key=lambda one: (_count(one) != usual, _order(one)),
+    )
     return [
         {
             "id": one["id"],
             "title": one["title"],
             "date": (one.get("date") or "")[:10],
-            "about": one.get("disambiguation") or "",
+            "about": _about(one),
             "tracks": _count(one),
         }
         for one in ordered

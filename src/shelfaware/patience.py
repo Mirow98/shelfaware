@@ -27,7 +27,7 @@ def _key(provider):
     return f"shelfaware_no_answer_{provider}"
 
 
-def ask(provider, function, *args, rest=REST, pool=None):
+def ask(provider, function, *args):
     """Return what the function returns, or raise NoAnswerError or its own error.
 
     The function goes on after the page gives up. One that keeps its answer in the
@@ -45,15 +45,15 @@ def ask(provider, function, *args, rest=REST, pool=None):
         cache.delete(key)
         return answer
 
-    future = (pool or _pool).submit(run)
+    future = _pool.submit(run)
     try:
         return future.result(timeout=SECONDS)
     except TimeoutError as error:
         # Still waiting for a free thread: nobody needs it any more.
         future.cancel()
-        cache.set(key, value=True, timeout=rest)
+        cache.set(key, value=True, timeout=REST)
         message = f"{provider} did not answer in {SECONDS} seconds"
         raise NoAnswerError(message) from error
     except (requests.ConnectionError, requests.Timeout):
-        cache.set(key, value=True, timeout=rest)
+        cache.set(key, value=True, timeout=REST)
         raise

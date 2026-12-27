@@ -111,7 +111,7 @@ function Album({ album }: { album: AlbumPage }) {
           {album.others.length === 0 ? (
             // Só o que já foi visto está guardado: o resto está na página do artista.
             <p className="text-quiet">
-              <Artists artists={album.artists} />
+              {t('music.seeArtist')} <Artists artists={album.artists} />
             </p>
           ) : (
             <div className={ALBUM_GRID}>

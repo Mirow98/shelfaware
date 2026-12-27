@@ -38,7 +38,7 @@ export function MusicPage<T>({ query, children }: { query: UseQueryResult<T>; ch
   }
   return (
     <div role="status" className="px-4 pt-20 md:px-7">
-      {slow && <p className="text-quiet">{t('common.loading')}</p>}
+      {slow && <p className="text-quiet">{t(query.failureCount ? 'music.retrying' : 'common.loading')}</p>}
     </div>
   )
 }

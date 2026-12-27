@@ -20,7 +20,7 @@ function HeartButton({ song }: { song: Song }) {
       aria-label={t(song.favorite ? 'music.unfavorite' : 'music.favorite', { title: song.title })}
       disabled={action.isPending}
       onClick={() => action.mutate({ mbid: song.mbid, title: song.title, change: { favorite: !song.favorite } })}
-      className="-my-2 ml-auto grid size-9 flex-none place-items-center rounded-full hover:bg-control aria-pressed:text-ink"
+      className="-my-[9px] ml-auto grid size-9 flex-none place-items-center rounded-full hover:bg-control aria-pressed:text-ink"
     >
       <Heart size={15} aria-hidden="true" fill={song.favorite ? 'currentColor' : 'none'} />
     </button>
@@ -112,7 +112,9 @@ export function ShelfSongCard({ song }: { song: Song }) {
             <circle cx="50" cy="50" r="15" fill="var(--color-music)" />
             <circle cx="50" cy="50" r="3" fill="#0E0F12" />
           </svg>
-          <MusicCover image={song.image} title={song.title} className="absolute inset-x-0 bottom-0 shadow-[0_-6px_12px_rgb(0_0_0/0.45)]" />
+          <div className="absolute inset-x-0 bottom-0 shadow-[0_-6px_12px_rgb(0_0_0/0.45)]">
+            <MusicCover image={song.image} title={song.title} />
+          </div>
         </Link>
       </div>
       <Board color={mediaColor('music')} />

@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { BUSY } from '../app/music'
 import { ME, mockServer, renderApp } from '../test-app'
 
 const ALBUM = 'b0000000-0000-4000-8000-000000000001'
@@ -122,6 +123,7 @@ function server({ music = true } = {}) {
 
 beforeEach(() => {
   localStorage.clear()
+  BUSY.retries = 0
   vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(1152)
 })
 
@@ -191,6 +193,16 @@ describe('music', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
 
     await waitFor(() => expect(calls.filter((call) => call.includes('/music/tracks/'))).toHaveLength(2))
+  })
+
+  it('asks again by itself while MusicBrainz is busy', async () => {
+    BUSY.retries = 1
+    BUSY.delay = 10
+    const { calls } = server()
+    await renderApp(`/musica/faixa/${TRACK}`)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('O MusicBrainz não respondeu.')
+    expect(calls.filter((call) => call.includes('/music/tracks/'))).toHaveLength(2)
   })
 
   it('searches the catalogue in groups, marking what is there', async () => {

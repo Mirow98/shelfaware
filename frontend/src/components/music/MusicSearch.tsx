@@ -54,7 +54,7 @@ function Group({ kind, query }: { kind: SearchKind; query: string }) {
   } else if (!search.data) {
     content = (
       <p role="status" className="animate-pulse text-quiet">
-        {t('common.loading')}
+        {t(search.failureCount ? 'music.retrying' : 'common.loading')}
       </p>
     )
   } else if (search.data[kind].length === 0) {

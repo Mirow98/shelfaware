@@ -57,7 +57,7 @@ On 2026-12-27, with public sample titles.
 
 Three differences from episodes: an album may have several artists, the same recording may be on several albums, and hearing again is the rule. So there is no "next track", and no numeric progress.
 
-**One album, many editions.** Standard, deluxe and remastered are one album; the user may choose which edition gives the track list [Assumption]. Singles, EPs, live albums, compilations and soundtracks count too, with their kind shown [Assumption].
+**One album, many editions.** Standard, deluxe and remastered are one album; the user may choose which edition gives the track list, one being offered for each number of tracks, as most others are pressings of the same list [Assumption]. Singles, EPs, live albums, compilations and soundtracks count too, with their kind shown [Assumption].
 
 ## Requirements
 

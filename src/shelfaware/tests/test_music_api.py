@@ -1,11 +1,12 @@
 """The endpoints of music, its search and the library of songs (spec 0024)."""
 
+import threading
 from unittest import mock
 
 from shelfaware.models import AlbumEntry, MusicAlbum, Tag, TrackEntry
 from shelfaware.music import catalogue, musicbrainz
 
-from .music_base import MUSIC, MusicTestCase, album_id, track_id
+from .music_base import MUSIC, REQUEST, MusicTestCase, album_id, track_id
 
 LIBRARY = "/api/shelfaware/v1/library/"
 
@@ -120,7 +121,11 @@ class AlbumTests(ApiTestCase):
         deluxe = self.mb.edition(
             101,
             self.cabo,
-            [(101, "Luz de Serviço", 222000), (103, "Faixa Extra", 90000)],
+            [
+                (101, "Luz de Serviço", 222000),
+                (103, "Faixa Extra", 90000),
+                (104, "Outra Extra", 90000),
+            ],
             about="deluxe",
         )
         self.add(self.cabo)
@@ -134,11 +139,11 @@ class AlbumTests(ApiTestCase):
 
         self.assertEqual(
             [one["title"] for one in page["tracks"]],
-            ["Luz de Serviço", "Faixa Extra"],
+            ["Luz de Serviço", "Faixa Extra", "Outra Extra"],
         )
         self.assertEqual(
             sorted(self.songs()),
-            ["Faixa Extra", "Luz de Serviço", "Maré Alta"],
+            ["Faixa Extra", "Luz de Serviço", "Maré Alta", "Outra Extra"],
         )
 
     def test_an_edition_the_album_does_not_have(self):
@@ -324,7 +329,29 @@ class PatienceTests(ApiTestCase):
         """What the cache holds is used without asking or waiting."""
         musicbrainz.album(self.cabo)
 
-        with mock.patch("shelfaware.patience.ask", side_effect=AssertionError):
+        with mock.patch.object(musicbrainz._pool, "submit", side_effect=AssertionError):
             album = catalogue.album(self.cabo)
 
         self.assertEqual(album.title, "Cabo Branco")
+
+    def test_a_slow_answer_is_asked_once(self):
+        """Trying again joins what is still being asked."""
+        release = threading.Event()
+        calls = []
+
+        def slow(*args, **kwargs):
+            calls.append(args)
+            release.wait(5)
+            return self.mb(*args, **kwargs)
+
+        with (
+            mock.patch("shelfaware.patience.SECONDS", 0.05),
+            mock.patch(REQUEST, slow),
+        ):
+            for _ in range(2):
+                answer = self.get(f"albums/{self.cabo}/")
+                self.assertEqual(answer.status_code, 503)
+            self.assertEqual(len(calls), 1)
+            release.set()
+            with mock.patch("shelfaware.patience.SECONDS", 5):
+                self.assertEqual(self.get(f"albums/{self.cabo}/").status_code, 200)

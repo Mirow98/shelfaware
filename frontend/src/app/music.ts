@@ -21,6 +21,18 @@ export type SearchKind = 'albums' | 'artists' | 'tracks'
 
 const PAGE = 40
 
+/**
+ * O MusicBrainz recusa pedidos quando está cheio, e o servidor continua tentando
+ * depois de responder: a tela pergunta de novo antes de desistir.
+ */
+export const BUSY = { retries: 4, delay: 2000 }
+
+const whenBusy = {
+  retry: (failures: number, error: Error) =>
+    error instanceof HttpError && error.status === 503 && failures < BUSY.retries,
+  retryDelay: () => BUSY.delay,
+}
+
 export type SongFilters = { q?: string; status?: string[]; favorite?: boolean; scored?: boolean }
 
 export function useSongPages(filters: SongFilters) {
@@ -41,6 +53,7 @@ export function useSongPages(filters: SongFilters) {
 export function useAlbum(mbid: string) {
   return useQuery({
     queryKey: ['music', 'album', mbid],
+    ...whenBusy,
     queryFn: async () => unwrap(await api.GET('/api/shelfaware/v1/music/albums/{mbid}/', { params: { path: { mbid } } })),
   })
 }
@@ -48,6 +61,7 @@ export function useAlbum(mbid: string) {
 export function useArtist(mbid: string) {
   return useQuery({
     queryKey: ['music', 'artist', mbid],
+    ...whenBusy,
     queryFn: async () => unwrap(await api.GET('/api/shelfaware/v1/music/artists/{mbid}/', { params: { path: { mbid } } })),
   })
 }
@@ -55,6 +69,7 @@ export function useArtist(mbid: string) {
 export function useTrack(mbid: string) {
   return useQuery({
     queryKey: ['music', 'track', mbid],
+    ...whenBusy,
     queryFn: async () => unwrap(await api.GET('/api/shelfaware/v1/music/tracks/{mbid}/', { params: { path: { mbid } } })),
   })
 }
@@ -63,6 +78,7 @@ export function useTrack(mbid: string) {
 export function useMusicSearch(kind: SearchKind, q: string) {
   return useQuery({
     queryKey: ['music', 'search', kind, q],
+    ...whenBusy,
     queryFn: async () =>
       unwrap(await api.GET('/api/shelfaware/v1/music/search/', { params: { query: { kind, q } } })),
     enabled: !!q,

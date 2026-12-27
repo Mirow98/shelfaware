@@ -230,7 +230,7 @@ class Catalogue:
                 "artists": [
                     {"id": artist, "score": 100, **data}
                     for artist, data in self.artists.items()
-                    if params["query"].lower() in data["name"].lower()
+                    if _matches(params["query"], data["name"])
                 ],
             }
         if kind == "recording" and key:
