@@ -235,12 +235,13 @@ Os testes usam um catálogo inventado no lugar do TMDB (`tests/streaming_base.py
 
 ## Música
 
-[Spec 0024](specs/0024-music.md). Música não é um tipo de mídia do Yamtrack: tem tabelas próprias (`Music*`, `Album*`, `Track*` em `shelfaware/models.py`), e o cartão da biblioteca é a **faixa**. O código fica em `shelfaware/music/`, os endpoints em `api/music.py` (sob `music/`) e as telas em `frontend/src/components/music/` e nas rotas `music-*`.
+[Spec 0024](specs/0024-music.md). Música não é um tipo de mídia do Yamtrack: tem tabelas próprias (`Music*`, `AlbumEntry`, `Track*` em `shelfaware/models.py`). Quem guarda status, datas, nota, anotação e tags é a **música** (`TrackEntry`, `TrackHearing`, `TrackTag`), que é também o cartão da biblioteca; estar na biblioteca é ter um `TrackEntry`. O álbum só guarda o coração e a edição escolhida: a nota dele é a média das músicas, calculada em `pages.py`. O código fica em `shelfaware/music/`, os endpoints em `api/music.py` (sob `music/`) e as telas em `frontend/src/components/music/` e nas rotas `music-*`.
 
 - `musicbrainz.py` é o único que fala com o MusicBrainz: 1 pedido por segundo para a instância toda, User-Agent com o endereço do repositório (nunca um e-mail) e nova tentativa no 503. Cada pergunta roda numa linha própria, que continua depois de a página desistir: a tentativa seguinte entra nela ou acha a resposta no cache.
-- `catalogue.py` grava artistas, álbuns e faixas, compartilhados por todos; `records.py` grava o que é de cada pessoa, com "Desfazer"; `shelf.py` monta a biblioteca e a busca aproximada.
-- **Letra:** `lrclib.py` é o único que fala com o LRCLIB (pela `patience`, sem tocar no banco) e `lyrics.py` busca na primeira abertura, guarda na faixa e prefere a letra da própria pessoa. É sempre mostrada como texto puro.
+- `catalogue.py` grava artistas, álbuns e faixas, compartilhados por todos; `records.py` grava o que é de cada pessoa, com "Desfazer", de uma música ou de um álbum inteiro; `shelf.py` monta a biblioteca e a busca aproximada, e `pages.py`, as páginas.
+- **Letra:** `lrclib.py` é o único que fala com o LRCLIB (pela `patience`, sem tocar no banco) e `lyrics.py` busca na primeira abertura, guarda na faixa e prefere a letra da própria pessoa. `lrc.py` lê as marcas de tempo (`[01:23.50]`) da letra. É sempre mostrada como texto puro.
 - **Vídeo:** `video.py` tira o ID do endereço colado; só o ID é guardado (`TrackExtra`, junto com a letra própria, o que não põe a faixa na biblioteca). O YouTube só é contatado no clique.
+- **Letra que acompanha o vídeo:** `frontend/src/components/music/player.ts` pergunta o tempo ao quadro do YouTube por `postMessage`, sem script dele na página. O YouTube não documenta essa conversa: se ela parar, a letra volta a ser só texto, sem erro na tela.
 - Os testes usam um catálogo e um LRCLIB inventados (`tests/music_base.py`).
 
 ## Cores das lombadas

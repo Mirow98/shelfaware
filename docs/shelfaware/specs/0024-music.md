@@ -1,6 +1,6 @@
 # Spec 0024: Music
 
-- **Status:** Parts A and B in `main` and on the instance since 2026-12-27. **Revised on the same day after the owner used them: the song, not the album, holds the record (part B2). The revision waits for approval; no code of it exists**
+- **Status:** Parts A and B in `main` and on the instance since 2026-12-27. **Revised on the same day after the owner used them: the song, not the album, holds the record (part B2). Approved on 2026-12-27 with its mock, and built the same day on `feat/music`; not yet in `main` nor on the instance**
 - **Date:** 2026-12-27
 - **Owner:** Project owner
 - **Related:** [direcionamento.md](../direcionamento.md) (music as a domain of our own), [spec 0005](0005-streaming-intake.md) (preview, review, undo), [spec 0010](0010-calendar-dashboard.md), [spec 0011](0011-discover.md), [spec 0014](0014-queue-backlog-owned.md) (statuses), [spec 0016](0016-videos-and-pictures.md) (YouTube), [spec 0018](0018-sync-screen.md), [spec 0023](0023-letterboxd.md) (in progress, touches the same sync files)
@@ -291,11 +291,22 @@ On 2026-12-27, before writing it.
 - **That conversation is not documented by YouTube.** Its official way is a script of theirs running in our page, which would open the page to code from outside. If the undocumented one stops, the lyrics go back to plain scrolling.
 - **What exists to be converted:** the instance has no music recorded yet. The development copy has 6 albums and 21 songs.
 
+## What building part B2 showed
+
+Measured on 2026-12-27.
+
+- **Conversion of the development copy:** 21 songs became 53, 46 of them from the 6 albums and 7 that were there on their own. The 6 album dates became 46 song dates, 11 tags came along, and the 19 scores, 9 song hearts and 2 album hearts stayed as they were. Nothing else in the database changed.
+- **With a real video**, each line stood out between 3 and 259 ms after its moment, pressing a line moved the video there, and the page did not move while the lyrics scrolled.
+- **Some videos refuse to play here** and say so in the same conversation. The lyrics then stay plain text.
+- **A double click recorded two hearings:** our own server answers between the two presses, so waiting for the answer was not enough. A second press within 0.8 s is ignored.
+- **Searching an album by its whole name highlighted titles that only had its "a" or "de"** and never the album. A field that matched only part of what another matched is no longer said to match, and artist and album now show the highlight.
+- **The score stays beside the video on a wide screen too**, above the dates, instead of in the header as drawn, so that it is in the same place as on the phone.
+
 ## Mock
 
 Drawn on 2026-12-27, page "Músicas" of [the mockup](https://claude.ai/artifact/RYczQUVRRa2cV6dk6J8xEw), approved on 2026-12-27: library (songs only, with the search), album, artist and track, on desktop and phone, and songs among the other titles. All names, covers and lyrics are invented. The review of an import and the numbers of parts C and D are not drawn yet.
 
-Redrawn on 2026-12-27 for part B2, **waiting for approval**: the album as a list to mark, the song with status, dates and lyrics that follow the video, the panel of a song, and the library.
+Redrawn on 2026-12-27 for part B2, and approved the same day: the album as a list to mark, the song with status, dates and lyrics that follow the video, the panel of a song, and the library.
 
 Proposed there, to be confirmed: the colour of music is `#E8C547`, apart from the four in use also for colour-blind readers; among the other titles the square cover stands at the bottom of a card of the usual size, with a record showing above it, or else over a background of its own colour. The owner accepted the artist header without a photo and the colour of music on 2026-12-27.
 
@@ -375,7 +386,7 @@ Music has tables of its own, as direcionamento.md decided. So nothing comes for 
 
 Tags reuse the user's `Tag`.
 
-**Migration of part B2** (`0028`). Each album date becomes a date on every song of the chosen edition; an album in "Ouvido" makes its songs "Ouvida", any other status makes them "Quero ouvir"; album tags go to its songs; the album's note goes to its first song, so that it is not lost or repeated; a song kept or scored on its own becomes "Ouvida" if it has a score or heart, else "Quero ouvir". The typed score of an album is dropped, as it is now an average. Then `AlbumHearing`, `AlbumTag` and the emptied columns go. Lyrics already found are asked for once more, to get their times. [Assumption]
+**Migration of part B2** (`0028` adds, `0029` converts, `0030` drops; it cannot be undone). Each album date becomes a date on every song of the chosen edition; an album in "Ouvido" makes its songs "Ouvida", any other status makes them "Quero ouvir"; album tags go to its songs; the album's note goes to its first song, so that it is not lost or repeated; a song kept or scored on its own becomes "Ouvida" if it has a score or heart, else "Quero ouvir". The typed score of an album is dropped, as it is now an average. Then `AlbumHearing`, `AlbumTag` and the emptied columns go. Lyrics already found are asked for once more, to get their times. [Assumption]
 
 ### Errors and edge cases
 
@@ -415,17 +426,17 @@ Tags reuse the user's `Tag`.
 - [x] A track is kept without its album (automated).
 - [x] Opening a stored album or track makes no outside request (automated).
 - [x] No request goes to YouTube before the video is pressed (automated).
-- [ ] A song is marked as heard in one click from the card, the page and the album's list, heard again, moved to another day, undone and removed (automated, and in the browser).
-- [ ] The score of an album is the average of its songs, and there is nowhere to type it (automated).
-- [ ] A whole album is marked with one date and undone with one press (automated).
-- [ ] The migration keeps every date, tag, note, heart and song score of the development copy, counted before and after (on a scratch copy).
-- [ ] With a real video, the highlighted line is within half a second of the player's time, pressing a line moves the video, and nothing goes to YouTube before the first press (browser).
-- [ ] With the player silent, the lyrics can still be read and scrolled (automated).
+- [x] A song is marked as heard in one click from the card, the page and the album's list, heard again, moved to another day, undone and removed (automated, and in the browser).
+- [x] The score of an album is the average of its songs, and there is nowhere to type it (automated).
+- [x] A whole album is marked with one date and undone with one press (automated).
+- [x] The migration keeps every date, tag, note, heart and song score of the development copy, counted before and after (on a scratch copy).
+- [x] With a real video, the highlighted line is within half a second of the player's time, pressing a line moves the video, and nothing goes to YouTube before the first press (browser).
+- [x] With the player silent, the lyrics can still be read and scrolled (automated).
 - [ ] An invented Spotify zip with every case above is read, and no IP address or user name is in the database after it (automated).
 - [ ] Nothing of an import shows anywhere before it is confirmed, and undoing leaves the copy as it was (automated).
 - [ ] The owner's real file, on a scratch copy: at least 90% of the plays recognised without asking, and a manual check of 50 `[Confirm the target]`.
-- [ ] The screens of the other media look the same at 360, 800 and 1440 px. *Part A: Início and Biblioteca of films, series, anime and games were identical, pixel by pixel, to those of `main`.*
-- [ ] Tests, type check, build and image pass. *Part A: they do.*
+- [ ] The screens of the other media look the same at 360, 800 and 1440 px. *Part A: Início and Biblioteca of films, series, anime and games were identical, pixel by pixel, to those of `main`. Part B2: the same, but for the glint that moves over favourite covers.*
+- [ ] Tests, type check, build and image pass. *Parts A and B2: they do.*
 
 ## Tasks
 
@@ -441,7 +452,7 @@ Tags reuse the user's `Tag`.
 6. Lyrics. **Verify:** found, none, instrumental, own version, and service down.
 7. Video beside the lyrics. **Verify:** tests of each kind of address; a video playing in the browser, and one that refuses to.
 
-**B2. The song holds the record** (waiting for approval)
+**B2. The song holds the record** (approved and built on 2026-12-27)
 
 - B2.1. Mock of album, song, panel and library, desktop and phone. **Verify:** the owner approves it.
 - B2.2. Tables and migration. **Verify:** a test for each rule of the conversion; the development copy migrated on a scratch database, with counts before and after.
