@@ -3,6 +3,8 @@ import { useExtraShelf, type Section } from '../../app/home'
 import { yamtrackUrl } from '../../app/yamtrack'
 import type { LibrarySearch } from '../../routes/library-search'
 import { Card } from '../Card'
+import { isSong, merged } from '../music/song'
+import { ShelfSongCard } from '../music/SongCard'
 import { Shelf } from '../shelf/Shelf'
 import type { Title } from '../title'
 import { sectionKind, useSectionInfo } from './sectionInfo'
@@ -57,20 +59,23 @@ export function ExtraShelf({ section, types }: { section: Section; types: string
     if (kind === 'planned' || kind === 'owned') return t('home.since', { date: dayName(title.added_at, i18n.language) })
     if (kind === 'recent' && title.finished_at) return capitalized(dayName(title.finished_at, i18n.language))
   }
-  const more = data && data.total > data.results.length
+  const items = data && merged(data.results, data.songs)
+  const more = data && items && data.total > items.length
   const outside = data?.outside_list ?? 0
 
   return (
     <Shelf
       label={info.label}
       icon={<Icon size={20} aria-hidden="true" />}
-      titles={data?.results}
+      titles={items}
       failed={shelf.isError}
       onRetry={() => void shelf.refetch()}
       menu={menu}
       menuColumn={menuColumn}
       emptyMessage={t(EMPTY[kind])}
-      renderCard={(title) => <Card title={title} line={line(title)} />}
+      renderCard={(title) =>
+        isSong(title) ? <ShelfSongCard song={title} /> : <Card title={title} line={line(title)} />
+      }
       action={
         <>
           {outside > 0 && (

@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   Link2,
   LogOut,
+  Music,
   Search,
   Settings,
   SlidersHorizontal,
@@ -26,8 +27,9 @@ import {
   MenuTrigger,
 } from '../components/ui/menu'
 import { changeLanguage, LANGUAGES } from '../i18n'
-import { useMedia } from './media'
-import { ALL_SECTIONS, HOME, SEARCH } from './sections'
+import { MUSIC, useMedia } from './media'
+import { useShowMusic } from './music'
+import { ALL_SECTIONS, HOME, LIBRARY, SEARCH } from './sections'
 import { endSession, useMe } from './session'
 import { yamtrackUrl } from './yamtrack'
 
@@ -42,8 +44,16 @@ const PILL = 'flex h-11 items-center gap-2 rounded-full bg-control text-[15px] f
 
 function MediaSelector() {
   const { t } = useTranslation()
-  const { media, setMedia } = useMedia()
+  const { media: elsewhere, chosen, setMedia } = useMedia()
   const me = useMe()
+  const navigate = useNavigate()
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+  // "Músicas" só vale nas telas que a conhecem: nas outras, o que se vê é tudo.
+  const media = /\/(biblioteca|musica)/.test(pathname) ? chosen : elsewhere
+  const choose = (next: string) => {
+    setMedia(next)
+    if (next === MUSIC && !pathname.endsWith(LIBRARY.path)) void navigate({ to: '/biblioteca' })
+  }
   const icon = media === 'all' ? <LayoutGrid size={18} aria-hidden="true" /> : <MediaIcon type={media} size={18} />
   const name = t(media === 'all' ? 'media.all' : `media.${media as 'movie'}`)
 
@@ -57,12 +67,12 @@ function MediaSelector() {
         <ChevronDown size={16} aria-hidden="true" />
       </MenuTrigger>
       <MenuContent>
-        <MenuRadioGroup value={media} onValueChange={setMedia}>
+        <MenuRadioGroup value={media} onValueChange={choose}>
           <MenuRadioItem value="all">
             <LayoutGrid size={18} aria-hidden="true" />
             {t('media.all')}
           </MenuRadioItem>
-          {me.media_types.map((type) => (
+          {[...me.media_types, ...(me.music ? [MUSIC] : [])].map((type) => (
             <MenuRadioItem key={type} value={type}>
               <MediaIcon type={type} size={18} />
               {t(`media.${type as 'movie'}`)}
@@ -79,6 +89,7 @@ function ProfileMenu() {
   const me = useMe()
   const client = useQueryClient()
   const navigate = useNavigate()
+  const showMusic = useShowMusic()
   const signOut = useMutation({
     mutationFn: logout,
     onSuccess: async () => {
@@ -104,6 +115,10 @@ function ProfileMenu() {
             </a>
           </MenuItem>
         ))}
+        <MenuItem onSelect={() => showMusic.mutate(!me.music)}>
+          <Music size={18} aria-hidden="true" />
+          {t(me.music ? 'music.hide' : 'music.show')}
+        </MenuItem>
         <MenuSeparator />
         <MenuLabel>{t('profile.language')}</MenuLabel>
         <MenuRadioGroup value={i18n.language} onValueChange={changeLanguage}>
@@ -130,7 +145,7 @@ export function TopBar() {
 
   // Na página de um título a barra fica por cima do fundo colorido, sem rolar
   // junto; no celular a própria página desenha a dela.
-  const onTitle = pathname.includes('/titulo/')
+  const onTitle = /\/(titulo|musica)\//.test(pathname)
 
   return (
     <header

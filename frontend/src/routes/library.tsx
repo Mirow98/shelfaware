@@ -2,9 +2,10 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useMedia } from '../app/media'
+import { MUSIC, useMedia } from '../app/media'
 import { OnlineResults } from '../components/catalogue/OnlineResults'
 import { LibraryShelves } from '../components/LibraryShelves'
+import { MusicLibrary } from '../components/music/MusicLibrary'
 import { Chip } from '../components/ui/chip'
 import { parseLibrarySearch, type LibrarySearch } from './library-search'
 
@@ -12,7 +13,8 @@ const TYPING = 250
 
 export function Library() {
   const { t } = useTranslation()
-  const { media } = useMedia()
+  const { media, chosen } = useMedia()
+  const music = chosen === MUSIC
   const navigate = useNavigate()
   const search = parseLibrarySearch(useSearch({ strict: false }))
   const online = !!search.online
@@ -60,6 +62,7 @@ export function Library() {
       min: undefined,
       unrated: undefined,
       fav: undefined,
+      scored: undefined,
       steam: undefined,
       tags: undefined,
       genres: undefined,
@@ -73,7 +76,7 @@ export function Library() {
     })
   }
 
-  const label = t(online ? 'online.search' : 'library.search')
+  const label = t(online ? 'online.search' : music ? 'music.search' : 'library.search')
   const input = (
     <form
       role="search"
@@ -117,8 +120,10 @@ export function Library() {
       {online ? (
         <>
           <div className="flex gap-2">{input}</div>
-          <OnlineResults media={media} type={search.type} query={search.q ?? ''} onType={(type) => update({ type })} />
+          <OnlineResults media={chosen} type={search.type} query={search.q ?? ''} onType={(type) => update({ type })} />
         </>
+      ) : music ? (
+        <MusicLibrary search={search} update={update} onClear={clear} field={input} />
       ) : (
         <LibraryShelves media={media} search={search} update={update} onClear={clear} field={input} />
       )}

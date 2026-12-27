@@ -1,9 +1,11 @@
 import { useTranslation } from 'react-i18next'
 import { useCatalogue } from '../../app/catalogue'
+import { MUSIC } from '../../app/media'
 import { HttpError, useMe } from '../../app/session'
 import { useDelayed } from '../../app/useDelayed'
-import type { MediaType } from '../../routes/library-search'
+import type { LibrarySearch, MediaType } from '../../routes/library-search'
 import { MediaIcon } from '../icons'
+import { MusicSearch } from '../music/MusicSearch'
 import { ShelfGrid } from '../shelf/ShelfGrid'
 import { Notice } from '../states'
 import { Chip } from '../ui/chip'
@@ -12,31 +14,27 @@ import { CatalogueCard } from './CatalogueCard'
 type Props = {
   /** A mídia escolhida no topo, ou 'all'. */
   media: string
-  type: MediaType | undefined
+  type: LibrarySearch['type']
   query: string
-  onType: (type: MediaType) => void
+  onType: (type: NonNullable<LibrarySearch['type']>) => void
 }
 
 export function OnlineResults({ media, type, query, onType }: Props) {
   const { t } = useTranslation()
   const me = useMe()
   const enabled = me.media_types as MediaType[]
+  const kinds = [...enabled, ...(me.music ? [MUSIC as 'music'] : [])]
   // Com "Todas" no topo, começa pelo tipo buscado da última vez.
   const chosen =
     media !== 'all'
-      ? (media as MediaType)
-      : ([type, me.last_search_type as MediaType].find((one) => one && enabled.includes(one)) ?? enabled[0])
-
-  const search = useCatalogue(chosen, query)
-  const results = search.data?.pages.flatMap((page) => page.results)
-  const slow = useDelayed(!!query && !search.data && !search.isError)
-  const provider = search.error instanceof HttpError ? search.error.provider : undefined
+      ? (media as MediaType | 'music')
+      : ([type, me.last_search_type as MediaType].find((one) => one && kinds.includes(one)) ?? kinds[0])
 
   return (
     <>
       {media === 'all' && (
         <div role="group" aria-label={t('online.type')} className="flex flex-wrap gap-2">
-          {enabled.map((one) => (
+          {kinds.map((one) => (
             <Chip key={one} on={one === chosen} onClick={() => onType(one)}>
               <MediaIcon type={one} size={15} />
               {t(`media.${one}`)}
@@ -44,7 +42,21 @@ export function OnlineResults({ media, type, query, onType }: Props) {
           ))}
         </div>
       )}
+      {chosen === MUSIC ? <MusicSearch query={query} /> : <Titles type={chosen} query={query} />}
+    </>
+  )
+}
 
+/** Os resultados de um tipo de título, do provedor dele. */
+function Titles({ type, query }: { type: MediaType; query: string }) {
+  const { t } = useTranslation()
+  const search = useCatalogue(type, query)
+  const results = search.data?.pages.flatMap((page) => page.results)
+  const slow = useDelayed(!!query && !search.data && !search.isError)
+  const provider = search.error instanceof HttpError ? search.error.provider : undefined
+
+  return (
+    <>
       {!query ? (
         <Notice message={t('online.start')} />
       ) : search.isError && !results ? (

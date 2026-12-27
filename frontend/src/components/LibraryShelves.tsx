@@ -6,6 +6,8 @@ import { useDelayed } from '../app/useDelayed'
 import { yamtrackUrl } from '../app/yamtrack'
 import { activeFilters, SORTS, type LibrarySearch } from '../routes/library-search'
 import { Card } from './Card'
+import { isSong, mergedPages } from './music/song'
+import { ShelfSongCard } from './music/SongCard'
 import { TidyQueue } from './TidyQueue'
 import { keyOf } from './title'
 import { FilterPanel } from './FilterPanel'
@@ -33,7 +35,7 @@ export function LibraryShelves({ media, search, update, onClear, field }: Props)
   const tags = useTags()
   const pages = useLibraryPages(media, search)
   const first = pages.data?.pages[0]
-  const titles = pages.data?.pages.flatMap((page) => page.results)
+  const titles = pages.data && mergedPages(pages.data.pages)
   const active = activeFilters(search)
   const narrowed = active > 0 || !!search.q
   const slow = useDelayed(!pages.data && !pages.isError)
@@ -137,7 +139,7 @@ export function LibraryShelves({ media, search, update, onClear, field }: Props)
       ) : (
         (titles || slow) && (
           <ShelfGrid items={titles} keyOf={keyOf}>
-            {(title) => <Card title={title} />}
+            {(title) => (isSong(title) ? <ShelfSongCard song={title} /> : <Card title={title} />)}
           </ShelfGrid>
         )
       )}

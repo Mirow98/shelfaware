@@ -158,7 +158,14 @@ export function useExtraShelf(section: string, media: string) {
     queryFn: async () =>
       unwrap(
         await api.GET('/api/shelfaware/v1/library/', {
-          params: { query: { ...mediaQuery(media), ...shelfQuery(section) } },
+          params: {
+            query: {
+              ...mediaQuery(media),
+              // Com "Todas", as músicas vão junto; numa lista do Yamtrack não entram.
+              songs: (media === 'all' && !section.startsWith('list:')) || undefined,
+              ...shelfQuery(section),
+            },
+          },
         }),
       ),
     placeholderData: keepPreviousData,

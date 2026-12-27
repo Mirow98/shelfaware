@@ -10,6 +10,8 @@ const PAGE = 40
 export function useLibraryPages(media: string, search: LibrarySearch) {
   const filters = {
     ...mediaQuery(media),
+    // Com "Todas", as músicas favoritas e com nota vão junto.
+    songs: media === 'all' || undefined,
     sort: search.sort ?? 'touched',
     q: search.q,
     status: search.status,

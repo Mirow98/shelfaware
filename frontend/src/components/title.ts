@@ -4,7 +4,8 @@ import type { components } from '../api/schema'
 export type Title = components['schemas']['Title']
 
 /** A chave de um título numa fileira: o card de um anime fica no lugar quando a temporada atual muda. */
-export const keyOf = (title: Title): string | number => title.group?.key ?? title.id
+export const keyOf = (title: { id: number; mbid?: string; group?: { key: string | number } | null }): string | number =>
+  title.mbid ?? title.group?.key ?? title.id
 
 /**
  * Como o título aparece: o card de um anime de várias temporadas leva o nome, a

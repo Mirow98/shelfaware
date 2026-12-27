@@ -5,6 +5,7 @@ const COLORS: Record<string, string> = {
   tv: 'var(--color-series)',
   anime: 'var(--color-anime)',
   game: 'var(--color-game)',
+  music: 'var(--color-music)',
 }
 
 export function mediaColor(type: string): string {

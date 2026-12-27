@@ -1,4 +1,4 @@
-import { BookImage, BookOpen, BookText, Dices, Film, Gamepad2, Tv } from 'lucide-react'
+import { BookImage, BookOpen, BookText, Dices, Film, Gamepad2, Music, Tv } from 'lucide-react'
 import type { ComponentType, SVGProps } from 'react'
 
 export type IconProps = SVGProps<SVGSVGElement> & { size?: number | string }
@@ -32,6 +32,7 @@ const BY_TYPE: Record<string, ComponentType<IconProps>> = {
   manga: BookImage,
   comic: BookText,
   boardgame: Dices,
+  music: Music,
 }
 
 export function MediaIcon({ type, ...props }: IconProps & { type: string }) {

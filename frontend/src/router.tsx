@@ -10,6 +10,9 @@ import { parseDashboardSearch } from './routes/dashboard-search'
 import { DiscoverPage } from './routes/discover'
 import { parseDiscoverSearch } from './routes/discover-search'
 import { Home } from './routes/home'
+import { AlbumRoute } from './routes/music-album'
+import { ArtistRoute } from './routes/music-artist'
+import { TrackRoute } from './routes/music-track'
 import { Library } from './routes/library'
 import { parseLibrarySearch } from './routes/library-search'
 import { Pending } from './routes/pending'
@@ -74,6 +77,21 @@ const routes = [
       season: Number.isInteger(raw.season) ? (raw.season as number) : undefined,
     }),
     component: TitlePage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/musica/album/$mbid',
+    component: AlbumRoute,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/musica/artista/$mbid',
+    component: ArtistRoute,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/musica/faixa/$mbid',
+    component: TrackRoute,
   }),
   createRoute({
     getParentRoute: () => rootRoute,

@@ -1,7 +1,8 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Fragment, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { keyOf, type Title } from '../title'
+import type { Shelved } from '../music/song'
+import { keyOf } from '../title'
 import { Book } from './Book'
 import { layoutShelf } from './layout'
 import { coverHeight, FOOT, rowHeight, rowStyle } from './size'
@@ -11,7 +12,7 @@ import { useRest } from './useRest'
 // Alturas variadas, como livros de verdade numa estante.
 const BOOK_HEIGHTS = [1, 0.94, 1.04, 0.97, 0.91, 1.02]
 
-type Props<T extends Title> = {
+type Props<T extends Shelved> = {
   titles: T[]
   width: number
   coverWidth: number
@@ -21,7 +22,7 @@ type Props<T extends Title> = {
 }
 
 /** A fileira de telas largas: capas, a vitrine e os livros. */
-export function ShelfRow<T extends Title>({ titles, width, coverWidth, first, onPage, renderCard }: Props<T>) {
+export function ShelfRow<T extends Shelved>({ titles, width, coverWidth, first, onPage, renderCard }: Props<T>) {
   const { t } = useTranslation()
   const [chosen, setChosen] = useState<number | null>(null)
   const rest = useRest(setChosen)

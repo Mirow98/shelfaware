@@ -16,6 +16,8 @@ export type LibrarySearch = {
   min?: number
   unrated?: boolean
   fav?: boolean
+  /** Só na biblioteca de músicas: as que têm nota. */
+  scored?: boolean
   tags?: string[]
   /** Como a fonte os nomeia; qualquer um deles. */
   genres?: string[]
@@ -36,7 +38,7 @@ export type LibrarySearch = {
   /** Buscando no catálogo online, e não na biblioteca. */
   online?: boolean
   /** O tipo buscado online quando o topo está em "Todas". */
-  type?: MediaType
+  type?: MediaType | 'music'
   /** Chegou pelo botão de busca: foca o campo. */
   focus?: boolean
 }
@@ -63,6 +65,7 @@ export function parseLibrarySearch(raw: Record<string, unknown>): LibrarySearch 
     min: MIN_SCORES.includes(raw.min as number) ? (raw.min as number) : undefined,
     unrated: raw.unrated === true || undefined,
     fav: raw.fav === true || undefined,
+    scored: raw.scored === true || undefined,
     tags: some(raw.tags),
     genres: some(raw.genres),
     from: year(raw.from),
@@ -76,7 +79,7 @@ export function parseLibrarySearch(raw: Record<string, unknown>): LibrarySearch 
     sort: SORTS.includes(raw.sort as Sort) && raw.sort !== 'touched' ? (raw.sort as Sort) : undefined,
     online: raw.online === true || undefined,
     // Um tipo desconhecido é descartado por quem usa, que conhece os habilitados.
-    type: typeof raw.type === 'string' && raw.type ? (raw.type as MediaType) : undefined,
+    type: typeof raw.type === 'string' && raw.type ? (raw.type as LibrarySearch['type']) : undefined,
     focus: raw.focus === true || undefined,
   }
 }

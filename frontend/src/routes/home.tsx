@@ -30,7 +30,7 @@ export function Home() {
     )
   }
 
-  if (layout.data.media_types.length === 0) {
+  if (layout.data.media_types.length === 0 && !layout.data.songs) {
     return (
       <div className="px-3 py-4 md:px-7">
         <Notice message={t('home.emptyLibrary')}>

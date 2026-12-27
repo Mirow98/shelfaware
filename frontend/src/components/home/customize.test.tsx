@@ -174,7 +174,7 @@ describe('customising home', () => {
       'href',
       expect.stringContaining('/list/3'),
     )
-    expect(calls).toContain('GET /api/shelfaware/v1/library/?status=Planning&sort=added')
+    expect(calls).toContain('GET /api/shelfaware/v1/library/?songs=true&status=Planning&sort=added')
     expect(calls).toContain('GET /api/shelfaware/v1/library/?list=3&sort=listed')
   })
 })

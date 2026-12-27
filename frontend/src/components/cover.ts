@@ -14,5 +14,10 @@ export function coverSources(url: string, large = false): { src: string; srcSet?
       srcSet: `${sized('t_cover_big')} 1x, ${sized('t_cover_big_2x')} 2x`,
     }
   }
+  if (url.startsWith('https://coverartarchive.org/') && url.endsWith('/front-500')) {
+    const sized = (size: number) => url.replace(/front-500$/, `front-${size}`)
+    if (large) return { src: sized(500) }
+    return { src: sized(250), srcSet: `${sized(250)} 1x, ${sized(500)} 2x` }
+  }
   return { src: url }
 }

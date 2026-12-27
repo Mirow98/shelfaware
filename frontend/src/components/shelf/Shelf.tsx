@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { useDelayed } from '../../app/useDelayed'
 import { Card } from '../Card'
 import { CardPlaceholder, Notice } from '../states'
-import { keyOf, type Title } from '../title'
+import { isSong, type Shelved } from '../music/song'
+import { ShelfSongCard } from '../music/SongCard'
+import { keyOf } from '../title'
 import { layoutShelf } from './layout'
 import type { Menu } from './MediaMenu'
 import { SectionFrame, type SectionSize } from './SectionFrame'
@@ -12,7 +14,7 @@ import { rowHeight, rowStyle } from './size'
 
 const PHONE_COVER = 150
 
-type Props<T extends Title> = {
+type Props<T extends Shelved> = {
   label: string
   icon?: ReactNode
   /** Indefinido enquanto carrega. A estante não sabe de onde os títulos vêm. */
@@ -32,9 +34,9 @@ type Props<T extends Title> = {
   action?: ReactNode
 }
 
-const card = (title: Title) => <Card title={title} />
+const card = (title: Shelved) => (isSong(title) ? <ShelfSongCard song={title} /> : <Card title={title} />)
 
-export function Shelf<T extends Title>({
+export function Shelf<T extends Shelved>({
   label,
   icon,
   titles,
