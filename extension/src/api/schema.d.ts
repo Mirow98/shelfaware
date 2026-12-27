@@ -229,6 +229,40 @@ export interface paths {
         patch: operations["episodes_partial_update"];
         trace?: never;
     };
+    "/api/shelfaware/v1/export/letterboxd/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Count what goes, what stays and in how many files. */
+        get: operations["export_letterboxd_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/export/letterboxd/file/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Download the watched films or the watchlist. */
+        get: operations["export_letterboxd_file_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/home/continue/": {
         parameters: {
             query?: never;
@@ -578,6 +612,163 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/music/albums/{mbid}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the page of the album. */
+        get: operations["music_albums_retrieve"];
+        put?: never;
+        /** @description Put the album in the library. */
+        post: operations["music_albums_create"];
+        /** @description Take the album out of the library. */
+        delete: operations["music_albums_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Change status, score, note, tags, favourite or edition. */
+        patch: operations["music_albums_partial_update"];
+        trace?: never;
+    };
+    "/api/shelfaware/v1/music/albums/{mbid}/hearings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record that a heard album was heard again. */
+        post: operations["music_albums_hearings_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/music/artists/{mbid}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the page of the artist. */
+        get: operations["music_artists_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/music/hearings/{hearing_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Delete it. */
+        delete: operations["music_hearings_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/music/search/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the albums, artists or tracks found. */
+        get: operations["music_search_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/music/shown/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Show or hide music. */
+        put: operations["music_shown_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/music/songs/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return a page of songs, filtered and searched. */
+        get: operations["music_songs_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/music/tracks/{mbid}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the page of the track. */
+        get: operations["music_tracks_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Score, heart or keep the track. */
+        patch: operations["music_tracks_partial_update"];
+        trace?: never;
+    };
+    "/api/shelfaware/v1/music/undo/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Reverse it, if nothing changed since. */
+        post: operations["music_undo_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/queue/tidy/": {
         parameters: {
             query?: never;
@@ -699,6 +890,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/sync/batches/{batch_id}/letterboxd/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the dates that can be corrected and the scores that differ. */
+        get: operations["sync_batches_letterboxd_retrieve"];
+        put?: never;
+        /** @description Choose before recording. */
+        post: operations["sync_batches_letterboxd_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/sync/batches/{batch_id}/restore/": {
         parameters: {
             query?: never;
@@ -728,6 +937,23 @@ export interface paths {
         post?: never;
         /** @description Erase it all; what was recorded in the library stays. */
         delete: operations["sync_data_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/files/letterboxd/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Read the zip and start its import; the zip itself is not kept. */
+        post: operations["sync_files_letterboxd_create"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1148,6 +1374,97 @@ export interface components {
             /** @description Null when nothing was created, so there is nothing to undo. */
             entry_id: number | null;
         };
+        /** @description Put an album in the library. */
+        AlbumAdd: {
+            status: components["schemas"]["StatusEnum"];
+            /** Format: double */
+            score?: number | null;
+            /**
+             * Format: date-time
+             * @description When it was heard: null is unknown, absent is now.
+             */
+            date?: string | null;
+        };
+        /** @description An album in a row of albums. */
+        AlbumCard: {
+            mbid: string;
+            title: string;
+            kind: components["schemas"]["AlbumKindEnum"];
+            /** @description A day, a month, a year or empty. */
+            released: string;
+            /** Format: uri */
+            image: string | null;
+            artists: components["schemas"]["Credit"][];
+            status: string | null;
+            /** Format: double */
+            score: number | null;
+        };
+        /** @description The album after a change, and what takes it back. */
+        AlbumChanged: {
+            album: components["schemas"]["AlbumPage"];
+            undo: string | null;
+        };
+        /** @description What the user said of an album. */
+        AlbumEntry: {
+            status: string;
+            /** Format: double */
+            score: number | null;
+            note: string;
+            favorite: boolean;
+            edition: string;
+            tags: string[];
+            /** Format: date-time */
+            added_at: string;
+            hearings: components["schemas"]["Hearing"][];
+        };
+        /**
+         * @description * `album` - album
+         *     * `single` - single
+         *     * `ep` - ep
+         *     * `live` - live
+         *     * `compilation` - compilation
+         *     * `soundtrack` - soundtrack
+         *     * `other` - other
+         * @enum {string}
+         */
+        AlbumKindEnum: "album" | "single" | "ep" | "live" | "compilation" | "soundtrack" | "other";
+        /** @description The page of an album. */
+        AlbumPage: {
+            mbid: string;
+            title: string;
+            kind: components["schemas"]["AlbumKindEnum"];
+            released: string;
+            /** Format: uri */
+            image: string | null;
+            colors: components["schemas"]["Colors"] | null;
+            artists: components["schemas"]["Credit"][];
+            entry: components["schemas"]["AlbumEntry"] | null;
+            edition: string;
+            editions: components["schemas"]["Edition"][];
+            tracks: components["schemas"]["AlbumTrack"][];
+            track_average: components["schemas"]["Average"] | null;
+            /** @description Of the same artists. */
+            others: components["schemas"]["AlbumCard"][];
+        };
+        /** @description The album a song is shown with. */
+        AlbumRef: {
+            mbid: string;
+            title: string;
+        };
+        /** @description A track on the page of its album. */
+        AlbumTrack: {
+            mbid: string;
+            title: string;
+            /** @description Milliseconds. */
+            length: number | null;
+            disc: number;
+            number: number;
+            artists: components["schemas"]["Credit"][];
+            /** Format: double */
+            score: number | null;
+            favorite: boolean;
+            kept: boolean;
+        };
         /** @description What the card of an anime of several entries shows (spec 0020). */
         AnimeCard: {
             /** @description Stays when the current entry changes. */
@@ -1245,6 +1562,19 @@ export interface components {
         AnimeMoved: {
             undo: string;
         };
+        /** @description The page of an artist. */
+        ArtistPage: {
+            mbid: string;
+            name: string;
+            kind: string;
+            albums: components["schemas"]["AlbumCard"][];
+        };
+        /** @description The mean of the scores of the tracks. */
+        Average: {
+            /** Format: double */
+            score: number;
+            count: number;
+        };
         /** @description The time to clear what is planned. */
         Backlog: {
             planned: number;
@@ -1321,6 +1651,8 @@ export interface components {
             unfinished: number;
             ignored: number;
             disabled: number;
+            series: number;
+            wanted: number;
             /** @description The status in the library that recording will change. */
             status_change: string | null;
             days: components["schemas"]["BatchDay"][];
@@ -1457,6 +1789,12 @@ export interface components {
             /** Format: date-time */
             expires_at: string;
         };
+        /** @description Colours read from a cover. */
+        Colors: {
+            background: string;
+            accent: string;
+            text: string;
+        };
         /** @description What continues something the user finished or liked. */
         Completion: {
             media_type: components["schemas"]["SuggestedMediaEnum"];
@@ -1568,6 +1906,10 @@ export interface components {
             unfinished: number;
             ignored: number;
             disabled: number;
+            /** @description Listed, never recorded. */
+            series: number;
+            /** @description Of the watchlist. */
+            wanted: number;
             /** @description Of the ready ones. */
             movies: number;
             recorded_movies: number;
@@ -1577,6 +1919,18 @@ export interface components {
             background: string;
             accent: string;
             text: string;
+        };
+        /** @description One artist of an album or track, with the words that join the next. */
+        Credit: {
+            mbid: string;
+            name: string;
+            joined: string;
+        };
+        /** @description A day with many films. */
+        CrowdedDay: {
+            /** Format: date */
+            day: string;
+            count: number;
         };
         /** @description A year, or everything. */
         Dashboard: {
@@ -1685,6 +2039,14 @@ export interface components {
             amount: number;
             candidates: components["schemas"]["Candidate"][];
         };
+        /** @description One track list an album was released with. */
+        Edition: {
+            id: string;
+            title: string;
+            date: string;
+            about: string;
+            tracks: number;
+        };
         /** @description An episode and the user's viewings of it, the latest first. */
         Episode: {
             number: number;
@@ -1705,6 +2067,18 @@ export interface components {
             id: number;
             /** Format: date-time */
             end_date: string | null;
+        };
+        /** @description What would be downloaded. */
+        Export: {
+            films: number;
+            /** @description Entries the dates would create. */
+            diary: number;
+            watchlist: number;
+            left_anime: number;
+            left_manual: number;
+            crowded: components["schemas"]["CrowdedDay"][];
+            parts: number;
+            watchlist_parts: number;
         };
         /** @description An expansion or another edition of a game. */
         Extra: {
@@ -1757,6 +2131,32 @@ export interface components {
             added_at: string | null;
             reason: components["schemas"]["SuggestionReason"];
         };
+        /** @description The album of a track found in the catalogue. */
+        FoundAlbumRef: {
+            mbid: string;
+            title: string;
+            released: string;
+            /** Format: uri */
+            image: string | null;
+        };
+        /** @description An artist found in the catalogue. */
+        FoundArtist: {
+            mbid: string;
+            name: string;
+            kind: string;
+            about: string;
+            country: string;
+            in_library: boolean;
+        };
+        /** @description A track found in the catalogue. */
+        FoundTrack: {
+            mbid: string;
+            title: string;
+            length: number | null;
+            artists: components["schemas"]["Credit"][];
+            album: components["schemas"]["FoundAlbumRef"] | null;
+            in_library: boolean;
+        };
         /** @description Videos and pictures of a title. */
         Gallery: {
             videos: components["schemas"]["Video"][];
@@ -1794,12 +2194,25 @@ export interface components {
             /** @description 0 when no duration is known. */
             minutes: number;
         };
+        /** @description One time an album was heard. */
+        Hearing: {
+            id: number;
+            /** Format: date-time */
+            heard_at: string | null;
+        };
+        /** @description Another time the album was heard. */
+        HearingAdd: {
+            /** Format: date-time */
+            date?: string | null;
+        };
         /** @description The sections of Início. */
         HomeLayout: {
             /** @description In the order they are shown. */
             sections: components["schemas"]["Section"][];
             /** @description Those that can be added. */
             available: components["schemas"]["Section"][];
+            /** @description There are songs to show. */
+            songs: boolean;
             /** @description Enabled types that have at least one title. */
             media_types: components["schemas"]["MediaTypeEnum"][];
         };
@@ -1925,9 +2338,32 @@ export interface components {
          * @enum {string}
          */
         LanguageEnum: "pt-BR" | "en";
+        /** @description One choice of the preview. */
+        LetterboxdAnswer: {
+            fix_dates?: boolean;
+            title?: number;
+            take_rating?: boolean;
+        };
+        /** @description What the preview of an import asks. */
+        LetterboxdChoices: {
+            /** @description Films dated by the day they were marked. */
+            marked: number;
+            fix_dates: boolean;
+            ratings: components["schemas"]["Rating"][];
+        };
+        /** @description The zip Letterboxd exports. */
+        LetterboxdUpload: {
+            /** Format: uri */
+            file: string;
+        };
+        /** @description The import started. */
+        LetterboxdUploaded: {
+            batch: components["schemas"]["Batch"];
+        };
         /** @description Response of the library endpoint. */
         Library: {
             results: components["schemas"]["Title"][];
+            songs: components["schemas"]["PlacedSong"][];
             /** @description Titles that pass the filters. */
             total: number;
             /** @description Titles without filters. */
@@ -2004,6 +2440,13 @@ export interface components {
          * @enum {string}
          */
         MatchEnum: "new" | "matched" | "review" | "ignored";
+        /**
+         * @description * `title` - title
+         *     * `artist` - artist
+         *     * `album` - album
+         * @enum {string}
+         */
+        MatchedEnum: "title" | "artist" | "album";
         /** @description The authenticated user. */
         Me: {
             readonly id: number;
@@ -2014,6 +2457,8 @@ export interface components {
             readonly last_search_type: string;
             /** @description Tell whether dates carry the time of day. */
             readonly track_time: boolean;
+            /** @description Tell whether the user keeps music shown. */
+            readonly music: boolean;
         };
         /** @description The most frequent genres of one media. */
         MediaGenres: {
@@ -2086,6 +2531,20 @@ export interface components {
             amount: number;
             /** @description Time spent, of what has a known duration. */
             minutes: number;
+        };
+        /** @description What was found of the kind asked; the other two come empty. */
+        MusicSearch: {
+            albums: components["schemas"]["AlbumCard"][];
+            artists: components["schemas"]["FoundArtist"][];
+            tracks: components["schemas"]["FoundTrack"][];
+        };
+        /** @description Whether music appears for the user. */
+        MusicShown: {
+            shown: boolean;
+        };
+        /** @description The token of the change to take back. */
+        MusicUndo: {
+            token: string;
         };
         /**
          * @description * `movie` - movie
@@ -2223,6 +2682,18 @@ export interface components {
             progress?: number;
             seconds_watched?: number;
         };
+        /** @description Change what was said of an album; only what is sent changes. */
+        PatchedAlbumChange: {
+            status?: components["schemas"]["StatusEnum"];
+            /** Format: date-time */
+            date?: string | null;
+            /** Format: double */
+            score?: number | null;
+            note?: string;
+            favorite?: boolean;
+            tags?: string[];
+            edition?: string;
+        };
         /** @description What can be changed on one viewing; only the fields sent are touched. */
         PatchedEntryChange: {
             /** Format: date-time */
@@ -2255,6 +2726,13 @@ export interface components {
              * @description With a status of completed: when it was, null for unknown.
              */
             date?: string | null;
+        };
+        /** @description Score, heart or keep a track. */
+        PatchedTrackChange: {
+            /** Format: double */
+            score?: number | null;
+            favorite?: boolean;
+            kept?: boolean;
         };
         /** @description One title drawn, and what can still be chosen. */
         Pick: {
@@ -2310,6 +2788,24 @@ export interface components {
             /** @description Taller than wide, as a cover. */
             upright: boolean;
         };
+        /** @description A song among the other titles. */
+        PlacedSong: {
+            mbid: string;
+            title: string;
+            artists: components["schemas"]["Credit"][];
+            album: components["schemas"]["AlbumRef"] | null;
+            /** Format: uri */
+            image: string | null;
+            /** Format: double */
+            score: number | null;
+            favorite: boolean;
+            /** @description Of its album; null when the album is not in the library. */
+            status: string | null;
+            /** @description What the search matched. */
+            matched: components["schemas"]["MatchedEnum"][];
+            /** @description Its place in the page. */
+            at: number;
+        };
         /** @description Body of a quick action. */
         Progress: {
             /** @description Minutes for games, pages for books; ignored by the others. */
@@ -2360,6 +2856,16 @@ export interface components {
             genres: string[];
             taste: string[];
             results: components["schemas"]["Ranked"][];
+        };
+        /** @description A film with one score here and another there, from 1 to 10. */
+        Rating: {
+            title: number;
+            name: string;
+            /** Format: double */
+            here: number;
+            /** Format: double */
+            there: number;
+            take: boolean;
         };
         /** @description The scores of the period. */
         Ratings: {
@@ -2550,6 +3056,32 @@ export interface components {
             /** Format: date-time */
             date: string;
             minutes: number;
+        };
+        /** @description One song of the library: the card of music. */
+        Song: {
+            mbid: string;
+            title: string;
+            artists: components["schemas"]["Credit"][];
+            album: components["schemas"]["AlbumRef"] | null;
+            /** Format: uri */
+            image: string | null;
+            /** Format: double */
+            score: number | null;
+            favorite: boolean;
+            /** @description Of its album; null when the album is not in the library. */
+            status: string | null;
+            /** @description What the search matched. */
+            matched: components["schemas"]["MatchedEnum"][];
+        };
+        /** @description One page of the music library. */
+        Songs: {
+            results: components["schemas"]["Song"][];
+            /** @description Songs that pass the filters. */
+            total: number;
+            library_total: number;
+            next_offset: number | null;
+            /** @description The statuses the albums of the songs have. */
+            statuses: string[];
         };
         /**
          * @description * `receiving` - receiving
@@ -2759,7 +3291,7 @@ export interface components {
         SyncViewing: {
             id: number;
             /** Format: date */
-            day: string;
+            day: string | null;
             season_name: string;
             episode_name: string;
             season: number | null;
@@ -2910,6 +3442,28 @@ export interface components {
             matched_year: number | null;
             image: string | null;
             viewings: components["schemas"]["SyncViewing"][];
+        };
+        /** @description The track after a change, and what takes it back. */
+        TrackChanged: {
+            track: components["schemas"]["TrackPage"];
+            undo: string;
+        };
+        /** @description The page of a track. */
+        TrackPage: {
+            mbid: string;
+            title: string;
+            length: number | null;
+            artists: components["schemas"]["Credit"][];
+            album: components["schemas"]["AlbumCard"] | null;
+            colors: components["schemas"]["Colors"] | null;
+            disc: number | null;
+            number: number | null;
+            albums: components["schemas"]["AlbumCard"][];
+            /** Format: double */
+            score: number | null;
+            favorite: boolean;
+            kept: boolean;
+            in_library: boolean;
         };
         /** @description Body of an undo. */
         Undo: {
@@ -3511,6 +4065,58 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    export_letterboxd_retrieve: {
+        parameters: {
+            query?: {
+                dates?: boolean;
+                notes?: boolean;
+                tags?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Export"];
+                };
+            };
+        };
+    };
+    export_letterboxd_file_retrieve: {
+        parameters: {
+            query: {
+                /**
+                 * @description * `films` - films
+                 *     * `watchlist` - watchlist
+                 */
+                content: "films" | "watchlist";
+                dates?: boolean;
+                notes?: boolean;
+                part?: number;
+                tags?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
             };
         };
     };
@@ -4165,6 +4771,8 @@ export interface operations {
                 /** @description Games published by any of these. */
                 publisher?: string[];
                 q?: string;
+                /** @description Without `media`: the hearted and scored songs go among the titles. */
+                songs?: boolean;
                 /**
                  * @description * `touched` - touched
                  *     * `added` - added
@@ -4273,6 +4881,319 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Me"];
                 };
+            };
+        };
+    };
+    music_albums_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mbid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlbumPage"];
+                };
+            };
+        };
+    };
+    music_albums_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mbid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlbumAdd"];
+                "application/x-www-form-urlencoded": components["schemas"]["AlbumAdd"];
+                "multipart/form-data": components["schemas"]["AlbumAdd"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlbumChanged"];
+                };
+            };
+        };
+    };
+    music_albums_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mbid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    music_albums_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mbid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedAlbumChange"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedAlbumChange"];
+                "multipart/form-data": components["schemas"]["PatchedAlbumChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlbumChanged"];
+                };
+            };
+        };
+    };
+    music_albums_hearings_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mbid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["HearingAdd"];
+                "application/x-www-form-urlencoded": components["schemas"]["HearingAdd"];
+                "multipart/form-data": components["schemas"]["HearingAdd"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlbumChanged"];
+                };
+            };
+        };
+    };
+    music_artists_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mbid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtistPage"];
+                };
+            };
+        };
+    };
+    music_hearings_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hearing_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    music_search_retrieve: {
+        parameters: {
+            query: {
+                /**
+                 * @description * `albums` - albums
+                 *     * `artists` - artists
+                 *     * `tracks` - tracks
+                 */
+                kind: "albums" | "artists" | "tracks";
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicSearch"];
+                };
+            };
+        };
+    };
+    music_shown_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MusicShown"];
+                "application/x-www-form-urlencoded": components["schemas"]["MusicShown"];
+                "multipart/form-data": components["schemas"]["MusicShown"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MusicShown"];
+                };
+            };
+        };
+    };
+    music_songs_retrieve: {
+        parameters: {
+            query?: {
+                favorite?: boolean;
+                limit?: number;
+                offset?: number;
+                q?: string;
+                scored?: boolean;
+                status?: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Songs"];
+                };
+            };
+        };
+    };
+    music_tracks_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mbid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackPage"];
+                };
+            };
+        };
+    };
+    music_tracks_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mbid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedTrackChange"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedTrackChange"];
+                "multipart/form-data": components["schemas"]["PatchedTrackChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackChanged"];
+                };
+            };
+        };
+    };
+    music_undo_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MusicUndo"];
+                "application/x-www-form-urlencoded": components["schemas"]["MusicUndo"];
+                "multipart/form-data": components["schemas"]["MusicUndo"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -4480,6 +5401,53 @@ export interface operations {
             };
         };
     };
+    sync_batches_letterboxd_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterboxdChoices"];
+                };
+            };
+        };
+    };
+    sync_batches_letterboxd_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LetterboxdAnswer"];
+                "application/x-www-form-urlencoded": components["schemas"]["LetterboxdAnswer"];
+                "multipart/form-data": components["schemas"]["LetterboxdAnswer"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     sync_batches_restore_create: {
         parameters: {
             query?: never;
@@ -4516,6 +5484,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    sync_files_letterboxd_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["LetterboxdUpload"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterboxdUploaded"];
+                };
             };
         };
     };
