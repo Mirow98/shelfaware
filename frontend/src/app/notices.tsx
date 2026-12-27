@@ -2,22 +2,22 @@
 import { X } from 'lucide-react'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { NotifyContext, type NoticeAction } from './notify'
+import { NotifyContext, type NoticeAction, type Notify } from './notify'
 
 const TIME = 6000
 /** Com botão o aviso fica mais, para dar tempo de usá-lo. */
 const TIME_WITH_ACTION = 10000
 
-type Notice = { message: string; action?: NoticeAction; at: number }
+type Notice = { message: string; action?: NoticeAction; other?: NoticeAction; at: number }
 
 export function NoticeProvider({ children }: { children: ReactNode }) {
   const { t } = useTranslation()
   const [notice, setNotice] = useState<Notice | null>(null)
   // Com o ponteiro ou o foco em cima, o aviso não some.
   const [held, setHeld] = useState(false)
-  const notify = useCallback((message: string, action?: NoticeAction) => {
+  const notify = useCallback<Notify>((message, action, other) => {
     setHeld(false)
-    setNotice({ message, action, at: Date.now() })
+    setNotice({ message, action, other, at: Date.now() })
   }, [])
 
   useEffect(() => {
@@ -64,9 +64,22 @@ export function NoticeProvider({ children }: { children: ReactNode }) {
             onPointerLeave={() => setHeld(false)}
             onFocus={() => setHeld(true)}
             onBlur={() => setHeld(false)}
-            className="pointer-events-auto flex max-w-md items-center gap-2 rounded-xl bg-ink py-1.5 pr-1.5 pl-4 text-sm font-semibold text-sidebar shadow-2xl"
+            // Com dois botões e sem largura, eles descem para baixo do texto.
+            className={`pointer-events-auto flex items-center gap-2 rounded-xl bg-ink py-1.5 pr-1.5 pl-4 text-sm font-semibold text-sidebar shadow-2xl ${notice.other ? 'max-w-xl max-md:flex-wrap max-md:justify-end' : 'max-w-md'}`}
           >
-            <p className="py-1.5">{notice.message}</p>
+            <p className={`py-1.5 ${notice.other ? 'max-md:basis-full' : ''}`}>{notice.message}</p>
+            {notice.other && (
+              <button
+                type="button"
+                onClick={() => {
+                  setNotice(null)
+                  notice.other?.run()
+                }}
+                className="h-11 flex-none rounded-lg px-3 hover:bg-sidebar/10"
+              >
+                {notice.other.label}
+              </button>
+            )}
             {notice.action && (
               <button
                 type="button"

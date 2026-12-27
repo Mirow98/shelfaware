@@ -2,9 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { AlbumCardData } from '../../app/music'
-import type { Status } from '../../routes/library-search'
 import { formatScore } from '../title'
-import { StatusIcon } from '../title/StatusIcon'
 import { artistText, useArtistName } from './artistNames'
 import { MusicCover } from './MusicCover'
 
@@ -23,17 +21,19 @@ export function AlbumCard({ album, line }: { album: AlbumCardData; line?: 'artis
           {album.title}
         </p>
         <p className="truncate text-[13px] leading-[18px] text-quiet">{[first, year].filter(Boolean).join(' · ')}</p>
-        {(album.status || album.score !== null) && (
+        {(album.heard > 0 || album.score !== null) && (
           <p className="mt-0.5 flex items-center gap-1.5 text-[13px] leading-[18px] text-ink">
-            {album.status && (
-              <>
-                <StatusIcon status={album.status as Status} size={14} className="flex-none" />
-                <span className="truncate">{t(`status.${album.status as Status}`, { context: 'music' })}</span>
-              </>
+            {album.heard > 0 && (
+              <span className="truncate tabular-nums">
+                {album.total === null
+                  ? t('music.heardSome', { count: album.heard })
+                  : t('music.heardShort', { heard: album.heard, total: album.total })}
+              </span>
             )}
             {album.score !== null && (
-              <span className="flex flex-none items-center gap-1 tabular-nums">
+              <span className="flex flex-none items-center gap-1 tabular-nums" title={t('music.albumScore')}>
                 <Star size={12} aria-hidden="true" fill="currentColor" />
+                <span className="sr-only">{t('music.albumScore')}</span>
                 {formatScore(album.score, i18n.language)}
               </span>
             )}

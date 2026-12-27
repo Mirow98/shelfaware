@@ -2,13 +2,12 @@ import { Link } from '@tanstack/react-router'
 import { Heart, Music, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { Song } from '../../app/music'
-import type { Status } from '../../routes/library-search'
 import { Board } from '../Card'
 import { Foil } from '../card/Foil'
 import { mediaColor } from '../media'
 import { formatScore } from '../title'
-import { StatusIcon } from '../title/StatusIcon'
 import { Artists } from './Artists'
+import { heardText } from './heard'
 import { MusicCover } from './MusicCover'
 import { SongActions } from './SongActions'
 
@@ -40,9 +39,9 @@ const LIFT = 'relative transition-transform group-hover:-translate-y-1.5 group-h
 
 /** O card da música na biblioteca de músicas: a capa do álbum, inteira. */
 export function SongCard({ song }: { song: Song }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   // O que a busca encontrou aparece destacado.
-  const marked = (field: Song['matched'][number]) => (song.matched.includes(field) ? 'text-match' : '')
+  const tone = (field: Song['matched'][number], usual = '') => (song.matched.includes(field) ? 'text-match' : usual)
 
   return (
     <article className="group relative min-w-0">
@@ -62,13 +61,13 @@ export function SongCard({ song }: { song: Song }) {
       </div>
       <Board color={mediaColor('music')} />
       <div className="px-[9px] pt-2.5 text-[13px] leading-[18px]">
-        <p className={`truncate text-sm leading-5 font-semibold ${marked('title')}`} title={song.title}>
+        <p className={`truncate text-sm leading-5 font-semibold ${tone('title')}`} title={song.title}>
           {song.title}
         </p>
-        <p className={`truncate text-soft ${marked('artist')}`}>
+        <p className={`truncate ${tone('artist', 'text-soft')}`}>
           <Artists artists={song.artists} />
         </p>
-        <p className={`truncate text-quiet ${marked('album')}`}>
+        <p className={`truncate ${tone('album', 'text-quiet')}`}>
           {song.album && (
             <Link to="/musica/album/$mbid" params={{ mbid: song.album.mbid }} className="hover:underline">
               {song.album.title}
@@ -76,12 +75,7 @@ export function SongCard({ song }: { song: Song }) {
           )}
         </p>
         <div className="mt-1 flex items-center gap-2 text-quiet">
-          {song.status && (
-            <span className="flex flex-none" title={t('music.albumStatus', { status: t(`status.${song.status as Status}`, { context: 'music' }) })}>
-              <StatusIcon status={song.status as Status} size={14} />
-              <span className="sr-only">{t('music.albumStatus', { status: t(`status.${song.status as Status}`, { context: 'music' }) })}</span>
-            </span>
-          )}
+          <span className="min-w-0 flex-1 truncate tabular-nums">{heardText(song, t, i18n.language)}</span>
           <Favorite song={song} />
           <Score score={song.score} />
         </div>

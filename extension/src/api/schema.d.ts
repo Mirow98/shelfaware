@@ -622,13 +622,11 @@ export interface paths {
         /** @description Return the page of the album. */
         get: operations["music_albums_retrieve"];
         put?: never;
-        /** @description Put the album in the library. */
-        post: operations["music_albums_create"];
-        /** @description Take the album out of the library. */
-        delete: operations["music_albums_destroy"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
-        /** @description Change status, score, note, tags, favourite or edition. */
+        /** @description Heart the album or choose the edition listed. */
         patch: operations["music_albums_partial_update"];
         trace?: never;
     };
@@ -641,8 +639,25 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Record that a heard album was heard again. */
+        /** @description Record one date on every song listed, or on those not heard yet. */
         post: operations["music_albums_hearings_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/music/albums/{mbid}/wanted/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Put in the library, to hear, the songs that are not there. */
+        post: operations["music_albums_wanted_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -680,7 +695,8 @@ export interface paths {
         delete: operations["music_hearings_destroy"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** @description Change its day. */
+        patch: operations["music_hearings_partial_update"];
         trace?: never;
     };
     "/api/shelfaware/v1/music/search/": {
@@ -741,15 +757,33 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Return the page of the track. */
+        /** @description Return the page of the song. */
         get: operations["music_tracks_retrieve"];
         put?: never;
         post?: never;
+        /** @description Take the song out of the library. */
+        delete: operations["music_tracks_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Change status, score, favourite, note or tags. */
+        patch: operations["music_tracks_partial_update"];
+        trace?: never;
+    };
+    "/api/shelfaware/v1/music/tracks/{mbid}/hearings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Record that it was heard, or heard again. */
+        post: operations["music_tracks_hearings_create"];
         delete?: never;
         options?: never;
         head?: never;
-        /** @description Score, heart or keep the track. */
-        patch: operations["music_tracks_partial_update"];
+        patch?: never;
         trace?: never;
     };
     "/api/shelfaware/v1/music/tracks/{mbid}/lyrics/": {
@@ -786,7 +820,8 @@ export interface paths {
         delete: operations["music_tracks_video_destroy"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** @description Keep how late the lines of the lyrics come in the video linked. */
+        patch: operations["music_tracks_video_partial_update"];
         trace?: never;
     };
     "/api/shelfaware/v1/music/undo/": {
@@ -1411,19 +1446,19 @@ export interface components {
             /** @description Null when nothing was created, so there is nothing to undo. */
             entry_id: number | null;
         };
-        /** @description Put an album in the library. */
-        AlbumAdd: {
-            status: components["schemas"]["StatusEnum"];
-            /** Format: double */
-            score?: number | null;
-            /**
-             * Format: date-time
-             * @description When it was heard: null is unknown, absent is now.
-             */
-            date?: string | null;
-        };
         /** @description An album in a row of albums. */
         AlbumCard: {
+            /** @description Songs heard. */
+            heard: number;
+            /** @description Null while nobody opened the album. */
+            total: number | null;
+            /**
+             * Format: double
+             * @description The mean of the scores of its songs.
+             */
+            score: number | null;
+            /** @description Songs with a score. */
+            scored: number;
             mbid: string;
             title: string;
             kind: components["schemas"]["AlbumKindEnum"];
@@ -1432,27 +1467,24 @@ export interface components {
             /** Format: uri */
             image: string | null;
             artists: components["schemas"]["Credit"][];
-            status: string | null;
-            /** Format: double */
-            score: number | null;
         };
         /** @description The album after a change, and what takes it back. */
         AlbumChanged: {
             album: components["schemas"]["AlbumPage"];
             undo: string | null;
         };
-        /** @description What the user said of an album. */
-        AlbumEntry: {
-            status: string;
-            /** Format: double */
-            score: number | null;
-            note: string;
-            favorite: boolean;
-            edition: string;
-            tags: string[];
-            /** Format: date-time */
-            added_at: string;
-            hearings: components["schemas"]["Hearing"][];
+        /** @description The songs of an album heard at once. */
+        AlbumHeard: {
+            /**
+             * Format: date-time
+             * @description Null is unknown, absent is now.
+             */
+            date?: string | null;
+            /**
+             * @description Only the songs not heard yet.
+             * @default false
+             */
+            missing: boolean;
         };
         /**
          * @description * `album` - album
@@ -1467,6 +1499,17 @@ export interface components {
         AlbumKindEnum: "album" | "single" | "ep" | "live" | "compilation" | "soundtrack" | "other";
         /** @description The page of an album. */
         AlbumPage: {
+            /** @description Songs heard. */
+            heard: number;
+            /** @description Null while nobody opened the album. */
+            total: number | null;
+            /**
+             * Format: double
+             * @description The mean of the scores of its songs.
+             */
+            score: number | null;
+            /** @description Songs with a score. */
+            scored: number;
             mbid: string;
             title: string;
             kind: components["schemas"]["AlbumKindEnum"];
@@ -1475,11 +1518,10 @@ export interface components {
             image: string | null;
             colors: components["schemas"]["Colors"] | null;
             artists: components["schemas"]["Credit"][];
-            entry: components["schemas"]["AlbumEntry"] | null;
+            favorite: boolean;
             edition: string;
             editions: components["schemas"]["Edition"][];
             tracks: components["schemas"]["AlbumTrack"][];
-            track_average: components["schemas"]["Average"] | null;
             /** @description Of the same artists. */
             others: components["schemas"]["AlbumCard"][];
         };
@@ -1497,10 +1539,13 @@ export interface components {
             disc: number;
             number: number;
             artists: components["schemas"]["Credit"][];
+            status: (components["schemas"]["SongStatusEnum"] | components["schemas"]["NullEnum"]) | null;
+            times: number;
+            /** Format: date-time */
+            heard_at: string | null;
             /** Format: double */
             score: number | null;
             favorite: boolean;
-            kept: boolean;
         };
         /** @description What the card of an anime of several entries shows (spec 0020). */
         AnimeCard: {
@@ -1605,12 +1650,6 @@ export interface components {
             name: string;
             kind: string;
             albums: components["schemas"]["AlbumCard"][];
-        };
-        /** @description The mean of the scores of the tracks. */
-        Average: {
-            /** Format: double */
-            score: number;
-            count: number;
         };
         /** @description The time to clear what is planned. */
         Backlog: {
@@ -2231,16 +2270,11 @@ export interface components {
             /** @description 0 when no duration is known. */
             minutes: number;
         };
-        /** @description One time an album was heard. */
+        /** @description One time a song was heard. */
         Hearing: {
             id: number;
             /** Format: date-time */
             heard_at: string | null;
-        };
-        /** @description Another time the album was heard. */
-        HearingAdd: {
-            /** Format: date-time */
-            date?: string | null;
         };
         /** @description The sections of Início. */
         HomeLayout: {
@@ -2469,10 +2503,20 @@ export interface components {
             /** Format: uri */
             url: string;
         };
+        /** @description A line of lyrics and when it is sung. */
+        LyricLine: {
+            /** @description Milliseconds. */
+            at: number | null;
+            text: string;
+        };
         /** @description The lyrics of a track, as the user reads them. */
         Lyrics: {
             state: components["schemas"]["LyricsStateEnum"];
             text: string;
+            /** @description What there is to edit: the text with the times it has. */
+            source: string;
+            /** @description In the order sung; empty when no line has a time. */
+            lines: components["schemas"]["LyricLine"][];
             /** @description Written or changed by the user. */
             own: boolean;
         };
@@ -2737,16 +2781,9 @@ export interface components {
             progress?: number;
             seconds_watched?: number;
         };
-        /** @description Change what was said of an album; only what is sent changes. */
+        /** @description Heart an album or choose its edition; only what is sent changes. */
         PatchedAlbumChange: {
-            status?: components["schemas"]["StatusEnum"];
-            /** Format: date-time */
-            date?: string | null;
-            /** Format: double */
-            score?: number | null;
-            note?: string;
             favorite?: boolean;
-            tags?: string[];
             edition?: string;
         };
         /** @description What can be changed on one viewing; only the fields sent are touched. */
@@ -2763,6 +2800,16 @@ export interface components {
         PatchedEpisodeDate: {
             /** Format: date-time */
             end_date?: string | null;
+        };
+        /** @description Another day for a hearing. */
+        PatchedHearingMove: {
+            /** Format: date-time */
+            date?: string | null;
+        };
+        /** @description How much later than the video says the lines come. */
+        PatchedLyricsShift: {
+            /** @description Milliseconds. */
+            shift?: number;
         };
         /** @description What can be changed on a title; only the fields sent are touched. */
         PatchedTitleChange: {
@@ -2782,12 +2829,14 @@ export interface components {
              */
             date?: string | null;
         };
-        /** @description Score, heart or keep a track. */
+        /** @description Change what is said of a song; only what is sent changes. */
         PatchedTrackChange: {
+            status?: components["schemas"]["SongStatusEnum"];
             /** Format: double */
             score?: number | null;
             favorite?: boolean;
-            kept?: boolean;
+            note?: string;
+            tags?: string[];
         };
         /** @description One title drawn, and what can still be chosen. */
         Pick: {
@@ -2854,8 +2903,14 @@ export interface components {
             /** Format: double */
             score: number | null;
             favorite: boolean;
-            /** @description Of its album; null when the album is not in the library. */
-            status: string | null;
+            status: components["schemas"]["SongStatusEnum"];
+            /** @description How many times it was heard. */
+            times: number;
+            /**
+             * Format: date-time
+             * @description The last day known.
+             */
+            heard_at: string | null;
             /** @description What the search matched. */
             matched: components["schemas"]["MatchedEnum"][];
             /** @description Its place in the page. */
@@ -3123,11 +3178,23 @@ export interface components {
             /** Format: double */
             score: number | null;
             favorite: boolean;
-            /** @description Of its album; null when the album is not in the library. */
-            status: string | null;
+            status: components["schemas"]["SongStatusEnum"];
+            /** @description How many times it was heard. */
+            times: number;
+            /**
+             * Format: date-time
+             * @description The last day known.
+             */
+            heard_at: string | null;
             /** @description What the search matched. */
             matched: components["schemas"]["MatchedEnum"][];
         };
+        /**
+         * @description * `Planning` - Planning
+         *     * `Completed` - Completed
+         * @enum {string}
+         */
+        SongStatusEnum: "Planning" | "Completed";
         /** @description One page of the music library. */
         Songs: {
             results: components["schemas"]["Song"][];
@@ -3135,8 +3202,6 @@ export interface components {
             total: number;
             library_total: number;
             next_offset: number | null;
-            /** @description The statuses the albums of the songs have. */
-            statuses: string[];
         };
         /**
          * @description * `receiving` - receiving
@@ -3498,10 +3563,17 @@ export interface components {
             image: string | null;
             viewings: components["schemas"]["SyncViewing"][];
         };
-        /** @description The track after a change, and what takes it back. */
+        /** @description The song after a change, and what takes it back. */
         TrackChanged: {
             track: components["schemas"]["TrackPage"];
             undo: string;
+        };
+        /** @description The song after a hearing. */
+        TrackHeard: {
+            track: components["schemas"]["TrackPage"];
+            undo: string;
+            /** @description The ID of the hearing recorded. */
+            hearing: number;
         };
         /** @description The page of a track. */
         TrackPage: {
@@ -3514,13 +3586,23 @@ export interface components {
             disc: number | null;
             number: number | null;
             albums: components["schemas"]["AlbumCard"][];
+            /**
+             * @description Null when it is not in the library.
+             *
+             *     * `Planning` - Planning
+             *     * `Completed` - Completed
+             */
+            status: (components["schemas"]["SongStatusEnum"] | components["schemas"]["NullEnum"]) | null;
             /** Format: double */
             score: number | null;
             favorite: boolean;
-            kept: boolean;
-            in_library: boolean;
+            note: string;
+            tags: string[];
+            hearings: components["schemas"]["Hearing"][];
             /** @description The ID of the YouTube video the user linked. */
             video: string | null;
+            /** @description How much later than that video the lines come, in milliseconds. */
+            lyrics_shift: number;
         };
         /** @description The video a track has now. */
         TrackVideo: {
@@ -3641,6 +3723,14 @@ export interface components {
          * @enum {string}
          */
         WeekStartEnum: "monday" | "sunday";
+        /** @description When something was heard. */
+        When: {
+            /**
+             * Format: date-time
+             * @description Null is unknown, absent is now.
+             */
+            date?: string | null;
+        };
         /**
          * @description * `favorite` - favorite
          *     * `score` - score
@@ -4970,53 +5060,6 @@ export interface operations {
             };
         };
     };
-    music_albums_create: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                mbid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AlbumAdd"];
-                "application/x-www-form-urlencoded": components["schemas"]["AlbumAdd"];
-                "multipart/form-data": components["schemas"]["AlbumAdd"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AlbumChanged"];
-                };
-            };
-        };
-    };
-    music_albums_destroy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                mbid: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No response body */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     music_albums_partial_update: {
         parameters: {
             query?: never;
@@ -5055,11 +5098,32 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "application/json": components["schemas"]["HearingAdd"];
-                "application/x-www-form-urlencoded": components["schemas"]["HearingAdd"];
-                "multipart/form-data": components["schemas"]["HearingAdd"];
+                "application/json": components["schemas"]["AlbumHeard"];
+                "application/x-www-form-urlencoded": components["schemas"]["AlbumHeard"];
+                "multipart/form-data": components["schemas"]["AlbumHeard"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlbumChanged"];
+                };
+            };
+        };
+    };
+    music_albums_wanted_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mbid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
@@ -5103,12 +5167,40 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description No response body */
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TrackChanged"];
+                };
+            };
+        };
+    };
+    music_hearings_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                hearing_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedHearingMove"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedHearingMove"];
+                "multipart/form-data": components["schemas"]["PatchedHearingMove"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackChanged"];
+                };
             };
         };
     };
@@ -5172,7 +5264,7 @@ export interface operations {
                 offset?: number;
                 q?: string;
                 scored?: boolean;
-                status?: string[];
+                status?: ("Planning" | "Completed")[];
             };
             header?: never;
             path?: never;
@@ -5211,6 +5303,27 @@ export interface operations {
             };
         };
     };
+    music_tracks_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mbid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackChanged"];
+                };
+            };
+        };
+    };
     music_tracks_partial_update: {
         parameters: {
             query?: never;
@@ -5234,6 +5347,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrackChanged"];
+                };
+            };
+        };
+    };
+    music_tracks_hearings_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mbid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["When"];
+                "application/x-www-form-urlencoded": components["schemas"]["When"];
+                "multipart/form-data": components["schemas"]["When"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrackHeard"];
                 };
             };
         };
@@ -5342,6 +5482,32 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    music_tracks_video_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                mbid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedLyricsShift"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedLyricsShift"];
+                "multipart/form-data": components["schemas"]["PatchedLyricsShift"];
+            };
+        };
         responses: {
             /** @description No response body */
             204: {

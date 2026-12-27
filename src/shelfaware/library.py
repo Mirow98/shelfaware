@@ -443,9 +443,9 @@ def _song_row(song):
         song.track_id,
         0,
         song.title,
-        song.status or "",
+        song.status,
         song.score,
-        song.recorded_at or song.added_at,
+        song.added_at,
         song.finished,
         song.changed_at,
     )

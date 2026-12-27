@@ -1,4 +1,4 @@
-import { Ellipsis, Heart, Star } from 'lucide-react'
+import { Check, Ellipsis, Heart, Star } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DialogTrigger } from '../ui/dialog'
@@ -16,14 +16,16 @@ type Props = {
   score: number | null
   onFavorite: () => void
   onScore: (score: number | null) => void
+  /** Só nas músicas: marcar como ouvida, à mão também no toque. */
+  heard?: { label: string; done: boolean; busy: boolean; onHear: () => void }
 }
 
 /**
  * A barra sobre a capa: nota, favorito e o "⋯" que abre o painel (quem usa a
  * barra põe o painel no mesmo `DialogRoot`). Com mouse ou teclado ela aparece
- * sobre o card; no toque fica só o "⋯", sempre à vista.
+ * sobre o card; no toque ficam só o "⋯" e, nas músicas, o "ouvi", sempre à vista.
  */
-export function CoverBar({ name, favorite, score, onFavorite, onScore }: Props) {
+export function CoverBar({ name, favorite, score, onFavorite, onScore, heard }: Props) {
   const { t } = useTranslation()
   const [scoring, setScoring] = useState(false)
   const star = useRef<HTMLButtonElement>(null)
@@ -39,6 +41,18 @@ export function CoverBar({ name, favorite, score, onFavorite, onScore }: Props) 
             : '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-has-[:focus-visible]:opacity-100'
         }`}
       >
+        {heard && (
+          <button
+            type="button"
+            aria-label={heard.label}
+            title={heard.label}
+            aria-disabled={heard.busy}
+            onClick={heard.onHear}
+            className={`${ROUND} mr-auto size-11 [@media(hover:hover)]:mr-0 [@media(hover:hover)]:aspect-square [@media(hover:hover)]:h-auto [@media(hover:hover)]:w-auto [@media(hover:hover)]:max-w-9 [@media(hover:hover)]:min-w-0 [@media(hover:hover)]:flex-1 ${heard.done ? '!text-music' : ''}`}
+          >
+            <Check size={18} strokeWidth={heard.done ? 3 : 2} aria-hidden="true" />
+          </button>
+        )}
         <button
           ref={star}
           type="button"

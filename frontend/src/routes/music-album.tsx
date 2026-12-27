@@ -3,16 +3,16 @@ import * as Tabs from '@radix-ui/react-tabs'
 import { Heart, Star } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useAlbum, useAlbumAction, useTrackAction, type AlbumPage } from '../app/music'
+import { useAlbum, useAlbumAction, useTrackAction, type AlbumPage, type AlbumTrack } from '../app/music'
 import { formatMinutes } from '../app/record'
-import { ScoreField } from '../components/card/ScoreField'
 import { ScorePopover } from '../components/card/ScorePopover'
-import { TagEditor } from '../components/card/TagEditor'
 import { AlbumCard, ALBUM_GRID } from '../components/music/AlbumCard'
-import { AlbumRecord } from '../components/music/AlbumRecord'
+import { AlbumBox } from '../components/music/AlbumBox'
 import { Artists } from '../components/music/Artists'
 import { artistText, useArtistName } from '../components/music/artistNames'
 import { MusicCover } from '../components/music/MusicCover'
+import { heardText } from '../components/music/heard'
+import { HeardButton } from '../components/music/HeardButton'
 import { Hero, MusicPage } from '../components/music/MusicPage'
 import { formatLength } from '../components/music/song'
 import { formatScore } from '../components/title'
@@ -25,9 +25,8 @@ export function AlbumRoute() {
 }
 
 function Album({ album }: { album: AlbumPage }) {
-  const { t, i18n } = useTranslation()
-  const action = useAlbumAction(album)
-  const { entry, tracks } = album
+  const { t } = useTranslation()
+  const { tracks } = album
   const minutes = Math.round(tracks.reduce((sum, track) => sum + (track.length ?? 0), 0) / 60_000)
   const facts = [
     t(`music.kind.${album.kind}`),
@@ -46,7 +45,7 @@ function Album({ album }: { album: AlbumPage }) {
             large
             className="!w-56 max-w-full self-center rounded-lg shadow-2xl md:!w-72 md:self-start xl:!w-86"
           />
-          <div className="flex min-w-0 flex-1 basis-64 flex-col gap-3">
+          <div className="flex min-w-0 flex-1 md:basis-64 flex-col gap-3">
             <h1 className="text-3xl leading-9 font-extrabold break-words [font-stretch:80%] md:text-5xl md:leading-14">
               {album.title}
             </h1>
@@ -54,33 +53,10 @@ function Album({ album }: { album: AlbumPage }) {
               <Artists artists={album.artists} />
             </p>
             <p className="text-sm text-soft">{facts.join(' · ')}</p>
-            {entry && (
-              <ScoreField
-                value={entry.score}
-                onChange={(score) => action.mutate({ kind: 'change', change: { score } })}
-                className="max-w-sm"
-              />
-            )}
-            {album.track_average && (
-              <p className="flex items-center gap-1.5 text-sm text-soft">
-                <Star size={14} aria-hidden="true" />
-                {t('music.average', {
-                  score: formatScore(album.track_average.score, i18n.language),
-                  rated: album.track_average.count,
-                  total: tracks.length,
-                })}
-              </p>
-            )}
-            {entry && (
-              <TagEditor
-                tags={entry.tags}
-                onChange={(tags, message) => action.mutate({ kind: 'change', change: { tags }, message })}
-              />
-            )}
-            {entry && album.editions.length > 1 && <Editions album={album} />}
+            {album.editions.length > 1 && <Editions album={album} />}
           </div>
           <aside className="flex w-full min-w-0 flex-col gap-3 xl:w-72">
-            <AlbumRecord album={album} />
+            <AlbumBox album={album} />
           </aside>
         </div>
       </Hero>
@@ -155,88 +131,109 @@ function Editions({ album }: { album: AlbumPage }) {
 
 function Tracks({ album }: { album: AlbumPage }) {
   const { t } = useTranslation()
-  const name = useArtistName()
-  const action = useTrackAction()
-  const byAlbum = artistText(album.artists, name)
-  const discs = new Set(album.tracks.map((track) => track.disc)).size
+  const discs = [...new Set(album.tracks.map((track) => track.disc))]
 
   if (album.tracks.length === 0) return <p className="text-quiet">{t('music.noTracks')}</p>
 
   const head = 'px-2 py-2 text-xs font-semibold text-quiet'
+  // No celular, o número, as vezes e a duração vão para baixo do nome.
+  const wide = `${head} max-md:hidden`
   return (
     <table className="w-full table-fixed text-left">
       <thead>
         <tr className="border-b border-board">
-          <th scope="col" className={`${head} w-10`}>
+          <th scope="col" className={`${head} w-12 pl-1`}>
+            {t('music.columnHeard')}
+          </th>
+          <th scope="col" className={`${wide} w-10`}>
             {t('music.columnNumber')}
           </th>
           <th scope="col" className={head}>
             {t('music.columnTrack')}
           </th>
-          <th scope="col" className={`${head} w-20`}>
+          <th scope="col" className={`${wide} w-44`}>
+            {t('music.columnWhen')}
+          </th>
+          <th scope="col" className={`${head} w-18 text-center`}>
             {t('music.columnScore')}
           </th>
-          <th scope="col" className={`${head} w-20 max-sm:hidden`}>
-            {t('music.columnLength')}
+          <th scope="col" className={`${head} w-12 md:w-18 md:text-center`}>
+            <span className="max-md:sr-only">{t('music.columnFavorite')}</span>
           </th>
-          <th scope="col" className={`${head} w-14`}>
-            <span className="sr-only">{t('music.columnFavorite')}</span>
+          <th scope="col" className={`${wide} w-20 text-right`}>
+            {t('music.columnLength')}
           </th>
         </tr>
       </thead>
-      {[...new Set(album.tracks.map((track) => track.disc))].map((disc) => (
+      {discs.map((disc) => (
         <tbody key={disc}>
-          {discs > 1 && (
+          {discs.length > 1 && (
             <tr>
-              <th scope="colgroup" colSpan={5} className="px-2 pt-4 pb-1 text-sm font-bold">
+              <th scope="colgroup" colSpan={7} className="px-2 pt-4 pb-1 text-sm font-bold">
                 {t('music.disc', { n: disc })}
               </th>
             </tr>
           )}
           {album.tracks
             .filter((track) => track.disc === disc)
-            .map((track) => {
-              const artists = artistText(track.artists, name)
-              return (
-                <tr key={track.number} className="border-b border-board/60 hover:bg-panel">
-                  <td className="px-2 text-sm text-quiet tabular-nums">{track.number}</td>
-                  <td className="py-2 pr-2 pl-2">
-                    <Link
-                      to="/musica/faixa/$mbid"
-                      params={{ mbid: track.mbid }}
-                      className="block truncate font-semibold hover:underline"
-                    >
-                      {track.title}
-                    </Link>
-                    {artists !== byAlbum && <span className="block truncate text-[13px] text-quiet">{artists}</span>}
-                  </td>
-                  <td className="px-1">
-                    <TrackScore
-                      title={track.title}
-                      score={track.score}
-                      onSave={(score) => action.mutate({ mbid: track.mbid, title: track.title, change: { score } })}
-                    />
-                  </td>
-                  <td className="px-2 text-sm text-quiet tabular-nums max-sm:hidden">{formatLength(track.length)}</td>
-                  <td>
-                    <button
-                      type="button"
-                      aria-pressed={track.favorite}
-                      aria-label={t(track.favorite ? 'music.unfavorite' : 'music.favorite', { title: track.title })}
-                      onClick={() =>
-                        action.mutate({ mbid: track.mbid, title: track.title, change: { favorite: !track.favorite } })
-                      }
-                      className="grid size-11 place-items-center rounded-full text-quiet hover:bg-control aria-pressed:text-ink"
-                    >
-                      <Heart size={16} aria-hidden="true" fill={track.favorite ? 'currentColor' : 'none'} />
-                    </button>
-                  </td>
-                </tr>
-              )
-            })}
+            .map((track) => (
+              <TrackRow key={track.number} album={album} track={track} />
+            ))}
         </tbody>
       ))}
     </table>
+  )
+}
+
+function TrackRow({ album, track }: { album: AlbumPage; track: AlbumTrack }) {
+  const { t, i18n } = useTranslation()
+  const name = useArtistName()
+  const action = useTrackAction(track)
+  const artists = artistText(track.artists, name)
+  const said = heardText(track, t, i18n.language)
+
+  return (
+    <tr className="border-b border-board/60 hover:bg-panel">
+      <td>
+        <HeardButton song={track} heard={track.status === 'Completed'} />
+      </td>
+      <td className="px-2 text-sm text-quiet tabular-nums max-md:hidden">{track.number}</td>
+      <td className="px-2 py-2">
+        <Link
+          to="/musica/faixa/$mbid"
+          params={{ mbid: track.mbid }}
+          className="block truncate font-semibold hover:underline"
+        >
+          {track.title}
+        </Link>
+        {artists !== artistText(album.artists, name) && (
+          <span className="block truncate text-[13px] text-quiet">{artists}</span>
+        )}
+        <span className="block truncate text-[13px] text-quiet tabular-nums md:hidden">
+          {[track.number, formatLength(track.length), said].filter(Boolean).join(' · ')}
+        </span>
+      </td>
+      <td className="truncate px-2 text-sm text-soft tabular-nums max-md:hidden">{said}</td>
+      <td className="px-1">
+        <TrackScore
+          title={track.title}
+          score={track.score}
+          onSave={(score) => action.mutate({ kind: 'change', change: { score } })}
+        />
+      </td>
+      <td>
+        <button
+          type="button"
+          aria-pressed={track.favorite}
+          aria-label={t(track.favorite ? 'music.unfavorite' : 'music.favorite', { title: track.title })}
+          onClick={() => action.mutate({ kind: 'change', change: { favorite: !track.favorite } })}
+          className="grid size-11 place-items-center rounded-full text-quiet hover:bg-control aria-pressed:text-ink md:mx-auto"
+        >
+          <Heart size={16} aria-hidden="true" fill={track.favorite ? 'currentColor' : 'none'} />
+        </button>
+      </td>
+      <td className="px-2 text-right text-sm text-quiet tabular-nums max-md:hidden">{formatLength(track.length)}</td>
+    </tr>
   )
 }
 
@@ -252,7 +249,7 @@ function TrackScore({ title, score, onSave }: { title: string; score: number | n
         type="button"
         aria-label={t('music.scoreOf', { title })}
         onClick={() => setOpen(true)}
-        className="flex h-11 min-w-14 items-center justify-center gap-1 rounded-lg text-sm font-semibold tabular-nums hover:bg-control"
+        className="mx-auto flex h-11 min-w-14 items-center justify-center gap-1 rounded-lg text-sm font-semibold tabular-nums hover:bg-control"
       >
         <Star size={14} aria-hidden="true" fill={score === null ? 'none' : 'currentColor'} />
         {score === null ? '–' : formatScore(score, i18n.language)}

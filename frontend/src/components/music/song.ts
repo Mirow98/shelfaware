@@ -34,3 +34,6 @@ export function formatLength(milliseconds: number | null): string {
   const seconds = Math.round(milliseconds / 1000)
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 }
+
+/** Uma música dura minutos: ninguém a pausa nem a larga. */
+export const SONG_STATUSES: components['schemas']['Song']['status'][] = ['Planning', 'Completed']

@@ -3,7 +3,10 @@ import { createContext, useContext } from 'react'
 /** Um botão no próprio aviso, como "Desfazer". */
 export type NoticeAction = { label: string; run: () => void }
 
-export const NotifyContext = createContext<(message: string, action?: NoticeAction) => void>(() => {})
+/** `other` é um segundo botão, para corrigir em vez de desfazer: "Mudar data". */
+export type Notify = (message: string, action?: NoticeAction, other?: NoticeAction) => void
+
+export const NotifyContext = createContext<Notify>(() => {})
 
 /** Mostra um aviso curto. */
 export const useNotify = () => useContext(NotifyContext)

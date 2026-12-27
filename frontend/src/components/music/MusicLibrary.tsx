@@ -1,11 +1,12 @@
 import { X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSongPages } from '../../app/music'
+import { useSongPages, type SongStatus } from '../../app/music'
 import { useDelayed } from '../../app/useDelayed'
-import { STATUSES, type LibrarySearch, type Status } from '../../routes/library-search'
+import type { LibrarySearch } from '../../routes/library-search'
 import { Notice } from '../states'
 import { Chip } from '../ui/chip'
+import { SONG_STATUSES } from './song'
 import { SongCard } from './SongCard'
 
 const BUTTON = 'flex h-11 flex-none items-center gap-2 rounded-lg px-4 text-sm font-semibold'
@@ -20,13 +21,15 @@ type Props = {
 /** A biblioteca com "Músicas" no topo: só músicas, achadas por nome, artista ou álbum. */
 export function MusicLibrary({ search, update, onClear, field }: Props) {
   const { t } = useTranslation()
-  const pages = useSongPages({ q: search.q, status: search.status, favorite: search.fav, scored: search.scored })
+  // O endereço pode trazer um status que só as outras mídias têm.
+  const chosen = SONG_STATUSES.filter((status) => search.status?.includes(status))
+  const status = chosen.length ? chosen : undefined
+  const pages = useSongPages({ q: search.q, status, favorite: search.fav, scored: search.scored })
   const first = pages.data?.pages[0]
   const songs = pages.data?.pages.flatMap((page) => page.results)
-  const narrowed = !!(search.q || search.status || search.fav || search.scored)
+  const narrowed = !!(search.q || status || search.fav || search.scored)
   const slow = useDelayed(!pages.data && !pages.isError)
-  const statuses = STATUSES.filter((status) => first?.statuses.includes(status) || search.status?.includes(status))
-  const toggle = (status: Status) => update({ status: search.status?.includes(status) ? undefined : [status] })
+  const toggle = (one: SongStatus) => update({ status: chosen.includes(one) ? undefined : [one] })
   const online = (
     <button type="button" onClick={() => update({ online: true })} className={`${BUTTON} bg-ink text-sidebar`}>
       {t('music.searchCatalogue')}
@@ -49,9 +52,9 @@ export function MusicLibrary({ search, update, onClear, field }: Props) {
         <Chip on={!!search.scored} onClick={() => update({ scored: search.scored ? undefined : true })}>
           {t('music.scored')}
         </Chip>
-        {statuses.map((status) => (
-          <Chip key={status} on={!!search.status?.includes(status)} onClick={() => toggle(status)}>
-            {t(`status.${status}`, { context: 'music' })}
+        {SONG_STATUSES.map((one) => (
+          <Chip key={one} on={chosen.includes(one)} onClick={() => toggle(one)}>
+            {t(one === 'Planning' ? 'music.wanted' : 'music.heardMany')}
           </Chip>
         ))}
         {narrowed && (

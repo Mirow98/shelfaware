@@ -129,7 +129,7 @@ def set_tags(user, item, names):
     Tag.objects.filter(
         user=user,
         tagged__isnull=True,
-        album_tags__isnull=True,
+        track_tags__isnull=True,
     ).delete()
 
 

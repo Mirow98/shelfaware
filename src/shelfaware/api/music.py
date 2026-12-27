@@ -18,6 +18,7 @@ from app.providers.services import ProviderAPIError
 from shelfaware.models import MusicAlbum
 from shelfaware.music import (
     catalogue,
+    lrclib,
     lyrics,
     musicbrainz,
     pages,
@@ -57,9 +58,11 @@ class SongSerializer(serializers.Serializer):
     image = serializers.URLField(allow_null=True)
     score = serializers.FloatField(allow_null=True)
     favorite = serializers.BooleanField()
-    status = serializers.CharField(
+    status = serializers.ChoiceField(choices=records.STATUSES)
+    times = serializers.IntegerField(help_text="How many times it was heard.")
+    heard_at = serializers.DateTimeField(
         allow_null=True,
-        help_text="Of its album; null when the album is not in the library.",
+        help_text="The last day known.",
     )
     matched = serializers.ListField(
         child=serializers.ChoiceField(choices=shelf.FIELDS),
@@ -78,7 +81,7 @@ class SongQuerySerializer(serializers.Serializer):
 
     q = serializers.CharField(required=False, allow_blank=True, max_length=200)
     status = serializers.ListField(
-        child=serializers.CharField(max_length=20),
+        child=serializers.ChoiceField(choices=records.STATUSES),
         required=False,
     )
     favorite = serializers.BooleanField(required=False)
@@ -94,13 +97,24 @@ class SongsSerializer(serializers.Serializer):
     total = serializers.IntegerField(help_text="Songs that pass the filters.")
     library_total = serializers.IntegerField()
     next_offset = serializers.IntegerField(allow_null=True)
-    statuses = serializers.ListField(
-        child=serializers.CharField(),
-        help_text="The statuses the albums of the songs have.",
+
+
+class TallySerializer(serializers.Serializer):
+    """What was heard and scored of the songs of an album."""
+
+    heard = serializers.IntegerField(help_text="Songs heard.")
+    total = serializers.IntegerField(
+        allow_null=True,
+        help_text="Null while nobody opened the album.",
     )
+    score = serializers.FloatField(
+        allow_null=True,
+        help_text="The mean of the scores of its songs.",
+    )
+    scored = serializers.IntegerField(help_text="Songs with a score.")
 
 
-class AlbumCardSerializer(serializers.Serializer):
+class AlbumCardSerializer(TallySerializer):
     """An album in a row of albums."""
 
     mbid = serializers.CharField()
@@ -112,8 +126,6 @@ class AlbumCardSerializer(serializers.Serializer):
     )
     image = serializers.URLField(allow_null=True)
     artists = CreditSerializer(many=True)
-    status = serializers.CharField(allow_null=True)
-    score = serializers.FloatField(allow_null=True)
 
 
 class ColorsSerializer(serializers.Serializer):
@@ -125,23 +137,10 @@ class ColorsSerializer(serializers.Serializer):
 
 
 class HearingSerializer(serializers.Serializer):
-    """One time an album was heard."""
+    """One time a song was heard."""
 
     id = serializers.IntegerField()
     heard_at = serializers.DateTimeField(allow_null=True)
-
-
-class AlbumEntrySerializer(serializers.Serializer):
-    """What the user said of an album."""
-
-    status = serializers.CharField()
-    score = serializers.FloatField(allow_null=True)
-    note = serializers.CharField(allow_blank=True)
-    favorite = serializers.BooleanField()
-    edition = serializers.CharField(allow_blank=True)
-    tags = serializers.ListField(child=serializers.CharField())
-    added_at = serializers.DateTimeField()
-    hearings = HearingSerializer(many=True)
 
 
 class EditionSerializer(serializers.Serializer):
@@ -163,19 +162,14 @@ class AlbumTrackSerializer(serializers.Serializer):
     disc = serializers.IntegerField()
     number = serializers.IntegerField()
     artists = CreditSerializer(many=True)
+    status = serializers.ChoiceField(choices=records.STATUSES, allow_null=True)
+    times = serializers.IntegerField()
+    heard_at = serializers.DateTimeField(allow_null=True)
     score = serializers.FloatField(allow_null=True)
     favorite = serializers.BooleanField()
-    kept = serializers.BooleanField()
 
 
-class AverageSerializer(serializers.Serializer):
-    """The mean of the scores of the tracks."""
-
-    score = serializers.FloatField()
-    count = serializers.IntegerField()
-
-
-class AlbumPageSerializer(serializers.Serializer):
+class AlbumPageSerializer(TallySerializer):
     """The page of an album."""
 
     mbid = serializers.CharField()
@@ -185,11 +179,10 @@ class AlbumPageSerializer(serializers.Serializer):
     image = serializers.URLField(allow_null=True)
     colors = ColorsSerializer(allow_null=True)
     artists = CreditSerializer(many=True)
-    entry = AlbumEntrySerializer(allow_null=True)
+    favorite = serializers.BooleanField()
     edition = serializers.CharField(allow_blank=True)
     editions = EditionSerializer(many=True)
     tracks = AlbumTrackSerializer(many=True)
-    track_average = AverageSerializer(allow_null=True)
     others = AlbumCardSerializer(many=True, help_text="Of the same artists.")
 
 
@@ -214,14 +207,30 @@ class TrackPageSerializer(serializers.Serializer):
     disc = serializers.IntegerField(allow_null=True)
     number = serializers.IntegerField(allow_null=True)
     albums = AlbumCardSerializer(many=True)
+    status = serializers.ChoiceField(
+        choices=records.STATUSES,
+        allow_null=True,
+        help_text="Null when it is not in the library.",
+    )
     score = serializers.FloatField(allow_null=True)
     favorite = serializers.BooleanField()
-    kept = serializers.BooleanField()
-    in_library = serializers.BooleanField()
+    note = serializers.CharField(allow_blank=True)
+    tags = serializers.ListField(child=serializers.CharField())
+    hearings = HearingSerializer(many=True)
     video = serializers.CharField(
         allow_null=True,
         help_text="The ID of the YouTube video the user linked.",
     )
+    lyrics_shift = serializers.IntegerField(
+        help_text="How much later than that video the lines come, in milliseconds.",
+    )
+
+
+class LyricLineSerializer(serializers.Serializer):
+    """A line of lyrics and when it is sung."""
+
+    at = serializers.IntegerField(allow_null=True, help_text="Milliseconds.")
+    text = serializers.CharField(allow_blank=True)
 
 
 class LyricsSerializer(serializers.Serializer):
@@ -229,13 +238,21 @@ class LyricsSerializer(serializers.Serializer):
 
     state = serializers.ChoiceField(choices=["found", "none", "instrumental"])
     text = serializers.CharField(allow_blank=True)
+    source = serializers.CharField(
+        allow_blank=True,
+        help_text="What there is to edit: the text with the times it has.",
+    )
+    lines = LyricLineSerializer(
+        many=True,
+        help_text="In the order sung; empty when no line has a time.",
+    )
     own = serializers.BooleanField(help_text="Written or changed by the user.")
 
 
 class OwnLyricsSerializer(serializers.Serializer):
     """The user's own lyrics."""
 
-    text = serializers.CharField(max_length=20_000)
+    text = serializers.CharField(max_length=lrclib.MAX_TIMED)
 
 
 class TrackVideoLinkSerializer(serializers.Serializer):
@@ -248,6 +265,16 @@ class TrackVideoSerializer(serializers.Serializer):
     """The video a track has now."""
 
     video = serializers.CharField(allow_null=True)
+
+
+class LyricsShiftSerializer(serializers.Serializer):
+    """How much later than the video says the lines come."""
+
+    shift = serializers.IntegerField(
+        min_value=-600_000,
+        max_value=600_000,
+        help_text="Milliseconds.",
+    )
 
 
 class FoundArtistSerializer(serializers.Serializer):
@@ -308,46 +335,50 @@ class ScoreField(serializers.FloatField):
         return round(super().to_internal_value(data), 1)
 
 
-class AlbumAddSerializer(serializers.Serializer):
-    """Put an album in the library."""
+class AlbumChangeSerializer(serializers.Serializer):
+    """Heart an album or choose its edition; only what is sent changes."""
 
-    status = serializers.ChoiceField(choices=records.STATUSES)
-    score = ScoreField(required=False)
+    favorite = serializers.BooleanField(required=False)
+    edition = serializers.CharField(required=False, max_length=36)
+
+
+class WhenSerializer(serializers.Serializer):
+    """When something was heard."""
+
     date = serializers.DateTimeField(
         required=False,
         allow_null=True,
-        help_text="When it was heard: null is unknown, absent is now.",
+        help_text="Null is unknown, absent is now.",
     )
 
 
-class AlbumChangeSerializer(serializers.Serializer):
-    """Change what was said of an album; only what is sent changes."""
+class AlbumHeardSerializer(WhenSerializer):
+    """The songs of an album heard at once."""
+
+    missing = serializers.BooleanField(
+        default=False,
+        help_text="Only the songs not heard yet.",
+    )
+
+
+class HearingMoveSerializer(serializers.Serializer):
+    """Another day for a hearing."""
+
+    date = serializers.DateTimeField(allow_null=True)
+
+
+class TrackChangeSerializer(serializers.Serializer):
+    """Change what is said of a song; only what is sent changes."""
 
     status = serializers.ChoiceField(choices=records.STATUSES, required=False)
-    date = serializers.DateTimeField(required=False, allow_null=True)
     score = ScoreField(required=False)
-    note = serializers.CharField(required=False, allow_blank=True, max_length=5000)
     favorite = serializers.BooleanField(required=False)
+    note = serializers.CharField(required=False, allow_blank=True, max_length=5000)
     tags = serializers.ListField(
         child=serializers.CharField(max_length=40),
         required=False,
         max_length=30,
     )
-    edition = serializers.CharField(required=False, max_length=36)
-
-
-class HearingAddSerializer(serializers.Serializer):
-    """Another time the album was heard."""
-
-    date = serializers.DateTimeField(required=False, allow_null=True)
-
-
-class TrackChangeSerializer(serializers.Serializer):
-    """Score, heart or keep a track."""
-
-    score = ScoreField(required=False)
-    favorite = serializers.BooleanField(required=False)
-    kept = serializers.BooleanField(required=False)
 
 
 class AlbumChangedSerializer(serializers.Serializer):
@@ -358,10 +389,16 @@ class AlbumChangedSerializer(serializers.Serializer):
 
 
 class TrackChangedSerializer(serializers.Serializer):
-    """The track after a change, and what takes it back."""
+    """The song after a change, and what takes it back."""
 
     track = TrackPageSerializer()
     undo = serializers.CharField()
+
+
+class TrackHeardSerializer(TrackChangedSerializer):
+    """The song after a hearing."""
+
+    hearing = serializers.IntegerField(help_text="The ID of the hearing recorded.")
 
 
 class MusicUndoSerializer(serializers.Serializer):
@@ -434,95 +471,126 @@ def _album_page(user, album):
     return AlbumPageSerializer(pages.album_page(user, album)).data
 
 
+def _album_changed(user, album, undo):
+    return Response({"album": _album_page(user, album), "undo": undo})
+
+
+def _track_changed(user, track, undo, **more):
+    data = {"track": pages.track_page(user, track), "undo": undo, **more}
+    serializer = TrackHeardSerializer if more else TrackChangedSerializer
+    return Response(serializer(data).data)
+
+
 class AlbumView(MusicView):
-    """An album and what the user said of it."""
+    """An album and its songs."""
 
     @extend_schema(responses=AlbumPageSerializer)
     def get(self, request, mbid):
         """Return the page of the album."""
         return Response(_album_page(request.user, catalogue.album(str(mbid))))
 
-    @extend_schema(request=AlbumAddSerializer, responses=AlbumChangedSerializer)
-    def post(self, request, mbid):
-        """Put the album in the library."""
-        body = _read(AlbumAddSerializer, request.data)
-        album = catalogue.album(str(mbid))
-        undo = records.add_album(request.user, album, **body)
-        data = {"album": _album_page(request.user, album), "undo": undo}
-        return Response(data, status=201 if undo else 200)
-
     @extend_schema(request=AlbumChangeSerializer, responses=AlbumChangedSerializer)
     def patch(self, request, mbid):
-        """Change status, score, note, tags, favourite or edition."""
+        """Heart the album or choose the edition listed."""
         body = _read(AlbumChangeSerializer, request.data)
         album = catalogue.album(str(mbid))
-        records.entry_of(request.user, album)
         if edition := body.get("edition"):
             if edition not in [one["id"] for one in album.editions]:
                 raise serializers.ValidationError({"edition": "unknown"})
             catalogue.edition(album, edition)
         undo = records.change_album(request.user, album, body)
-        return Response({"album": _album_page(request.user, album), "undo": undo})
-
-    @extend_schema(request=None, responses={204: None})
-    def delete(self, request, mbid):
-        """Take the album out of the library."""
-        album = _stored(MusicAlbum, mbid)
-        records.remove_album(request.user, album)
-        return Response(status=204)
+        return _album_changed(request.user, album, undo)
 
 
-def _stored(model, mbid):
-    record = model.objects.filter(mbid=str(mbid)).first()
-    if not record:
-        msg = "not found"
-        raise Http404(msg)
-    return record
+class AlbumHeardView(MusicView):
+    """The songs of an album, heard at once."""
 
-
-class HearingsView(MusicView):
-    """The times an album was heard."""
-
-    @extend_schema(request=HearingAddSerializer, responses=AlbumChangedSerializer)
+    @extend_schema(request=AlbumHeardSerializer, responses=AlbumChangedSerializer)
     def post(self, request, mbid):
-        """Record that a heard album was heard again."""
-        body = _read(HearingAddSerializer, request.data)
-        album = _stored(MusicAlbum, mbid)
-        undo = records.hear_again(request.user, album, **body)
-        data = {"album": _album_page(request.user, album), "undo": undo}
-        return Response(data, status=201)
+        """Record one date on every song listed, or on those not heard yet."""
+        body = _read(AlbumHeardSerializer, request.data)
+        album = catalogue.album(str(mbid))
+        songs = pages.listed(request.user, album)
+        if body.pop("missing"):
+            songs = records.not_heard(request.user, songs)
+        undo = records.hear(request.user, songs, **body) if songs else None
+        return _album_changed(request.user, album, undo)
 
 
-class HearingView(MusicView):
-    """One time an album was heard."""
+class AlbumWantedView(MusicView):
+    """The songs of an album, to hear."""
 
-    @extend_schema(request=None, responses={204: None})
-    def delete(self, request, hearing_id):
-        """Delete it."""
-        if not records.remove_hearing(request.user, hearing_id):
-            msg = "not found"
-            raise Http404(msg)
-        return Response(status=204)
+    @extend_schema(request=None, responses=AlbumChangedSerializer)
+    def post(self, request, mbid):
+        """Put in the library, to hear, the songs that are not there."""
+        album = catalogue.album(str(mbid))
+        undo = records.want(request.user, pages.listed(request.user, album))
+        return _album_changed(request.user, album, undo)
 
 
 class TrackView(MusicView):
-    """A track and what the user said of it."""
+    """A song and what the user said of it."""
 
     @extend_schema(responses=TrackPageSerializer)
     def get(self, request, mbid):
-        """Return the page of the track."""
+        """Return the page of the song."""
         track = catalogue.track(str(mbid))
         page = pages.track_page(request.user, track)
         return Response(TrackPageSerializer(page).data)
 
     @extend_schema(request=TrackChangeSerializer, responses=TrackChangedSerializer)
     def patch(self, request, mbid):
-        """Score, heart or keep the track."""
+        """Change status, score, favourite, note or tags."""
         body = _read(TrackChangeSerializer, request.data)
         track = catalogue.track(str(mbid))
         undo = records.change_track(request.user, track, body)
-        data = {"track": pages.track_page(request.user, track), "undo": undo}
-        return Response(TrackChangedSerializer(data).data)
+        return _track_changed(request.user, track, undo)
+
+    @extend_schema(request=None, responses={200: TrackChangedSerializer})
+    def delete(self, request, mbid):
+        """Take the song out of the library."""
+        track = catalogue.track(str(mbid))
+        undo = records.remove_track(request.user, track)
+        return _track_changed(request.user, track, undo)
+
+
+class TrackHeardView(MusicView):
+    """The times a song was heard."""
+
+    @extend_schema(request=WhenSerializer, responses=TrackHeardSerializer)
+    def post(self, request, mbid):
+        """Record that it was heard, or heard again."""
+        body = _read(WhenSerializer, request.data)
+        track = catalogue.track(str(mbid))
+        undo = records.hear(request.user, [track], **body)
+        last = records.last_hearing(request.user, track)
+        return _track_changed(request.user, track, undo, hearing=last)
+
+
+class HearingView(MusicView):
+    """One time a song was heard."""
+
+    def _theirs(self, request, hearing_id):
+        hearing = records.hearing_of(request.user, hearing_id)
+        if not hearing:
+            msg = "not found"
+            raise Http404(msg)
+        return hearing, hearing.entry.track
+
+    @extend_schema(request=HearingMoveSerializer, responses=TrackChangedSerializer)
+    def patch(self, request, hearing_id):
+        """Change its day."""
+        body = _read(HearingMoveSerializer, request.data)
+        hearing, track = self._theirs(request, hearing_id)
+        undo = records.move_hearing(request.user, hearing, body["date"])
+        return _track_changed(request.user, track, undo)
+
+    @extend_schema(request=None, responses={200: TrackChangedSerializer})
+    def delete(self, request, hearing_id):
+        """Delete it."""
+        hearing, track = self._theirs(request, hearing_id)
+        undo = records.remove_hearing(request.user, hearing)
+        return _track_changed(request.user, track, undo)
 
 
 class LyricsView(MusicView):
@@ -564,6 +632,16 @@ class VideoView(MusicView):
             return Response({"detail": str(error)}, status=400)
         records.set_extra(request.user, catalogue.track(str(mbid)), youtube_id=found)
         return Response({"video": found})
+
+    @extend_schema(request=LyricsShiftSerializer, responses={204: None})
+    def patch(self, request, mbid):
+        """Keep how late the lines of the lyrics come in the video linked."""
+        body = _read(LyricsShiftSerializer, request.data)
+        track = catalogue.track(str(mbid))
+        if not records.shift_lyrics(request.user, track, body["shift"]):
+            msg = "no video"
+            raise Http404(msg)
+        return Response(status=204)
 
     @extend_schema(request=None, responses={204: None})
     def delete(self, request, mbid):
@@ -614,8 +692,13 @@ urlpatterns = [
     ),
     path(
         "albums/<uuid:mbid>/hearings/",
-        HearingsView.as_view(),
-        name="shelfaware_api_music_hearings",
+        AlbumHeardView.as_view(),
+        name="shelfaware_api_music_album_heard",
+    ),
+    path(
+        "albums/<uuid:mbid>/wanted/",
+        AlbumWantedView.as_view(),
+        name="shelfaware_api_music_album_wanted",
     ),
     path(
         "hearings/<int:hearing_id>/",
@@ -626,6 +709,11 @@ urlpatterns = [
         "tracks/<uuid:mbid>/",
         TrackView.as_view(),
         name="shelfaware_api_music_track",
+    ),
+    path(
+        "tracks/<uuid:mbid>/hearings/",
+        TrackHeardView.as_view(),
+        name="shelfaware_api_music_track_heard",
     ),
     path(
         "tracks/<uuid:mbid>/lyrics/",

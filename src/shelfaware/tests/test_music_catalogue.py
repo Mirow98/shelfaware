@@ -7,7 +7,7 @@ from shelfaware.models import (
     MusicTrack,
     TrackEntry,
 )
-from shelfaware.music import catalogue, musicbrainz
+from shelfaware.music import catalogue, musicbrainz, records
 
 from .music_base import MusicTestCase, album_id, release_id, track_id
 
@@ -140,7 +140,7 @@ class CatalogueTests(MusicTestCase):
     def test_joined_albums_move_the_records(self):
         """An ID that now answers as another one takes its records along."""
         old = MusicAlbum.objects.create(mbid=album_id(9), title="Cabo Branco")
-        entry = AlbumEntry.objects.create(user=self.user, album=old, status="Planning")
+        entry = AlbumEntry.objects.create(user=self.user, album=old, favorite=True)
         self.mb.joined[album_id(9)] = self.cabo
 
         album = catalogue.album(album_id(9))
@@ -154,33 +154,57 @@ class CatalogueTests(MusicTestCase):
         """When both were in the library, what was said of each is kept."""
         new = catalogue.album(self.cabo)
         old = MusicAlbum.objects.create(mbid=album_id(9), title="Cabo Branco")
-        kept = AlbumEntry.objects.create(user=self.user, album=new, status="Planning")
-        gone = AlbumEntry.objects.create(
-            user=self.user,
-            album=old,
-            status="Completed",
-            score=8,
-        )
-        gone.hearings.create(heard_at=None)
+        kept = AlbumEntry.objects.create(user=self.user, album=new, edition="x")
+        AlbumEntry.objects.create(user=self.user, album=old, favorite=True)
         self.mb.joined[album_id(9)] = self.cabo
 
         catalogue.store_album(album_id(9), musicbrainz.album(album_id(9)))
 
         kept.refresh_from_db()
-        self.assertEqual(kept.score, 8)
-        self.assertEqual(kept.hearings.count(), 1)
+        self.assertEqual((kept.favorite, kept.edition), (True, "x"))
         self.assertEqual(AlbumEntry.objects.count(), 1)
 
     def test_joined_tracks_move_the_records(self):
         """The same for a recording."""
         old = MusicTrack.objects.create(mbid=track_id(999), title="Maré Alta")
-        entry = TrackEntry.objects.create(user=self.user, track=old, favorite=True)
+        entry = TrackEntry.objects.create(
+            user=self.user,
+            track=old,
+            status="Completed",
+        )
         data = musicbrainz.track(track_id(102))
 
         song = catalogue.store_track(track_id(999), data)
 
         entry.refresh_from_db()
         self.assertEqual((entry.track, song.mbid), (song, track_id(102)))
+
+    def test_joined_tracks_keep_both_records(self):
+        """Dates and tags together, and heard wins."""
+        catalogue.album(self.cabo)
+        new = MusicTrack.objects.get(mbid=track_id(102))
+        old = MusicTrack.objects.create(mbid=track_id(999), title="Maré Alta")
+        kept = TrackEntry.objects.create(user=self.user, track=new, status="Planning")
+        gone = TrackEntry.objects.create(
+            user=self.user,
+            track=old,
+            status="Completed",
+            score=8,
+            note="boa",
+        )
+        gone.hearings.create(heard_at=None)
+        records.change_track(self.user, old, {"tags": ["Praia"]})
+
+        catalogue._joined_track(old.mbid, new.mbid)
+
+        kept.refresh_from_db()
+        self.assertEqual(
+            (kept.status, kept.score, kept.note),
+            ("Completed", 8, "boa"),
+        )
+        self.assertEqual(kept.hearings.count(), 1)
+        self.assertEqual(new.tags.get().tag.name, "Praia")
+        self.assertEqual(TrackEntry.objects.count(), 1)
 
     def test_artist_names_follow_the_catalogue(self):
         """A corrected name replaces the old one."""

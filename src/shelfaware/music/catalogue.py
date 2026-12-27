@@ -9,7 +9,6 @@ from django.utils import timezone
 
 from shelfaware.models import (
     AlbumEntry,
-    AlbumTag,
     MusicAlbum,
     MusicArtist,
     MusicCredit,
@@ -17,8 +16,10 @@ from shelfaware.models import (
     MusicTrack,
     TrackEntry,
     TrackExtra,
+    TrackTag,
 )
 from shelfaware.music import musicbrainz
+from shelfaware.music.records import HEARD
 
 
 def album(mbid):
@@ -116,13 +117,9 @@ def _joined_album(asked, found):
             entry.album = new
             entry.save(update_fields=["album"])
             continue
-        entry.hearings.update(entry=kept)
-        for name in ("score", "note", "favorite"):
-            if getattr(kept, name) in (None, "", False):
-                setattr(kept, name, getattr(entry, name))
+        kept.favorite = kept.favorite or entry.favorite
+        kept.edition = kept.edition or entry.edition
         kept.save()
-    for tagged in AlbumTag.objects.filter(album=old):
-        AlbumTag.objects.get_or_create(tag=tagged.tag, album=new)
     MusicTrack.objects.filter(album=old).update(album=new)
     old.delete()
 
@@ -142,19 +139,30 @@ def _joined_track(asked, found):
             entry.track = new
             entry.save(update_fields=["track"])
             continue
+        entry.hearings.update(entry=kept)
+        if HEARD in (kept.status, entry.status):
+            kept.status = HEARD
         kept.favorite = kept.favorite or entry.favorite
-        kept.kept = kept.kept or entry.kept
         kept.score = entry.score if kept.score is None else kept.score
+        kept.note = kept.note or entry.note
         kept.save()
+    for tagged in TrackTag.objects.filter(track=old):
+        TrackTag.objects.get_or_create(tag=tagged.tag, track=new)
     for extra in TrackExtra.objects.filter(track=old):
         kept, created = TrackExtra.objects.get_or_create(
             track=new,
             user=extra.user,
-            defaults={"lyrics": extra.lyrics, "youtube_id": extra.youtube_id},
+            defaults={
+                "lyrics": extra.lyrics,
+                "youtube_id": extra.youtube_id,
+                "lyrics_shift": extra.lyrics_shift,
+            },
         )
         if not created:
             kept.lyrics = kept.lyrics or extra.lyrics
-            kept.youtube_id = kept.youtube_id or extra.youtube_id
+            if not kept.youtube_id:
+                kept.youtube_id = extra.youtube_id
+                kept.lyrics_shift = extra.lyrics_shift
             kept.save()
     old.delete()
 

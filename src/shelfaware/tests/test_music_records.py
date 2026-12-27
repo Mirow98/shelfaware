@@ -1,16 +1,10 @@
-"""Recording albums and tracks, and taking it back (spec 0024)."""
+"""Recording songs and albums, and taking it back (spec 0024, part B2)."""
 
 from datetime import UTC, datetime
 
 from shelfaware.actions import QuickActionError
-from shelfaware.models import (
-    AlbumEntry,
-    AlbumHearing,
-    Favorite,
-    Tag,
-    TrackEntry,
-)
-from shelfaware.music import catalogue, records
+from shelfaware.models import AlbumEntry, Favorite, Tag, TrackEntry, TrackHearing
+from shelfaware.music import catalogue, pages, records
 
 from .music_base import MusicTestCase, track_id
 
@@ -21,88 +15,98 @@ class RecordingTests(MusicTestCase):
     """Each action, then its undo."""
 
     def setUp(self):
-        """Store the album that is recorded."""
+        """Store the album whose songs are recorded."""
         super().setUp()
         self.album = catalogue.album(self.cabo)
         self.song = catalogue.track(track_id(101))
+        self.second = catalogue.track(track_id(102))
 
-    def entry(self):
-        """Return the user's record of the album."""
-        return AlbumEntry.objects.get(user=self.user, album=self.album)
+    def entry(self, track=None):
+        """Return the user's record of a song."""
+        return TrackEntry.objects.get(user=self.user, track=track or self.song)
 
-    def test_add_and_undo(self):
-        """Taking an addition back leaves no trace."""
-        token = records.add_album(self.user, self.album, "Planning")
+    def days(self, track=None):
+        """Return the days a song was heard, as they were recorded."""
+        hearings = self.entry(track).hearings.order_by("id")
+        return list(hearings.values_list("heard_at", flat=True))
 
-        self.assertEqual(self.entry().status, "Planning")
-        self.assertIsNone(records.add_album(self.user, self.album, "Completed"))
-        self.assertEqual(self.entry().status, "Planning")
+    def test_heard_in_one_go_and_undone(self):
+        """It comes in heard, today; taking it back leaves no trace."""
+        token = records.hear(self.user, [self.song])
 
-        records.undo(self.user, token)
-
-        self.assertFalse(AlbumEntry.objects.exists())
-
-    def test_added_as_heard(self):
-        """Heard without a date, or on the day told."""
-        records.add_album(self.user, self.album, "Completed", score=8.5, date=None)
-
-        self.assertEqual(self.entry().score, 8.5)
-        self.assertEqual(
-            list(self.entry().hearings.values_list("heard_at", flat=True)),
-            [None],
-        )
-
-    def test_finishing_asks_the_day(self):
-        """The status records when, once."""
-        records.add_album(self.user, self.album, "In progress")
-
-        records.change_album(
-            self.user,
-            self.album,
-            {"status": "Completed", "date": DAY},
-        )
-        token = records.change_album(self.user, self.album, {"status": "Completed"})
-
-        self.assertEqual(
-            list(self.entry().hearings.values_list("heard_at", flat=True)),
-            [DAY],
-        )
-        records.undo(self.user, token)
         self.assertEqual(self.entry().status, "Completed")
+        self.assertIsNotNone(self.days()[0])
 
-    def test_finishing_without_a_date_given_is_today(self):
-        """As for the other titles."""
-        records.add_album(self.user, self.album, "Planning")
+        records.undo(self.user, token)
 
-        records.change_album(self.user, self.album, {"status": "Completed"})
-
-        self.assertIsNotNone(self.entry().hearings.get().heard_at)
+        self.assertFalse(TrackEntry.objects.exists())
+        self.assertFalse(TrackHearing.objects.exists())
 
     def test_heard_again(self):
-        """Another day beside the first, undone alone."""
-        records.add_album(self.user, self.album, "Completed", date=DAY)
+        """Another date beside the first, undone alone."""
+        records.hear(self.user, [self.song], DAY)
 
-        token = records.hear_again(self.user, self.album, None)
+        token = records.hear(self.user, [self.song], None)
 
-        self.assertEqual(self.entry().hearings.count(), 2)
+        self.assertEqual(self.days(), [DAY, None])
         records.undo(self.user, token)
-        self.assertEqual(self.entry().hearings.get().heard_at, DAY)
+        self.assertEqual(self.days(), [DAY])
 
-    def test_only_a_heard_album_is_heard_again(self):
-        """Before that, the status is what says it."""
-        records.add_album(self.user, self.album, "Planning")
+    def test_hearing_what_was_to_hear(self):
+        """It becomes heard, and undo brings the wish back."""
+        records.want(self.user, [self.song])
 
+        token = records.hear(self.user, [self.song])
+
+        self.assertEqual(self.entry().status, "Completed")
+        records.undo(self.user, token)
+        self.assertEqual((self.entry().status, self.days()), ("Planning", []))
+
+    def test_a_score_or_a_heart_puts_it_in_as_heard(self):
+        """On no known day, and without its album."""
+        token = records.change_track(self.user, self.song, {"favorite": True})
+        records.change_track(self.user, self.second, {"score": 8})
+
+        self.assertEqual((self.entry().status, self.days()), ("Completed", []))
+        self.assertEqual(self.entry(self.second).status, "Completed")
+        self.assertFalse(AlbumEntry.objects.exists())
+        self.assertFalse(Favorite.objects.exists())
+
+        records.undo(self.user, token)
+        self.assertEqual(TrackEntry.objects.get().track, self.second)
+
+    def test_what_is_to_hear(self):
+        """A score says it was heard; a heart does not."""
+        records.want(self.user, [self.song])
+
+        records.change_track(self.user, self.song, {"favorite": True})
+        self.assertEqual(self.entry().status, "Planning")
+
+        records.change_track(self.user, self.song, {"score": 7})
+        self.assertEqual(self.entry().status, "Completed")
+
+        records.change_track(self.user, self.song, {"status": "Planning", "score": 7})
+        self.assertEqual(self.entry().status, "Planning")
+
+    def test_nothing_is_said_of_a_song_that_is_not_there(self):
+        """A note, a tag or a score taken away do not put it in the library."""
+        for data in ({"note": "x"}, {"tags": ["x"]}, {"score": None}, {}):
+            with self.subTest(data), self.assertRaises(QuickActionError):
+                records.change_track(self.user, self.song, data)
         with self.assertRaises(QuickActionError):
-            records.hear_again(self.user, self.album)
+            records.remove_track(self.user, self.song)
+
+        self.assertFalse(TrackEntry.objects.exists())
 
     def test_change_and_undo(self):
         """Score, note, tags and favourite come back as they were."""
-        records.add_album(self.user, self.album, "Completed", score=7, date=DAY)
+        records.hear(self.user, [self.song], DAY)
+        records.change_track(self.user, self.song, {"score": 7})
         before = self.entry()
 
-        token = records.change_album(
+        token = records.change_track(
             self.user,
-            self.album,
+            self.song,
             {"score": 9.5, "note": "de novo", "favorite": True, "tags": ["Praia"]},
         )
 
@@ -111,13 +115,53 @@ class RecordingTests(MusicTestCase):
         entry = self.entry()
         self.assertEqual((entry.score, entry.note, entry.favorite), (7, "", False))
         self.assertEqual(entry.changed_at, before.changed_at)
+        self.assertEqual(self.days(), [DAY])
         self.assertFalse(Tag.objects.exists())
+
+    def test_a_removal_is_undone_whole(self):
+        """Dates, note and tags come back with the song."""
+        records.hear(self.user, [self.song], DAY)
+        records.hear(self.user, [self.song], None)
+        records.change_track(
+            self.user,
+            self.song,
+            {"score": 9, "note": "n", "tags": ["Praia"]},
+        )
+
+        token = records.remove_track(self.user, self.song)
+
+        self.assertFalse(TrackEntry.objects.exists())
+        self.assertFalse(Tag.objects.exists())
+        records.undo(self.user, token)
+        entry = self.entry()
+        self.assertEqual((entry.score, entry.note), (9, "n"))
+        self.assertEqual(self.days(), [DAY, None])
+        self.assertEqual(Tag.objects.get().track_tags.get().track, self.song)
+
+    def test_a_date_moved_and_removed(self):
+        """Each is undone; without dates the song is still heard."""
+        records.hear(self.user, [self.song], DAY)
+        hearing = records.hearing_of(self.user, TrackHearing.objects.get().id)
+        self.assertIsNone(records.hearing_of(self.other, hearing.id))
+
+        moved = records.move_hearing(self.user, hearing, None)
+        self.assertEqual(self.days(), [None])
+        records.undo(self.user, moved)
+        self.assertEqual(self.days(), [DAY])
+
+        removed = records.remove_hearing(
+            self.user,
+            records.hearing_of(self.user, hearing.id),
+        )
+        self.assertEqual((self.entry().status, self.days()), ("Completed", []))
+        records.undo(self.user, removed)
+        self.assertEqual(self.days(), [DAY])
 
     def test_undo_after_another_change(self):
         """What changed since is not overwritten."""
-        records.add_album(self.user, self.album, "Planning")
-        token = records.change_album(self.user, self.album, {"score": 6})
-        records.change_album(self.user, self.album, {"note": "outra"})
+        records.want(self.user, [self.song])
+        token = records.change_track(self.user, self.song, {"favorite": True})
+        records.change_track(self.user, self.song, {"note": "outra"})
 
         with self.assertRaises(QuickActionError) as raised:
             records.undo(self.user, token)
@@ -127,49 +171,72 @@ class RecordingTests(MusicTestCase):
 
     def test_undo_of_another_user(self):
         """A token is only good for who made it."""
-        token = records.add_album(self.user, self.album, "Planning")
+        token = records.want(self.user, [self.song])
 
         with self.assertRaises(QuickActionError):
             records.undo(self.other, token)
 
-        self.assertTrue(AlbumEntry.objects.exists())
+        self.assertTrue(TrackEntry.objects.exists())
 
-    def test_tags_are_shared_with_the_other_titles(self):
-        """A tag of an album lasts while something has it."""
-        records.add_album(self.user, self.album, "Planning")
-        records.change_album(self.user, self.album, {"tags": ["Rever"]})
-        records.change_album(self.user, self.album, {"tags": []})
-        self.assertFalse(Tag.objects.exists())
+    def test_a_whole_album_heard(self):
+        """One date for each song, and one undo for all of it."""
+        records.hear(self.user, [self.song], DAY)
+        songs = pages.listed(self.user, self.album)
 
-    def test_remove_keeps_what_was_said_of_the_songs(self):
-        """A scored song does not leave with its album."""
-        records.add_album(self.user, self.album, "Completed")
-        records.change_track(self.user, self.song, {"score": 9})
+        token = records.hear(self.user, songs, None)
 
-        records.remove_album(self.user, self.album)
-
-        self.assertFalse(AlbumEntry.objects.exists())
-        self.assertFalse(AlbumHearing.objects.exists())
-        self.assertEqual(TrackEntry.objects.get().score, 9)
-
-    def test_a_track_on_its_own(self):
-        """A hearted song is recorded without its album."""
-        token = records.change_track(self.user, self.song, {"favorite": True})
-
-        self.assertFalse(AlbumEntry.objects.exists())
-        self.assertFalse(Favorite.objects.exists())
-        self.assertTrue(TrackEntry.objects.get().favorite)
-
+        self.assertEqual((self.days(), self.days(self.second)), ([DAY, None], [None]))
         records.undo(self.user, token)
-        self.assertFalse(TrackEntry.objects.exists())
+        self.assertEqual(self.days(), [DAY])
+        self.assertEqual(TrackEntry.objects.count(), 1)
 
-    def test_a_track_that_says_nothing_is_not_kept(self):
-        """Taking everything back removes the record, and undo brings it."""
-        records.change_track(self.user, self.song, {"score": 8, "kept": True})
-        records.change_track(self.user, self.song, {"kept": False})
+    def test_only_the_songs_not_heard(self):
+        """One to hear is among them."""
+        records.hear(self.user, [self.song], DAY)
+        records.want(self.user, [self.second])
 
-        token = records.change_track(self.user, self.song, {"score": None})
+        missing = records.not_heard(self.user, pages.listed(self.user, self.album))
 
+        self.assertEqual(missing, [self.second])
+
+    def test_wanting_an_album_changes_no_song_already_there(self):
+        """And says so when there was nothing to add."""
+        records.hear(self.user, [self.song], DAY)
+        songs = pages.listed(self.user, self.album)
+
+        token = records.want(self.user, songs)
+
+        self.assertEqual(self.entry().status, "Completed")
+        self.assertEqual(self.entry(self.second).status, "Planning")
+        self.assertIsNone(records.want(self.user, songs))
+        records.undo(self.user, token)
+        self.assertEqual(TrackEntry.objects.get().track, self.song)
+
+    def test_the_heart_of_an_album(self):
+        """It puts no song in the library, and lasts only while it says something."""
+        token = records.change_album(self.user, self.album, {"favorite": True})
+
+        self.assertTrue(AlbumEntry.objects.get().favorite)
         self.assertFalse(TrackEntry.objects.exists())
         records.undo(self.user, token)
-        self.assertEqual(TrackEntry.objects.get().score, 8)
+        self.assertFalse(AlbumEntry.objects.exists())
+
+        records.change_album(self.user, self.album, {"favorite": True})
+        token = records.change_album(self.user, self.album, {"favorite": False})
+        self.assertFalse(AlbumEntry.objects.exists())
+        records.undo(self.user, token)
+        self.assertTrue(AlbumEntry.objects.get().favorite)
+
+    def test_how_late_the_lines_come_is_of_one_video(self):
+        """Another video starts at zero again."""
+        self.assertFalse(records.shift_lyrics(self.user, self.song, 500))
+        records.set_extra(self.user, self.song, youtube_id="abcDEF12345")
+        self.assertTrue(records.shift_lyrics(self.user, self.song, 1500))
+
+        records.set_extra(self.user, self.song, lyrics="minha")
+        page = pages.track_page(self.user, self.song)
+        self.assertEqual(page["lyrics_shift"], 1500)
+
+        records.set_extra(self.user, self.song, youtube_id="zzzDEF12345")
+        page = pages.track_page(self.user, self.song)
+        self.assertEqual(page["lyrics_shift"], 0)

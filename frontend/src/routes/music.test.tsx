@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { BUSY } from '../app/music'
 import { ME, mockServer, renderApp } from '../test-app'
@@ -18,6 +18,8 @@ const song = (over: object = {}) => ({
   score: 8,
   favorite: false,
   status: 'Completed',
+  times: 3,
+  heard_at: '2025-11-02T12:00:00-03:00',
   matched: [],
   ...over,
 })
@@ -29,47 +31,47 @@ const card = {
   released: '2019-03-01',
   image: null,
   artists,
-  status: null,
+  heard: 0,
+  total: 2,
   score: null,
+  scored: 0,
 }
 
-const album = (entry: object | null = null) => ({
-  mbid: ALBUM,
-  title: 'Cabo Branco',
-  kind: 'album',
-  released: '2019-03-01',
-  image: null,
+const OTHER = 'c0000000-0000-4000-8000-000000000102'
+
+/** `heard` é quantas das duas faixas foram ouvidas. */
+const album = (heard = 0) => ({
+  ...card,
   colors: null,
-  artists,
-  entry,
+  favorite: false,
+  heard,
+  score: heard ? 8.5 : null,
+  scored: heard,
   edition: 'e1',
-  editions: [{ id: 'e1', title: 'Cabo Branco', date: '2019-03-01', about: '', tracks: 1 }],
-  tracks: [
-    {
-      mbid: TRACK,
-      title: 'Luz de Serviço',
-      length: 222000,
-      disc: 1,
-      number: 1,
-      artists,
-      score: null,
-      favorite: false,
-      kept: false,
-    },
-  ],
-  track_average: null,
+  editions: [{ id: 'e1', title: 'Cabo Branco', date: '2019-03-01', about: '', tracks: 2 }],
+  tracks: [TRACK, OTHER].map((mbid, at) => ({
+    mbid,
+    title: ['Luz de Serviço', 'Carta Náutica'][at],
+    length: 222000,
+    disc: 1,
+    number: at + 1,
+    artists,
+    score: at < heard ? 8.5 : null,
+    favorite: false,
+    status: at < heard ? 'Completed' : null,
+    times: at < heard ? 1 : 0,
+    heard_at: null,
+  })),
   others: [],
 })
 
-const planned = {
-  status: 'Planning',
-  score: null,
-  note: '',
-  favorite: false,
-  edition: 'e1',
-  tags: [],
-  added_at: '2026-12-01T12:00:00Z',
-  hearings: [],
+type Mine = {
+  status?: 'Planning' | 'Completed' | null
+  favorite?: boolean
+  score?: number | null
+  video?: string | null
+  hearings?: { id: number; heard_at: string | null }[]
+  lyrics_shift?: number
 }
 
 type Sent = [method: string, path: string, body: unknown]
@@ -79,53 +81,85 @@ const trackPage = (mine: object) => ({
   title: 'Luz de Serviço',
   length: 222000,
   artists,
-  album: { ...card, status: null },
+  album: card,
   colors: null,
   disc: 1,
   number: 1,
   albums: [],
+  status: null,
   score: null,
   favorite: false,
-  kept: false,
-  in_library: true,
+  note: '',
+  tags: [],
+  hearings: [],
   video: null,
+  lyrics_shift: 0,
   ...mine,
 })
 
-/** `mine` é a música guardada sozinha, sem o álbum; sem ele, o provedor está ocupado. */
-function server({ music = true, mine }: { music?: boolean; mine?: { favorite?: boolean; kept?: boolean; video?: string } } = {}) {
+const LINES = [
+  { at: 1000, text: 'uma luz acesa' },
+  { at: 5000, text: 'no cais' },
+  { at: 9000, text: '' },
+]
+
+/** `mine` é o que a pessoa disse da música; sem ele, o provedor está ocupado. */
+function server({ music = true, mine, heard = 0, timed = false }: { music?: boolean; mine?: Mine; heard?: number; timed?: boolean } = {}) {
   const sent: Sent[] = []
-  let entry: object | null = null
-  let said: { favorite?: boolean; kept?: boolean; video?: string | null } = { ...mine }
+  let marked = heard
+  let said: Mine = { hearings: [], ...mine }
   let own = ''
+  const track = (more: object = {}) => [200, { track: trackPage(said), undo: 'token-2', ...more }] as [number, object]
   const calls = mockServer((path, method, url, body) => {
     if (method !== 'GET') sent.push([method, path, body ? JSON.parse(body) : null])
     if (path.endsWith('/me/')) return [200, { ...ME, music }]
     if (path.endsWith('/tags/')) return [200, { results: [] }]
     if (path.endsWith('/music/songs/')) {
       const q = url.searchParams.get('q')
-      const alone = mine ? { status: null, score: null, favorite: !!said.favorite } : {}
-      const found = q === 'xyz' ? [] : [song({ matched: q ? ['title'] : [], ...alone })]
-      return [200, { results: found, total: found.length, library_total: 1, next_offset: null, statuses: ['Completed'] }]
+      const found = q === 'xyz' ? [] : [song({ matched: q ? ['title'] : [] })]
+      return [200, { results: found, total: found.length, library_total: 1, next_offset: null }]
     }
-    if (path.endsWith(`/music/albums/${ALBUM}/`)) {
-      if (method === 'POST') entry = { ...planned, ...JSON.parse(body) }
-      return method === 'GET' ? [200, album(entry)] : [201, { album: album(entry), undo: 'token-1' }]
+    if (path.endsWith(`/music/albums/${ALBUM}/`)) return [200, album(marked)]
+    if (path.endsWith(`/music/albums/${ALBUM}/hearings/`)) {
+      marked = 2
+      return [200, { album: album(marked), undo: 'token-1' }]
     }
+    if (path.endsWith(`/music/albums/${ALBUM}/wanted/`)) return [200, { album: album(marked), undo: null }]
     if (path.endsWith(`/music/tracks/${TRACK}/`)) {
       if (!mine) return [503, { detail: 'provider_unavailable' }]
       if (method === 'GET') return [200, trackPage(said)]
-      said = { ...said, ...JSON.parse(body) }
-      return [200, { track: trackPage(said), undo: 'token-2' }]
+      if (method === 'DELETE') said = { ...said, status: null, score: null, favorite: false, hearings: [] }
+      else said = { ...said, ...JSON.parse(body) }
+      return track()
+    }
+    if (path.endsWith(`/music/tracks/${TRACK}/hearings/`)) {
+      const id = said.hearings!.length + 7
+      said = { ...said, status: 'Completed', hearings: [{ id, heard_at: '2026-12-27T12:00:00-03:00' }, ...said.hearings!] }
+      return track({ hearing: id })
+    }
+    if (path.includes('/music/hearings/')) {
+      const id = Number(path.split('/').at(-2))
+      said = {
+        ...said,
+        hearings:
+          method === 'DELETE'
+            ? said.hearings!.filter((one) => one.id !== id)
+            : said.hearings!.map((one) => (one.id === id ? { id, heard_at: JSON.parse(body).date } : one)),
+      }
+      return track()
     }
     if (path.endsWith(`/music/tracks/${TRACK}/lyrics/`)) {
-      if (method === 'GET') return [200, { state: 'found', text: own || 'uma luz acesa\nno cais', own: !!own }]
+      if (method === 'GET') {
+        const text = own || 'uma luz acesa\nno cais'
+        return [200, { state: 'found', text, source: text, lines: timed && !own ? LINES : [], own: !!own }]
+      }
       own = method === 'PUT' ? JSON.parse(body).text : ''
       return [204]
     }
     if (path.endsWith(`/music/tracks/${TRACK}/video/`)) {
       if (method === 'PUT' && !JSON.parse(body).url.includes('youtu')) return [400, { detail: 'not_youtube' }]
-      said = { ...said, video: method === 'PUT' ? 'abcDEF12345' : null }
+      if (method === 'PATCH') return [204]
+      said = { ...said, video: method === 'PUT' ? 'abcDEF12345' : null, lyrics_shift: 0 }
       return method === 'PUT' ? [200, { video: said.video }] : [204]
     }
     if (path.endsWith('/music/undo/')) return [204]
@@ -134,7 +168,7 @@ function server({ music = true, mine }: { music?: boolean; mine?: { favorite?: b
       return [
         200,
         {
-          albums: kind === 'albums' ? [{ ...card, status: 'Completed' }] : [],
+          albums: kind === 'albums' ? [{ ...card, heard: 1, score: 8.5, scored: 1 }] : [],
           artists: kind === 'artists' ? [{ ...artists[0], kind: 'Group', about: '', country: 'BR', in_library: false }] : [],
           tracks: [],
         },
@@ -210,20 +244,67 @@ describe('music', () => {
     )
   })
 
-  it('records a date on the album from the panel of a song, keeping the list still', async () => {
+  it('says how often and when a song was heard, on its card', async () => {
     localStorage.setItem('shelfaware.media', 'music')
-    const { calls, sent } = server({ mine: { kept: true } })
+    server()
+    await renderApp('/biblioteca')
+
+    expect(await screen.findByText('3×, 2 de nov. de 2025')).toBeInTheDocument()
+  })
+
+  it('records a hearing today with one click on the card, once for two quick ones', async () => {
+    localStorage.setItem('shelfaware.media', 'music')
+    const { sent } = server({ mine: {} })
+    await renderApp('/biblioteca')
+
+    await userEvent.dblClick(await screen.findByRole('button', { name: 'Ouvi de novo: Luz de Serviço' }))
+
+    expect(await screen.findByText('Luz de Serviço: ouvida hoje.')).toBeInTheDocument()
+    expect(sent).toEqual([['POST', `/api/shelfaware/v1/music/tracks/${TRACK}/hearings/`, {}]])
+  })
+
+  it('moves the hearing just recorded to no date, from the notice', async () => {
+    const { sent } = server({ mine: {} })
+    await renderApp(`/musica/faixa/${TRACK}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ouvi hoje' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Mudar data' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Sem data' }))
+
+    const dates = await screen.findByRole('region', { name: 'Quando ouvi' })
+    expect(await within(dates).findByText('Sem data')).toBeInTheDocument()
+    expect(sent.at(-1)).toEqual(['PATCH', '/api/shelfaware/v1/music/hearings/7/', { date: null }])
+    expect(screen.getByRole('button', { name: 'Ouvi de novo' })).toBeInTheDocument()
+  })
+
+  it('takes one date off, with undo', async () => {
+    const { sent } = server({ mine: { status: 'Completed', hearings: [{ id: 4, heard_at: '2025-11-02T12:00:00-03:00' }] } })
+    await renderApp(`/musica/faixa/${TRACK}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Apagar a data 2 de nov. de 2025' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Desfazer' }))
+
+    await waitFor(() =>
+      expect(sent).toEqual([
+        ['DELETE', '/api/shelfaware/v1/music/hearings/4/', null],
+        ['POST', '/api/shelfaware/v1/music/undo/', { token: 'token-2' }],
+      ]),
+    )
+  })
+
+  it('changes the status from the panel of a song, keeping the list still', async () => {
+    localStorage.setItem('shelfaware.media', 'music')
+    const { calls, sent } = server({ mine: { status: 'Completed' } })
     await renderApp('/biblioteca')
     await userEvent.click(await screen.findByRole('button', { name: 'Mais ações: Luz de Serviço' }))
     const panel = await screen.findByRole('dialog', { name: 'Luz de Serviço' })
     const lists = () => calls.filter((call) => call.includes('/music/songs/')).length
     const before = lists()
 
-    await userEvent.click(await within(panel).findByRole('button', { name: 'Já ouvi' }))
-    await userEvent.click(await screen.findByRole('button', { name: 'Sem data' }))
+    await userEvent.click(await within(panel).findByRole('button', { name: 'Quero ouvir' }))
 
-    expect(await within(panel).findByRole('button', { name: /Status: Ouvido/ })).toBeInTheDocument()
-    expect(sent).toContainEqual(['POST', `/api/shelfaware/v1/music/albums/${ALBUM}/`, { status: 'Completed', date: null }])
+    await waitFor(() => expect(within(panel).getByRole('button', { name: 'Quero ouvir' })).toHaveAttribute('aria-pressed', 'true'))
+    expect(sent).toEqual([['PATCH', `/api/shelfaware/v1/music/tracks/${TRACK}/`, { status: 'Planning' }]])
     expect(lists()).toBe(before)
 
     await userEvent.keyboard('{Escape}')
@@ -231,22 +312,30 @@ describe('music', () => {
     await waitFor(() => expect(lists()).toBe(before + 1))
   })
 
-  it('takes a song kept on its own out of the library from its panel', async () => {
+  it('takes a song out of the library from its panel, with undo', async () => {
     localStorage.setItem('shelfaware.media', 'music')
-    const { sent } = server({ mine: { kept: true, favorite: true } })
+    const { sent } = server({ mine: { status: 'Completed', favorite: true } })
     await renderApp('/biblioteca')
     await userEvent.click(await screen.findByRole('button', { name: 'Mais ações: Luz de Serviço' }))
     const panel = await screen.findByRole('dialog')
 
-    await userEvent.click(await within(panel).findByRole('button', { name: 'Tirar a música da biblioteca' }))
+    await userEvent.click(await within(panel).findByRole('button', { name: 'Tirar da biblioteca' }))
 
-    await waitFor(() =>
-      expect(sent).toContainEqual([
-        'PATCH',
-        `/api/shelfaware/v1/music/tracks/${TRACK}/`,
-        { favorite: false, kept: false, score: null },
-      ]),
-    )
+    expect(await screen.findByText('Luz de Serviço saiu da biblioteca.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Desfazer' })).toBeInTheDocument()
+    expect(sent).toEqual([['DELETE', `/api/shelfaware/v1/music/tracks/${TRACK}/`, null]])
+    expect(within(panel).queryByRole('button', { name: 'Tirar da biblioteca' })).not.toBeInTheDocument()
+  })
+
+  it('asks the server only for the statuses a song has', async () => {
+    localStorage.setItem('shelfaware.media', 'music')
+    const { calls } = server()
+    await renderApp('/biblioteca?status=["Paused","Completed"]')
+
+    expect(await screen.findByRole('button', { name: 'Ouvidas' })).toHaveAttribute('aria-pressed', 'true')
+    expect(calls.filter((call) => call.includes('/music/songs/'))).toEqual([
+      'GET /api/shelfaware/v1/music/songs/?status=Completed&offset=0&limit=40',
+    ])
   })
 
   it('brings songs first, then albums, then artists from the catalogue', async () => {
@@ -271,21 +360,62 @@ describe('music', () => {
     expect(screen.getByText('Música')).toBeInTheDocument()
   })
 
-  it('adds an album and takes the addition back', async () => {
+  it('marks a whole album with one date and takes it back at once', async () => {
     const { sent } = server()
     await renderApp(`/musica/album/${ALBUM}`)
+    expect(await screen.findByText('0 de 2 músicas ouvidas')).toBeInTheDocument()
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Quero ouvir' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvi o álbum' }))
+    // Nenhuma ouvida: não há o que escolher.
+    expect(screen.queryByRole('group', { name: 'Quais músicas?' })).not.toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Sem data' }))
 
-    expect(await screen.findByRole('button', { name: /Status: Quero ouvir/ })).toBeInTheDocument()
+    expect(await screen.findByText('2 de 2 músicas ouvidas')).toBeInTheDocument()
+    expect(screen.getByText('média de 2 notas suas')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Desfazer' }))
     await waitFor(() =>
       expect(sent).toEqual([
-        ['POST', `/api/shelfaware/v1/music/albums/${ALBUM}/`, { status: 'Planning' }],
+        ['POST', `/api/shelfaware/v1/music/albums/${ALBUM}/hearings/`, { date: null, missing: false }],
         ['POST', '/api/shelfaware/v1/music/undo/', { token: 'token-1' }],
       ]),
     )
     expect(screen.getByRole('link', { name: 'Luz de Serviço' })).toHaveAttribute('href', `/app/musica/faixa/${TRACK}`)
+  })
+
+  it('marks only the songs of an album that were missing', async () => {
+    const { sent } = server({ heard: 1 })
+    await renderApp(`/musica/album/${ALBUM}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ouvi o álbum' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Só a que falta' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sem data' }))
+
+    await waitFor(() => expect(sent[0]?.[2]).toEqual({ date: null, missing: true }))
+  })
+
+  it('says when no song of the album was left to want', async () => {
+    server({ heard: 2 })
+    await renderApp(`/musica/album/${ALBUM}`)
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Quero ouvir todas' }))
+
+    expect(await screen.findByText('Todas as músicas de Cabo Branco já estavam na biblioteca.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).not.toBeInTheDocument()
+  })
+
+  it('has nowhere to score the album, only its songs', async () => {
+    const { sent } = server({ heard: 1, mine: {} })
+    await renderApp(`/musica/album/${ALBUM}`)
+    await screen.findByText('média de 1 nota sua')
+
+    expect(screen.getAllByRole('button', { name: /^Nota/ }).map((one) => one.getAttribute('aria-label'))).toEqual([
+      'Nota de Luz de Serviço',
+      'Nota de Carta Náutica',
+    ])
+    await userEvent.click(screen.getByRole('button', { name: 'Ouvi de novo: Luz de Serviço' }))
+
+    await waitFor(() => expect(sent).toEqual([['POST', `/api/shelfaware/v1/music/tracks/${TRACK}/hearings/`, {}]]))
+    expect(screen.getByRole('button', { name: 'Ouvi Carta Náutica' })).toBeInTheDocument()
   })
 
   it('says MusicBrainz did not answer, with another try', async () => {
@@ -314,7 +444,7 @@ describe('music', () => {
     await renderApp('/biblioteca?online=true&q=cabo')
 
     const albums = await screen.findByRole('region', { name: 'Álbuns' })
-    expect(await within(albums).findByText('Ouvido')).toBeInTheDocument()
+    expect(await within(albums).findByText('1 de 2 ouvidas')).toBeInTheDocument()
     const found = screen.getByRole('region', { name: 'Artistas' })
     expect(await within(found).findByRole('link', { name: /Os Sinaleiros/ })).toBeInTheDocument()
     expect(await screen.findByText('Nada encontrado para "cabo".')).toBeInTheDocument()
@@ -377,7 +507,7 @@ describe('music', () => {
     await userEvent.click(play)
     expect(screen.getByTitle('Vídeo de Luz de Serviço')).toHaveAttribute(
       'src',
-      'https://www.youtube-nocookie.com/embed/abcDEF12345?autoplay=1',
+      `https://www.youtube-nocookie.com/embed/abcDEF12345?autoplay=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}`,
     )
   })
 
@@ -394,5 +524,99 @@ describe('music', () => {
       ['DELETE', `/api/shelfaware/v1/music/tracks/${TRACK}/video/`, null],
       ['PUT', `/api/shelfaware/v1/music/tracks/${TRACK}/video/`, { url: 'https://www.youtube.com/watch?v=abcDEF12345' }],
     ])
+  })
+
+  /** Um vídeo de mentira: guarda o que lhe pedem e diz em que segundo está. */
+  async function play(shift = 0) {
+    const { sent } = server({ mine: { video: 'abcDEF12345', lyrics_shift: shift }, timed: true })
+    await renderApp(`/musica/faixa/${TRACK}`)
+    const lines = await screen.findByRole('group', { name: 'Linhas da letra' })
+    await userEvent.click(await screen.findByRole('button', { name: 'Tocar o vídeo' }))
+    const frame = screen.getByTitle<HTMLIFrameElement>('Vídeo de Luz de Serviço').contentWindow!
+    const asked: unknown[] = []
+    vi.spyOn(frame, 'postMessage').mockImplementation((message: unknown) => void asked.push(JSON.parse(message as string)))
+    const say = (what: object, origin = 'https://www.youtube-nocookie.com') =>
+      act(() => {
+        window.dispatchEvent(new MessageEvent('message', { data: JSON.stringify(what), origin, source: frame }))
+      })
+    const at = (seconds: number, origin?: string) => say({ event: 'infoDelivery', info: { currentTime: seconds } }, origin)
+    const current = () => lines.querySelector('[aria-current]')?.textContent
+    return { sent, lines, asked, say, at, current }
+  }
+
+  it('follows the video, line by line', async () => {
+    const { asked, at, current } = await play()
+    await waitFor(() => expect(asked).toContainEqual({ event: 'listening', id: 1, channel: 'widget' }))
+
+    at(0.5)
+    expect(current()).toBeUndefined()
+    at(1.2)
+    expect(current()).toBe('uma luz acesa')
+    at(5)
+    expect(current()).toBe('no cais')
+    // Outra página não manda na letra.
+    at(1.2, 'https://outra.example')
+    expect(current()).toBe('no cais')
+  })
+
+  it('takes the video to the line pressed, counting the adjustment', async () => {
+    const { lines, asked, at, current } = await play(500)
+    at(1.2)
+    expect(current()).toBeUndefined()
+
+    await userEvent.click(within(lines).getByRole('button', { name: 'no cais' }))
+
+    expect(asked).toContainEqual({ event: 'command', func: 'seekTo', args: [5.5, true], id: 1, channel: 'widget' })
+    expect(current()).toBe('no cais')
+  })
+
+  it('stops following when scrolled, until asked back', async () => {
+    const { lines, at } = await play()
+    const scroll = vi.fn()
+    lines.scrollTo = scroll as typeof lines.scrollTo
+    at(1.2)
+    expect(scroll).toHaveBeenCalledTimes(1)
+
+    fireEvent.wheel(lines)
+    at(5)
+    expect(scroll).toHaveBeenCalledTimes(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar à linha atual' }))
+
+    expect(scroll).toHaveBeenCalledTimes(2)
+    expect(screen.queryByRole('button', { name: 'Voltar à linha atual' })).not.toBeInTheDocument()
+  })
+
+  it('keeps the adjustment of the lyrics, half a second at a time', async () => {
+    const { sent } = await play()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Atrasar a letra meio segundo' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Atrasar a letra meio segundo' }))
+
+    expect(await screen.findByText('+1,0 s')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(sent).toEqual([
+        ['PATCH', `/api/shelfaware/v1/music/tracks/${TRACK}/video/`, { shift: 500 }],
+        ['PATCH', `/api/shelfaware/v1/music/tracks/${TRACK}/video/`, { shift: 1000 }],
+      ]),
+    )
+  })
+
+  it('leaves the lyrics to be read when the video refuses to play here', async () => {
+    const { lines, say, at } = await play()
+
+    at(0)
+    say({ event: 'onError', info: 150 })
+
+    expect(within(lines).getByText('no cais')).toBeInTheDocument()
+    expect(within(lines).queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('leaves the lyrics to be read when the player says nothing', async () => {
+    const { lines, current } = await play()
+
+    expect(within(lines).getByText('no cais')).toBeInTheDocument()
+    expect(within(lines).queryByRole('button')).not.toBeInTheDocument()
+    expect(current()).toBeUndefined()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

@@ -1073,6 +1073,8 @@ class MusicTrack(models.Model):
     # As LRCLIB had them. The state is empty until asked, then "found", "none"
     # or "instrumental".
     lyrics = models.TextField(blank=True)
+    # The same words with the time of each line, when LRCLIB has them.
+    timed_lyrics = models.TextField(blank=True)
     lyrics_state = models.CharField(max_length=12, blank=True)
     lyrics_checked_at = models.DateTimeField(null=True, blank=True)
 
@@ -1167,7 +1169,10 @@ class MusicPosition(models.Model):
 
 
 class AlbumEntry(models.Model):
-    """An album in a user's library."""
+    """What a user said of an album itself: a heart, or the edition to list.
+
+    Everything else is said of its songs. It exists only while it says something.
+    """
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     album = models.ForeignKey(
@@ -1175,15 +1180,6 @@ class AlbumEntry(models.Model):
         on_delete=models.CASCADE,
         related_name="entries",
     )
-    # One of states.SHOWN: the statuses of the other media, "Owned" among them.
-    status = models.CharField(max_length=20)
-    score = models.DecimalField(
-        null=True,
-        blank=True,
-        max_digits=3,
-        decimal_places=1,
-    )
-    note = models.TextField(blank=True)
     favorite = models.BooleanField(default=False)
     # The edition chosen; empty follows the album's own.
     edition = models.CharField(max_length=36, blank=True)
@@ -1191,7 +1187,7 @@ class AlbumEntry(models.Model):
     changed_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
-        """An album is in a library once."""
+        """One record of an album for each user."""
 
         constraints = [
             models.UniqueConstraint(
@@ -1201,56 +1197,12 @@ class AlbumEntry(models.Model):
         ]
 
     def __str__(self):
-        """Return the album and its status."""
-        return f"{self.album}: {self.status}"
-
-
-class AlbumHearing(models.Model):
-    """One time the album was heard, told by hand; the day may be unknown."""
-
-    entry = models.ForeignKey(
-        AlbumEntry,
-        on_delete=models.CASCADE,
-        related_name="hearings",
-    )
-    heard_at = models.DateTimeField(null=True, blank=True)
-    created_at = models.DateTimeField(default=timezone.now)
-
-    def __str__(self):
-        """Return the album and the day."""
-        return f"{self.entry.album}: {self.heard_at or 'no date'}"
-
-
-class AlbumTag(models.Model):
-    """A tag of the user's on an album."""
-
-    tag = models.ForeignKey(Tag, on_delete=models.CASCADE, related_name="album_tags")
-    album = models.ForeignKey(
-        MusicAlbum,
-        on_delete=models.CASCADE,
-        related_name="tags",
-    )
-
-    class Meta:
-        """An album has each tag once."""
-
-        constraints = [
-            models.UniqueConstraint(
-                fields=["tag", "album"],
-                name="shelfaware_album_tag_unique",
-            ),
-        ]
-
-    def __str__(self):
-        """Return the tag and the album."""
-        return f"{self.tag}: {self.album}"
+        """Return the album."""
+        return str(self.album)
 
 
 class TrackEntry(models.Model):
-    """What a user said of a track: a score, a heart, or to keep it.
-
-    It exists only while it says something.
-    """
+    """A song in a user's library."""
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     track = models.ForeignKey(
@@ -1258,19 +1210,21 @@ class TrackEntry(models.Model):
         on_delete=models.CASCADE,
         related_name="entries",
     )
+    # Planning (to hear) or Completed (heard).
+    status = models.CharField(max_length=20)
     score = models.DecimalField(
         null=True,
         blank=True,
         max_digits=3,
         decimal_places=1,
     )
+    note = models.TextField(blank=True)
     favorite = models.BooleanField(default=False)
-    kept = models.BooleanField(default=False)
     created_at = models.DateTimeField(default=timezone.now)
     changed_at = models.DateTimeField(default=timezone.now)
 
     class Meta:
-        """One record of a track for each user."""
+        """A song is in a library once."""
 
         constraints = [
             models.UniqueConstraint(
@@ -1280,8 +1234,49 @@ class TrackEntry(models.Model):
         ]
 
     def __str__(self):
-        """Return the track."""
-        return str(self.track)
+        """Return the track and its status."""
+        return f"{self.track}: {self.status}"
+
+
+class TrackHearing(models.Model):
+    """One time a song was heard, told by hand; the day may be unknown."""
+
+    entry = models.ForeignKey(
+        TrackEntry,
+        on_delete=models.CASCADE,
+        related_name="hearings",
+    )
+    heard_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    def __str__(self):
+        """Return the track and the day."""
+        return f"{self.entry.track}: {self.heard_at or 'no date'}"
+
+
+class TrackTag(models.Model):
+    """A tag of the user's on a song."""
+
+    tag = models.ForeignKey(Tag, on_delete=models.CASCADE, related_name="track_tags")
+    track = models.ForeignKey(
+        MusicTrack,
+        on_delete=models.CASCADE,
+        related_name="tags",
+    )
+
+    class Meta:
+        """A song has each tag once."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["tag", "track"],
+                name="shelfaware_track_tag_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return the tag and the track."""
+        return f"{self.tag}: {self.track}"
 
 
 class TrackExtra(models.Model):
@@ -1299,6 +1294,9 @@ class TrackExtra(models.Model):
     lyrics = models.TextField(blank=True)
     # The ID alone, never the address that was pasted.
     youtube_id = models.CharField(max_length=11, blank=True)
+    # How much later than the video says the lines come, in milliseconds: a clip
+    # may start before the song. Of this video alone.
+    lyrics_shift = models.IntegerField(default=0)
 
     class Meta:
         """One for each user and track."""

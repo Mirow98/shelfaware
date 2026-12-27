@@ -1,5 +1,5 @@
 // Antes de gravar algo como visto: quando foi?
-import { useState, type RefObject } from 'react'
+import { useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DialogPanel, DialogRoot } from '../ui/dialog'
 import { DateInput } from './DateInput'
@@ -14,12 +14,14 @@ type Props = {
   onClose: () => void
   /** Onde o foco estava: volta para lá ao fechar. */
   returnTo: RefObject<HTMLElement | null>
+  /** O que mais há para escolher, antes da data. */
+  children?: ReactNode
 }
 
 /** O instante, ao minuto: não depende do fuso de quem usa. */
 const instant = () => `${new Date().toISOString().slice(0, 16)}Z`
 
-export function WhenDialog({ heading, question, time, onConfirm, onClose, returnTo }: Props) {
+export function WhenDialog({ heading, question, time, onConfirm, onClose, returnTo, children }: Props) {
   const { t } = useTranslation()
   const [date, setDate] = useState(() => nowValue(time))
   // Sem mexer, vale o momento da confirmação, não o texto do campo.
@@ -49,6 +51,7 @@ export function WhenDialog({ heading, question, time, onConfirm, onClose, return
           noValidate
           className="flex flex-col gap-4"
         >
+          {children}
           <DateInput
             label={t('again.date')}
             time={time}

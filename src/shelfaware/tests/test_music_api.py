@@ -3,7 +3,7 @@
 import threading
 from unittest import mock
 
-from shelfaware.models import AlbumEntry, MusicAlbum, Tag, TrackEntry
+from shelfaware.models import AlbumEntry, MusicAlbum, TrackEntry
 from shelfaware.music import catalogue, musicbrainz
 
 from .music_base import MUSIC, REQUEST, MusicTestCase, album_id, track_id
@@ -26,9 +26,17 @@ class ApiTestCase(MusicTestCase):
             content_type="application/json",
         )
 
-    def add(self, album, status="Completed", **body):
-        """Put an album in the library."""
-        return self.send("post", f"albums/{album}/", {"status": status, **body})
+    def hear(self, album, **body):
+        """Record every song of an album as heard."""
+        return self.send("post", f"albums/{album}/hearings/", body)
+
+    def want(self, album):
+        """Put every song of an album in the library, to hear."""
+        return self.send("post", f"albums/{album}/wanted/")
+
+    def change(self, number, **body):
+        """Say something of a song."""
+        return self.send("patch", f"tracks/{track_id(number)}/", body)
 
     def songs(self, **query):
         """Return the titles of the songs of the library."""
@@ -38,61 +46,51 @@ class ApiTestCase(MusicTestCase):
 class AlbumTests(ApiTestCase):
     """The page of an album."""
 
-    def test_added_scored_noted_finished_undone_and_removed(self):
-        """The whole life of an album in a library."""
-        added = self.add(self.cabo, "In progress")
+    def test_its_songs_heard_one_by_one_and_all_at_once(self):
+        """The page counts them, and one undo takes the whole album back."""
+        page = self.get(f"albums/{self.cabo}/").json()
+        self.assertEqual((page["heard"], page["total"], page["score"]), (0, 2, None))
+        self.send("post", f"tracks/{track_id(101)}/hearings/")
 
-        self.assertEqual(added.status_code, 201)
-        self.assertEqual(added.json()["album"]["entry"]["status"], "In progress")
+        page = self.get(f"albums/{self.cabo}/").json()
+        self.assertEqual(page["heard"], 1)
+        self.assertEqual(
+            [(one["status"], one["times"]) for one in page["tracks"]],
+            [("Completed", 1), (None, 0)],
+        )
 
-        path = f"albums/{self.cabo}/"
-        changed = self.send(
-            "patch",
-            path,
-            {"score": 8.5, "note": "na estrada", "tags": ["Praia"]},
-        ).json()["album"]["entry"]
-        self.assertEqual((changed["score"], changed["note"]), (8.5, "na estrada"))
-        self.assertEqual(changed["tags"], ["Praia"])
-
-        done = self.send(
-            "patch",
-            path,
-            {"status": "Completed", "date": "2026-03-01T12:00:00Z"},
-        ).json()
-        self.assertEqual(len(done["album"]["entry"]["hearings"]), 1)
+        done = self.hear(self.cabo, date="2026-03-01T12:00:00Z").json()
+        self.assertEqual(done["album"]["heard"], 2)
+        self.assertEqual([one["times"] for one in done["album"]["tracks"]], [2, 1])
 
         undone = self.send("post", "undo/", {"token": done["undo"]})
         self.assertEqual(undone.status_code, 204)
-        entry = self.get(path).json()["entry"]
-        self.assertEqual((entry["status"], entry["hearings"]), ("In progress", []))
+        self.assertEqual(self.get(f"albums/{self.cabo}/").json()["heard"], 1)
 
-        self.assertEqual(self.send("delete", path).status_code, 204)
-        self.assertIsNone(self.get(path).json()["entry"])
-        self.assertFalse(Tag.objects.exists())
+    def test_only_the_missing_ones(self):
+        """The ones heard get no other date; with none missing nothing happens."""
+        self.send("post", f"tracks/{track_id(101)}/hearings/")
 
-    def test_an_undo_that_is_too_late(self):
-        """After another change it is refused."""
-        token = self.add(self.cabo, "Planning").json()["undo"]
-        self.send("patch", f"albums/{self.cabo}/", {"score": 3})
+        done = self.hear(self.cabo, missing=True, date=None).json()
 
-        refused = self.send("post", "undo/", {"token": token})
+        self.assertEqual([one["times"] for one in done["album"]["tracks"]], [1, 1])
+        self.assertIsNone(done["album"]["tracks"][1]["heard_at"])
+        self.assertIsNone(self.hear(self.cabo, missing=True).json()["undo"])
 
-        self.assertEqual(refused.status_code, 409)
-        self.assertEqual(refused.json()["detail"], "changed")
+    def test_wanted_and_hearted(self):
+        """Its heart is its own; the songs come in to hear."""
+        hearted = self.send("patch", f"albums/{self.cabo}/", {"favorite": True}).json()
+        self.assertTrue(hearted["album"]["favorite"])
+        self.assertEqual(self.songs(), [])
 
-    def test_heard_again_and_deleted(self):
-        """Another date, and one less."""
-        self.add(self.cabo)
-        again = self.send("post", f"albums/{self.cabo}/hearings/", {"date": None})
+        wanted = self.want(self.cabo).json()
 
-        self.assertEqual(again.status_code, 201)
-        hearings = again.json()["album"]["entry"]["hearings"]
-        self.assertEqual([one["heard_at"] is None for one in hearings], [False, True])
-
-        self.send("delete", f"hearings/{hearings[1]['id']}/")
-
-        entry = self.get(f"albums/{self.cabo}/").json()["entry"]
-        self.assertEqual(len(entry["hearings"]), 1)
+        self.assertEqual(
+            [one["status"] for one in wanted["album"]["tracks"]],
+            ["Planning", "Planning"],
+        )
+        self.assertEqual(wanted["album"]["heard"], 0)
+        self.assertIsNone(self.want(self.cabo).json()["undo"])
 
     def test_a_stored_page_asks_nobody(self):
         """Opening it again, and its tracks, makes no request."""
@@ -104,20 +102,19 @@ class AlbumTests(ApiTestCase):
 
         self.assertEqual(len(self.mb.asked), asked)
 
-    def test_the_average_of_the_tracks(self):
-        """It stands beside the score of the album."""
-        self.add(self.cabo, score=10)
-        self.send("patch", f"tracks/{track_id(101)}/", {"score": 7})
-        self.send("patch", f"tracks/{track_id(102)}/", {"score": 8})
+    def test_its_score_is_the_mean_of_its_songs(self):
+        """And cannot be typed."""
+        self.change(101, score=7)
+        self.change(102, score=8)
+        self.send("patch", f"albums/{self.cabo}/", {"score": 10})
 
         page = self.get(f"albums/{self.cabo}/").json()
 
-        self.assertEqual(page["track_average"], {"score": 7.5, "count": 2})
-        self.assertEqual(page["entry"]["score"], 10)
+        self.assertEqual((page["score"], page["scored"]), (7.5, 2))
         self.assertEqual([one["score"] for one in page["tracks"]], [7, 8])
 
     def test_another_edition(self):
-        """The one chosen gives the tracks, and a scored song stays."""
+        """The one chosen gives the list; the library stays as it was."""
         deluxe = self.mb.edition(
             101,
             self.cabo,
@@ -128,8 +125,8 @@ class AlbumTests(ApiTestCase):
             ],
             about="deluxe",
         )
-        self.add(self.cabo)
-        self.send("patch", f"tracks/{track_id(102)}/", {"score": 9})
+        self.want(self.cabo)
+        self.change(102, score=9)
 
         page = self.send(
             "patch",
@@ -141,29 +138,30 @@ class AlbumTests(ApiTestCase):
             [one["title"] for one in page["tracks"]],
             ["Luz de Serviço", "Faixa Extra", "Outra Extra"],
         )
-        self.assertEqual(
-            sorted(self.songs()),
-            ["Faixa Extra", "Luz de Serviço", "Maré Alta", "Outra Extra"],
-        )
+        self.assertEqual((page["heard"], page["total"], page["score"]), (0, 3, None))
+        self.assertEqual(sorted(self.songs()), ["Luz de Serviço", "Maré Alta"])
 
     def test_an_edition_the_album_does_not_have(self):
         """Is refused."""
-        self.add(self.cabo)
-
         answer = self.send("patch", f"albums/{self.cabo}/", {"edition": "x"})
 
         self.assertEqual(answer.status_code, 400)
 
     def test_of_another_user(self):
         """What one records the other does not see or change."""
-        self.add(self.cabo, score=9)
+        self.send("patch", f"albums/{self.cabo}/", {"favorite": True})
+        heard = self.send("post", f"tracks/{track_id(101)}/hearings/").json()
         self.client.force_login(self.other)
 
-        self.assertIsNone(self.get(f"albums/{self.cabo}/").json()["entry"])
+        page = self.get(f"albums/{self.cabo}/").json()
+        self.assertEqual((page["favorite"], page["heard"]), (False, 0))
         self.assertEqual(self.songs(), [])
-        changed = self.send("patch", f"albums/{self.cabo}/", {"score": 1})
-        self.assertEqual(changed.status_code, 409)
-        self.assertEqual(AlbumEntry.objects.get().score, 9)
+        path = f"hearings/{heard['hearing']}/"
+        self.assertEqual(self.send("delete", path).status_code, 404)
+        self.assertEqual(self.send("patch", path, {"date": None}).status_code, 404)
+        removed = self.send("delete", f"tracks/{track_id(101)}/")
+        self.assertEqual(removed.status_code, 409)
+        self.assertEqual(TrackEntry.objects.get().hearings.count(), 1)
 
     def test_anonymous(self):
         """Without a login there is nothing."""
@@ -183,20 +181,76 @@ class AlbumTests(ApiTestCase):
         self.assertFalse(MusicAlbum.objects.filter(mbid=self.porto).exists())
 
 
+class SongTests(ApiTestCase):
+    """The page of a song."""
+
+    def test_heard_moved_heard_again_noted_and_removed(self):
+        """The whole life of a song in a library, from a catalogue not opened yet."""
+        path = f"tracks/{track_id(101)}/"
+        self.get("search/", kind="tracks", q="luz")
+        self.assertIsNone(self.get(path).json()["status"])
+
+        heard = self.send("post", f"{path}hearings/").json()
+        self.assertEqual(heard["track"]["status"], "Completed")
+        self.assertEqual(heard["track"]["hearings"][0]["id"], heard["hearing"])
+
+        moved = self.send(
+            "patch",
+            f"hearings/{heard['hearing']}/",
+            {"date": "2026-03-01T12:00:00Z"},
+        ).json()
+        self.assertEqual(
+            moved["track"]["hearings"][0]["heard_at"][:10],
+            "2026-03-01",
+        )
+
+        again = self.send("post", f"{path}hearings/", {"date": None}).json()
+        self.assertEqual(
+            [one["heard_at"] is None for one in again["track"]["hearings"]],
+            [False, True],
+        )
+        gone = self.send("delete", f"hearings/{again['hearing']}/").json()
+        self.assertEqual(len(gone["track"]["hearings"]), 1)
+
+        said = self.change(101, note="na estrada", tags=["Praia"]).json()["track"]
+        self.assertEqual((said["note"], said["tags"]), ("na estrada", ["Praia"]))
+
+        removed = self.send("delete", path).json()
+        self.assertIsNone(removed["track"]["status"])
+        self.assertEqual(self.songs(), [])
+        self.send("post", "undo/", {"token": removed["undo"]})
+        self.assertEqual(self.get(path).json()["note"], "na estrada")
+
+    def test_an_undo_that_is_too_late(self):
+        """After another change it is refused."""
+        token = self.change(101, score=3).json()["undo"]
+        self.change(101, score=4)
+
+        refused = self.send("post", "undo/", {"token": token})
+
+        self.assertEqual(refused.status_code, 409)
+        self.assertEqual(refused.json()["detail"], "changed")
+
+    def test_only_two_statuses(self):
+        """The ones of films are refused."""
+        self.assertEqual(self.change(101, status="Dropped").status_code, 400)
+        self.assertEqual(self.change(101, status="Planning").status_code, 200)
+
+
 class SearchTests(ApiTestCase):
     """Searching the catalogue."""
 
     def test_each_kind_marks_what_is_already_there(self):
         """Albums, artists and tracks, each on its own."""
-        self.add(self.cabo, "Planning")
+        self.hear(self.cabo)
 
         albums = self.get("search/", kind="albums", q="cabo porto").json()["albums"]
         artists = self.get("search/", kind="artists", q="sinaleiros").json()["artists"]
         tracks = self.get("search/", kind="tracks", q="maré água").json()["tracks"]
 
         self.assertEqual(
-            {one["title"]: one["status"] for one in albums},
-            {"Cabo Branco": "Planning", "Porto Sem Farol": None},
+            {one["title"]: (one["heard"], one["total"]) for one in albums},
+            {"Cabo Branco": (2, 2), "Porto Sem Farol": (0, None)},
         )
         self.assertEqual([one["in_library"] for one in artists], [True])
         self.assertEqual(
@@ -205,12 +259,12 @@ class SearchTests(ApiTestCase):
         )
 
     def test_a_track_alone(self):
-        """Kept from the search, it is in the library and its album is not."""
+        """Wanted from the search, it is in the library by itself."""
         self.get("search/", kind="tracks", q="viva")
-        kept = self.send("patch", f"tracks/{track_id(201)}/", {"kept": True})
+        kept = self.change(201, status="Planning")
 
         self.assertEqual(kept.status_code, 200)
-        self.assertTrue(kept.json()["track"]["in_library"])
+        self.assertEqual(kept.json()["track"]["status"], "Planning")
         self.assertFalse(AlbumEntry.objects.exists())
         self.assertEqual(self.songs(), ["Água Viva"])
 
@@ -224,8 +278,8 @@ class LibraryTests(ApiTestCase):
     def setUp(self):
         """Two albums, the second added last."""
         super().setUp()
-        self.add(self.cabo, "Completed")
-        self.add(self.porto, "Planning")
+        self.hear(self.cabo)
+        self.want(self.porto)
 
     def test_every_song_of_an_album_added(self):
         """The last album first, in the order of its tracks."""
@@ -236,7 +290,10 @@ class LibraryTests(ApiTestCase):
             ["Água Viva", "Sete Lances", "Luz de Serviço", "Maré Alta"],
         )
         self.assertEqual((page["total"], page["library_total"]), (4, 4))
-        self.assertEqual(page["statuses"], ["Completed", "Planning"])
+        self.assertEqual(
+            [(one["status"], one["times"]) for one in page["results"]],
+            [("Planning", 0)] * 2 + [("Completed", 1)] * 2,
+        )
 
     def test_by_artist_album_and_title(self):
         """Without accents, with a typing mistake, each word anywhere."""
@@ -250,7 +307,7 @@ class LibraryTests(ApiTestCase):
     def test_title_matches_come_first_and_say_what_matched(self):
         """Then whole albums."""
         self.mb.album(3, "Luz", self.artist, [(301, "Zumbido", 1000)])
-        self.add(album_id(3))
+        self.want(album_id(3))
 
         results = self.get("songs/", q="luz").json()["results"]
 
@@ -259,22 +316,35 @@ class LibraryTests(ApiTestCase):
             [("Luz de Serviço", ["title"]), ("Zumbido", ["album"])],
         )
 
+    def test_a_field_matched_by_less_than_another_says_nothing(self):
+        """The "de" of "Luz de Serviço" when the album has it and more."""
+        self.mb.album(3, "Noite de Cais", self.artist, [(301, "Zumbido de Mar", 1000)])
+        self.want(album_id(3))
+
+        results = self.get("songs/", q="noite de cais").json()["results"]
+
+        self.assertEqual(
+            [(one["title"], one["matched"]) for one in results],
+            [("Zumbido de Mar", ["album"])],
+        )
+
     def test_filters_and_pages(self):
-        """Hearted, scored, by the status of the album, a few at a time."""
-        self.send("patch", f"tracks/{track_id(101)}/", {"favorite": True})
-        self.send("patch", f"tracks/{track_id(202)}/", {"score": 6})
+        """Hearted, scored, to hear or heard, a few at a time."""
+        self.change(101, favorite=True)
+        self.change(202, score=6)
 
         self.assertEqual(self.songs(favorite="true"), ["Luz de Serviço"])
         self.assertEqual(self.songs(scored="true"), ["Sete Lances"])
-        self.assertEqual(self.songs(status="Planning"), ["Água Viva", "Sete Lances"])
+        self.assertEqual(self.songs(status="Planning"), ["Água Viva"])
+        self.assertEqual(len(self.songs(status="Completed")), 3)
         page = self.get("songs/", limit=3).json()
         self.assertEqual(page["next_offset"], 3)
         self.assertEqual(self.songs(offset=3), ["Maré Alta"])
 
     def test_among_all_media_only_the_hearted_and_scored(self):
-        """Albums would bury the rest."""
-        self.send("patch", f"tracks/{track_id(101)}/", {"favorite": True})
-        self.send("patch", f"tracks/{track_id(202)}/", {"score": 6})
+        """Whole albums would bury the rest."""
+        self.change(101, favorite=True)
+        self.change(202, score=6)
 
         page = self.client.get(LIBRARY, {"songs": "true", "sort": "title"}).json()
 
@@ -309,13 +379,17 @@ class ArtistTests(ApiTestCase):
 
     def test_albums_newest_first_with_what_was_said(self):
         """And a stored page asks nobody."""
-        self.add(self.porto, score=7)
+        self.hear(self.porto)
+        self.change(201, score=7)
 
         page = self.get(f"artists/{self.artist}/").json()
 
         self.assertEqual(
-            [(one["title"], one["status"], one["score"]) for one in page["albums"]],
-            [("Cabo Branco", None, None), ("Porto Sem Farol", "Completed", 7)],
+            [
+                (one["title"], one["heard"], one["total"], one["score"])
+                for one in page["albums"]
+            ],
+            [("Cabo Branco", 0, None, None), ("Porto Sem Farol", 2, 2, 7)],
         )
         asked = len(self.mb.asked)
         self.get(f"artists/{self.artist}/")

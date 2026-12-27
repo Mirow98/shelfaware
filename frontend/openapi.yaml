@@ -1756,43 +1756,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/AlbumPage'
           description: ''
-    post:
-      operationId: music_albums_create
-      description: Put the album in the library.
-      parameters:
-      - in: path
-        name: mbid
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - music
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AlbumAdd'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AlbumAdd'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AlbumAdd'
-        required: true
-      security:
-      - cookieAuth: []
-      - XSessionTokenAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AlbumChanged'
-          description: ''
     patch:
       operationId: music_albums_partial_update
-      description: Change status, score, note, tags, favourite or edition.
+      description: Heart the album or choose the edition listed.
       parameters:
       - in: path
         name: mbid
@@ -1823,28 +1789,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/AlbumChanged'
           description: ''
-    delete:
-      operationId: music_albums_destroy
-      description: Take the album out of the library.
-      parameters:
-      - in: path
-        name: mbid
-        schema:
-          type: string
-          format: uuid
-        required: true
-      tags:
-      - music
-      security:
-      - cookieAuth: []
-      - XSessionTokenAuth: []
-      responses:
-        '204':
-          description: No response body
   /api/shelfaware/v1/music/albums/{mbid}/hearings/:
     post:
       operationId: music_albums_hearings_create
-      description: Record that a heard album was heard again.
+      description: Record one date on every song listed, or on those not heard yet.
       parameters:
       - in: path
         name: mbid
@@ -1858,13 +1806,36 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/HearingAdd'
+              $ref: '#/components/schemas/AlbumHeard'
           application/x-www-form-urlencoded:
             schema:
-              $ref: '#/components/schemas/HearingAdd'
+              $ref: '#/components/schemas/AlbumHeard'
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/HearingAdd'
+              $ref: '#/components/schemas/AlbumHeard'
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlbumChanged'
+          description: ''
+  /api/shelfaware/v1/music/albums/{mbid}/wanted/:
+    post:
+      operationId: music_albums_wanted_create
+      description: Put in the library, to hear, the songs that are not there.
+      parameters:
+      - in: path
+        name: mbid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - music
       security:
       - cookieAuth: []
       - XSessionTokenAuth: []
@@ -1899,6 +1870,38 @@ paths:
                 $ref: '#/components/schemas/ArtistPage'
           description: ''
   /api/shelfaware/v1/music/hearings/{hearing_id}/:
+    patch:
+      operationId: music_hearings_partial_update
+      description: Change its day.
+      parameters:
+      - in: path
+        name: hearing_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - music
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedHearingMove'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedHearingMove'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedHearingMove'
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackChanged'
+          description: ''
     delete:
       operationId: music_hearings_destroy
       description: Delete it.
@@ -1914,8 +1917,12 @@ paths:
       - cookieAuth: []
       - XSessionTokenAuth: []
       responses:
-        '204':
-          description: No response body
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackChanged'
+          description: ''
   /api/shelfaware/v1/music/search/:
     get:
       operationId: music_search_retrieve
@@ -2018,8 +2025,13 @@ paths:
         schema:
           type: array
           items:
+            enum:
+            - Planning
+            - Completed
             type: string
-            maxLength: 20
+            description: |-
+              * `Planning` - Planning
+              * `Completed` - Completed
       tags:
       - music
       security:
@@ -2035,7 +2047,7 @@ paths:
   /api/shelfaware/v1/music/tracks/{mbid}/:
     get:
       operationId: music_tracks_retrieve
-      description: Return the page of the track.
+      description: Return the page of the song.
       parameters:
       - in: path
         name: mbid
@@ -2057,7 +2069,7 @@ paths:
           description: ''
     patch:
       operationId: music_tracks_partial_update
-      description: Score, heart or keep the track.
+      description: Change status, score, favourite, note or tags.
       parameters:
       - in: path
         name: mbid
@@ -2087,6 +2099,62 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TrackChanged'
+          description: ''
+    delete:
+      operationId: music_tracks_destroy
+      description: Take the song out of the library.
+      parameters:
+      - in: path
+        name: mbid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - music
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackChanged'
+          description: ''
+  /api/shelfaware/v1/music/tracks/{mbid}/hearings/:
+    post:
+      operationId: music_tracks_hearings_create
+      description: Record that it was heard, or heard again.
+      parameters:
+      - in: path
+        name: mbid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - music
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/When'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/When'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/When'
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrackHeard'
           description: ''
   /api/shelfaware/v1/music/tracks/{mbid}/lyrics/:
     get:
@@ -2194,6 +2262,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/TrackVideo'
           description: ''
+    patch:
+      operationId: music_tracks_video_partial_update
+      description: Keep how late the lines of the lyrics come in the video linked.
+      parameters:
+      - in: path
+        name: mbid
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - music
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedLyricsShift'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedLyricsShift'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedLyricsShift'
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
     delete:
       operationId: music_tracks_video_destroy
       description: Take the video off the track.
@@ -3309,29 +3406,25 @@ components:
       required:
       - entry_id
       - title
-    AlbumAdd:
-      type: object
-      description: Put an album in the library.
-      properties:
-        status:
-          $ref: '#/components/schemas/StatusEnum'
-        score:
-          type: number
-          format: double
-          maximum: 10
-          minimum: 0
-          nullable: true
-        date:
-          type: string
-          format: date-time
-          nullable: true
-          description: 'When it was heard: null is unknown, absent is now.'
-      required:
-      - status
     AlbumCard:
       type: object
       description: An album in a row of albums.
       properties:
+        heard:
+          type: integer
+          description: Songs heard.
+        total:
+          type: integer
+          nullable: true
+          description: Null while nobody opened the album.
+        score:
+          type: number
+          format: double
+          nullable: true
+          description: The mean of the scores of its songs.
+        scored:
+          type: integer
+          description: Songs with a score.
         mbid:
           type: string
         title:
@@ -3349,22 +3442,17 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Credit'
-        status:
-          type: string
-          nullable: true
-        score:
-          type: number
-          format: double
-          nullable: true
       required:
       - artists
+      - heard
       - image
       - kind
       - mbid
       - released
       - score
-      - status
+      - scored
       - title
+      - total
     AlbumChanged:
       type: object
       description: The album after a change, and what takes it back.
@@ -3377,42 +3465,19 @@ components:
       required:
       - album
       - undo
-    AlbumEntry:
+    AlbumHeard:
       type: object
-      description: What the user said of an album.
+      description: The songs of an album heard at once.
       properties:
-        status:
-          type: string
-        score:
-          type: number
-          format: double
-          nullable: true
-        note:
-          type: string
-        favorite:
-          type: boolean
-        edition:
-          type: string
-        tags:
-          type: array
-          items:
-            type: string
-        added_at:
+        date:
           type: string
           format: date-time
-        hearings:
-          type: array
-          items:
-            $ref: '#/components/schemas/Hearing'
-      required:
-      - added_at
-      - edition
-      - favorite
-      - hearings
-      - note
-      - score
-      - status
-      - tags
+          nullable: true
+          description: Null is unknown, absent is now.
+        missing:
+          type: boolean
+          default: false
+          description: Only the songs not heard yet.
     AlbumKindEnum:
       enum:
       - album
@@ -3435,6 +3500,21 @@ components:
       type: object
       description: The page of an album.
       properties:
+        heard:
+          type: integer
+          description: Songs heard.
+        total:
+          type: integer
+          nullable: true
+          description: Null while nobody opened the album.
+        score:
+          type: number
+          format: double
+          nullable: true
+          description: The mean of the scores of its songs.
+        scored:
+          type: integer
+          description: Songs with a score.
         mbid:
           type: string
         title:
@@ -3455,10 +3535,8 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Credit'
-        entry:
-          allOf:
-          - $ref: '#/components/schemas/AlbumEntry'
-          nullable: true
+        favorite:
+          type: boolean
         edition:
           type: string
         editions:
@@ -3469,10 +3547,6 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AlbumTrack'
-        track_average:
-          allOf:
-          - $ref: '#/components/schemas/Average'
-          nullable: true
         others:
           type: array
           items:
@@ -3483,14 +3557,17 @@ components:
       - colors
       - edition
       - editions
-      - entry
+      - favorite
+      - heard
       - image
       - kind
       - mbid
       - others
       - released
+      - score
+      - scored
       - title
-      - track_average
+      - total
       - tracks
     AlbumRef:
       type: object
@@ -3523,23 +3600,34 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Credit'
+        status:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/SongStatusEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        times:
+          type: integer
+        heard_at:
+          type: string
+          format: date-time
+          nullable: true
         score:
           type: number
           format: double
           nullable: true
         favorite:
           type: boolean
-        kept:
-          type: boolean
       required:
       - artists
       - disc
       - favorite
-      - kept
+      - heard_at
       - length
       - mbid
       - number
       - score
+      - status
+      - times
       - title
     AnimeCard:
       type: object
@@ -3788,18 +3876,6 @@ components:
       - kind
       - mbid
       - name
-    Average:
-      type: object
-      description: The mean of the scores of the tracks.
-      properties:
-        score:
-          type: number
-          format: double
-        count:
-          type: integer
-      required:
-      - count
-      - score
     Backlog:
       type: object
       description: The time to clear what is planned.
@@ -5355,7 +5431,7 @@ components:
       - minutes
     Hearing:
       type: object
-      description: One time an album was heard.
+      description: One time a song was heard.
       properties:
         id:
           type: integer
@@ -5366,14 +5442,6 @@ components:
       required:
       - heard_at
       - id
-    HearingAdd:
-      type: object
-      description: Another time the album was heard.
-      properties:
-        date:
-          type: string
-          format: date-time
-          nullable: true
     HomeLayout:
       type: object
       description: The sections of Início.
@@ -5837,6 +5905,19 @@ components:
           format: uri
       required:
       - url
+    LyricLine:
+      type: object
+      description: A line of lyrics and when it is sung.
+      properties:
+        at:
+          type: integer
+          nullable: true
+          description: Milliseconds.
+        text:
+          type: string
+      required:
+      - at
+      - text
     Lyrics:
       type: object
       description: The lyrics of a track, as the user reads them.
@@ -5845,11 +5926,21 @@ components:
           $ref: '#/components/schemas/LyricsStateEnum'
         text:
           type: string
+        source:
+          type: string
+          description: 'What there is to edit: the text with the times it has.'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/LyricLine'
+          description: In the order sung; empty when no line has a time.
         own:
           type: boolean
           description: Written or changed by the user.
       required:
+      - lines
       - own
+      - source
       - state
       - text
     LyricsStateEnum:
@@ -6271,7 +6362,7 @@ components:
       properties:
         text:
           type: string
-          maxLength: 20000
+          maxLength: 40000
       required:
       - text
     Owned:
@@ -6385,31 +6476,10 @@ components:
       - watched_at
     PatchedAlbumChange:
       type: object
-      description: Change what was said of an album; only what is sent changes.
+      description: Heart an album or choose its edition; only what is sent changes.
       properties:
-        status:
-          $ref: '#/components/schemas/StatusEnum'
-        date:
-          type: string
-          format: date-time
-          nullable: true
-        score:
-          type: number
-          format: double
-          maximum: 10
-          minimum: 0
-          nullable: true
-        note:
-          type: string
-          maxLength: 5000
         favorite:
           type: boolean
-        tags:
-          type: array
-          items:
-            type: string
-            maxLength: 40
-          maxItems: 30
         edition:
           type: string
           maxLength: 36
@@ -6441,6 +6511,23 @@ components:
           type: string
           format: date-time
           nullable: true
+    PatchedHearingMove:
+      type: object
+      description: Another day for a hearing.
+      properties:
+        date:
+          type: string
+          format: date-time
+          nullable: true
+    PatchedLyricsShift:
+      type: object
+      description: How much later than the video says the lines come.
+      properties:
+        shift:
+          type: integer
+          maximum: 600000
+          minimum: -600000
+          description: Milliseconds.
     PatchedTitleChange:
       type: object
       description: What can be changed on a title; only the fields sent are touched.
@@ -6476,8 +6563,10 @@ components:
           description: 'With a status of completed: when it was, null for unknown.'
     PatchedTrackChange:
       type: object
-      description: Score, heart or keep a track.
+      description: Change what is said of a song; only what is sent changes.
       properties:
+        status:
+          $ref: '#/components/schemas/SongStatusEnum'
         score:
           type: number
           format: double
@@ -6486,8 +6575,15 @@ components:
           nullable: true
         favorite:
           type: boolean
-        kept:
-          type: boolean
+        note:
+          type: string
+          maxLength: 5000
+        tags:
+          type: array
+          items:
+            type: string
+            maxLength: 40
+          maxItems: 30
     Pick:
       type: object
       description: One title drawn, and what can still be chosen.
@@ -6639,9 +6735,15 @@ components:
         favorite:
           type: boolean
         status:
+          $ref: '#/components/schemas/SongStatusEnum'
+        times:
+          type: integer
+          description: How many times it was heard.
+        heard_at:
           type: string
+          format: date-time
           nullable: true
-          description: Of its album; null when the album is not in the library.
+          description: The last day known.
         matched:
           type: array
           items:
@@ -6655,11 +6757,13 @@ components:
       - artists
       - at
       - favorite
+      - heard_at
       - image
       - matched
       - mbid
       - score
       - status
+      - times
       - title
     Progress:
       type: object
@@ -7256,9 +7360,15 @@ components:
         favorite:
           type: boolean
         status:
+          $ref: '#/components/schemas/SongStatusEnum'
+        times:
+          type: integer
+          description: How many times it was heard.
+        heard_at:
           type: string
+          format: date-time
           nullable: true
-          description: Of its album; null when the album is not in the library.
+          description: The last day known.
         matched:
           type: array
           items:
@@ -7268,12 +7378,22 @@ components:
       - album
       - artists
       - favorite
+      - heard_at
       - image
       - matched
       - mbid
       - score
       - status
+      - times
       - title
+    SongStatusEnum:
+      enum:
+      - Planning
+      - Completed
+      type: string
+      description: |-
+        * `Planning` - Planning
+        * `Completed` - Completed
     Songs:
       type: object
       description: One page of the music library.
@@ -7290,16 +7410,10 @@ components:
         next_offset:
           type: integer
           nullable: true
-        statuses:
-          type: array
-          items:
-            type: string
-          description: The statuses the albums of the songs have.
       required:
       - library_total
       - next_offset
       - results
-      - statuses
       - total
     StageEnum:
       enum:
@@ -8192,13 +8306,28 @@ components:
       - viewings
     TrackChanged:
       type: object
-      description: The track after a change, and what takes it back.
+      description: The song after a change, and what takes it back.
       properties:
         track:
           $ref: '#/components/schemas/TrackPage'
         undo:
           type: string
       required:
+      - track
+      - undo
+    TrackHeard:
+      type: object
+      description: The song after a hearing.
+      properties:
+        track:
+          $ref: '#/components/schemas/TrackPage'
+        undo:
+          type: string
+        hearing:
+          type: integer
+          description: The ID of the hearing recorded.
+      required:
+      - hearing
       - track
       - undo
     TrackPage:
@@ -8234,20 +8363,39 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/AlbumCard'
+        status:
+          nullable: true
+          description: |-
+            Null when it is not in the library.
+
+            * `Planning` - Planning
+            * `Completed` - Completed
+          oneOf:
+          - $ref: '#/components/schemas/SongStatusEnum'
+          - $ref: '#/components/schemas/NullEnum'
         score:
           type: number
           format: double
           nullable: true
         favorite:
           type: boolean
-        kept:
-          type: boolean
-        in_library:
-          type: boolean
+        note:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        hearings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Hearing'
         video:
           type: string
           nullable: true
           description: The ID of the YouTube video the user linked.
+        lyrics_shift:
+          type: integer
+          description: How much later than that video the lines come, in milliseconds.
       required:
       - album
       - albums
@@ -8255,12 +8403,15 @@ components:
       - colors
       - disc
       - favorite
-      - in_library
-      - kept
+      - hearings
       - length
+      - lyrics_shift
       - mbid
+      - note
       - number
       - score
+      - status
+      - tags
       - title
       - video
     TrackVideo:
@@ -8511,6 +8662,15 @@ components:
       description: |-
         * `monday` - monday
         * `sunday` - sunday
+    When:
+      type: object
+      description: When something was heard.
+      properties:
+        date:
+          type: string
+          format: date-time
+          nullable: true
+          description: Null is unknown, absent is now.
     WhyEnum:
       enum:
       - favorite

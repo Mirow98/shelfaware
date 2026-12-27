@@ -3,7 +3,7 @@ import { useContext, useRef, useState, type RefObject } from 'react'
 import { MeContext } from '../../app/session'
 import { WhenDialog } from './WhenDialog'
 
-type Ask = {
+export type Ask = {
   heading: string
   question: string
   run: (date: string | null) => void

@@ -1,7 +1,7 @@
 """The songs of a user's library, and the search over them.
 
-A song is in the library when its album is, in the edition the user chose, or
-when the user scored, hearted or kept it.
+A song is in the library when it has a record of its own: to hear, or heard. Its
+album says nothing about that.
 """
 
 import re
@@ -9,16 +9,15 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
-from django.db.models import Max
+from django.db.models import Case, Count, F, Max, When
 
 from shelfaware.models import (
-    AlbumEntry,
-    AlbumHearing,
-    AlbumTag,
     MusicCredit,
     MusicPosition,
     MusicPreference,
     TrackEntry,
+    TrackHearing,
+    TrackTag,
 )
 from shelfaware.text import fold
 
@@ -52,21 +51,19 @@ class Song:
     artists: tuple
     # The album it is shown with: (ID, title, cover), or None.
     album: tuple | None
-    # The titles of every album of the library it is on.
+    # The titles of every stored album it is on.
     albums: tuple
     disc: int
     number: int
+    status: str
     score: Decimal | None
     favorite: bool
-    kept: bool
-    # The status of its album, None when the album is not in the library.
-    status: str | None
-    # The tags of its albums, folded.
+    # The tags, folded.
     tags: frozenset
     added_at: datetime
-    # When the user first said something of the song itself.
-    recorded_at: datetime | None
     changed_at: datetime
+    # How many times it was heard, and the last day known.
+    times: int
     finished: datetime | None
 
     @property
@@ -90,98 +87,75 @@ def credits_of(**where):
     return {key: tuple(value) for key, value in found.items()}
 
 
-def _album_positions(entries):
-    """Return the positions of the albums of these entries, in their editions."""
-    chosen = {entry.album_id: entry.edition or entry.album.edition for entry in entries}
-    rows = MusicPosition.objects.filter(album_id__in=chosen).select_related("track")
-    by_album = {}
-    for row in rows:
-        if row.edition == chosen[row.album_id]:
-            by_album.setdefault(row.album_id, []).append(row)
-    return by_album
-
-
 def songs(user):
-    """Return every song of the user's library, once each."""
+    """Return every song of the user's library."""
     entries = list(
-        AlbumEntry.objects.filter(user=user)
-        .select_related("album")
-        .order_by("created_at", "id"),
+        TrackEntry.objects.filter(user=user).select_related("track__album"),
     )
-    records = {
-        one.track_id: one
-        for one in TrackEntry.objects.filter(user=user).select_related("track__album")
-    }
-    positions = _album_positions(entries)
-    heard = dict(
-        AlbumHearing.objects.filter(entry__user=user)
+    heard = {
+        entry_id: (times, latest)
+        for entry_id, times, latest in TrackHearing.objects.filter(entry__user=user)
         .values("entry_id")
-        .annotate(latest=Max("heard_at"))
-        .values_list("entry_id", "latest"),
-    )
+        .annotate(times=Count("id"), latest=Max("heard_at"))
+        .values_list("entry_id", "times", "latest")
+    }
     tags = {}
-    for album_id, key in AlbumTag.objects.filter(tag__user=user).values_list(
-        "album_id",
+    for track_id, key in TrackTag.objects.filter(tag__user=user).values_list(
+        "track_id",
         "tag__key",
     ):
-        tags.setdefault(album_id, set()).add(key)
+        tags.setdefault(track_id, set()).add(key)
+    # Every album it is on, and its place on the one it is shown with.
+    albums, places = {}, {}
+    on_albums = MusicPosition.objects.filter(track__entries__user=user)
+    for track_id, home, album_id, title, disc, number in on_albums.order_by(
+        # The standard edition is read last, so its place is the one that stays.
+        Case(When(edition=F("album__edition"), then=1), default=0),
+    ).values_list(
+        "track_id",
+        "track__album_id",
+        "album_id",
+        "album__title",
+        "disc",
+        "number",
+    ):
+        albums.setdefault(track_id, {})[album_id] = title
+        if album_id == home:
+            places[track_id] = (disc, number)
+    of_tracks = credits_of(track__entries__user=user)
 
-    # Each track with the albums it is on: (entry, position) or (None, None).
-    found = {}
-    for entry in entries:
-        for position in positions.get(entry.album_id, ()):
-            found.setdefault(position.track_id, (position.track, []))[1].append(
-                (entry, position),
-            )
-    for track_id, record in records.items():
-        found.setdefault(track_id, (record.track, []))
-
-    of_tracks = credits_of(track_id__in=list(found))
     result = []
-    for track_id, (track, places) in found.items():
-        record = records.get(track_id)
-        if places:
-            entry, position = places[0]
-            album = entry.album
-            disc, number = position.disc, position.number
-        else:
-            entry = None
-            album = track.album
-            disc = number = 0
+    for entry in entries:
+        track = entry.track
+        album = track.album
+        times, latest = heard.get(entry.id, (0, None))
+        disc, number = places.get(track.id, (0, 0))
         result.append(
             Song(
-                track_id=track_id,
+                track_id=track.id,
                 mbid=track.mbid,
                 title=track.title,
-                artists=of_tracks.get(track_id, ()),
+                artists=of_tracks.get(track.id, ()),
                 album=(album.mbid, album.title, album.image) if album else None,
-                albums=tuple(one.album.title for one, _ in places)
+                albums=tuple(albums.get(track.id, {}).values())
                 or ((album.title,) if album else ()),
                 disc=disc,
                 number=number,
-                score=record.score if record else None,
-                favorite=bool(record and record.favorite),
-                kept=bool(record and record.kept),
-                status=entry.status if entry else None,
-                tags=frozenset().union(
-                    *(tags.get(one.album_id, ()) for one, _ in places)
-                ),
-                added_at=entry.created_at if entry else record.created_at,
-                recorded_at=record.created_at if record else None,
-                changed_at=max(
-                    (one.changed_at for one in (record, entry) if one),
-                ),
-                finished=max(
-                    filter(None, (heard.get(one.id) for one, _ in places)),
-                    default=None,
-                ),
+                status=entry.status,
+                score=entry.score,
+                favorite=entry.favorite,
+                tags=frozenset(tags.get(track.id, ())),
+                added_at=entry.created_at,
+                changed_at=entry.changed_at,
+                times=times,
+                finished=latest,
             ),
         )
     return result
 
 
 def in_album_order(found):
-    """Sort songs by the album last added, then by their place on it."""
+    """Sort songs by the last added; the ones added at once, by album and place."""
     return sorted(
         found,
         key=lambda song: (
@@ -250,14 +224,16 @@ def search(found, text):
     hits = {term: {word for word in vocabulary if _close(term, word)} for term in terms}
     matched = []
     for song, fields in split:
-        by_term = [
-            [not hits[term].isdisjoint(field) for field in fields] for term in terms
+        by_field = [
+            {term for term in terms if not hits[term].isdisjoint(field)}
+            for field in fields
         ]
-        if all(map(any, by_term)):
+        if set().union(*by_field) == set(terms):
+            # "Noite de Cais" is the album: the "de" in a title says nothing.
             names = tuple(
                 name
-                for at, name in enumerate(FIELDS)
-                if any(term[at] for term in by_term)
+                for name, found_in in zip(FIELDS, by_field, strict=True)
+                if found_in and not any(found_in < other for other in by_field)
             )
             matched.append((song, names))
     matched.sort(
@@ -285,6 +261,8 @@ def described(song, matched=()):
         "score": None if song.score is None else float(song.score),
         "favorite": song.favorite,
         "status": song.status,
+        "times": song.times,
+        "heard_at": song.finished,
         "matched": list(matched),
     }
 
@@ -300,7 +278,6 @@ def artists(credited):
 def page(user, *, q="", status=(), favorite=False, scored=False, offset=0, limit=40):
     """Return one page of the music library."""
     everything = songs(user)
-    statuses = {song.status for song in everything if song.status}
     wanted = set(status)
     kept = [
         song
@@ -316,14 +293,13 @@ def page(user, *, q="", status=(), favorite=False, scored=False, offset=0, limit
         "total": len(matched),
         "library_total": len(everything),
         "next_offset": end if end < len(matched) else None,
-        "statuses": sorted(statuses),
     }
 
 
 def among_titles(user):
     """Return the songs that go with the other titles: the hearted and the scored.
 
-    Albums and imports would bury films and series under every song they have.
+    Whole albums and imports would bury films and series under every song they have.
     """
     if not shown(user):
         return []
@@ -366,7 +342,4 @@ def filtered(found, filters):
 
 def anything(user):
     """Tell whether the user has any song at all."""
-    return (
-        AlbumEntry.objects.filter(user=user).exists()
-        or TrackEntry.objects.filter(user=user).exists()
-    )
+    return TrackEntry.objects.filter(user=user).exists()

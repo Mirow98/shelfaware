@@ -3,75 +3,91 @@
 import { ExternalLink, Play } from 'lucide-react'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useSaveVideo } from '../../app/music'
+import { useSaveVideo, useShiftLyrics, type TrackPage } from '../../app/music'
 import { useNotify } from '../../app/notify'
 import { HttpError } from '../../app/session'
+import { embed, type Player as VideoPlayer } from './player'
 
 const BUTTON = 'flex h-11 items-center gap-2 rounded-lg bg-control px-4 text-sm font-semibold hover:bg-selected'
 const address = (video: string) => `https://www.youtube.com/watch?v=${video}`
 
-export function TrackVideo({ mbid, title, video }: { mbid: string; title: string; video: string | null }) {
-  const [editing, setEditing] = useState(false)
-  if (!video || editing) return <LinkForm mbid={mbid} video={video} onClose={() => setEditing(false)} />
+type Props = { track: TrackPage; player: VideoPlayer; editing: boolean; onDone: () => void }
+
+/** O vídeo. Tirá-lo ou trocá-lo é raro: fica depois da letra, em `VideoLinks`. */
+export function TrackVideo({ track, player, editing, onDone }: Props) {
+  const { video } = track
+  if (!video || editing) return <LinkForm track={track} onClose={onDone} />
   // Outro vídeo, outro tocador: o que tocava para.
-  return <Player key={video} video={video} title={title} onChange={() => setEditing(true)} />
+  return <Player key={video} video={video} title={track.title} player={player} />
 }
 
-function Player({ video, title, onChange }: { video: string; title: string; onChange: () => void }) {
+function Player({ video, title, player }: { video: string; title: string; player: VideoPlayer }) {
   const { t } = useTranslation()
   const [playing, setPlaying] = useState(false)
 
+  return playing ? (
+    <iframe
+      ref={player.attach}
+      src={embed(video)}
+      title={t('music.videoOf', { title })}
+      allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+      // Sem dizer de onde vem, o YouTube recusa tocar.
+      referrerPolicy="strict-origin-when-cross-origin"
+      className="aspect-video w-full rounded-lg bg-black"
+    />
+  ) : (
+    <button
+      type="button"
+      onClick={() => setPlaying(true)}
+      className="group grid aspect-video w-full place-items-center rounded-lg bg-black"
+    >
+      <span className="flex flex-col items-center gap-3 text-sm font-semibold">
+        <span className="grid size-16 place-items-center rounded-full bg-control group-hover:bg-selected">
+          <Play size={26} fill="currentColor" aria-hidden="true" />
+        </span>
+        {t('music.playVideo')}
+      </span>
+    </button>
+  )
+}
+
+export function VideoLinks({ video, onChange }: { video: string; onChange: () => void }) {
+  const { t } = useTranslation()
   return (
-    <div className="flex flex-col gap-2">
-      {playing ? (
-        <iframe
-          src={`https://www.youtube-nocookie.com/embed/${video}?autoplay=1`}
-          title={t('music.videoOf', { title })}
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-          // Sem dizer de onde vem, o YouTube recusa tocar.
-          referrerPolicy="strict-origin-when-cross-origin"
-          className="aspect-video w-full rounded-lg bg-black"
-        />
-      ) : (
-        <button
-          type="button"
-          onClick={() => setPlaying(true)}
-          className="group grid aspect-video w-full place-items-center rounded-lg bg-black"
-        >
-          <span className="flex flex-col items-center gap-3 text-sm font-semibold">
-            <span className="grid size-16 place-items-center rounded-full bg-control group-hover:bg-selected">
-              <Play size={26} fill="currentColor" aria-hidden="true" />
-            </span>
-            {t('music.playVideo')}
-          </span>
-        </button>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <a href={address(video)} target="_blank" rel="noreferrer" className={BUTTON}>
-          <ExternalLink size={16} aria-hidden="true" />
-          {t('title.gallery.youtube')}
-        </a>
-        <button type="button" onClick={onChange} className={`${BUTTON} !bg-transparent text-soft`}>
-          {t('music.changeVideo')}
-        </button>
-      </div>
+    <div className="flex flex-wrap gap-2">
+      <a href={address(video)} target="_blank" rel="noreferrer" className={BUTTON}>
+        <ExternalLink size={16} aria-hidden="true" />
+        {t('title.gallery.youtube')}
+      </a>
+      <button type="button" onClick={onChange} className={`${BUTTON} !bg-transparent text-soft`}>
+        {t('music.changeVideo')}
+      </button>
     </div>
   )
 }
 
-function LinkForm({ mbid, video, onClose }: { mbid: string; video: string | null; onClose: () => void }) {
+function LinkForm({ track, onClose }: { track: TrackPage; onClose: () => void }) {
+  const { mbid, video, lyrics_shift: shift } = track
   const { t } = useTranslation()
   const notify = useNotify()
   const save = useSaveVideo(mbid)
+  const move = useShiftLyrics(mbid)
   const [url, setUrl] = useState('')
   const field = useId()
   const refused = save.error instanceof HttpError && save.error.status === 400 ? save.error.reason : undefined
+
+  /** De volta com o ajuste da letra que tinha. */
+  const restore = (old: string) =>
+    save.mutateAsync(address(old)).then(
+      () => shift && move.mutate(shift),
+      () => {},
+    )
 
   const remove = (old: string) =>
     save.mutateAsync(null).then(
       () => {
         onClose()
-        notify(t('music.videoRemoved'), { label: t('common.undo'), run: () => save.mutate(address(old)) })
+        notify(t('music.videoRemoved'), { label: t('common.undo'), run: () => void restore(old) })
       },
       // A falha já é avisada por quem grava.
       () => {},
