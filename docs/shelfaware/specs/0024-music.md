@@ -1,6 +1,6 @@
 # Spec 0024: Music
 
-- **Status:** Approved on 2026-12-27 with its mock. Part A in `main` and on the instance since 2026-12-27; part B built on `feat/music`, waiting for the owner's trial
+- **Status:** Approved on 2026-12-27 with its mock. Parts A and B in `main` and on the instance since 2026-12-27
 - **Date:** 2026-12-27
 - **Owner:** Project owner
 - **Related:** [direcionamento.md](../direcionamento.md) (music as a domain of our own), [spec 0005](0005-streaming-intake.md) (preview, review, undo), [spec 0010](0010-calendar-dashboard.md), [spec 0011](0011-discover.md), [spec 0014](0014-queue-backlog-owned.md) (statuses), [spec 0016](0016-videos-and-pictures.md) (YouTube), [spec 0018](0018-sync-screen.md), [spec 0023](0023-letterboxd.md) (in progress, touches the same sync files)
