@@ -73,7 +73,7 @@ function Track({ track }: { track: TrackPage }) {
       <div className="grid items-start gap-x-10 gap-y-8 px-4 pt-2 pb-12 md:px-7 lg:grid-cols-[minmax(0,1fr)_21rem]">
         {/* Na vertical em qualquer largura: o vídeo e, logo abaixo, a letra. */}
         <div className="flex w-full max-w-180 min-w-0 flex-col gap-3 max-lg:justify-self-center">
-          <TrackVideo track={track} player={player} editing={linking} onDone={() => setLinking(false)} />
+          <TrackVideo track={track} player={player} editing={linking} onDone={() => setLinking(false)} onChange={() => setLinking(true)} />
           <TrackLyrics track={track} player={player} />
           {track.video && !linking && <VideoLinks video={track.video} onChange={() => setLinking(true)} />}
         </div>

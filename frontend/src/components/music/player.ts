@@ -1,6 +1,7 @@
 // O tempo do vídeo do YouTube, sem script dele na nossa página: o quadro conta por
 // mensagens, depois que se pergunta. Isso não está na documentação do YouTube. Se
-// ele se calar, `time` fica em `null` e a letra é só texto.
+// ele se calar, `time` fica em `null` e a letra é só texto. `refused` diz que o
+// vídeo não vai tocar.
 const ORIGIN = 'https://www.youtube-nocookie.com'
 /** Enquanto carrega, o quadro não ouve: pergunta-se até ele responder. */
 const ASK_EVERY = 250
@@ -28,20 +29,22 @@ function heard(data: unknown): { time?: number; failed?: boolean } {
 export function createPlayer() {
   let frame: HTMLIFrameElement | null = null
   let time: number | null = null
+  let refused = false
   let asking: ReturnType<typeof setInterval> | undefined
   const listeners = new Set<() => void>()
 
   const send = (message: object) => frame?.contentWindow?.postMessage(JSON.stringify(message), ORIGIN)
-  const set = (next: number | null) => {
-    if (next === time) return
+  const set = (next: number | null, failed = refused) => {
+    if (next === time && failed === refused) return
     time = next
+    refused = failed
     listeners.forEach((listener) => listener())
   }
   const hear = (event: MessageEvent) => {
     if (event.origin !== ORIGIN || event.source !== frame?.contentWindow) return
     clearInterval(asking)
     const { time: now, failed } = heard(event.data)
-    if (failed) return set(null)
+    if (failed) return set(null, true)
     // Antes de começar ele já diz zero: ainda não há o que acompanhar.
     if (now !== undefined && (now > 0 || time !== null)) set(now)
   }
@@ -49,12 +52,13 @@ export function createPlayer() {
     clearInterval(asking)
     window.removeEventListener('message', hear)
     frame = null
-    set(null)
+    set(null, false)
   }
 
   return {
     /** Em milissegundos; `null` sem vídeo tocando, ou se ele não diz. */
     time: () => time,
+    refused: () => refused,
     subscribe(listener: () => void) {
       listeners.add(listener)
       return () => void listeners.delete(listener)

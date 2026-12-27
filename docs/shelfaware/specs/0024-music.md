@@ -297,7 +297,7 @@ Measured on 2026-12-27.
 
 - **Conversion of the development copy:** 21 songs became 53, 46 of them from the 6 albums and 7 that were there on their own. The 6 album dates became 46 song dates, 11 tags came along, and the 19 scores, 9 song hearts and 2 album hearts stayed as they were. Nothing else in the database changed.
 - **With a real video**, each line stood out between 3 and 259 ms after its moment, pressing a line moved the video there, and the page did not move while the lyrics scrolled.
-- **Some videos refuse to play here** and say so in the same conversation. The lyrics then stay plain text.
+- **Some videos refuse to play here** and say so in the same conversation. The lyrics then stay plain text, and the page says why and offers to change the video. All five videos linked on the instance were refused (error 150, on both YouTube domains): an artist's official channel and its automatic "Topic" one. Firefox also holds autoplay by default, so a second press inside the player may be needed.
 - **A double click recorded two hearings:** our own server answers between the two presses, so waiting for the answer was not enough. A second press within 0.8 s is ignored.
 - **Searching an album by its whole name highlighted titles that only had its "a" or "de"** and never the album. A field that matched only part of what another matched is no longer said to match, and artist and album now show the highlight.
 - **The score stays beside the video on a wide screen too**, above the dates, instead of in the header as drawn, so that it is in the same place as on the phone.

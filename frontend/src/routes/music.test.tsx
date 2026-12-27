@@ -609,6 +609,10 @@ describe('music', () => {
 
     expect(within(lines).getByText('no cais')).toBeInTheDocument()
     expect(within(lines).queryByRole('button')).not.toBeInTheDocument()
+    const why = screen.getByRole('alert')
+    expect(why).toHaveTextContent('Este vídeo não toca aqui')
+    await userEvent.click(within(why).getByRole('button', { name: 'Trocar o vídeo' }))
+    expect(screen.getByRole('textbox', { name: 'Endereço do vídeo no YouTube' })).toBeInTheDocument()
   })
 
   it('leaves the lyrics to be read when the player says nothing', async () => {

@@ -1474,6 +1474,8 @@ export default {
     changeVideo: 'Trocar ou tirar o vídeo',
     removeVideo: 'Tirar o vídeo',
     videoRemoved: 'Vídeo tirado.',
+    videoRefused: 'Este vídeo não toca aqui: o dono não permite em outros sites, ou ele saiu do ar. Outra versão da música pode tocar.',
+    otherVideo: 'Trocar o vídeo',
     playVideo: 'Tocar o vídeo',
     videoOf: 'Vídeo de {{title}}',
     notYoutube: 'Esse endereço não é do YouTube. Cole o link de um vídeo, como youtu.be/…',

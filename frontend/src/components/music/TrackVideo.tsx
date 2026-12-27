@@ -1,7 +1,7 @@
 // O vídeo do YouTube que a pessoa liga à música. Nada é pedido ao YouTube antes
 // do clique, como nos vídeos dos títulos (spec 0016).
 import { ExternalLink, Play } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useState, useSyncExternalStore } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSaveVideo, useShiftLyrics, type TrackPage } from '../../app/music'
 import { useNotify } from '../../app/notify'
@@ -11,14 +11,33 @@ import { embed, type Player as VideoPlayer } from './player'
 const BUTTON = 'flex h-11 items-center gap-2 rounded-lg bg-control px-4 text-sm font-semibold hover:bg-selected'
 const address = (video: string) => `https://www.youtube.com/watch?v=${video}`
 
-type Props = { track: TrackPage; player: VideoPlayer; editing: boolean; onDone: () => void }
+type Props = { track: TrackPage; player: VideoPlayer; editing: boolean; onDone: () => void; onChange: () => void }
 
 /** O vídeo. Tirá-lo ou trocá-lo é raro: fica depois da letra, em `VideoLinks`. */
-export function TrackVideo({ track, player, editing, onDone }: Props) {
+export function TrackVideo({ track, player, editing, onDone, onChange }: Props) {
   const { video } = track
   if (!video || editing) return <LinkForm track={track} onClose={onDone} />
   // Outro vídeo, outro tocador: o que tocava para.
-  return <Player key={video} video={video} title={track.title} player={player} />
+  return (
+    <>
+      <Player key={video} video={video} title={track.title} player={player} />
+      <Refused player={player} onChange={onChange} />
+    </>
+  )
+}
+
+/** O dono do vídeo pode proibir que toque fora do YouTube: dito aqui, em vez de só no quadro. */
+function Refused({ player, onChange }: { player: VideoPlayer; onChange: () => void }) {
+  const { t } = useTranslation()
+  if (!useSyncExternalStore(player.subscribe, player.refused)) return null
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-panel p-4">
+      <p className="min-w-0 flex-1 basis-60 text-sm">{t('music.videoRefused')}</p>
+      <button type="button" onClick={onChange} className={BUTTON}>
+        {t('music.otherVideo')}
+      </button>
+    </div>
+  )
 }
 
 function Player({ video, title, player }: { video: string; title: string; player: VideoPlayer }) {

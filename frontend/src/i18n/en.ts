@@ -1475,6 +1475,8 @@ const en: typeof ptBR = {
     changeVideo: 'Change or remove the video',
     removeVideo: 'Remove the video',
     videoRemoved: 'Video removed.',
+    videoRefused: 'This video does not play here: its owner does not allow other sites, or it is gone. Another version of the song may play.',
+    otherVideo: 'Change the video',
     playVideo: 'Play the video',
     videoOf: 'Video of {{title}}',
     notYoutube: 'That address is not from YouTube. Paste the link of a video, like youtu.be/…',
