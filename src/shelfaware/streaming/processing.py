@@ -19,6 +19,9 @@ from app.models import TV, Anime, Episode, MediaTypes, Movie, Sources, Status
 from app.providers.services import ProviderAPIError
 from events.tasks import reload_calendar
 from shelfaware import actions, anime_marks, episodes
+from shelfaware.letterboxd import SERVICE as LETTERBOXD
+from shelfaware.letterboxd import WANTED, extras
+from shelfaware.letterboxd import recognise as letterboxd
 from shelfaware.models import (
     AnimeViewing,
     StreamingTitle,
@@ -122,9 +125,16 @@ def resolve(user, viewing, title, language):
     viewing.media_id = title.media_id
     viewing.season_number = viewing.episode_number = None
     viewing.state = STATE.PENDING
+    if viewing.item_key == WANTED:
+        _wanted(user, viewing, title, language)
+        return
 
     if title.media_type == MediaTypes.TV.value:
         found = _episode(viewing, title, language)
+        if not found and title.service == LETTERBOXD:
+            # Letterboxd does not say which episodes were watched.
+            viewing.state = STATE.SERIES
+            return
         if not found:
             # A finished anime needs no episode: the library has all of them.
             done = matching.completed_as_anime(
@@ -149,8 +159,19 @@ def resolve(user, viewing, title, language):
         viewing.state = STATE.UNFINISHED
         return
     _as_anime(user, viewing, title, language)
+    _check_enabled(user, viewing)
+
+
+def _check_enabled(user, viewing):
     if not getattr(user, f"{viewing.media_type}_enabled", True):
         viewing.state = STATE.DISABLED
+
+
+def _wanted(user, viewing, title, language):
+    """Say where a film of the watchlist goes."""
+    if title.media_type == MediaTypes.MOVIE.value:
+        _as_anime(user, viewing, title, language)
+    _check_enabled(user, viewing)
 
 
 # --- Comparing with the library --------------------------------------------
@@ -224,12 +245,35 @@ def _library_records(user, viewing):
     return _anime_records(user, viewing)
 
 
-def _compare(viewing, records):
+def _same_marked(viewing, records, film):
+    """Take the record dated by the day of marking as this very viewing.
+
+    The diary of Letterboxd says when it really was; its date replaces the other
+    only when the user asked.
+    """
+    for record in records:
+        if record[1] is None or not extras.of_marking(record[0], film.marked):
+            continue
+        record[0] = viewing.watched_at
+        if not film.fix_date:
+            return STATE.PRESENT
+        viewing.fills = record[1]
+        return STATE.DATING
+    return None
+
+
+def _compare(viewing, records, film=None):
     """Say what a viewing is beside what the library has, and count it there.
 
     One within a day is this very viewing. Otherwise its date goes onto a record
-    that has none; with every record dated, it is one more viewing.
+    that has none; with every record dated, it is one more viewing. One without
+    a date is any viewing the library has.
     """
+    if viewing.watched_at is None:
+        if records:
+            return STATE.PRESENT
+        records.append([None, None])
+        return STATE.READY
     for date, _ in records:
         if date and abs((timezone.localdate(date) - viewing.day).days) <= 1:
             return STATE.PRESENT
@@ -238,6 +282,10 @@ def _compare(viewing, records):
             record[0] = viewing.watched_at
             viewing.fills = record[1]
             return STATE.DATING
+    if film and film.marked:
+        found = _same_marked(viewing, records, film)
+        if found:
+            return found
     state = STATE.AGAIN if records else STATE.READY
     records.append([viewing.watched_at, None])
     return state
@@ -252,7 +300,28 @@ def _target(viewing):
     )
 
 
-def classify(user, viewings):
+def _order(viewing):
+    """Put the viewings in the order they happened, those with no date last."""
+    when = viewing.watched_at
+    return (when is None, when.timestamp() if when else 0)
+
+
+def _listed(user, viewing):
+    """Tell whether the library has a title, in any status."""
+    anime = viewing.media_type == MediaTypes.ANIME.value
+    model = {MediaTypes.TV.value: TV, MediaTypes.ANIME.value: Anime}
+    return (
+        model.get(viewing.media_type, Movie)
+        .objects.filter(
+            user=user,
+            item__media_id=viewing.media_id,
+            item__source=Sources.MAL.value if anime else Sources.TMDB.value,
+        )
+        .exists()
+    )
+
+
+def classify(user, viewings, film=None):
     """Set each resolved viewing as new, already there, seen again or a date.
 
     The service is taken at its word: what the library does not have on that
@@ -260,13 +329,17 @@ def classify(user, viewings):
     date takes this one.
     """
     groups = {}
-    for viewing in sorted(viewings, key=lambda one: one.watched_at):
+    for viewing in sorted(viewings, key=_order):
+        if viewing.item_key == WANTED:
+            listed = _listed(user, viewing)
+            viewing.state = STATE.PRESENT if listed else STATE.READY
+            continue
         groups.setdefault(_target(viewing), []).append(viewing)
     for group in groups.values():
         records = _library_records(user, group[0])
         for viewing in group:
             viewing.state = (
-                STATE.PRESENT if records is None else _compare(viewing, records)
+                STATE.PRESENT if records is None else _compare(viewing, records, film)
             )
 
 
@@ -301,7 +374,8 @@ def _recognise_title(batch, title, library):
     """Recognise one title and the viewings of it that this batch brought."""
     user = batch.user
     if title.state == StreamingTitle.State.NEW:
-        matching.recognise(title, library, batch.language)
+        ask = letterboxd if title.service == LETTERBOXD else matching
+        ask.recognise(title, library, batch.language)
     viewings = list(batch.viewings.filter(title=title, state=STATE.PENDING))
     if title.state == StreamingTitle.State.IGNORED:
         for viewing in viewings:
@@ -312,12 +386,15 @@ def _recognise_title(batch, title, library):
             resolve(user, viewing, title, batch.language)
             if viewing.state == STATE.PENDING:
                 resolved.append(viewing)
-        classify(user, resolved)
+        classify(user, resolved, extras.film_of(title))
     save_viewings(viewings)
 
 
 def _record_group(user, viewings, changes):
     """Record the viewings of one movie, series or anime."""
+    if viewings[0].item_key == WANTED:
+        _want_group(user, viewings, changes)
+        return
     if viewings[0].state == STATE.DATING:
         _date_group(user, viewings, changes)
         return
@@ -361,6 +438,24 @@ def _record_group(user, viewings, changes):
         viewing.entry_id = entry_id
 
 
+def _want_group(user, viewings, changes):
+    """Put a title of the watchlist in the library, to be watched."""
+    for viewing in viewings:
+        anime = viewing.media_type == MediaTypes.ANIME.value
+        _, entry = actions.add(
+            user,
+            viewing.media_type,
+            Sources.MAL.value if anime else Sources.TMDB.value,
+            viewing.media_id,
+            Status.PLANNING.value,
+        )
+        viewing.state = STATE.RECORDED if entry else STATE.PRESENT
+        viewing.entry_type = viewing.media_type if entry else ""
+        viewing.entry_id = entry and entry.pk
+        if entry:
+            changes.added(entry)
+
+
 def _date_group(user, viewings, changes):
     """Put the dates on what the library holds without them."""
     for viewing in viewings:
@@ -385,11 +480,16 @@ def _record_title(batch, title):
         batch.viewings.filter(title=title, state__in=TO_RECORD),
     )
     # The library may have changed since the preview, by another import too.
-    classify(user, waiting)
+    classify(user, waiting, extras.film_of(title))
     groups = {}
     for viewing in waiting:
         if viewing.state in TO_RECORD:
-            where = (viewing.state, viewing.media_type, viewing.media_id)
+            where = (
+                viewing.state,
+                viewing.media_type,
+                viewing.media_id,
+                viewing.item_key == WANTED,
+            )
             groups.setdefault(where, []).append(viewing)
     changes = actions.Changes(batch.changes)
     for group in groups.values():
@@ -456,6 +556,8 @@ def _move_on(batch):
             batch.state = SyncBatch.State.PREVIEW
     else:
         batch.state = SyncBatch.State.DONE
+        if batch.service == LETTERBOXD:
+            extras.apply(batch)
         # Once for the whole import, and only about what is new: asking about
         # the whole library keeps the one worker busy for minutes.
         items = _new_items(batch)

@@ -5,16 +5,20 @@ from django.db.models import Count, Max, Q
 
 from app.models import MediaTypes, Sources, Status
 from shelfaware import actions
+from shelfaware.letterboxd import WANTED
 from shelfaware.models import StreamingTitle, StreamingViewing, SyncBatch
 from shelfaware.streaming import decisions
 
 STATE = StreamingViewing.State
 # Under a title in doubt they wait for the user, not for the job.
 WAITING = Q(state=STATE.PENDING, title__state=StreamingTitle.State.REVIEW)
+TO_RECORD = Q(state__in=(STATE.READY, STATE.AGAIN, STATE.DATING))
+# A title to be watched is no viewing: it has a group of its own.
+VIEWING = ~Q(item_key=WANTED)
 # The groups the screen counts viewings in.
 COUNTED = {
-    "ready": Q(state__in=(STATE.READY, STATE.AGAIN, STATE.DATING)),
-    "recorded": Q(state=STATE.RECORDED),
+    "ready": TO_RECORD & VIEWING,
+    "recorded": Q(state=STATE.RECORDED) & VIEWING,
     "present": Q(state=STATE.PRESENT),
     "rewatch": Q(state=STATE.AGAIN),
     "dated": Q(state=STATE.DATING) | Q(state=STATE.RECORDED, entry_type="dated"),
@@ -22,9 +26,14 @@ COUNTED = {
     "unfinished": Q(state=STATE.UNFINISHED),
     "ignored": Q(state__in=(STATE.IGNORED, STATE.LEFT)),
     "disabled": Q(state=STATE.DISABLED),
+    "series": Q(state=STATE.SERIES),
+    "wanted": Q(item_key=WANTED, state__in=(STATE.READY, STATE.RECORDED)),
 }
-MOVIES = Q(title__kind=StreamingTitle.Kind.MOVIE) | Q(
-    media_type=MediaTypes.MOVIE.value,
+# A film kept as anime is still a film: the title says what it is.
+MOVIES = (
+    Q(title__kind=StreamingTitle.Kind.MOVIE)
+    | Q(title__media_type=MediaTypes.MOVIE.value)
+    | Q(media_type=MediaTypes.MOVIE.value)
 )
 
 
@@ -46,7 +55,7 @@ def _progress(batch, counts):
     if batch.state == SyncBatch.State.RECOGNISING:
         left = batch.viewings.filter(state=STATE.PENDING).exclude(WAITING).count()
     elif batch.state == SyncBatch.State.RECORDING:
-        left = counts["ready"]
+        left = batch.viewings.filter(TO_RECORD).count()
     else:
         left = 0
     return {"done": counts["total"] - left, "total": counts["total"]}
@@ -106,7 +115,9 @@ def _status_change(user, latest):
         .order_by("-created_at", "-id")
         .first()
     )
-    unchanging = entry is None or entry.status == Status.COMPLETED.value
+    # The watchlist only adds: it moves nothing the library has.
+    unchanging = latest["item_key"] == WANTED or entry is None
+    unchanging = unchanging or entry.status == Status.COMPLETED.value
     if unchanging or not actions.moves_status(entry, latest["watched_at"]):
         return None
     return entry.status
@@ -117,6 +128,7 @@ def _days(batch):
     rows = (
         batch.viewings.filter(
             state__in=(STATE.READY, STATE.AGAIN, STATE.DATING, STATE.LEFT),
+            day__isnull=False,
         )
         .values("title_id", "day", "state")
         .annotate(amount=Count("id"))
@@ -158,6 +170,7 @@ def batch_titles(batch):
         "media_type",
         "media_id",
         "watched_at",
+        "item_key",
     ):
         if viewing["watched_at"] == newest[viewing["title_id"]]:
             latest[viewing["title_id"]] = viewing

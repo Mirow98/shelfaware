@@ -19,6 +19,8 @@ const counts = (more: object = {}) => ({
   unfinished: 0,
   ignored: 0,
   disabled: 0,
+  series: 0,
+  wanted: 0,
   movies: 0,
   recorded_movies: 0,
   ...more,
@@ -194,6 +196,7 @@ describe('sync', () => {
     expect(grid.getAllByRole('listitem').map((card) => card.getAttribute('aria-label'))).toEqual([
       'Netflix',
       'Crunchyroll',
+      'Letterboxd',
       'Steam',
       'Trakt',
       'SIMKL',
@@ -207,7 +210,7 @@ describe('sync', () => {
     ])
     // Nenhum cartão sai do app: cada um abre o seu painel.
     expect(grid.queryByRole('link')).not.toBeInTheDocument()
-    expect(grid.getAllByRole('button')).toHaveLength(12)
+    expect(grid.getAllByRole('button')).toHaveLength(13)
     expect(await grid.findByText('Não conectada.')).toBeInTheDocument()
     expect(grid.getByText('Pelo arquivo do histórico ou pela extensão.')).toBeInTheDocument()
   })

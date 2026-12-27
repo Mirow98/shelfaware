@@ -3,8 +3,18 @@
 from django.db import transaction
 from django.utils import timezone
 
-from app.models import TV, Anime, Episode, MediaTypes, Movie, Season, Sources
+from app.models import (
+    TV,
+    Anime,
+    Episode,
+    Item,
+    MediaTypes,
+    Movie,
+    Season,
+    Sources,
+)
 from shelfaware import actions
+from shelfaware.letterboxd import extras
 from shelfaware.models import StreamingTitle, StreamingViewing, SyncBatch
 from shelfaware.streaming import matching, processing
 from shelfaware.tasks import process_streaming_import
@@ -108,6 +118,12 @@ def _take_out(user, title):
     for batch in _batches_of(recorded):
         mine = recorded.filter(batch=batch)
         keys = _entries_of(targets, batch.changes)
+        named = Item.objects.filter(media_id__in=[one for _, one in targets])
+        batch.changes = extras.drop_favorites(
+            user,
+            batch.changes,
+            set(named.values_list("pk", flat=True)),
+        )
         actions.undo_import(
             user,
             {key: batch.changes[key] for key in keys},
@@ -257,9 +273,10 @@ def undo(batch):
     recorded = batch.viewings.filter(entry_type="episode")
     kept = actions.undo_import(
         batch.user,
-        batch.changes,
+        extras.drop_favorites(batch.user, batch.changes),
         list(recorded.values_list("entry_id", "watched_at")),
     )
+    batch.letterboxd_films.all().delete()
     # The answers about titles are remembered either way.
     _take_back(batch)
     batch.changes = {}

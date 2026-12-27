@@ -7,7 +7,17 @@ import { ConfirmDialog } from '../ui/confirm'
 import { CARD, PRIMARY, SECONDARY } from './shared'
 
 // 'rewatch' e 'dated' são parte do que vai ser gravado, por isso vêm logo depois.
-const GROUPS = ['rewatch', 'dated', 'present', 'review', 'unfinished', 'ignored', 'disabled'] as const
+const GROUPS = [
+  'rewatch',
+  'dated',
+  'wanted',
+  'present',
+  'series',
+  'review',
+  'unfinished',
+  'ignored',
+  'disabled',
+] as const
 
 /** "3 filmes · 10 episódios". */
 function useAmount() {
@@ -121,7 +131,7 @@ export function Summary({ batch, changing }: { batch: Batch; changing: number })
       {preview && (
         <>
           {changing > 0 && <p className="text-sm">{t('sync.statusChanges', { count: changing })}</p>}
-          {batch.origin === 'file' && <p className="text-sm text-soft">{t('sync.quickWarning')}</p>}
+          {batch.origin === 'file' && batch.service === 'netflix' && <p className="text-sm text-soft">{t('sync.quickWarning')}</p>}
           {batch.counts.review > 0 && (
             <p className="text-sm text-soft">
               {t('sync.doubtsWait')}{' '}
@@ -135,7 +145,7 @@ export function Summary({ batch, changing }: { batch: Batch; changing: number })
       <div className="flex flex-wrap gap-2">
         {preview && (
           <button type="button" disabled={busy} onClick={() => confirm.mutate(batch.id)} className={PRIMARY}>
-            {t(batch.counts.ready ? 'sync.confirm' : 'sync.finish')}
+            {t(batch.counts.ready || batch.counts.wanted ? 'sync.confirm' : 'sync.finish')}
           </button>
         )}
         <button type="button" disabled={busy} onClick={() => setAsking(true)} className={SECONDARY}>

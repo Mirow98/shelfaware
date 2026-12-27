@@ -2,6 +2,7 @@
 export const PANELS = [
   'netflix',
   'crunchyroll',
+  'letterboxd',
   'steam',
   'trakt',
   'simkl',

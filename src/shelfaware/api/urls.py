@@ -180,4 +180,5 @@ urlpatterns = [
     path("sync/", include("shelfaware.api.link")),
     path("sync/", include("shelfaware.api.steam")),
     path("sync/", include("shelfaware.api.imports")),
+    path("", include("shelfaware.api.letterboxd")),
 ]

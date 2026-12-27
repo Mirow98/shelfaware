@@ -296,7 +296,7 @@ def _all_completed(show, numbers):
 
 def _new_statuses(user, show, touched, released, when):
     """Set the statuses of a series an import has just added."""
-    stale = timezone.now() - when > actions.STALE_AFTER
+    stale = when is None or timezone.now() - when > actions.STALE_AFTER
     status = Status.PAUSED.value if stale else Status.IN_PROGRESS.value
     for season, finished, _ in touched.values():
         _set_status(
@@ -367,13 +367,14 @@ def record_dated(user, media_id, viewings, changes, *, again=False):
         season_number=None,
         defaults={"title": data["title"], "image": data["image"]},
     )
-    newest = max(when for _, _, when in viewings)
+    newest = max((when for _, _, when in viewings if when), default=None)
     show = TV.objects.select_related("item", "user").filter(user=user, item=item)
     show = show.first()
     new = show is None
     if new:
         show = TV(item=item, user=user, status=Status.IN_PROGRESS.value)
-        show._history_date = newest
+        if newest:
+            show._history_date = newest
         # TV.save() would start a season on its own.
         bulk_create_with_history([show], TV, default_user=user)
         changes.added(show)

@@ -753,7 +753,10 @@ def moves_status(entry, when):
     """Tell whether a viewing is recent enough to change the status of an entry.
 
     What happened before the status was last chosen does not undo the choice.
+    With no date, nothing says it came after a pause or a drop.
     """
+    if when is None:
+        return entry.status not in (Status.PAUSED.value, Status.DROPPED.value)
     return timezone.localdate(when) >= timezone.localdate(status_since(entry))
 
 
@@ -849,7 +852,8 @@ def record_movie(user, media_id, when, changes, *, again=False):
         entry.status = Status.COMPLETED.value
         entry.end_date = when
         entry.progress = 1
-        entry._history_date = when
+        if when:
+            entry._history_date = when
         entry.save()
         return entry.pk
 
@@ -861,7 +865,8 @@ def record_movie(user, media_id, when, changes, *, again=False):
         end_date=when,
         score=entry.score if entry else None,
     )
-    media._history_date = when
+    if when:
+        media._history_date = when
     if entry:
         media._change_reason = REWATCH
     media.save()
@@ -872,7 +877,8 @@ def record_movie(user, media_id, when, changes, *, again=False):
 def _set_anime(user, media, when, **values):
     for field, value in values.items():
         setattr(media, field, value)
-    media._history_date = when
+    if when:
+        media._history_date = when
     # Anime.save() would complete it and date it today on its own.
     bulk_update_with_history([media], Anime, list(values), default_user=user)
 
@@ -883,7 +889,7 @@ def _anime_status(media, max_progress, when, *, new):
         return {"status": Status.COMPLETED.value, "end_date": when}
     if media.status == Status.COMPLETED.value:
         return {}
-    if new and timezone.now() - when > STALE_AFTER:
+    if new and (when is None or timezone.now() - when > STALE_AFTER):
         return {"status": Status.PAUSED.value}
     return {"status": Status.IN_PROGRESS.value}
 
@@ -901,8 +907,12 @@ def record_anime(user, media_id, viewings, changes, *, again=False):
         Sources.MAL.value,
         media_id,
     )
-    ordered = sorted(viewings, key=lambda viewing: (viewing[1], viewing[0]))
-    first, last = ordered[0][1], ordered[-1][1]
+    ordered = sorted(
+        viewings,
+        key=lambda one: (one[1] is None, one[1].timestamp() if one[1] else 0, one[0]),
+    )
+    dated = [when for _, when in ordered if when]
+    first, last = (dated[0], dated[-1]) if dated else (None, None)
     from_start = any(number == 1 for number, _ in ordered)
     media = _latest(Anime, user, item)
     # One more time through starts its own entry, then advances it. It starts
@@ -919,7 +929,8 @@ def record_anime(user, media_id, viewings, changes, *, again=False):
             start_date=first,
             score=media.score if media else None,
         )
-        media._history_date = first
+        if first:
+            media._history_date = first
         if rewatch:
             media._change_reason = REWATCH
         bulk_create_with_history([media], Anime, default_user=user)
@@ -939,7 +950,8 @@ def record_anime(user, media_id, viewings, changes, *, again=False):
         if number not in have:
             anime_marks.add(media, [number], when)
             have.add(number)
-            _set_anime(user, media, when, progress=len(have), progressed_at=when)
+            seen = {"progressed_at": when} if when else {}
+            _set_anime(user, media, when, progress=len(have), **seen)
         elif again:
             anime_marks.add(media, [number], when)
     if moves:

@@ -214,13 +214,71 @@ export function useUpload() {
   })
 }
 
+/** Envia o .zip do Letterboxd; a resposta é a importação criada. */
+export function useLetterboxdUpload() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const form = new FormData()
+      form.append('file', file)
+      const body = form as unknown as Schemas['LetterboxdUpload']
+      return unwrap(await api.POST('/api/shelfaware/v1/sync/files/letterboxd/', { body }))
+    },
+    onSuccess: () => void client.invalidateQueries({ queryKey: ['sync'] }),
+  })
+}
+
+/** O que a prévia do Letterboxd pergunta: datas a corrigir e notas diferentes. */
+export function useLetterboxdChoices(id: number) {
+  return useQuery({
+    queryKey: ['sync', 'letterboxd', id],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/shelfaware/v1/sync/batches/{batch_id}/letterboxd/', { params: { path: { batch_id: id } } }),
+      ),
+  })
+}
+
+export function useLetterboxdChoose() {
+  return useMutation({
+    mutationFn: async ({ batch, ...body }: Schemas['LetterboxdAnswer'] & { batch: number }) =>
+      accepted(
+        await api.POST('/api/shelfaware/v1/sync/batches/{batch_id}/letterboxd/', {
+          params: { path: { batch_id: batch } },
+          body,
+        }),
+      ),
+    ...useAfter(),
+  })
+}
+
+export type ExportOptions = { dates: boolean; tags: boolean; notes: boolean }
+
+/** Quanto iria para o Letterboxd, e em quantos arquivos. */
+export function useLetterboxdExport(options: ExportOptions) {
+  return useQuery({
+    queryKey: ['letterboxd-export', options],
+    queryFn: async () =>
+      unwrap(await api.GET('/api/shelfaware/v1/export/letterboxd/', { params: { query: options } })),
+  })
+}
+
+/** O endereço de um dos arquivos: o navegador baixa com a própria sessão. */
+export function letterboxdFile(content: 'films' | 'watchlist', part: number, options: ExportOptions) {
+  const query = new URLSearchParams({ content, part: String(part) })
+  for (const [name, on] of Object.entries(options)) if (on) query.set(name, 'true')
+  return `${import.meta.env.VITE_API_BASE_URL ?? ''}/api/shelfaware/v1/export/letterboxd/file/?${query}`
+}
+
 /** O nome de um serviço. "trial" é o teste da extensão, com dados inventados. */
 export const serviceName = (t: TFunction, service: string) =>
   service === 'netflix'
     ? 'Netflix'
     : service === 'crunchyroll'
       ? 'Crunchyroll'
-      : service === 'trial'
+      : service === 'letterboxd'
+        ? 'Letterboxd'
+        : service === 'trial'
         ? t('sync.trial')
         : service
 

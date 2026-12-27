@@ -1,5 +1,6 @@
 // Os títulos de uma importação: o que cada nome virou e o que vai acontecer.
 import { useState } from 'react'
+import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { formatDay } from '../../app/format'
 import { useDayAnswer, useTitleAnswer, working, type BatchDetail, type BatchTitle } from '../../app/sync'
@@ -11,7 +12,19 @@ import { CARD, HEADING, matchOf, SECONDARY } from './shared'
 import { useSlice } from './useSlice'
 import { StatusIcon } from '../title/StatusIcon'
 
-const GROUPS = ['ready', 'rewatch', 'dated', 'recorded', 'present', 'review', 'unfinished', 'ignored', 'disabled'] as const
+const GROUPS = [
+  'ready',
+  'rewatch',
+  'dated',
+  'recorded',
+  'wanted',
+  'present',
+  'series',
+  'review',
+  'unfinished',
+  'ignored',
+  'disabled',
+] as const
 
 /** A partir de quantos títulos vale um campo para achar um deles. */
 const FILTERED_FROM = 20
@@ -89,8 +102,10 @@ function Row({ title, editable, onCorrect, preview }: RowProps) {
   const counts = GROUPS.filter((group) => title[group])
     .map((group) => `${t(`sync.short.${group}`)}: ${title[group]}`)
     .join(' · ')
-  // O que já foi gravado continua lá: ignorar só faz sentido antes.
-  const ignorable = title.match !== 'ignored' && !title.recorded
+  // O que já foi gravado continua lá: ignorar só faz sentido antes. Fora da
+  // prévia, o que está em 'wanted' já entrou em Quero assistir.
+  const written = title.recorded || (preview === null && title.wanted)
+  const ignorable = title.match !== 'ignored' && !written
 
   return (
     <li className="flex gap-3 py-3">
@@ -101,6 +116,16 @@ function Row({ title, editable, onCorrect, preview }: RowProps) {
           {match ? `→ ${match}` : t(title.match === 'ignored' ? 'sync.ignoredTitle' : 'sync.doubt')}
         </p>
         {counts && <p className="text-sm text-quiet">{counts}</p>}
+        {title.series > 0 && title.media_type && title.media_id && (
+          <Link
+            to="/titulo/$media/$source/$id"
+            params={{ media: title.media_type, source: 'tmdb', id: title.media_id }}
+            aria-label={t('sync.openSeriesOf', { title: title.name })}
+            className="flex min-h-11 items-center self-start text-sm font-semibold underline"
+          >
+            {t('sync.openSeries')}
+          </Link>
+        )}
         {title.status_change && (
           <p className="flex items-center gap-1.5 text-sm">
             <StatusIcon status={title.status_change as Status} size={14} />

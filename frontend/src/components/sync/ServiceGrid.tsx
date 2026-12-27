@@ -9,9 +9,11 @@ import { pending, useImports, type Source } from '../../app/imports'
 import { useSteam } from '../../app/steam'
 import { useConnections } from '../../app/sync'
 import { yamtrackUrl } from '../../app/yamtrack'
+import letterboxdIcon from '../../assets/letterboxd.png'
 import { DialogPanel, DialogRoot, DialogTrigger } from '../ui/dialog'
 import { Connections } from './Connections'
 import { ImportPanel } from './ImportPanel'
+import { LetterboxdPanel } from './LetterboxdPanel'
 import type { Panel } from './panels'
 import { SERVICES, sourceName } from './services'
 import { SECONDARY } from './shared'
@@ -138,6 +140,25 @@ function Streaming({ id, open, extension }: Opening & { id: keyof typeof STREAMI
   )
 }
 
+// O ícone oficial, sem alterações, como as regras da marca pedem (NOTICE.md).
+function Letterboxd({ open }: Opening) {
+  const { t } = useTranslation()
+
+  return (
+    <Opens
+      id="letterboxd"
+      open={open}
+      name="Letterboxd"
+      picture={<img src={letterboxdIcon} alt="" className={ICON} />}
+      brings={t('sync.grid.brings.movies')}
+      state={t('sync.grid.idle.letterboxd')}
+      about={t('sync.grid.about.letterboxd')}
+    >
+      <LetterboxdPanel />
+    </Opens>
+  )
+}
+
 function Steam({ open }: Opening) {
   const { t } = useTranslation()
   const steam = useSteam()
@@ -221,6 +242,7 @@ export function ServiceGrid({ open }: Opening) {
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Streaming id="netflix" open={open} extension={extension} />
         <Streaming id="crunchyroll" open={open} extension={extension} />
+        <Letterboxd open={open} />
         <Steam open={open} />
         {IMPORTS.map((id) => (
           <Imported key={id} id={id} open={open} />

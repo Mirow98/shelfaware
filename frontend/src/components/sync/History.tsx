@@ -22,6 +22,7 @@ function BatchRow({ batch }: { batch: Batch }) {
       <span className="text-quiet">
         {t(`sync.stage.${batch.stage}`)}
         {batch.counts.recorded > 0 && ` · ${t('sync.short.recorded')}: ${batch.counts.recorded}`}
+        {batch.counts.wanted > 0 && ` · ${t('sync.short.wanted')}: ${batch.counts.wanted}`}
       </span>
     </Link>
   )

@@ -12,6 +12,10 @@ The full history of the original project is preserved in this repository's git l
 
 If you like Yamtrack, consider supporting the original author: star the [upstream repository](https://github.com/FuzzyGrim/Yamtrack) or [donate on Ko-fi](https://ko-fi.com/fuzzygrim).
 
+## Letterboxd logo
+
+The icon in [frontend/src/assets/letterboxd.png](frontend/src/assets/letterboxd.png) is a trademark of Letterboxd Limited, used unmodified to identify their service, under the rules of their [brand page](https://letterboxd.com/about/brand/). It is **not** covered by the AGPL-3.0: whoever redistributes or changes this project must follow those rules or remove it. Shelfaware is not affiliated with or endorsed by Letterboxd.
+
 ## Universal Trakt Scrobbler
 
 The reading of Netflix and Crunchyroll in the browser extension (`extension/src/services/netflix/` and `crunchyroll/`) is adapted from **[Universal Trakt Scrobbler](https://github.com/trakt-tools/universal-trakt-scrobbler)**: which internal addresses to ask and how to read their answers. Its license, MIT, also goes inside the signed extension ([extension/public/LICENSES.txt](extension/public/LICENSES.txt)):

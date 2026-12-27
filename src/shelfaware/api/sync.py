@@ -54,6 +54,8 @@ class CountsSerializer(serializers.Serializer):
     unfinished = serializers.IntegerField()
     ignored = serializers.IntegerField()
     disabled = serializers.IntegerField()
+    series = serializers.IntegerField(help_text="Listed, never recorded.")
+    wanted = serializers.IntegerField(help_text="Of the watchlist.")
     movies = serializers.IntegerField(help_text="Of the ready ones.")
     recorded_movies = serializers.IntegerField()
 
@@ -132,6 +134,8 @@ class BatchTitleSerializer(SyncTitleSerializer):
     unfinished = serializers.IntegerField()
     ignored = serializers.IntegerField()
     disabled = serializers.IntegerField()
+    series = serializers.IntegerField()
+    wanted = serializers.IntegerField()
     status_change = serializers.CharField(
         allow_null=True,
         help_text="The status in the library that recording will change.",
@@ -167,7 +171,7 @@ class SyncViewingSerializer(serializers.Serializer):
     """A viewing waiting for an answer."""
 
     id = serializers.IntegerField()
-    day = serializers.DateField()
+    day = serializers.DateField(allow_null=True)
     season_name = serializers.CharField(allow_blank=True)
     episode_name = serializers.CharField(allow_blank=True)
     season = serializers.IntegerField(allow_null=True)

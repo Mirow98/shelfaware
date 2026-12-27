@@ -379,6 +379,8 @@ class StreamingViewing(models.Model):
         AGAIN = "again"
         # The library has it with no date: it takes this one.
         DATING = "dating"
+        # A series a service only says was watched: listed, never recorded.
+        SERIES = "series"
         # Left out of this import by the user, by its date.
         LEFT = "left_out"
         # The episode was not found.
@@ -403,8 +405,9 @@ class StreamingViewing(models.Model):
     # What tells one episode of the title from another; empty for a movie.
     item_key = models.CharField(max_length=500, blank=True)
     external_id = models.CharField(max_length=100, blank=True)
-    watched_at = models.DateTimeField()
-    day = models.DateField()
+    # Empty when the service does not say when.
+    watched_at = models.DateTimeField(null=True, blank=True)
+    day = models.DateField(null=True, blank=True)
     season = models.PositiveSmallIntegerField(null=True, blank=True)
     episode = models.PositiveIntegerField(null=True, blank=True)
     # How many episodes the service says the season has.
@@ -437,12 +440,55 @@ class StreamingViewing(models.Model):
                 fields=["title", "item_key", "day"],
                 name="shelfaware_streaming_viewing_unique",
             ),
+            # Without a date, the same item arrives once.
+            models.UniqueConstraint(
+                fields=["title", "item_key"],
+                condition=models.Q(day__isnull=True),
+                name="shelfaware_streaming_viewing_undated_unique",
+            ),
         ]
         indexes = [models.Index(fields=["batch", "state"])]
 
     def __str__(self):
         """Return the title, the day and the state."""
         return f"{self.title.name} on {self.day} ({self.state})"
+
+
+class LetterboxdFilm(models.Model):
+    """What Letterboxd says of a film besides when it was watched."""
+
+    title = models.OneToOneField(
+        StreamingTitle,
+        on_delete=models.CASCADE,
+        related_name="letterboxd",
+    )
+    # The latest import that brought it.
+    batch = models.ForeignKey(
+        SyncBatch,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="letterboxd_films",
+    )
+    # The day it was marked as watched, when the diary does not confirm it.
+    marked = models.DateField(null=True, blank=True)
+    # From 0.5 to 5.
+    rating = models.DecimalField(
+        null=True,
+        blank=True,
+        max_digits=2,
+        decimal_places=1,
+    )
+    liked = models.BooleanField(default=False)
+    watchlist = models.BooleanField(default=False)
+    note = models.TextField(blank=True)
+    # Chosen in the preview.
+    fix_date = models.BooleanField(default=False)
+    take_rating = models.BooleanField(default=False)
+
+    def __str__(self):
+        """Return the film."""
+        return str(self.title)
 
 
 class ExtensionLink(models.Model):

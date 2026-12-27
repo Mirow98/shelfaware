@@ -229,6 +229,40 @@ export interface paths {
         patch: operations["episodes_partial_update"];
         trace?: never;
     };
+    "/api/shelfaware/v1/export/letterboxd/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Count what goes, what stays and in how many files. */
+        get: operations["export_letterboxd_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/export/letterboxd/file/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Download the watched films or the watchlist. */
+        get: operations["export_letterboxd_file_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/home/continue/": {
         parameters: {
             query?: never;
@@ -699,6 +733,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/sync/batches/{batch_id}/letterboxd/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the dates that can be corrected and the scores that differ. */
+        get: operations["sync_batches_letterboxd_retrieve"];
+        put?: never;
+        /** @description Choose before recording. */
+        post: operations["sync_batches_letterboxd_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/sync/batches/{batch_id}/restore/": {
         parameters: {
             query?: never;
@@ -728,6 +780,23 @@ export interface paths {
         post?: never;
         /** @description Erase it all; what was recorded in the library stays. */
         delete: operations["sync_data_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/files/letterboxd/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Read the zip and start its import; the zip itself is not kept. */
+        post: operations["sync_files_letterboxd_create"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1321,6 +1390,8 @@ export interface components {
             unfinished: number;
             ignored: number;
             disabled: number;
+            series: number;
+            wanted: number;
             /** @description The status in the library that recording will change. */
             status_change: string | null;
             days: components["schemas"]["BatchDay"][];
@@ -1568,6 +1639,10 @@ export interface components {
             unfinished: number;
             ignored: number;
             disabled: number;
+            /** @description Listed, never recorded. */
+            series: number;
+            /** @description Of the watchlist. */
+            wanted: number;
             /** @description Of the ready ones. */
             movies: number;
             recorded_movies: number;
@@ -1577,6 +1652,12 @@ export interface components {
             background: string;
             accent: string;
             text: string;
+        };
+        /** @description A day with many films. */
+        CrowdedDay: {
+            /** Format: date */
+            day: string;
+            count: number;
         };
         /** @description A year, or everything. */
         Dashboard: {
@@ -1705,6 +1786,18 @@ export interface components {
             id: number;
             /** Format: date-time */
             end_date: string | null;
+        };
+        /** @description What would be downloaded. */
+        Export: {
+            films: number;
+            /** @description Entries the dates would create. */
+            diary: number;
+            watchlist: number;
+            left_anime: number;
+            left_manual: number;
+            crowded: components["schemas"]["CrowdedDay"][];
+            parts: number;
+            watchlist_parts: number;
         };
         /** @description An expansion or another edition of a game. */
         Extra: {
@@ -1925,6 +2018,28 @@ export interface components {
          * @enum {string}
          */
         LanguageEnum: "pt-BR" | "en";
+        /** @description One choice of the preview. */
+        LetterboxdAnswer: {
+            fix_dates?: boolean;
+            title?: number;
+            take_rating?: boolean;
+        };
+        /** @description What the preview of an import asks. */
+        LetterboxdChoices: {
+            /** @description Films dated by the day they were marked. */
+            marked: number;
+            fix_dates: boolean;
+            ratings: components["schemas"]["Rating"][];
+        };
+        /** @description The zip Letterboxd exports. */
+        LetterboxdUpload: {
+            /** Format: uri */
+            file: string;
+        };
+        /** @description The import started. */
+        LetterboxdUploaded: {
+            batch: components["schemas"]["Batch"];
+        };
         /** @description Response of the library endpoint. */
         Library: {
             results: components["schemas"]["Title"][];
@@ -2361,6 +2476,16 @@ export interface components {
             taste: string[];
             results: components["schemas"]["Ranked"][];
         };
+        /** @description A film with one score here and another there, from 1 to 10. */
+        Rating: {
+            title: number;
+            name: string;
+            /** Format: double */
+            here: number;
+            /** Format: double */
+            there: number;
+            take: boolean;
+        };
         /** @description The scores of the period. */
         Ratings: {
             /** Format: double */
@@ -2759,7 +2884,7 @@ export interface components {
         SyncViewing: {
             id: number;
             /** Format: date */
-            day: string;
+            day: string | null;
             season_name: string;
             episode_name: string;
             season: number | null;
@@ -3511,6 +3636,58 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    export_letterboxd_retrieve: {
+        parameters: {
+            query?: {
+                dates?: boolean;
+                notes?: boolean;
+                tags?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Export"];
+                };
+            };
+        };
+    };
+    export_letterboxd_file_retrieve: {
+        parameters: {
+            query: {
+                /**
+                 * @description * `films` - films
+                 *     * `watchlist` - watchlist
+                 */
+                content: "films" | "watchlist";
+                dates?: boolean;
+                notes?: boolean;
+                part?: number;
+                tags?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
             };
         };
     };
@@ -4480,6 +4657,53 @@ export interface operations {
             };
         };
     };
+    sync_batches_letterboxd_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterboxdChoices"];
+                };
+            };
+        };
+    };
+    sync_batches_letterboxd_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LetterboxdAnswer"];
+                "application/x-www-form-urlencoded": components["schemas"]["LetterboxdAnswer"];
+                "multipart/form-data": components["schemas"]["LetterboxdAnswer"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     sync_batches_restore_create: {
         parameters: {
             query?: never;
@@ -4516,6 +4740,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    sync_files_letterboxd_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["LetterboxdUpload"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LetterboxdUploaded"];
+                };
             };
         };
     };

@@ -627,6 +627,88 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/shelfaware/v1/export/letterboxd/:
+    get:
+      operationId: export_letterboxd_retrieve
+      description: Count what goes, what stays and in how many files.
+      parameters:
+      - in: query
+        name: dates
+        schema:
+          type: boolean
+          default: false
+      - in: query
+        name: notes
+        schema:
+          type: boolean
+          default: false
+      - in: query
+        name: tags
+        schema:
+          type: boolean
+          default: false
+      tags:
+      - export
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Export'
+          description: ''
+  /api/shelfaware/v1/export/letterboxd/file/:
+    get:
+      operationId: export_letterboxd_file_retrieve
+      description: Download the watched films or the watchlist.
+      parameters:
+      - in: query
+        name: content
+        schema:
+          enum:
+          - films
+          - watchlist
+          type: string
+          minLength: 1
+        description: |-
+          * `films` - films
+          * `watchlist` - watchlist
+        required: true
+      - in: query
+        name: dates
+        schema:
+          type: boolean
+          default: false
+      - in: query
+        name: notes
+        schema:
+          type: boolean
+          default: false
+      - in: query
+        name: part
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      - in: query
+        name: tags
+        schema:
+          type: boolean
+          default: false
+      tags:
+      - export
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+          description: ''
   /api/shelfaware/v1/home/continue/:
     get:
       operationId: home_continue_retrieve
@@ -1870,6 +1952,56 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/shelfaware/v1/sync/batches/{batch_id}/letterboxd/:
+    get:
+      operationId: sync_batches_letterboxd_retrieve
+      description: Return the dates that can be corrected and the scores that differ.
+      parameters:
+      - in: path
+        name: batch_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LetterboxdChoices'
+          description: ''
+    post:
+      operationId: sync_batches_letterboxd_create
+      description: Choose before recording.
+      parameters:
+      - in: path
+        name: batch_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - sync
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LetterboxdAnswer'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LetterboxdAnswer'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LetterboxdAnswer'
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/shelfaware/v1/sync/batches/{batch_id}/restore/:
     post:
       operationId: sync_batches_restore_create
@@ -1904,6 +2036,28 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/shelfaware/v1/sync/files/letterboxd/:
+    post:
+      operationId: sync_files_letterboxd_create
+      description: Read the zip and start its import; the zip itself is not kept.
+      tags:
+      - sync
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LetterboxdUpload'
+        required: true
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LetterboxdUploaded'
+          description: ''
   /api/shelfaware/v1/sync/files/netflix/:
     post:
       operationId: sync_files_netflix_create
@@ -3052,6 +3206,10 @@ components:
           type: integer
         disabled:
           type: integer
+        series:
+          type: integer
+        wanted:
+          type: integer
         status_change:
           type: string
           nullable: true
@@ -3079,8 +3237,10 @@ components:
       - recorded
       - review
       - rewatch
+      - series
       - status_change
       - unfinished
+      - wanted
     BlankEnum:
       enum:
       - ''
@@ -3641,6 +3801,12 @@ components:
           type: integer
         disabled:
           type: integer
+        series:
+          type: integer
+          description: Listed, never recorded.
+        wanted:
+          type: integer
+          description: Of the watchlist.
         movies:
           type: integer
           description: Of the ready ones.
@@ -3657,8 +3823,10 @@ components:
       - recorded_movies
       - review
       - rewatch
+      - series
       - total
       - unfinished
+      - wanted
     CoverColors:
       type: object
       description: Colours taken from a cover, used to draw the book spine.
@@ -3673,6 +3841,18 @@ components:
       - accent
       - background
       - text
+    CrowdedDay:
+      type: object
+      description: A day with many films.
+      properties:
+        day:
+          type: string
+          format: date
+        count:
+          type: integer
+      required:
+      - count
+      - day
     Dashboard:
       type: object
       description: A year, or everything.
@@ -4009,6 +4189,38 @@ components:
       required:
       - end_date
       - id
+    Export:
+      type: object
+      description: What would be downloaded.
+      properties:
+        films:
+          type: integer
+        diary:
+          type: integer
+          description: Entries the dates would create.
+        watchlist:
+          type: integer
+        left_anime:
+          type: integer
+        left_manual:
+          type: integer
+        crowded:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrowdedDay'
+        parts:
+          type: integer
+        watchlist_parts:
+          type: integer
+      required:
+      - crowded
+      - diary
+      - films
+      - left_anime
+      - left_manual
+      - parts
+      - watchlist
+      - watchlist_parts
     Extra:
       type: object
       description: An expansion or another edition of a game.
@@ -4509,6 +4721,50 @@ components:
       description: |-
         * `pt-BR` - pt-BR
         * `en` - en
+    LetterboxdAnswer:
+      type: object
+      description: One choice of the preview.
+      properties:
+        fix_dates:
+          type: boolean
+        title:
+          type: integer
+        take_rating:
+          type: boolean
+    LetterboxdChoices:
+      type: object
+      description: What the preview of an import asks.
+      properties:
+        marked:
+          type: integer
+          description: Films dated by the day they were marked.
+        fix_dates:
+          type: boolean
+        ratings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Rating'
+      required:
+      - fix_dates
+      - marked
+      - ratings
+    LetterboxdUpload:
+      type: object
+      description: The zip Letterboxd exports.
+      properties:
+        file:
+          type: string
+          format: uri
+      required:
+      - file
+    LetterboxdUploaded:
+      type: object
+      description: The import started.
+      properties:
+        batch:
+          $ref: '#/components/schemas/Batch'
+      required:
+      - batch
     Library:
       type: object
       description: Response of the library endpoint.
@@ -5430,6 +5686,28 @@ components:
       - preparing
       - results
       - taste
+    Rating:
+      type: object
+      description: A film with one score here and another there, from 1 to 10.
+      properties:
+        title:
+          type: integer
+        name:
+          type: string
+        here:
+          type: number
+          format: double
+        there:
+          type: number
+          format: double
+        take:
+          type: boolean
+      required:
+      - here
+      - name
+      - take
+      - there
+      - title
     Ratings:
       type: object
       description: The scores of the period.
@@ -6293,6 +6571,7 @@ components:
         day:
           type: string
           format: date
+          nullable: true
         season_name:
           type: string
         episode_name:

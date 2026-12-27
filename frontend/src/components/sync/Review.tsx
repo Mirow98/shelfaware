@@ -102,7 +102,7 @@ function useDescribe() {
   const { t, i18n } = useTranslation()
   return (viewing: Viewing) =>
     [
-      formatDay(viewing.day, i18n.language),
+      viewing.day && formatDay(viewing.day, i18n.language),
       viewing.season_name,
       viewing.episode_name || (viewing.episode ? `${t('sync.review.episode')} ${viewing.episode}` : ''),
     ]

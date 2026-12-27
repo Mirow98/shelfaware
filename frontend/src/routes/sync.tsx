@@ -9,6 +9,7 @@ import { useFollowImports, useImports } from '../app/imports'
 import { serviceName, useBatch, useBatches, useFollow, working, type Batch } from '../app/sync'
 import { Notice } from '../components/states'
 import { History } from '../components/sync/History'
+import { LetterboxdChoices } from '../components/sync/LetterboxdChoices'
 import { Scheduled } from '../components/sync/Scheduled'
 import { CARD, HEADING, PRIMARY } from '../components/sync/shared'
 import { Review } from '../components/sync/Review'
@@ -61,6 +62,9 @@ function Import({ id }: { id: number }) {
           <h2 className={HEADING}>{name(batch.data)}</h2>
           {batch.data.origin === 'extension' && batch.data.service === 'netflix' && (
             <p className="text-sm text-quiet">{t('sync.netflixProgress')}</p>
+          )}
+          {batch.data.service === 'letterboxd' && batch.data.stage === 'preview' && (
+            <LetterboxdChoices batch={batch.data.id} />
           )}
           <Summary batch={batch.data} changing={changing} />
           <TitleList batch={batch.data} />
