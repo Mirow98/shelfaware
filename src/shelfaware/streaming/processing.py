@@ -280,7 +280,8 @@ def _unrecognised(batch):
     )
 
 
-def _save_viewings(viewings):
+def save_viewings(viewings):
+    """Store what was found out about viewings."""
     StreamingViewing.objects.bulk_update(
         viewings,
         [
@@ -312,7 +313,7 @@ def _recognise_title(batch, title, library):
             if viewing.state == STATE.PENDING:
                 resolved.append(viewing)
         classify(user, resolved)
-    _save_viewings(viewings)
+    save_viewings(viewings)
 
 
 def _record_group(user, viewings, changes):
@@ -394,7 +395,7 @@ def _record_title(batch, title):
     for group in groups.values():
         _record_group(user, group, changes)
     batch.changes = changes.settle()
-    _save_viewings(waiting)
+    save_viewings(waiting)
 
 
 def _next_title(batch):
@@ -426,7 +427,11 @@ def _new_items(batch):
 
 
 def _move_on(batch):
-    """Go to the next state once the current one has nothing left."""
+    """Go to the next state once the current one has nothing left.
+
+    Nothing is recorded that the user did not confirm: a service may tell a date
+    wrong. Only a later sync with nothing to record or to answer closes itself.
+    """
     if batch.state == SyncBatch.State.RECOGNISING:
         earlier = SyncBatch.objects.filter(
             user=batch.user,
@@ -434,13 +439,21 @@ def _move_on(batch):
             origin=SyncBatch.Origin.EXTENSION,
             confirmed_at__isnull=False,
         ).exclude(state=SyncBatch.State.UNDONE)
-        # After its first import was confirmed, the extension just records.
         first = batch.asks_first or not earlier.exists()
-        if batch.origin == SyncBatch.Origin.EXTENSION and not first:
-            batch.confirmed_at = batch.confirmed_at or timezone.now()
-        batch.state = (
-            SyncBatch.State.RECORDING if batch.confirmed_at else SyncBatch.State.PREVIEW
+        # A title in doubt leaves its viewings pending.
+        to_see = batch.viewings.filter(
+            state__in=(STATE.PENDING, STATE.REVIEW, *TO_RECORD),
         )
+        if batch.confirmed_at:
+            batch.state = SyncBatch.State.RECORDING
+        elif (
+            batch.origin == SyncBatch.Origin.EXTENSION
+            and not first
+            and not to_see.exists()
+        ):
+            batch.state = SyncBatch.State.DONE
+        else:
+            batch.state = SyncBatch.State.PREVIEW
     else:
         batch.state = SyncBatch.State.DONE
         # Once for the whole import, and only about what is new: asking about
@@ -448,7 +461,7 @@ def _move_on(batch):
         items = _new_items(batch)
         if items:
             reload_calendar.delay(items_to_process=items)
-    batch.save(update_fields=["changes", "state", "confirmed_at", "updated_at"])
+    batch.save(update_fields=["changes", "state", "updated_at"])
 
 
 def _set_aside(batch, title):

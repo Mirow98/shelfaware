@@ -135,9 +135,28 @@ def choose(title, found):
         viewings = title.viewings.all()
     else:
         viewings = title.viewings.exclude(state=STATE.RECORDED)
+    # What was left out of a confirmed import would now be recorded unseen.
+    viewings = viewings.exclude(state=STATE.LEFT, batch__confirmed_at__isnull=False)
     matching.matched_as(title, found)
     title.save()
     _again(viewings.exclude(state=STATE.UNDONE))
+
+
+@transaction.atomic
+def leave_day(batch, title, day, *, out):
+    """Leave what a title has on one date out of a preview, or put it back."""
+    processing.lock(batch)
+    if batch.state != SyncBatch.State.PREVIEW:
+        raise NotAvailableError
+    mine = batch.viewings.filter(title=title)
+    if out:
+        mine.filter(day=day, state__in=processing.TO_RECORD).update(state=STATE.LEFT)
+    else:
+        mine.filter(day=day, state=STATE.LEFT).update(state=STATE.READY)
+    # What stays may now take the missing date another one gave up.
+    waiting = list(mine.filter(state__in=processing.TO_RECORD))
+    processing.classify(batch.user, waiting)
+    processing.save_viewings(waiting)
 
 
 @transaction.atomic

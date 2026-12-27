@@ -167,18 +167,26 @@ class PreviewTests(RecordingTestCase):
 
         self.assertEqual(batch.state, BATCH.PREVIEW)
 
-    def test_later_syncs_record_at_once_and_only_doubts_wait(self):
+    def test_every_later_sync_waits_for_the_user_too(self):
         self.imported(movie(), origin="extension")
 
         later = self.receive(episode(1, 1), movie("Desconhecido"), origin="extension")
 
-        self.assertEqual(later.state, BATCH.DONE)
-        self.assertEqual(len(self.seen()), 1)
+        self.assertEqual(later.state, BATCH.PREVIEW)
+        self.assertEqual(len(self.seen()), 0)
         waiting = later.viewings.get(title__name="Desconhecido")
         self.assertEqual(
             (waiting.state, waiting.title.state),
             (STATE.PENDING, StreamingTitle.State.REVIEW),
         )
+
+    def test_a_later_sync_with_nothing_to_record_asks_nothing(self):
+        self.imported(movie(), origin="extension")
+
+        later = self.receive(movie(day=ago(9)), origin="extension")
+
+        self.assertEqual(later.state, BATCH.DONE)
+        self.assertEqual(self.movies().count(), 1)
 
     def test_a_later_file_is_shown_before_it_is_recorded(self):
         self.imported(movie())
@@ -800,6 +808,47 @@ class NetflixNumbersTests(RecordingTestCase):
 
         viewing = doubt.viewings.get()
         self.assertEqual((viewing.season_number, viewing.episode_number), (2, 2))
+
+
+class LeftOutTests(RecordingTestCase):
+    def leave(self, batch, day, *, out=True, title="Escuro"):
+        row = StreamingTitle.objects.get(user=self.user, name=title)
+        decisions.leave_day(batch, row, at(day).date(), out=out)
+
+    def test_a_date_left_out_is_not_recorded(self):
+        batch = self.receive(episode(1, 1, ago(10)), episode(1, 2, ago(5)))
+
+        self.leave(batch, ago(10))
+        self.confirm(batch)
+
+        self.assertEqual(self.states(batch), [STATE.LEFT, STATE.RECORDED])
+        self.assertEqual(self.seen(), [(1, 2, ago(5))])
+
+    def test_it_can_be_put_back(self):
+        batch = self.receive(episode(1, 1, ago(10)))
+        self.leave(batch, ago(10))
+
+        self.leave(batch, ago(10), out=False)
+
+        self.assertEqual(self.states(batch), [STATE.READY])
+
+    def test_the_missing_date_goes_to_the_viewing_that_stays(self):
+        self.imported(movie(day=ago(400)))
+        Movie.objects.update(end_date=None)
+        StreamingViewing.objects.all().delete()
+        batch = self.receive(movie(day=ago(30)), movie(day=ago(10)))
+
+        self.leave(batch, ago(30), title="Filme Raro")
+        self.confirm(batch)
+
+        ended = self.movies().get().end_date
+        self.assertEqual(timezone.localdate(ended).isoformat(), ago(10))
+
+    def test_only_a_preview_can_be_changed(self):
+        batch = self.imported(episode(1, 1, ago(10)))
+
+        with self.assertRaises(decisions.NotAvailableError):
+            self.leave(batch, ago(10))
 
 
 class UndoTests(RecordingTestCase):

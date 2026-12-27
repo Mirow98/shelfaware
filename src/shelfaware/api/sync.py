@@ -104,6 +104,22 @@ class SyncTitleSerializer(serializers.Serializer):
     image = serializers.CharField(allow_null=True)
 
 
+class BatchDaySerializer(serializers.Serializer):
+    """What a title has on one date of an import."""
+
+    day = serializers.DateField()
+    count = serializers.IntegerField(help_text="To be recorded.")
+    left_out = serializers.IntegerField()
+
+
+class DayAnswerSerializer(serializers.Serializer):
+    """Whether what a title has on one date is recorded."""
+
+    title = serializers.IntegerField()
+    day = serializers.DateField()
+    record = serializers.BooleanField()
+
+
 class BatchTitleSerializer(SyncTitleSerializer):
     """A title of an import, with its counts."""
 
@@ -120,6 +136,7 @@ class BatchTitleSerializer(SyncTitleSerializer):
         allow_null=True,
         help_text="The status in the library that recording will change.",
     )
+    days = BatchDaySerializer(many=True)
 
 
 class BatchDetailSerializer(BatchSerializer):
@@ -344,6 +361,25 @@ class ConfirmView(APIView):
 
 
 @method_decorator(login_not_required, name="dispatch")
+class DaysView(APIView):
+    """One date of a title in a preview."""
+
+    @extend_schema(request=DayAnswerSerializer, responses={204: None})
+    def post(self, request, batch_id):
+        """Leave it out of this import, or put it back."""
+        batch = _batch(request.user, batch_id)
+        body = DayAnswerSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        asked = body.validated_data
+        title = get_object_or_404(StreamingTitle, pk=asked["title"], user=request.user)
+        try:
+            decisions.leave_day(batch, title, asked["day"], out=not asked["record"])
+        except decisions.NotAvailableError:
+            return _not_available()
+        return Response(status=204)
+
+
+@method_decorator(login_not_required, name="dispatch")
 class RestoreView(APIView):
     """An undone import of the extension, brought back."""
 
@@ -541,6 +577,11 @@ urlpatterns = [
         "batches/<int:batch_id>/confirm/",
         ConfirmView.as_view(),
         name="shelfaware_api_sync_confirm",
+    ),
+    path(
+        "batches/<int:batch_id>/days/",
+        DaysView.as_view(),
+        name="shelfaware_api_sync_days",
     ),
     path(
         "batches/<int:batch_id>/restore/",

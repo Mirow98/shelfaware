@@ -1,7 +1,8 @@
 // Os títulos de uma importação: o que cada nome virou e o que vai acontecer.
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useTitleAnswer, working, type BatchDetail, type BatchTitle } from '../../app/sync'
+import { formatDay } from '../../app/format'
+import { useDayAnswer, useTitleAnswer, working, type BatchDetail, type BatchTitle } from '../../app/sync'
 import type { Status } from '../../routes/library-search'
 import { FIELD } from '../title/fields'
 import { ChooseTitle } from './ChooseTitle'
@@ -14,8 +15,72 @@ const GROUPS = ['ready', 'rewatch', 'dated', 'recorded', 'present', 'review', 'u
 
 /** A partir de quantos títulos vale um campo para achar um deles. */
 const FILTERED_FROM = 20
+/** Tantos de um título no mesmo dia pedem um olhar: o serviço pode errar a data. */
+const BULK_FROM = 10
+/** Até quantas datas aparecem sem abrir. */
+const OPEN_DATES = 3
 
-function Row({ title, editable, onCorrect }: { title: BatchTitle; editable: boolean; onCorrect: () => void }) {
+/** As datas que serão gravadas, cada uma podendo ficar de fora. */
+function Days({ batch, title }: { batch: number; title: BatchTitle }) {
+  const { t, i18n } = useTranslation()
+  const answer = useDayAnswer()
+  if (!title.days.length) return null
+  const day = (value: string) => formatDay(value, i18n.language)
+
+  const list = (
+    <ul className="flex flex-col gap-1">
+      {title.days.map((one) => (
+        <li key={one.day} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+          <span className="min-w-0 flex-1">
+            {day(one.day)}
+            {one.count > 0 && ` · ${t('sync.days.records', { count: one.count })}`}
+            {one.left_out > 0 && ` · ${t('sync.days.leftOut', { count: one.left_out })}`}
+          </span>
+          {[false, true]
+            .filter((record) => (record ? one.left_out : one.count) > 0)
+            .map((record) => (
+              <button
+                key={String(record)}
+                type="button"
+                disabled={answer.isPending}
+                aria-label={t(record ? 'sync.days.recordOf' : 'sync.days.leaveOf', { day: day(one.day), title: title.name })}
+                onClick={() => answer.mutate({ batch, title: title.id, day: one.day, record })}
+                className={SECONDARY}
+              >
+                {t(record ? 'sync.days.record' : 'sync.days.leave')}
+              </button>
+            ))}
+        </li>
+      ))}
+    </ul>
+  )
+
+  return (
+    <>
+      {title.days
+        .filter((one) => one.count >= BULK_FROM)
+        .map((one) => (
+          <p key={one.day} className="text-sm font-semibold">
+            {t('sync.days.bulk', { count: one.count, day: day(one.day) })}
+          </p>
+        ))}
+      {title.days.length > OPEN_DATES ? (
+        <details>
+          <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold">
+            {t('sync.days.all', { total: title.days.length })}
+          </summary>
+          {list}
+        </details>
+      ) : (
+        list
+      )}
+    </>
+  )
+}
+
+type RowProps = { title: BatchTitle; editable: boolean; onCorrect: () => void; preview: number | null }
+
+function Row({ title, editable, onCorrect, preview }: RowProps) {
   const { t } = useTranslation()
   const answer = useTitleAnswer()
   const match = matchOf(title)
@@ -42,6 +107,7 @@ function Row({ title, editable, onCorrect }: { title: BatchTitle; editable: bool
             {t('sync.statusChange', { status: t(`status.${title.status_change as Status}`) })}
           </p>
         )}
+        {preview !== null && <Days batch={preview} title={title} />}
         {editable && (
           <div className="mt-1 flex flex-wrap gap-2">
             {title.match === 'ignored' ? (
@@ -114,6 +180,7 @@ export function TitleList({ batch }: { batch: BatchDetail }) {
             key={title.id}
             title={title}
             editable={!working(batch)}
+            preview={batch.stage === 'preview' ? batch.id : null}
             onCorrect={() => setCorrecting(title)}
           />
         ))}

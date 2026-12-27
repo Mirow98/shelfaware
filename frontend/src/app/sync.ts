@@ -159,6 +159,20 @@ export function useTitleAnswer() {
   })
 }
 
+/** Deixa de fora, ou devolve, o que um título tem numa data da prévia. */
+export function useDayAnswer() {
+  return useMutation({
+    mutationFn: async ({ batch, ...body }: Schemas['DayAnswer'] & { batch: number }) =>
+      accepted(
+        await api.POST('/api/shelfaware/v1/sync/batches/{batch_id}/days/', {
+          params: { path: { batch_id: batch } },
+          body,
+        }),
+      ),
+    ...useAfter(),
+  })
+}
+
 export function useViewingsAnswer() {
   return useMutation({
     mutationFn: async (body: Schemas['ViewingsAnswer']) =>

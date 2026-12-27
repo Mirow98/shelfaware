@@ -682,6 +682,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/sync/batches/{batch_id}/days/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Leave it out of this import, or put it back. */
+        post: operations["sync_batches_days_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/sync/batches/{batch_id}/restore/": {
         parameters: {
             query?: never;
@@ -1253,6 +1270,14 @@ export interface components {
             counts: components["schemas"]["Counts"];
             progress: components["schemas"]["SyncProgress"];
         };
+        /** @description What a title has on one date of an import. */
+        BatchDay: {
+            /** Format: date */
+            day: string;
+            /** @description To be recorded. */
+            count: number;
+            left_out: number;
+        };
         /** @description One import and its titles. */
         BatchDetail: {
             id: number;
@@ -1298,6 +1323,7 @@ export interface components {
             disabled: number;
             /** @description The status in the library that recording will change. */
             status_change: string | null;
+            days: components["schemas"]["BatchDay"][];
         };
         /** @enum {unknown} */
         BlankEnum: "";
@@ -1606,6 +1632,13 @@ export interface components {
          * @enum {string}
          */
         DateOrderEnum: "dmy" | "mdy";
+        /** @description Whether what a title has on one date is recorded. */
+        DayAnswer: {
+            title: number;
+            /** Format: date */
+            day: string;
+            record: boolean;
+        };
         /** @description The featured suggestions, the shelves of one base and what to complete. */
         Discover: {
             /** @description False for a media not covered. */
@@ -4418,6 +4451,32 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Batch"];
                 };
+            };
+        };
+    };
+    sync_batches_days_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DayAnswer"];
+                "application/x-www-form-urlencoded": components["schemas"]["DayAnswer"];
+                "multipart/form-data": components["schemas"]["DayAnswer"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

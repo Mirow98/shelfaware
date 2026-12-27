@@ -54,7 +54,7 @@ const title = (more: object = {}) => ({
 })
 
 const row = (more: object = {}) =>
-  title({ ...counts({ ready: 2 }), status_change: null, ...more })
+  title({ ...counts({ ready: 2 }), status_change: null, days: [], ...more })
 
 const candidate = (media_id: string, year: number) => ({
   media_type: 'movie',
@@ -299,6 +299,19 @@ describe('sync', () => {
     await userEvent.upload(await screen.findByLabelText(/Escolher arquivo/), file())
 
     expect(await screen.findByRole('alert')).toHaveTextContent('envie só o arquivo ViewingActivity.csv')
+  })
+
+  it('shows the dates of the preview and leaves one out', async () => {
+    const days = [{ day: '2026-10-09', count: 27, left_out: 0 }]
+    const { sent } = server({ batches: [batch()], titles: [row({ days })] })
+    await renderApp('/app/sincronizacao?batch=3')
+
+    expect(await screen.findByText(/27 registros no mesmo dia/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /^Não gravar .* de Escuro$/ }))
+
+    await waitFor(() =>
+      expect(sent).toEqual([['POST', '/batches/3/days/', { title: 8, day: '2026-10-09', record: false }]]),
+    )
   })
 
   it('shows what will be recorded and records only when asked', async () => {

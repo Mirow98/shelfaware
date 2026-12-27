@@ -20,7 +20,7 @@ COUNTED = {
     "dated": Q(state=STATE.DATING) | Q(state=STATE.RECORDED, entry_type="dated"),
     "review": Q(state=STATE.REVIEW) | WAITING,
     "unfinished": Q(state=STATE.UNFINISHED),
-    "ignored": Q(state=STATE.IGNORED),
+    "ignored": Q(state__in=(STATE.IGNORED, STATE.LEFT)),
     "disabled": Q(state=STATE.DISABLED),
 }
 MOVIES = Q(title__kind=StreamingTitle.Kind.MOVIE) | Q(
@@ -112,8 +112,29 @@ def _status_change(user, latest):
     return entry.status
 
 
+def _days(batch):
+    """Return, by title, how much is to be written or was left out on each date."""
+    rows = (
+        batch.viewings.filter(
+            state__in=(STATE.READY, STATE.AGAIN, STATE.DATING, STATE.LEFT),
+        )
+        .values("title_id", "day", "state")
+        .annotate(amount=Count("id"))
+        .order_by("title_id", "day", "state")
+    )
+    found = {}
+    for row in rows:
+        day = found.setdefault(row["title_id"], {}).setdefault(
+            row["day"],
+            {"day": row["day"], "count": 0, "left_out": 0},
+        )
+        day["left_out" if row["state"] == STATE.LEFT else "count"] += row["amount"]
+    return {title_id: list(days.values()) for title_id, days in found.items()}
+
+
 def batch_titles(batch):
     """Return every title of an import with its counts, in alphabetical order."""
+    days = _days(batch)
     rows = (
         _received(batch)
         .values("title_id")
@@ -146,6 +167,7 @@ def batch_titles(batch):
         title_data(title)
         | counts[title.pk]
         | {
+            "days": days.get(title.pk, []),
             "status_change": _status_change(batch.user, latest[title.pk])
             if title.pk in latest
             else None,

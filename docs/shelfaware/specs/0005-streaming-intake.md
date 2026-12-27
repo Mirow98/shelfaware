@@ -46,7 +46,7 @@ Every source, a file or the extension, hands over the same simple list: "this se
 ## Users and scenarios
 
 1. **First import:** a history of years arrives. The user sees what was understood, answers the doubts, confirms, and the library has the dates.
-2. **Every day:** two episodes arrive. They are recorded without asking anything.
+2. **Every day:** two episodes arrive. They wait in the preview; the user confirms [Decision, 2026-12-27].
 3. **Doubt:** a title has two possible matches. The user picks one, and every episode of it is resolved at once.
 4. **Regret:** the import was a mistake and is undone as a whole.
 
@@ -200,7 +200,9 @@ The first import of each source SHALL wait for the user before recording anythin
 #### Scenario: Later syncs
 
 - **WHEN** the extension sends viewings after a first import was confirmed
-- **THEN** the recognised ones are recorded at once, and only doubts wait
+- **THEN** they wait in the preview too: nothing is recorded that the user did not confirm, because a service may tell a date wrong [Decision, 2026-12-27]
+- **AND** a later sync with nothing to record and nothing to answer closes itself
+- **AND** the preview shows the dates of each title, warns of ten or more on one day, and lets one date of one title be left out of this import
 
 ### Requirement: Review
 

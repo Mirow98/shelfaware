@@ -221,6 +221,7 @@ A new folder beside Netflix's, with the same contract [Evidence: extension/src/s
 ### Data and interfaces
 
 - **To the server**, in the format of spec 0005, plus one optional field, `air_date` (a day). Nothing about the account, plan or device; the profile goes as a digest, as in Netflix.
+- **Since 2026-12-27** every sync waits in the preview, not only the first (spec 0005): Crunchyroll told one day, 2026-10-09, for dozens of episodes of two series.
 - **Database:** a column for that date in `StreamingViewing`. Migration `0022`, after the `0021` of the anime episodes.
 - **API:** `POST sync/batches/{id}/restore/`; 409 when the import is not an undone one of the extension.
 - **Stored in the extension:** the device identifier. Disconnecting erases it with the rest.

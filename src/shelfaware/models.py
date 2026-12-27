@@ -379,6 +379,8 @@ class StreamingViewing(models.Model):
         AGAIN = "again"
         # The library has it with no date: it takes this one.
         DATING = "dating"
+        # Left out of this import by the user, by its date.
+        LEFT = "left_out"
         # The episode was not found.
         REVIEW = "review"
         UNFINISHED = "unfinished"

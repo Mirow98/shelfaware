@@ -3,6 +3,7 @@
 from datetime import timedelta
 from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
 from django.utils import timezone
@@ -140,6 +141,32 @@ class ConfirmAndUndoTests(ApiTestCase):
             self.client.delete(f"{API}/batches/{batch['id']}/").status_code,
             409,
         )
+
+    def test_a_date_of_the_preview_is_left_out_and_put_back(self):
+        batch = self.imported(("Filme Raro", day(5)), ("Filme Raro", day(40)))
+        title = batch["titles"][0]
+        self.assertEqual([one["count"] for one in title["days"]], [1, 1])
+        asked = {"title": title["id"], "day": title["days"][0]["day"]}
+        path = f"batches/{batch['id']}/days/"
+
+        left = self.post(path, asked | {"record": False})
+
+        self.assertEqual(left.status_code, 204)
+        first = self.batch(batch["id"])["titles"][0]["days"][0]
+        self.assertEqual((first["count"], first["left_out"]), (0, 1))
+
+        self.post(path, asked | {"record": True})
+        self.assertEqual(self.batch(batch["id"])["counts"]["ready"], 2)
+
+    def test_the_dates_of_another_user_are_not_found(self):
+        batch = self.imported(("Filme Raro", day(5)))
+        other = Client()
+        other.force_login(get_user_model().objects.create_user(username="other"))
+        asked = {"title": batch["titles"][0]["id"], "day": day(5), "record": False}
+
+        response = self.post(f"batches/{batch['id']}/days/", asked, client=other)
+
+        self.assertEqual(response.status_code, 404)
 
     def test_the_preview_says_which_statuses_will_change(self):
         item = Item.objects.create(

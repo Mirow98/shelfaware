@@ -424,7 +424,7 @@ class PartTests(LinkTestCase):
         self.assertEqual(answer.json(), {"new": 0, "repeated": 1, "refused": []})
         self.assertEqual(SyncBatch.objects.count(), 1)
 
-    def test_after_the_first_import_the_next_ones_are_recorded_at_once(self):
+    def test_after_the_first_import_the_next_ones_still_wait(self):
         key = self.connect()
         self.send(key, movie())
         self.confirm(SyncBatch.objects.get())
@@ -432,8 +432,8 @@ class PartTests(LinkTestCase):
         self.send(key, movie("Outro Filme", days=1, external_id="901"), sync_id="s2")
 
         later = SyncBatch.objects.get(sync_id="s2")
-        self.assertEqual(later.state, BATCH.DONE)
-        self.assertEqual(Movie.objects.filter(user=self.user).count(), 2)
+        self.assertEqual(later.state, BATCH.PREVIEW)
+        self.assertEqual(Movie.objects.filter(user=self.user).count(), 1)
 
 
 class StoppedTests(LinkTestCase):
