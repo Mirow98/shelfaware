@@ -75,6 +75,8 @@ from shelfaware.api.serializers import (
     SearchQuerySerializer,
     SearchSerializer,
     SeasonEpisodesSerializer,
+    SeasonScoreChangeSerializer,
+    SeasonScoreSerializer,
     SuggestedIdentitySerializer,
     TagListSerializer,
     TitleChangeSerializer,
@@ -531,7 +533,28 @@ class SeasonView(APIView):
         except PROVIDER_ERRORS as error:
             return _provider_down(error)
         episode_page.mark_rows(request.user, media_type, media_id, data, number)
+        if media_type == MediaTypes.TV.value:
+            data |= episode_page.season_record(request.user, media_id, number)
         return Response(SeasonEpisodesSerializer(data).data)
+
+    @extend_schema(
+        request=SeasonScoreChangeSerializer,
+        responses=SeasonScoreSerializer,
+    )
+    def patch(self, request, media_type, source, media_id, number):
+        """Give the season a score, or take it away."""
+        if media_type != MediaTypes.TV.value or source != Sources.TMDB.value:
+            msg = "season not found"
+            raise Http404(msg)
+        change = SeasonScoreChangeSerializer(data=request.data)
+        change.is_valid(raise_exception=True)
+        data = episode_page.save_season_score(
+            request.user,
+            media_id,
+            number,
+            change.validated_data["score"],
+        )
+        return Response(SeasonScoreSerializer(data).data)
 
 
 @method_decorator(login_not_required, name="dispatch")

@@ -6,7 +6,7 @@ import type { components } from '../api/schema'
 import { useRefreshLibrary } from './changes'
 import { useNotify } from './notify'
 import { SessionExpired, unwrap } from './session'
-import type { Identity } from './titleData'
+import type { Identity, Season } from './titleData'
 
 export type EpisodePage = components['schemas']['EpisodePage']
 export type EpisodeRecord = components['schemas']['EpisodeRecord']
@@ -77,4 +77,46 @@ export function useSaveEpisode(identity: Identity, code: string, lang: string) {
   })
 
   return (change: EpisodeChange) => mutation.mutate({ change })
+}
+
+/** A nota de uma temporada de série: grava na hora, com "Desfazer". */
+export function useSaveSeasonScore(identity: Identity, number: number) {
+  const client = useQueryClient()
+  const notify = useNotify()
+  const refresh = useRefreshLibrary()
+  const { t } = useTranslation()
+  const at = ['season', identity.media_type, identity.source, identity.media_id, number]
+  const put = (score: number | null) => client.setQueryData<Season>(at, (season) => season && { ...season, score })
+
+  const mutation = useMutation({
+    mutationFn: async ({ score }: { score: number | null; undone?: boolean }) =>
+      unwrap(
+        await api.PATCH('/api/shelfaware/v1/titles/{media_type}/{source}/{media_id}/seasons/{number}/', {
+          params: { path: { ...identity, number } },
+          body: { score },
+        }),
+      ),
+    onMutate: async ({ score }) => {
+      await client.cancelQueries({ queryKey: at })
+      const before = client.getQueryData<Season>(at)?.score ?? null
+      put(score)
+      return { before }
+    },
+    onSuccess: (_, { score, undone }, { before }) => {
+      refresh()
+      if (undone) return notify(t('episodePage.undone'))
+      notify(t(score === null ? 'card.scoreRemoved' : 'card.scoreSaved'), {
+        label: t('common.undo'),
+        run: () => mutation.mutate({ score: before, undone: true }),
+      })
+    },
+    onError: (error, _, context) => {
+      if (context) put(context.before)
+      if (error instanceof SessionExpired) return
+      notify(t('episodePage.saveFailed'))
+      refresh()
+    },
+  })
+
+  return (score: number | null) => mutation.mutate({ score })
 }

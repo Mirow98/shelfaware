@@ -71,6 +71,19 @@ describe('library screen', () => {
     expect(screen.queryByRole('button', { name: 'Carregar mais' })).not.toBeInTheDocument()
   })
 
+  it('shows an average where no score was given, and says it is one', async () => {
+    mockServer((path) => {
+      if (path.endsWith('/me/')) return [200, ME]
+      if (path.endsWith('/tags/')) return [200, { results: [] }]
+      const rated = { ...title(1, 'Alien'), average: { score: 8.4, count: 9, of: 'episodes' } }
+      return [200, { results: [rated], total: 1, library_total: 1, next_offset: null, media_types: ['movie'] }]
+    })
+    await renderApp('/biblioteca')
+
+    expect(await screen.findByText('Média 8,4')).toBeInTheDocument()
+    expect(screen.queryByText(/^Nota 8/)).not.toBeInTheDocument()
+  })
+
   it('searches after typing and keeps the text in the address', async () => {
     const calls = server()
     const { history } = await renderApp('/biblioteca')

@@ -1,6 +1,6 @@
 # Spec 0030: The page of an episode, with score and note
 
-- **Status:** Approved by the owner on 2026-12-28. Part A built; B and C not yet
+- **Status:** Approved by the owner on 2026-12-28. Parts A and B built; C not yet
 - **Date:** 2026-12-28
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md) (title page), [spec 0020](0020-anime-seasons-one-card.md) (score of an anime), [spec 0021](0021-anime-episodes.md) (episodes of an anime; this brings in what it left out), [spec 0024](0024-music.md) (the page of a song, the pattern)
@@ -133,6 +133,13 @@ Each part can go to the instance alone, in this order.
 - "Anterior" and "Próximo" replace the address instead of adding to the history, so "Voltar" leaves the episodes. Specials lead only to specials.
 - While TMDB does not answer, a series episode shows its number and the viewings; marking is off, and "Anterior" and "Próximo" are not there.
 - Checked with tests and, with made-up data, in a browser at 360 and 1440 px and by keyboard. The migration was rehearsed on a copy of the database.
+
+### Part B (2026-12-28)
+
+- A card shows an average with an outline star, in the soft colour; a given score keeps the filled one. Calendário, Dashboard and "Seu mês" count the average without marking it.
+- A season of a series takes a score only once something of it was watched: scoring one never touched would take making up a status for it in Yamtrack [Assumption].
+- A card of an anime that mixes both counts both: "Sem nota" still goes by the scores given.
+- On a copy of the library, with no episode rated, all 1378 titles had the same score as before, and the filters of minimum score and "Sem nota" the same counts. Two series with scored seasons and no score of their own now show their average, and so changed place in the order by score.
 
 ## References
 

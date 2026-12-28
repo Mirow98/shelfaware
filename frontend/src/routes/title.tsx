@@ -171,7 +171,7 @@ function Page({ identity, name, data, info, error, retry }: PageProps) {
             {!phone && info && <Facts media={media} info={info} />}
             {!phone && !wide && info && <Platforms names={info.platforms} title={title} />}
             {!phone && <Scores source={identity.source} title={title} info={info} />}
-            {phone && <PhoneScores info={info} score={title?.score ?? null} />}
+            {phone && <PhoneScores info={info} score={title?.score ?? null} average={title?.average?.score ?? null} />}
             {!phone && <About title={title} info={info} data={data} />}
           </div>
           {wide && (
@@ -231,7 +231,7 @@ function About({ title, info, data }: { title: TitleData['title']; info?: TitleI
   )
 }
 
-function PhoneScores({ info, score }: { info?: TitleInfo; score: number | null }) {
+function PhoneScores({ info, score, average }: { info?: TitleInfo; score: number | null; average: number | null }) {
   const { t, i18n } = useTranslation()
   return (
     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-bold">
@@ -248,6 +248,13 @@ function PhoneScores({ info, score }: { info?: TitleInfo; score: number | null }
           <Star size={15} aria-hidden="true" fill="currentColor" />
           <span className="sr-only">{t('title.yourScore')}: </span>
           {formatScore(score, i18n.language)}
+        </span>
+      )}
+      {score === null && average !== null && (
+        <span className="flex items-center gap-1 font-normal text-soft">
+          <Star size={15} aria-hidden="true" />
+          <span className="sr-only">{t('average.title')}: </span>
+          {formatScore(average, i18n.language)}
         </span>
       )}
     </p>

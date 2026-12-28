@@ -718,6 +718,15 @@ const en: typeof ptBR = {
     date: 'Date',
     confirm: 'Log it',
   },
+  average: {
+    episodes_one: '{{score}}, average of {{count}} episode',
+    episodes_other: '{{score}}, average of {{count}} episodes',
+    seasons_one: '{{score}}, average of {{count}} season',
+    seasons_other: '{{score}}, average of {{count}} seasons',
+    title: 'Calculated average',
+    card: 'Average {{score}}',
+    fromEpisodes: 'average of the episodes',
+  },
   episodePage: {
     notFound: 'Episode not found.',
     failed: 'Could not open the episode.',

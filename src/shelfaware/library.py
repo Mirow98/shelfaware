@@ -21,7 +21,7 @@ from django.http import Http404
 from app.models import BasicMedia, Episode, Item, MediaTypes, Sources, Status
 from app.templatetags.app_tags import media_url
 from lists.models import CustomList, CustomListItem
-from shelfaware import anime_cards, anime_marks, states
+from shelfaware import anime_cards, anime_marks, averages, states
 from shelfaware.companies import ROLES
 from shelfaware.models import (
     AnimeEntry,
@@ -72,6 +72,14 @@ class Row:
     waiting: tuple = ()
     # The user corrected which anime this one goes with.
     moved: bool = False
+    # The calculated score that counts where `score`, the user's, is not enough:
+    # none was given, or a card mixes seasons with and without one (spec 0030).
+    average: Decimal | None = None
+
+    @property
+    def shown(self):
+        """Return the score that counts: cards, sorting and filters."""
+        return self.score if self.average is None else self.average
 
     @property
     def items(self):
@@ -162,6 +170,7 @@ def title_rows(user, media_type, *, with_touched=False):
         ).values_list("item_id", "state", "since")
         if item_id in by_item and by_item[item_id]["status"] == Status.PLANNING.value
     }
+    calculated = averages.under(user, media_type)
     for item_id, (state, since) in ours.items():
         by_item[item_id] |= {"status": state, "changed_state": since}
     return [
@@ -185,6 +194,9 @@ def title_rows(user, media_type, *, with_touched=False):
                 if date
             )
             if with_touched
+            else None,
+            average=calculated[item_id].score
+            if value["score"] is None and item_id in calculated
             else None,
         )
         for item_id, value in by_item.items()
@@ -210,7 +222,7 @@ KEYS = {
         _newest_first(row.created_at),
         -row.entry_id,
     ),
-    "score": lambda row: (row.score is None, -(row.score or 0), fold(row.title)),
+    "score": lambda row: (row.shown is None, -(row.shown or 0), fold(row.title)),
     "title": lambda row: (fold(row.title), row.entry_id),
 }
 
@@ -290,7 +302,7 @@ def _matcher(user, filters, by_name=None):
     if statuses := set(filters.get("status") or ()):
         tests.append(lambda row: row.status in statuses)
     if (minimum := filters.get("min_score")) is not None:
-        tests.append(lambda row: row.score is not None and row.score >= minimum)
+        tests.append(lambda row: row.shown is not None and row.shown >= minimum)
     if filters.get("finished"):
         tests.append(lambda row: row.finished is not None)
     if filters.get("unrated"):
@@ -726,6 +738,9 @@ def describe(user, entries):
         for entry in entries
         if entry.item.media_type == MediaTypes.ANIME.value
     )
+    calculated = {}
+    for media_type in {entry.item.media_type for entry in entries}:
+        calculated |= averages.under(user, media_type, item_ids)
     described = []
     for entry in entries:
         title = _title(entry) | {
@@ -736,6 +751,8 @@ def describe(user, entries):
             "steam_last_played": on_steam.get(entry.item_id),
             "status": states.shown(entry.status, ours.get(entry.item_id)),
         }
+        if average := calculated.get(entry.item_id):
+            title["average"] = average._asdict() | {"score": float(average.score)}
         if entry.item.media_type == MediaTypes.ANIME.value:
             title["next_episode"] = anime_marks.following(episodes[entry.id])
         if entry.item_id in finished:

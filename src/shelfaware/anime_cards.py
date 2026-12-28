@@ -8,11 +8,11 @@ the cards here and for the selector of the title page.
 """
 
 from dataclasses import replace
-from decimal import ROUND_HALF_UP, Decimal
 
 from django.utils import timezone
 
 from app.models import Item, MediaTypes, Sources, Status
+from shelfaware import averages
 from shelfaware.anime_groups import Placing
 from shelfaware.models import AnimeEntry
 from shelfaware.states import OWNED
@@ -77,14 +77,30 @@ def name_of(known):
     return min(known, key=_order).title
 
 
+def _counted(members):
+    """Return the entries whose scores make the anime's: the seasons, or all."""
+    return [one for one in members if _season(one[0])] or members
+
+
 def score_of(members):
-    """Return the average of the seasons, or of all when there is no season."""
-    counted = [one for one in members if _season(one[0])] or members
+    """Return the average of the scores the user gave the seasons, or None.
+
+    Of all entries when there is no season.
+    """
     # Also none at all: an anime seen on its page with nothing in the library.
-    scores = [row.score for _, row in counted if row.score is not None]
-    if not scores:
-        return None
-    return (sum(scores) / len(scores)).quantize(Decimal("0.1"), ROUND_HALF_UP)
+    return averages.mean(
+        [row.score for _, row in _counted(members) if row.score is not None],
+    )
+
+
+def shown_score_of(members):
+    """Return the score the anime counts with, None without any.
+
+    A season without a score of the user's counts with its episodes' (spec 0030).
+    """
+    return averages.mean(
+        [row.shown for _, row in _counted(members) if row.shown is not None],
+    )
 
 
 def _card(key, members, known, today):
@@ -100,6 +116,7 @@ def _card(key, members, known, today):
     cover = max(covers, key=lambda one: _release(one[0])) if covers else members[0]
     rows = [row for _, row in members]
     score = score_of(members)
+    shown = shown_score_of(members)
 
     def shown_as(chosen):
         """Return the card standing for one of its entries."""
@@ -116,6 +133,7 @@ def _card(key, members, known, today):
             chosen,
             title=name,
             score=score,
+            average=None if shown == score else shown,
             created_at=max(row.created_at for row in rows),
             finished=max((row.finished for row in rows if row.finished), default=None),
             touched=max((row.touched for row in rows if row.touched), default=None),
@@ -127,7 +145,9 @@ def _card(key, members, known, today):
                 # Of the same entry as the name; the search reads it.
                 "english": naming.english,
                 "cover": cover[1].item_id,
-                "score": score,
+                "score": shown,
+                # Only episodes say it: it does not look like a score given.
+                "averaged": score is None and shown is not None,
                 "position": position,
                 "seasons": len(seasons),
                 "entries": len(rows),

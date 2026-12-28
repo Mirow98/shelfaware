@@ -715,6 +715,15 @@ export default {
     date: 'Data',
     confirm: 'Registrar',
   },
+  average: {
+    episodes_one: '{{score}}, média de {{count}} episódio',
+    episodes_other: '{{score}}, média de {{count}} episódios',
+    seasons_one: '{{score}}, média de {{count}} temporada',
+    seasons_other: '{{score}}, média de {{count}} temporadas',
+    title: 'Média calculada',
+    card: 'Média {{score}}',
+    fromEpisodes: 'média dos episódios',
+  },
   episodePage: {
     notFound: 'Episódio não encontrado.',
     failed: 'Não foi possível abrir o episódio.',

@@ -45,6 +45,8 @@ export function Card({ title, line, progress }: Props) {
   // O que se vê é do anime; os botões recebem o título como ele é.
   const shown = face(title)
   const score = shown.score === null ? null : formatScore(shown.score, i18n.language)
+  // Sem nota dada, a média do que há embaixo, com a estrela vazada.
+  const average = score === null && shown.average ? formatScore(shown.average.score, i18n.language) : null
   const text = line ?? detailText(title, t)
 
   // relative: os textos para leitor de tela são absolutos e, sem isto,
@@ -90,6 +92,13 @@ export function Card({ title, line, progress }: Props) {
               <Star size={13} fill="currentColor" aria-hidden="true" />
               <span className="sr-only">{t('card.score', { score })}</span>
               <span aria-hidden="true">{score}</span>
+            </span>
+          )}
+          {average !== null && (
+            <span className="flex flex-none items-center gap-[3px] text-soft" title={t('average.title')}>
+              <Star size={13} aria-hidden="true" />
+              <span className="sr-only">{t('average.card', { score: average })}</span>
+              <span aria-hidden="true">{average}</span>
             </span>
           )}
         </div>

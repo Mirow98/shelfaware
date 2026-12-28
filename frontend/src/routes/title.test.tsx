@@ -107,9 +107,12 @@ const SEASON: Season = {
   number: 2,
   episodes: [episode(1, true), episode(4, false), episode(5, false, false)],
   orphans: [],
+  score: null,
+  average: null,
+  can_score: true,
 }
 
-type Options = { data?: TitleData; info?: [number, unknown]; tags?: string[] }
+type Options = { data?: TitleData; info?: [number, unknown]; tags?: string[]; season?: Season }
 
 const animeEpisode = (number: number, more: object = {}) => ({
   number,
@@ -139,13 +142,13 @@ const ANIME_LIST = {
   source_url: 'https://thetvdb.com/dereferrer/series/1',
 }
 
-function server({ data = DATA, info = [200, INFO], tags = [] }: Options = {}) {
+function server({ data = DATA, info = [200, INFO], tags = [], season = SEASON }: Options = {}) {
   const sent: [string, string, unknown][] = []
   const calls = mockServer((path, method, _url, body) => {
     if (path.endsWith('/me/')) return [200, ME]
     if (path.endsWith('/tags/')) return [200, { results: tags }]
     if (path.endsWith('/info/')) return info as [number, unknown]
-    if (method === 'GET' && path.includes('/seasons/')) return [200, SEASON]
+    if (method === 'GET' && path.includes('/seasons/')) return [200, season]
     if (method === 'GET' && path.includes('/titles/anime/') && path.endsWith('/episodes/')) return [200, ANIME_LIST]
     if (method === 'GET' && path.includes('/titles/')) return [200, data]
     if (method !== 'GET') sent.push([method, path, body ? JSON.parse(body) : null])
@@ -703,6 +706,19 @@ describe('title page', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Marcar 1 episódio' }))
 
     expect(sent[0]).toEqual(['POST', '/api/shelfaware/v1/items/5/seasons/2/watch-released/', null])
+  })
+
+  it('shows the average of a season and takes a score for it', async () => {
+    const { sent } = server({ season: { ...SEASON, average: { score: 9, count: 3, of: 'episodes' } } })
+    const user = userEvent.setup()
+    await renderApp(`${PATH}?tab=episodes`)
+
+    const average = await screen.findByText('9,0, média de 3 episódios')
+    const slider = within(average.parentElement!).getByRole('slider', { name: 'Nota' })
+    slider.focus()
+    await user.keyboard('{End}{Enter}')
+
+    await waitFor(() => expect(sent).toEqual([['PATCH', '/api/shelfaware/v1/titles/tv/tmdb/8/seasons/2/', { score: 10 }]]))
   })
 
   it('leads from the name of an episode to its page', async () => {

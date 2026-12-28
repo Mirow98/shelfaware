@@ -1,16 +1,18 @@
 """The page of one episode, and what the user says of it (spec 0030)."""
 
 import re
+from decimal import Decimal
 
 import requests
 from django.apps import apps
 from django.db import transaction
 from django.http import Http404
 from django.utils import timezone
+from simple_history.utils import bulk_update_with_history
 
-from app.models import Episode, Item, MediaTypes, Sources
+from app.models import Episode, Item, MediaTypes, Season, Sources
 from app.providers import services
-from shelfaware import actions, anime_episodes, details
+from shelfaware import actions, anime_episodes, averages, details
 from shelfaware.models import EpisodeNote
 
 TV = MediaTypes.TV.value
@@ -252,3 +254,45 @@ def save(user, media_type, source, media_id, code, changes, language):
     note.save()
     note.refresh_from_db()
     return _record(note)
+
+
+def _season_entry(user, media_id, number):
+    """Return the user's latest entry of a season of a series, or None."""
+    return (
+        Season.objects.filter(
+            user=user,
+            item__source=SOURCES[TV],
+            item__media_id=media_id,
+            item__season_number=number,
+        )
+        .select_related("item", "related_tv")
+        .order_by("created_at", "id")
+        .last()
+    )
+
+
+def season_record(user, media_id, number):
+    """Return the score of a season: the one given, and its episodes' average."""
+    entry = _season_entry(user, media_id, number)
+    item = _library_item(user, TV, media_id)
+    average = item and averages.episodes(user, TV, [item.id]).get((item.id, number))
+    return {
+        "score": float(entry.score) if entry and entry.score is not None else None,
+        "average": average._asdict() | {"score": float(average.score)}
+        if average
+        else None,
+        # Scoring a season never watched would take making up a status for it.
+        "can_score": entry is not None,
+    }
+
+
+def save_season_score(user, media_id, number, score):
+    """Give a season a score, or take it away; nothing else changes."""
+    entry = _season_entry(user, media_id, number)
+    if not entry:
+        msg = "season not found"
+        raise Http404(msg)
+    entry.score = None if score is None else Decimal(str(score))
+    # Writes the value as typed: no provider call, no status recomputed.
+    bulk_update_with_history([entry], Season, ["score"], default_user=user)
+    return season_record(user, media_id, number)

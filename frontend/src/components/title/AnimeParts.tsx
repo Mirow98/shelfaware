@@ -60,7 +60,7 @@ export function AnimeParts({ group, moved, title, current }: Props) {
                 <Star size={14} aria-hidden="true" fill="currentColor" />
                 {t('anime.score')}
                 <strong className="text-ink">{formatScore(group.score, i18n.language)}</strong>
-                <span className="text-quiet">({t('anime.scoreHint')})</span>
+                <span className="text-quiet">({t(group.averaged ? 'average.fromEpisodes' : 'anime.scoreHint')})</span>
               </p>
             )}
           </div>
@@ -153,8 +153,12 @@ function Entry({ entry, number, current }: { entry: AnimeEntry; number?: number;
             <StatusIcon status={status} size={13} />
             <span>{t(`status.${status}`, { context: 'anime' })}</span>
             {entry.score != null && (
-              <span className="flex items-center gap-1 font-bold text-ink">
-                <Star size={12} aria-hidden="true" fill="currentColor" />
+              <span
+                className={`flex items-center gap-1 ${entry.averaged ? 'text-soft' : 'font-bold text-ink'}`}
+                title={entry.averaged ? t('average.title') : undefined}
+              >
+                <Star size={12} aria-hidden="true" fill={entry.averaged ? 'none' : 'currentColor'} />
+                {entry.averaged && <span className="sr-only">{t('average.title')}: </span>}
                 {formatScore(entry.score, i18n.language)}
               </span>
             )}

@@ -1618,7 +1618,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** @description Give the season a score, or take it away. */
+        patch: operations["titles_seasons_partial_update"];
         trace?: never;
     };
     "/api/shelfaware/v1/titles/anime/mal/{media_id}/episodes/": {
@@ -1804,6 +1805,8 @@ export interface components {
              * @description Of its seasons.
              */
             score: number | null;
+            /** @description No season was scored: it is all from episodes. */
+            averaged?: boolean;
             /** @description Another entry of it is a favourite. */
             favorite: boolean;
             /** @description Which season the current entry is; null for a film or extra. */
@@ -1834,6 +1837,8 @@ export interface components {
             out: boolean;
             /** Format: double */
             score: number | null;
+            /** @description The score is from its episodes, not given to it. */
+            averaged?: boolean;
         };
         /** @description An episode of an anime, or a special of its series. */
         AnimeEpisode: {
@@ -1885,6 +1890,8 @@ export interface components {
              * @description Of its seasons.
              */
             score: number | null;
+            /** @description No season was scored: it is all from episodes. */
+            averaged?: boolean;
             /** @description In the order of release. */
             entries: components["schemas"]["AnimeEntry"][];
         };
@@ -1912,6 +1919,13 @@ export interface components {
             name: string;
             kind: string;
             albums: components["schemas"]["AlbumCard"][];
+        };
+        /** @description A score calculated from what is under it (spec 0030). */
+        Average: {
+            /** Format: double */
+            score: number;
+            count: number;
+            of: components["schemas"]["OfEnum"];
         };
         /** @description The time to clear what is planned. */
         Backlog: {
@@ -2218,8 +2232,13 @@ export interface components {
             /** Format: uri */
             image: string | null;
             status: components["schemas"]["StatusEnum"];
-            /** Format: double */
+            /**
+             * Format: double
+             * @description The user's.
+             */
             score: number | null;
+            /** @description Calculated from the episodes or seasons under it, when any. */
+            average?: components["schemas"]["Average"];
             progress: number;
             /** Format: date-time */
             finished_at: string | null;
@@ -3254,6 +3273,12 @@ export interface components {
             last_session: components["schemas"]["Session"] | null;
         };
         /**
+         * @description * `episodes` - episodes
+         *     * `seasons` - seasons
+         * @enum {string}
+         */
+        OfEnum: "episodes" | "seasons";
+        /**
          * @description * `file` - file
          *     * `extension` - extension
          * @enum {string}
@@ -3374,6 +3399,11 @@ export interface components {
         PatchedLyricsShift: {
             /** @description Milliseconds. */
             shift?: number;
+        };
+        /** @description Give a season a score; null takes it away. */
+        PatchedSeasonScoreChange: {
+            /** Format: double */
+            score?: number | null;
         };
         /** @description What can be changed on a title; only the fields sent are touched. */
         PatchedTitleChange: {
@@ -3783,6 +3813,15 @@ export interface components {
         };
         /** @description The episodes of one season. */
         SeasonEpisodes: {
+            /**
+             * Format: double
+             * @description The user's.
+             */
+            score: number | null;
+            /** @description Of its episodes. */
+            average: components["schemas"]["Average"] | null;
+            /** @description Something of it was watched. */
+            can_score: boolean;
             number: number;
             episodes: components["schemas"]["Episode"][];
             orphans: components["schemas"]["Orphan"][];
@@ -3791,6 +3830,18 @@ export interface components {
         SeasonName: {
             number: number;
             name: string;
+        };
+        /** @description The score of a season of a series. */
+        SeasonScore: {
+            /**
+             * Format: double
+             * @description The user's.
+             */
+            score: number | null;
+            /** @description Of its episodes. */
+            average: components["schemas"]["Average"] | null;
+            /** @description Something of it was watched. */
+            can_score: boolean;
         };
         /** @description One section of Início. */
         Section: {
@@ -4123,8 +4174,13 @@ export interface components {
             /** Format: uri */
             image: string | null;
             status: components["schemas"]["StatusEnum"];
-            /** Format: double */
+            /**
+             * Format: double
+             * @description The user's.
+             */
             score: number | null;
+            /** @description Calculated from the episodes or seasons under it, when any. */
+            average?: components["schemas"]["Average"];
             progress: number;
             /** Format: date-time */
             finished_at: string | null;
@@ -7634,6 +7690,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SeasonEpisodes"];
+                };
+            };
+        };
+    };
+    titles_seasons_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                media_id: string;
+                media_type: string;
+                number: number;
+                source: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedSeasonScoreChange"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedSeasonScoreChange"];
+                "multipart/form-data": components["schemas"]["PatchedSeasonScoreChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeasonScore"];
                 };
             };
         };

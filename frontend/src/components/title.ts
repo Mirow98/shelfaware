@@ -19,7 +19,9 @@ export function face<T extends Title>(title: T): T {
     title: group.name,
     image: group.image,
     colors: group.colors,
-    score: group.score,
+    // Só de episódios, não é nota dada: vai como média.
+    score: group.averaged ? null : group.score,
+    average: group.averaged && group.score !== null ? { score: group.score, count: group.seasons, of: 'seasons' } : undefined,
     favorite: title.favorite || group.favorite,
   }
 }

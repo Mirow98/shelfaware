@@ -7,6 +7,7 @@ import { formatMinutes } from '../../app/record'
 import { useScore } from '../../app/score'
 import type { TitleInfo } from '../../app/titleData'
 import { ScoreField } from '../card/ScoreField'
+import { AverageNote } from './AverageNote'
 import { formatScore, type Title } from '../title'
 import { CHIP } from './chips'
 import { OwnTags } from './OwnTags'
@@ -75,7 +76,12 @@ export function Scores({ source, title, info }: { source: string; title: Title |
 function OwnScore({ title }: { title: Title }) {
   const { save } = useTitleSave(title)
   const score = useScore(title.score, (next, message, action) => save({ score: next }, message, action))
-  return <ScoreField value={title.score} onChange={score} className="w-full max-w-[24rem] rounded-lg bg-black/30 px-4 py-2.5" />
+  return (
+    <div className="w-full max-w-[24rem] rounded-lg bg-black/30 px-4 py-2.5">
+      <ScoreField value={title.score} onChange={score} />
+      <AverageNote average={title.average} />
+    </div>
+  )
 }
 
 export function Chips({ title, info }: { title: Title | null; info?: TitleInfo }) {

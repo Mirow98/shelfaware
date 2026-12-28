@@ -3841,6 +3841,53 @@ paths:
               schema:
                 $ref: '#/components/schemas/SeasonEpisodes'
           description: ''
+    patch:
+      operationId: titles_seasons_partial_update
+      description: Give the season a score, or take it away.
+      parameters:
+      - in: path
+        name: media_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: media_type
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: number
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: source
+        schema:
+          type: string
+        required: true
+      tags:
+      - titles
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedSeasonScoreChange'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSeasonScoreChange'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSeasonScoreChange'
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SeasonScore'
+          description: ''
   /api/shelfaware/v1/titles/anime/mal/{media_id}/episodes/:
     get:
       operationId: titles_anime_mal_episodes_retrieve
@@ -4222,6 +4269,9 @@ components:
           format: double
           nullable: true
           description: Of its seasons.
+        averaged:
+          type: boolean
+          description: 'No season was scored: it is all from episodes.'
         favorite:
           type: boolean
           description: Another entry of it is a favourite.
@@ -4291,6 +4341,9 @@ components:
           type: number
           format: double
           nullable: true
+        averaged:
+          type: boolean
+          description: The score is from its episodes, not given to it.
       required:
       - finished_at
       - image
@@ -4412,6 +4465,9 @@ components:
           format: double
           nullable: true
           description: Of its seasons.
+        averaged:
+          type: boolean
+          description: 'No season was scored: it is all from episodes.'
         entries:
           type: array
           items:
@@ -4487,6 +4543,21 @@ components:
       - kind
       - mbid
       - name
+    Average:
+      type: object
+      description: A score calculated from what is under it (spec 0030).
+      properties:
+        score:
+          type: number
+          format: double
+        count:
+          type: integer
+        of:
+          $ref: '#/components/schemas/OfEnum'
+      required:
+      - count
+      - of
+      - score
     Backlog:
       type: object
       description: The time to clear what is planned.
@@ -5220,6 +5291,11 @@ components:
           type: number
           format: double
           nullable: true
+          description: The user's.
+        average:
+          allOf:
+          - $ref: '#/components/schemas/Average'
+          description: Calculated from the episodes or seasons under it, when any.
         progress:
           type: integer
         finished_at:
@@ -7641,6 +7717,14 @@ components:
       - this_week
       - times
       - watched
+    OfEnum:
+      enum:
+      - episodes
+      - seasons
+      type: string
+      description: |-
+        * `episodes` - episodes
+        * `seasons` - seasons
     OriginEnum:
       enum:
       - file
@@ -7883,6 +7967,16 @@ components:
           maximum: 600000
           minimum: -600000
           description: Milliseconds.
+    PatchedSeasonScoreChange:
+      type: object
+      description: Give a season a score; null takes it away.
+      properties:
+        score:
+          type: number
+          format: double
+          maximum: 10
+          minimum: 0
+          nullable: true
     PatchedTitleChange:
       type: object
       description: What can be changed on a title; only the fields sent are touched.
@@ -8810,6 +8904,19 @@ components:
       type: object
       description: The episodes of one season.
       properties:
+        score:
+          type: number
+          format: double
+          nullable: true
+          description: The user's.
+        average:
+          allOf:
+          - $ref: '#/components/schemas/Average'
+          nullable: true
+          description: Of its episodes.
+        can_score:
+          type: boolean
+          description: Something of it was watched.
         number:
           type: integer
         episodes:
@@ -8821,9 +8928,12 @@ components:
           items:
             $ref: '#/components/schemas/Orphan'
       required:
+      - average
+      - can_score
       - episodes
       - number
       - orphans
+      - score
     SeasonName:
       type: object
       description: A season of a series.
@@ -8835,6 +8945,27 @@ components:
       required:
       - name
       - number
+    SeasonScore:
+      type: object
+      description: The score of a season of a series.
+      properties:
+        score:
+          type: number
+          format: double
+          nullable: true
+          description: The user's.
+        average:
+          allOf:
+          - $ref: '#/components/schemas/Average'
+          nullable: true
+          description: Of its episodes.
+        can_score:
+          type: boolean
+          description: Something of it was watched.
+      required:
+      - average
+      - can_score
+      - score
     Section:
       type: object
       description: One section of Início.
@@ -9550,6 +9681,11 @@ components:
           type: number
           format: double
           nullable: true
+          description: The user's.
+        average:
+          allOf:
+          - $ref: '#/components/schemas/Average'
+          description: Calculated from the episodes or seasons under it, when any.
         progress:
           type: integer
         finished_at:

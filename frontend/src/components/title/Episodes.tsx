@@ -4,12 +4,15 @@ import { CheckCheck, ExternalLink, Layers, Star } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUnwatchEpisode, useWatchEpisode, useWatchReleased } from '../../app/recording'
-import { useSeason, type Episode, type Identity, type TitleData, type TitleInfo } from '../../app/titleData'
+import { useSaveSeasonScore } from '../../app/episodePage'
+import { useSeason, type Episode, type Identity, type Season, type TitleData, type TitleInfo } from '../../app/titleData'
 import { yamtrackUrl } from '../../app/yamtrack'
+import { ScoreField } from '../card/ScoreField'
 import type { Title } from '../title'
 import { Notice } from '../states'
 import { Chip } from '../ui/chip'
 import { ConfirmDialog } from '../ui/confirm'
+import { AverageNote } from './AverageNote'
 import { EpisodeRow } from './EpisodeRow'
 
 type Props = {
@@ -112,6 +115,7 @@ function SeasonEpisodes({ identity, title, number, name, next, trackTime }: Seas
 
   return (
     <>
+      {title && <SeasonScore identity={identity} season={season.data} />}
       {title && (
         <div className="flex flex-wrap items-center justify-end gap-2">
           {missing > 0 && (
@@ -160,6 +164,18 @@ function SeasonEpisodes({ identity, title, number, name, next, trackTime }: Seas
       </ul>
       {orphans.length > 0 && <Orphans orphans={orphans} />}
     </>
+  )
+}
+
+/** A nota da temporada: a dada, e ao lado a média dos episódios (spec 0030). */
+function SeasonScore({ identity, season }: { identity: Identity; season: Season }) {
+  const save = useSaveSeasonScore(identity, season.number)
+  if (!season.can_score && !season.average) return null
+  return (
+    <div className="w-full max-w-[24rem] rounded-lg bg-black/30 px-4 py-2.5">
+      {season.can_score && <ScoreField value={season.score} onChange={save} />}
+      <AverageNote average={season.average} />
+    </div>
   )
 }
 

@@ -159,6 +159,14 @@ class CoverColorsSerializer(serializers.Serializer):
     text = serializers.CharField()
 
 
+class AverageSerializer(serializers.Serializer):
+    """A score calculated from what is under it (spec 0030)."""
+
+    score = serializers.FloatField()
+    count = serializers.IntegerField()
+    of = serializers.ChoiceField(choices=["episodes", "seasons"])
+
+
 class AnimeCardSerializer(serializers.Serializer):
     """What the card of an anime of several entries shows (spec 0020)."""
 
@@ -167,6 +175,10 @@ class AnimeCardSerializer(serializers.Serializer):
     image = serializers.URLField(allow_null=True)
     colors = CoverColorsSerializer(allow_null=True)
     score = serializers.FloatField(allow_null=True, help_text="Of its seasons.")
+    averaged = serializers.BooleanField(
+        required=False,
+        help_text="No season was scored: it is all from episodes.",
+    )
     favorite = serializers.BooleanField(
         help_text="Another entry of it is a favourite.",
     )
@@ -192,7 +204,11 @@ class TitleSerializer(serializers.Serializer):
     )
     image = serializers.URLField(allow_null=True)
     status = serializers.ChoiceField(choices=states.SHOWN)
-    score = serializers.FloatField(allow_null=True)
+    score = serializers.FloatField(allow_null=True, help_text="The user's.")
+    average = AverageSerializer(
+        required=False,
+        help_text="Calculated from the episodes or seasons under it, when any.",
+    )
     progress = serializers.IntegerField()
     finished_at = serializers.DateTimeField(allow_null=True)
     added_at = serializers.DateTimeField(help_text="When the latest entry was made.")
@@ -798,6 +814,10 @@ class AnimeEntrySerializer(TitleCardSerializer):
     kind = serializers.CharField(allow_blank=True, help_text="MyAnimeList's format.")
     out = serializers.BooleanField(help_text="It was released.")
     score = serializers.FloatField(allow_null=True)
+    averaged = serializers.BooleanField(
+        required=False,
+        help_text="The score is from its episodes, not given to it.",
+    )
 
 
 class AnimeGroupSerializer(serializers.Serializer):
@@ -806,6 +826,10 @@ class AnimeGroupSerializer(serializers.Serializer):
     key = serializers.CharField()
     name = serializers.CharField()
     score = serializers.FloatField(allow_null=True, help_text="Of its seasons.")
+    averaged = serializers.BooleanField(
+        required=False,
+        help_text="No season was scored: it is all from episodes.",
+    )
     entries = AnimeEntrySerializer(many=True, help_text="In the order of release.")
 
 
@@ -1048,7 +1072,21 @@ class OrphanSerializer(serializers.Serializer):
     viewings = EpisodeViewingSerializer(many=True)
 
 
-class SeasonEpisodesSerializer(serializers.Serializer):
+class SeasonScoreSerializer(serializers.Serializer):
+    """The score of a season of a series."""
+
+    score = serializers.FloatField(allow_null=True, help_text="The user's.")
+    average = AverageSerializer(allow_null=True, help_text="Of its episodes.")
+    can_score = serializers.BooleanField(help_text="Something of it was watched.")
+
+
+class SeasonScoreChangeSerializer(serializers.Serializer):
+    """Give a season a score; null takes it away."""
+
+    score = ScoreField()
+
+
+class SeasonEpisodesSerializer(SeasonScoreSerializer):
     """The episodes of one season."""
 
     number = serializers.IntegerField()

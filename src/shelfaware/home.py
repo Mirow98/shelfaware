@@ -13,7 +13,7 @@ from django.utils import timezone
 from app.models import Episode, Item, MediaTypes, Season, Status
 from events.models import Event, SentinelDatetime
 from lists.models import CustomList
-from shelfaware import anime_marks
+from shelfaware import anime_marks, averages
 from shelfaware.activity import done
 from shelfaware.library import (
     LIBRARY_TYPES,
@@ -498,6 +498,10 @@ def current_scores(user, titles):
         )
         for item_id, score in rows.values_list("item_id", "score"):
             scores[media_type, item_id] = score
+        # Without a score of the user's, what its episodes say (spec 0030).
+        for item_id, average in averages.under(user, media_type, ids).items():
+            if scores.get((media_type, item_id)) is None:
+                scores[media_type, item_id] = average.score
     return scores
 
 

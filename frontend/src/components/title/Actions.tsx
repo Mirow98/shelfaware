@@ -4,6 +4,7 @@ import type { TitleData, TitleInfo } from '../../app/titleData'
 import { useScore } from '../../app/score'
 import { yamtrackUrl } from '../../app/yamtrack'
 import { ScoreField } from '../card/ScoreField'
+import { AverageNote } from './AverageNote'
 import type { Title } from '../title'
 import { DialogPanel, DialogRoot, DialogTrigger } from '../ui/dialog'
 import { EditDialog } from './EditDialog'
@@ -66,6 +67,7 @@ export function MoreSheet({ title, data, info }: { title: Title; data: TitleData
       </DialogTrigger>
       <DialogPanel title={title.title} description={t(`mediaOne.${title.media_type}`)} closeLabel={t('common.close')}>
         <ScoreField value={title.score} onChange={score} />
+        <AverageNote average={title.average} />
         {data.numbers && <NumberRows title={title} data={data} info={info} />}
         <EditDialog title={title} data={data} className={ROW} />
         <ListsAndTags title={title} className={ROW} />

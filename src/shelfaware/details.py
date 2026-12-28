@@ -7,6 +7,7 @@ the user's own records. All reading of provider fields lives here.
 
 import re
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 
 from django.apps import apps
 from django.conf import settings
@@ -27,6 +28,7 @@ from app.models import (
 from app.providers import services, tmdb
 from shelfaware import (
     anime_cards,
+    averages,
     cast,
     companies,
     gallery,
@@ -228,19 +230,30 @@ def _anime_group(user, media_id):
         ],
     )
     today = timezone.localdate().isoformat()
+    calculated = averages.under(
+        user,
+        kind,
+        [one.item_id for one in mine.values()],
+    )
+    members = []
     for card, entry in zip(cards, entries, strict=True):
         ours = mine.get(entry.media_id)
         card["part"] = anime_cards.part_of(entry)
         card["kind"] = entry.kind
         card["out"] = anime_cards.is_out(entry, card["status"], today)
-        card["score"] = float(ours.score) if ours and ours.score is not None else None
-    score = anime_cards.score_of(
-        [(entry, mine[entry.media_id]) for entry in entries if entry.media_id in mine]
-    )
+        average = calculated.get(ours.item_id) if ours else None
+        own = ours.score if ours else None
+        score = average.score if own is None and average else own
+        card["score"] = None if score is None else float(score)
+        card["averaged"] = own is None and score is not None
+        if ours:
+            members.append((entry, SimpleNamespace(score=own, shown=score)))
+    score = anime_cards.shown_score_of(members)
     group = {
         "key": key,
         "name": anime_cards.name_of(entries),
         "score": None if score is None else float(score),
+        "averaged": score is not None and anime_cards.score_of(members) is None,
         "entries": cards,
     }
     return group, moved

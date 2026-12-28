@@ -11,6 +11,7 @@ import { keyOf, type Title } from '../title'
 import { AnimeMoves } from './AnimeMoves'
 import { ListPicker } from './ListPicker'
 import { QuickSection } from './QuickSection'
+import { AverageNote } from '../title/AverageNote'
 import { ScoreField } from './ScoreField'
 import { StatusPicker } from './StatusPicker'
 import { TagEditor } from './TagEditor'
@@ -49,6 +50,7 @@ export function TitlePanel({ title, saving, recording, onRecord, onSave, onRegro
       <StatusPicker title={title} saving={saving} onChange={(status, date) => onSave({ status, date }, t('card.statusSaved'))} />
 
       <ScoreField value={title.score} onChange={score} />
+      <AverageNote average={title.average} />
 
       <ListPicker title={title} />
 

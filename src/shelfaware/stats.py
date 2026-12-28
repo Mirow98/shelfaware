@@ -294,7 +294,7 @@ def _previous(held, durations):
 
 def _score(held, key):
     row = held.rows.get(key)
-    return None if row is None or row.score is None else float(row.score)
+    return None if row is None or row.shown is None else float(row.shown)
 
 
 def _scored(held):
