@@ -75,7 +75,7 @@ export function useReleases(media: string) {
 }
 
 // A ordem em que o servidor lista o que pode ser adicionado; as listas vêm depois.
-const FIXED = ['month', 'continue', 'releases', 'discover', 'planned', 'owned', 'recent', 'favorites']
+const FIXED = ['month', 'continue', 'releases', 'discover', 'goals', 'planned', 'owned', 'recent', 'favorites']
 
 const rank = ({ id }: Section) => (FIXED.includes(id) ? FIXED.indexOf(id) : FIXED.length)
 

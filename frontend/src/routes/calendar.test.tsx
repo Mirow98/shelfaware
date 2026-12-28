@@ -43,6 +43,7 @@ const day = (date: string, extra: { done?: object[]; releases?: object[]; added?
   done: [],
   releases: [],
   added: [],
+  goals: [],
   ...extra,
 })
 

@@ -23,6 +23,7 @@ src/
 │   ├── home.py                  # seções do Início: mês, continuar, lançamentos e a disposição salva
 │   ├── activity.py              # o que foi visto, jogado e lido em cada dia (vale para o mês, o Calendário e a página do título)
 │   ├── agenda.py                # um mês do Calendário: lançamentos, consumo e o que entrou em "Quero ver"
+│   ├── lists.py                 # as listas e as metas: o que conta como feito, filtros, seções e ordem (spec 0026)
 │   ├── anime_calendar.py        # quando sai cada episódio de anime: dia do TVDB, hora do MyAnimeList (sem AniList)
 │   ├── stats.py                 # os números do Dashboard (um ano ou tudo), com a mesma regra de tempo do mês
 │   ├── actions.py               # tudo que grava, pelas regras dos modelos do Yamtrack
@@ -239,6 +240,14 @@ A Netflix (`netflix/`) e o Crunchyroll (`crunchyroll/`) dividem a fila de pedido
 Os testes usam um catálogo inventado no lugar do TMDB (`tests/streaming_base.py`). Arquivo real da Netflix ou histórico real de qualquer serviço, inteiro ou em parte, nunca vai para o repositório.
 
 **O Letterboxd** ([spec 0023](specs/0023-letterboxd.md)) usa o mesmo caminho, com prévia, revisão e desfazer. O que é só dele fica em `shelfaware/letterboxd/`: ler o `.zip` (`reading.py`, `store.py`), reconhecer filmes (`recognise.py`), levar notas, favoritos, resenhas e a correção de datas (`extras.py`) e escrever o CSV que o Letterboxd importa (`writing.py`). Os endpoints estão em `api/letterboxd.py`. Um filme só marcado como visto entra sem data.
+
+## Listas
+
+[Spec 0026](specs/0026-lists-and-goals.md). O nome, a descrição, o dono, quem mais edita e os títulos continuam no app `lists` do Yamtrack (`CustomList`, `CustomListItem`), que não muda: as telas dele mostram as mesmas listas. O que é nosso fica em tabelas ligadas a essas (`ListDetails`, `ListSection`, `ListPlace`, `ListFavorite`, `ListCounted`). As regras estão em `shelfaware/lists.py`, os endpoints em `api/lists.py` (sob `lists/`), e as telas em `routes/lists.tsx`, `routes/list.tsx`, `components/lists/` e `app/lists.ts`.
+
+- **Progresso não é guardado:** é calculado na leitura, para cada pessoa, a partir dos registros dela. Só o "Contar" vira linha (`ListCounted`).
+- **Lista automática** não tem itens no banco (nas telas do Yamtrack aparece vazia).
+- **Ritmo e previsão** são calculados no front (`components/lists/pace.ts`, função pura), com a data de hoje que o servidor manda.
 
 ## Música
 

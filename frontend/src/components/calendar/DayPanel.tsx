@@ -10,6 +10,7 @@ import { whatComes } from '../releaseText'
 import { formatScore } from '../title'
 import { dayMinutes, type Content } from './calendarDays'
 import { doneText, longDay } from './calendarText'
+import { GoalEnds } from './GoalEnds'
 import { MiniCover } from './MiniCover'
 
 // Um dia de importação pode ter centenas de títulos.
@@ -26,7 +27,7 @@ type Props = {
 export function DayPanel({ date, today, content, titles }: Props) {
   const { t, i18n } = useTranslation()
   const { mark, pending, dialog } = useMarkRelease()
-  const { done, releases } = content
+  const { done, releases, goals } = content
   const total = dayMinutes(done)
   const day = longDay(date, today, i18n.language)
   const heading =
@@ -41,7 +42,8 @@ export function DayPanel({ date, today, content, titles }: Props) {
   return (
     <section aria-label={heading} className="flex flex-col gap-3 rounded-xl bg-panel p-4">
       <h2 className="text-lg leading-6 font-extrabold">{heading}</h2>
-      {!done.length && !releases.length && (
+      {goals.length > 0 && <GoalEnds goals={goals} />}
+      {!done.length && !releases.length && !goals.length && (
         <p className="text-soft">{t(date > today ? 'calendar.emptyFuture' : 'calendar.emptyPast')}</p>
       )}
       {releases.length > 0 && (

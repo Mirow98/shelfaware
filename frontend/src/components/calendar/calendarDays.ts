@@ -4,7 +4,7 @@ import type { Show } from '../../routes/calendar-search'
 import { dayKey } from '../home/releaseDays'
 import { monthDate } from '../home/month'
 
-export type Content = { done: CalendarDone[]; releases: CalendarRelease[] }
+export type Content = { done: CalendarDone[]; releases: CalendarRelease[]; goals: CalendarDay['goals'] }
 
 /** Um título num dia: o que se consumiu dele ou o que sai dele. */
 export type Mark =
@@ -16,14 +16,15 @@ export type Mark =
  * que saiu não aparece duas vezes.
  */
 export function visible(day: CalendarDay | undefined, show: Show | undefined): Content {
-  if (!day) return { done: [], releases: [] }
-  if (show === 'lancamentos') return { done: [], releases: day.releases }
-  if (show === 'vi') return { done: day.done, releases: [] }
-  return { done: day.done, releases: day.releases.filter((release) => !release.seen) }
+  if (!day) return { done: [], releases: [], goals: [] }
+  // O fim de uma meta é algo que vem, como um lançamento.
+  if (show === 'lancamentos') return { done: [], releases: day.releases, goals: day.goals }
+  if (show === 'vi') return { done: day.done, releases: [], goals: [] }
+  return { done: day.done, releases: day.releases.filter((release) => !release.seen), goals: day.goals }
 }
 
 /** Uma capa por título: uma temporada lançada inteira é uma só. */
-export function marksOf({ done, releases }: Content): Mark[] {
+export function marksOf({ done, releases }: Pick<Content, 'done' | 'releases'>): Mark[] {
   const byTitle = new Map<number, CalendarRelease[]>()
   for (const release of releases) {
     const same = byTitle.get(release.title)
@@ -45,7 +46,7 @@ export type DiaryDay = Content & { date: string; added: number[] }
 export function diaryDays(days: CalendarDay[], show: Show | undefined): DiaryDay[] {
   return days
     .map((day) => ({ ...visible(day, show), date: day.date, added: show ? [] : day.added }))
-    .filter((day) => day.done.length + day.releases.length + day.added.length > 0)
+    .filter((day) => day.done.length + day.releases.length + day.goals.length + day.added.length > 0)
     .reverse()
 }
 

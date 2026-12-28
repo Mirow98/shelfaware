@@ -9,6 +9,7 @@ import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '../ui/menu'
 import { ContinueSection } from './ContinueSection'
 import { DiscoverSection } from './DiscoverSection'
 import { ExtraShelf } from './ExtraShelf'
+import { GoalsSection } from './GoalsSection'
 import { MonthSection } from './MonthSection'
 import { ReleasesSection } from './ReleasesSection'
 import { sectionKind, useSectionInfo } from './sectionInfo'
@@ -24,6 +25,7 @@ function Content({ section, types }: { section: Section; types: string[] }) {
   if (kind === 'continue') return <ContinueSection types={types} />
   if (kind === 'releases') return <ReleasesSection types={types} />
   if (kind === 'discover') return <DiscoverSection types={types} />
+  if (kind === 'goals') return <GoalsSection />
   return kind ? <ExtraShelf section={section} types={types} /> : null
 }
 

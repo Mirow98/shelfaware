@@ -7,7 +7,8 @@ import type { Title } from './title'
 
 /** A capa de um título, sempre no mesmo tamanho, com ou sem imagem. */
 type Props = {
-  title: Pick<Title, 'media_type' | 'title' | 'image'> & { favorite?: boolean }
+  /** O tipo é livre: uma lista do Yamtrack guarda também temporadas e episódios. */
+  title: Pick<Title, 'title' | 'image'> & { media_type: string; favorite?: boolean }
   /** Sem o ícone da capa desenhada, quando há um botão no lugar dele. */
   bare?: boolean
   /** Na página do título, onde a capa é grande. */

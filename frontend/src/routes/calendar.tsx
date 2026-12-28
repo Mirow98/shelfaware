@@ -85,8 +85,8 @@ function Month({ data, media, search, update, stale }: Props) {
   const listed = diary ? diaryDays(data.days, show) : []
 
   const has = (day: CalendarDay) => {
-    const { done, releases } = visible(day, show)
-    return done.length + releases.length > 0
+    const { done, releases, goals } = visible(day, show)
+    return done.length + releases.length + goals.length > 0
   }
   // Sem escolha: hoje no mês corrente, nos outros o primeiro dia com algo.
   const selected = search.dia?.startsWith(shown)

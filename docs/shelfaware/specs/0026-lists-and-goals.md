@@ -1,6 +1,6 @@
 # Spec 0026: Lists and goals
 
-- **Status:** Approved by the owner on 2026-12-27 ("pode implementar tudo"), after the mockup
+- **Status:** Built on `feat/lists` (2026-12-27), waiting for the owner's use. Approved on 2026-12-27 ("pode implementar tudo"), after the mockup
 - **Date:** 2026-12-27
 - **Owner:** Project owner
 - **Mockup:** https://claude.ai/artifact/DBCcUccq4RnX7XJ5pgNreB (private)
@@ -57,3 +57,15 @@ An automatic list keeps no titles of its own: Yamtrack's screens show it empty [
 
 ## Out of scope
 Music, notes per item, bulk actions, goals by number ("12 films, any") or by hours.
+
+## As built: where it differs from the mockup
+- The covers on the front of a card are "the first of the list" or "the next to watch". The mockup's "Eu escolho" was left out: ordering the list already chooses them.
+- Deleting asks for confirmation and has no undo.
+- "Feito" records the title as completed and has no undo (the viewing is corrected on the title page). "Contar" can be undone.
+- "Feito" is offered for films, anime, games, manga, books, comics and board games; series and seasons are completed on their own pages.
+- On Início and in the lists, "today" is the server's day. On the title page, a new list uses the device's day.
+
+## Checks
+- Server: `src/shelfaware/tests/test_lists.py`. Front: `components/lists/pace.test.ts`, `routes/lists.test.tsx`.
+- The screens were walked through in Chromium, wide and phone sizes, on a copy of the development database with a throwaway user.
+

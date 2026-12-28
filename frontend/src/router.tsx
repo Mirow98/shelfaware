@@ -1,7 +1,7 @@
 import { createRootRoute, createRoute, createRouter, Outlet, redirect, type RouterHistory } from '@tanstack/react-router'
 import { AskWhenProvider } from './app/AskWhenProvider'
 import { NoticeProvider } from './app/notices'
-import { ALL_SECTIONS, CALENDAR, DASHBOARD, DISCOVER, HOME, LIBRARY, SEARCH, SYNC } from './app/sections'
+import { ALL_SECTIONS, CALENDAR, DASHBOARD, DISCOVER, HOME, LIBRARY, LISTS, SEARCH, SYNC } from './app/sections'
 import { SessionGate } from './app/SessionGate'
 import { Shell } from './app/Shell'
 import { CalendarPage } from './routes/calendar'
@@ -16,6 +16,9 @@ import { ArtistRoute } from './routes/music-artist'
 import { TrackRoute } from './routes/music-track'
 import { Library } from './routes/library'
 import { parseLibrarySearch } from './routes/library-search'
+import { ListPage } from './routes/list'
+import { ListsPage } from './routes/lists'
+import { parseListsSearch } from './routes/lists-search'
 import { Pending } from './routes/pending'
 import { LOGIN_OUTCOMES, PANELS, PANEL_TABS, type LoginOutcome, type Panel, type PanelTab } from './components/sync/panels'
 import { Sync } from './routes/sync'
@@ -36,7 +39,7 @@ const rootRoute = createRootRoute({
 })
 
 // As rotas prontas usam o caminho escrito por extenso: é dele que saem os tipos.
-const BUILT = [HOME, LIBRARY, SEARCH, CALENDAR, DASHBOARD, DISCOVER, SYNC]
+const BUILT = [HOME, LIBRARY, SEARCH, CALENDAR, DASHBOARD, DISCOVER, LISTS, SYNC]
 
 const routes = [
   createRoute({
@@ -71,6 +74,17 @@ const routes = [
     path: '/descobrir',
     validateSearch: parseDiscoverSearch,
     component: DiscoverPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/listas',
+    validateSearch: parseListsSearch,
+    component: ListsPage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/listas/$id',
+    component: ListPage,
   }),
   createRoute({
     getParentRoute: () => rootRoute,

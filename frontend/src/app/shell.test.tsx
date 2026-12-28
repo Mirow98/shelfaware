@@ -25,11 +25,11 @@ describe('shell', () => {
 
   it('links an unfinished section to its Yamtrack screen', async () => {
     loggedIn()
-    await renderApp('/app/listas')
-    expect(await screen.findByRole('heading', { name: 'Listas' })).toBeInTheDocument()
+    await renderApp('/app/cadastrar')
+    expect(await screen.findByRole('heading', { name: 'Cadastrar título' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Abrir no Yamtrack' })).toHaveAttribute(
       'href',
-      expect.stringMatching(/\/lists$/),
+      expect.stringMatching(/\/create$/),
     )
   })
 

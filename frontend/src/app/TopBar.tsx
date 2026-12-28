@@ -29,7 +29,7 @@ import {
 import { changeLanguage, LANGUAGES } from '../i18n'
 import { MUSIC, useMedia } from './media'
 import { useShowMusic } from './music'
-import { ALL_SECTIONS, HOME, LIBRARY, SEARCH } from './sections'
+import { ALL_SECTIONS, HOME, LIBRARY, LISTS, SEARCH } from './sections'
 import { endSession, useMe } from './session'
 import { yamtrackUrl } from './yamtrack'
 
@@ -141,7 +141,10 @@ function ProfileMenu() {
 export function TopBar() {
   const { t } = useTranslation()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
-  const section = ALL_SECTIONS.find((item) => item.path !== '/' && pathname.endsWith(item.path)) ?? HOME
+  // Uma lista aberta continua em "Listas".
+  const section = /\/listas\//.test(pathname)
+    ? LISTS
+    : (ALL_SECTIONS.find((item) => item.path !== '/' && pathname.endsWith(item.path)) ?? HOME)
 
   // Na página de um título a barra fica por cima do fundo colorido, sem rolar
   // junto; no celular a própria página desenha a dela.

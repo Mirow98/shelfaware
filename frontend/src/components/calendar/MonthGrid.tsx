@@ -1,3 +1,4 @@
+import { Flag } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { CalendarDay, CalendarTitle } from '../../app/calendar'
 import { useElementWidth } from '../../app/useElementWidth'
@@ -37,12 +38,13 @@ export function MonthGrid({ month, today, weekStart, days, titles, show, selecte
   const covers = width >= COVERS_FROM
   const weekday = new Intl.DateTimeFormat(i18n.language, { weekday: covers ? 'short' : 'narrow' })
 
-  const name = (date: string, marks: Mark[]) => {
+  const name = (date: string, marks: Mark[], goals: CalendarDay['goals']) => {
     const named = marks.slice(0, NAMED).map((mark) => {
       const { title } = titles.get(mark.title)!
       return unseen(mark) ? t('calendar.unseenName', { title }) : title
     })
     if (marks.length > NAMED) named.push(t('calendar.andMore', { count: marks.length - NAMED }))
+    named.unshift(...goals.map((goal) => `${t('calendar.goalEnd')}: ${goal.name}`))
     const day = longDay(date, today, i18n.language)
     return named.length ? `${day}: ${named.join('; ')}` : day
   }
@@ -67,22 +69,28 @@ export function MonthGrid({ month, today, weekStart, days, titles, show, selecte
               </div>
             )
           }
-          const marks = marksOf(visible(days.get(date), show))
+          const content = visible(days.get(date), show)
+          const marks = marksOf(content)
+          const ends = content.goals.length
           const isToday = date === today
           return (
             <button
               key={date}
               type="button"
-              aria-label={name(date, marks)}
+              aria-label={name(date, marks, content.goals)}
               aria-pressed={date === selected}
               aria-current={isToday ? 'date' : undefined}
               onClick={() => onSelect(date)}
               className={`flex min-w-0 flex-col gap-1 overflow-hidden rounded-lg bg-panel p-1 hover:bg-control aria-pressed:bg-control aria-pressed:ring-2 aria-pressed:ring-ink ${height} ${covers ? 'items-stretch' : 'items-center'}`}
             >
-              <span
-                className={`grid size-5 flex-none place-items-center rounded-full text-[13px] font-semibold tabular-nums ${isToday ? 'bg-ink text-sidebar' : ''}`}
-              >
-                {number}
+              <span className="flex min-w-0 items-center gap-1">
+                <span
+                  className={`grid size-5 flex-none place-items-center rounded-full text-[13px] font-semibold tabular-nums ${isToday ? 'bg-ink text-sidebar' : ''}`}
+                >
+                  {number}
+                </span>
+                {ends > 0 && <Flag data-testid="goal-end" size={covers ? 14 : 10} aria-hidden="true" className="flex-none" fill="currentColor" />}
+                {ends > 0 && covers && <span className="truncate text-[11px] font-semibold">{content.goals[0].name}</span>}
               </span>
               {covers ? <Covers marks={marks} titles={titles} /> : <Dots marks={marks} titles={titles} />}
             </button>

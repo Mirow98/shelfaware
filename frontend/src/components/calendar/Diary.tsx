@@ -7,6 +7,7 @@ import { dayKey, parseDay } from '../home/releaseDays'
 import { dayMinutes, type DiaryDay } from './calendarDays'
 import { longDay } from './calendarText'
 import { DoneRow, List, ReleaseRow, Row } from './DayPanel'
+import { GoalEnds } from './GoalEnds'
 
 // Com mais que isto, o que entrou na fila num dia vira uma linha só.
 const ADDED = 5
@@ -27,7 +28,7 @@ export function Diary({ days, today, titles }: Props) {
 function Day({ day, today, titles }: { day: DiaryDay; today: string; titles: Map<number, CalendarTitle> }) {
   const { t, i18n } = useTranslation()
   const { mark, pending, dialog } = useMarkRelease()
-  const { date, done, releases, added } = day
+  const { date, done, releases, goals, added } = day
   const moment = parseDay(date)
   const weekday = (length: 'long' | 'short') =>
     new Intl.DateTimeFormat(i18n.language, { weekday: length }).format(moment)
@@ -70,6 +71,7 @@ function Day({ day, today, titles }: { day: DiaryDay; today: string; titles: Map
           <h2 className="font-extrabold">{name}</h2>
           {total > 0 && <span className="text-[13px] font-semibold text-quiet tabular-nums">{formatMinutes(total, t)}</span>}
         </div>
+        {goals.length > 0 && <GoalEnds goals={goals} />}
         <List>{rows}</List>
         {dialog}
       </div>

@@ -33,6 +33,9 @@ const BY_TYPE: Record<string, ComponentType<IconProps>> = {
   comic: BookText,
   boardgame: Dices,
   music: Music,
+  // Uma lista do Yamtrack também guarda temporadas e episódios.
+  season: Tv,
+  episode: Tv,
 }
 
 export function MediaIcon({ type, ...props }: IconProps & { type: string }) {
