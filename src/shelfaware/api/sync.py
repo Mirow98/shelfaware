@@ -27,6 +27,7 @@ from shelfaware.streaming import (
     decisions,
     intake,
     netflix_file,
+    picks,
     processing,
     summary,
     tmdb_data,
@@ -154,6 +155,61 @@ class BatchDetailSerializer(BatchSerializer):
     titles = BatchTitleSerializer(many=True)
 
 
+EPISODE_SOURCES = [(picks.TMDB, picks.TMDB), (picks.MAL, picks.MAL)]
+
+
+class PickedEpisodeSerializer(serializers.Serializer):
+    """One episode of a series or anime, as the picker shows it."""
+
+    source = serializers.ChoiceField(choices=EPISODE_SOURCES)
+    media_id = serializers.CharField()
+    season = serializers.IntegerField(allow_null=True)
+    number = serializers.IntegerField()
+    show = serializers.CharField(help_text="The name of the series or anime.")
+    name = serializers.CharField(allow_blank=True)
+    image = serializers.CharField(allow_null=True)
+    air_date = serializers.CharField(allow_null=True)
+
+
+class ListedShowSerializer(serializers.Serializer):
+    """A series or anime the picker can list."""
+
+    source = serializers.ChoiceField(choices=EPISODE_SOURCES)
+    media_id = serializers.CharField()
+    title = serializers.CharField()
+
+
+class SeasonNameSerializer(serializers.Serializer):
+    """A season of a series."""
+
+    number = serializers.IntegerField()
+    name = serializers.CharField(allow_blank=True)
+
+
+class EpisodeListSerializer(ListedShowSerializer):
+    """The episodes of one season or anime, and what else to offer."""
+
+    seasons = SeasonNameSerializer(many=True)
+    season = serializers.IntegerField(allow_null=True)
+    episodes = PickedEpisodeSerializer(many=True)
+    related = ListedShowSerializer(many=True, help_text="Anime of the same story.")
+
+
+class EpisodeQuerySerializer(serializers.Serializer):
+    """Which episodes to list."""
+
+    source = serializers.ChoiceField(choices=EPISODE_SOURCES)
+    media_id = serializers.RegexField(r"^[0-9]{1,18}\Z")
+    season = serializers.IntegerField(min_value=0, max_value=1000, required=False)
+    language = serializers.ChoiceField(choices=LANGUAGES, required=False)
+
+
+class LanguageQuerySerializer(serializers.Serializer):
+    """The language of the screen."""
+
+    language = serializers.ChoiceField(choices=LANGUAGES, required=False)
+
+
 class CandidateSerializer(serializers.Serializer):
     """A title of the catalogue that a name may be."""
 
@@ -189,6 +245,36 @@ class TitleViewingsSerializer(SyncTitleSerializer):
     viewings = SyncViewingSerializer(many=True)
 
 
+class PickViewingSerializer(serializers.Serializer):
+    """A viewing that can be answered, and what is offered for it."""
+
+    id = serializers.IntegerField()
+    day = serializers.DateField(allow_null=True)
+    season_name = serializers.CharField(allow_blank=True)
+    episode_name = serializers.CharField(allow_blank=True)
+    season = serializers.IntegerField(allow_null=True)
+    episode = serializers.IntegerField(allow_null=True)
+    state = serializers.ChoiceField(choices=StreamingViewing.State.values)
+    current = PickedEpisodeSerializer(
+        allow_null=True,
+        help_text="Where a recognised one goes.",
+    )
+    suggestion = PickedEpisodeSerializer(allow_null=True)
+    reason = serializers.ChoiceField(
+        choices=["", picks.CHOSEN, picks.NAME, picks.DATE, picks.NUMBER],
+        allow_blank=True,
+    )
+
+
+class PickViewingsSerializer(SyncTitleSerializer):
+    """A title of an import with the viewings to choose episodes for."""
+
+    pickable = serializers.BooleanField(
+        help_text="False without a series to list: they can only be left out.",
+    )
+    viewings = PickViewingSerializer(many=True)
+
+
 class ReviewSerializer(serializers.Serializer):
     """Everything that waits for an answer."""
 
@@ -218,7 +304,10 @@ class TitleAnswerSerializer(serializers.Serializer):
 class SearchQuerySerializer(serializers.Serializer):
     """What to look for in the catalogue."""
 
-    media = serializers.ChoiceField(choices=CHOICES)
+    media = serializers.ChoiceField(
+        choices=[*CHOICES, MediaTypes.ANIME.value],
+        help_text="anime only to choose an episode: a title is movie or tv.",
+    )
     q = serializers.CharField(max_length=200)
     language = serializers.ChoiceField(choices=LANGUAGES, required=False)
 
@@ -229,13 +318,41 @@ class CandidateListSerializer(serializers.Serializer):
     results = CandidateSerializer(many=True)
 
 
+class ViewingPickSerializer(serializers.Serializer):
+    """The episode one viewing is."""
+
+    id = serializers.IntegerField()
+    source = serializers.ChoiceField(choices=EPISODE_SOURCES)
+    media_id = serializers.RegexField(r"^[0-9]{1,18}\Z")
+    season = serializers.IntegerField(
+        min_value=0,
+        max_value=1000,
+        required=False,
+        allow_null=True,
+        help_text="Of a series of TMDB; an anime has none.",
+    )
+    episode = serializers.IntegerField(min_value=1, max_value=100000)
+
+    def validate(self, data):
+        """Ask for the season of a series."""
+        if data["source"] == picks.MAL:
+            data["season"] = None
+        elif data.get("season") is None:
+            raise serializers.ValidationError({"season": "required"})
+        return data
+
+
 class ViewingsAnswerSerializer(serializers.Serializer):
     """What to do with viewings in doubt."""
 
     action = serializers.ChoiceField(
-        choices=["episode", "skip"],
-        help_text="episode says which one it was; skip leaves it out.",
+        choices=["episode", "skip", "pick"],
+        help_text=(
+            "pick says which episode each one is; episode gives all the same "
+            "numbers in their own series; skip leaves them out."
+        ),
     )
+    picks = ViewingPickSerializer(many=True, required=False, max_length=5000)
     ids = serializers.ListField(
         child=serializers.IntegerField(),
         required=False,
@@ -247,6 +364,8 @@ class ViewingsAnswerSerializer(serializers.Serializer):
 
     def validate(self, data):
         """Ask for the episode, and for which viewings it is."""
+        if data["action"] == "pick" and not data.get("picks"):
+            raise serializers.ValidationError({"picks": "required"})
         if data["action"] == "episode" and not (
             data.get("ids") and "season" in data and "episode" in data
         ):
@@ -486,13 +605,19 @@ class CatalogueView(APIView):
         responses=CandidateListSerializer,
     )
     def get(self, request):
-        """Return the movies or series a name finds."""
+        """Return the movies, series or anime a name finds."""
         query = SearchQuerySerializer(data=request.query_params)
         query.is_valid(raise_exception=True)
         asked = query.validated_data
         language = tmdb_data.languages(asked.get("language", ""))[0]
+        anime = asked["media"] == MediaTypes.ANIME.value
+        if anime and not request.user.anime_enabled:
+            return Response(CandidateListSerializer({"results": []}).data)
         try:
-            found = tmdb_data.search(asked["media"], asked["q"], language)
+            if anime:
+                found = picks.search_anime(asked["q"])
+            else:
+                found = tmdb_data.search(asked["media"], asked["q"], language)
         except processing.PROVIDER_ERRORS:
             return _provider_down()
         data = {"results": found[:SEARCH_RESULTS]}
@@ -505,10 +630,12 @@ class ViewingsAnswerView(APIView):
 
     @extend_schema(request=ViewingsAnswerSerializer, responses={204: None})
     def post(self, request):
-        """Say what to do with episodes not found."""
+        """Say which episode viewings are, or leave them out."""
         body = ViewingsAnswerSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         asked = body.validated_data
+        if asked["action"] == "pick":
+            return self._pick(request.user, asked["picks"])
         viewings = StreamingViewing.objects.filter(title__user=request.user)
         if "ids" in asked:
             viewings = viewings.filter(pk__in=asked["ids"])
@@ -519,8 +646,89 @@ class ViewingsAnswerView(APIView):
                 episode=asked["episode"],
             )
         else:
-            decisions.answer_episodes(viewings)
+            decisions.answer_episodes(viewings, named="ids" in asked)
         return Response(status=204)
+
+    def _pick(self, user, asked):
+        chosen = {
+            one["id"]: (
+                one["source"],
+                one["media_id"],
+                one["season"],
+                one["episode"],
+            )
+            for one in asked
+        }
+        if not user.anime_enabled and any(
+            one[0] == picks.MAL for one in chosen.values()
+        ):
+            return Response({"detail": "anime_disabled"}, status=400)
+        language = LANGUAGES[0]
+        try:
+            # Checked before anything is changed: each episode exists.
+            for source, media_id, season, episode in set(chosen.values()):
+                if not picks.episode_of(source, media_id, season, episode, language):
+                    return Response({"detail": "no_such_episode"}, status=400)
+            decisions.pick_episodes(user, chosen)
+        except decisions.NotAvailableError:
+            return _not_available()
+        except processing.PROVIDER_ERRORS:
+            return _provider_down()
+        return Response(status=204)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class TitleViewingsView(APIView):
+    """The viewings of one title of an import, to choose their episodes."""
+
+    @extend_schema(
+        parameters=[LanguageQuerySerializer],
+        responses=PickViewingsSerializer,
+    )
+    def get(self, request, batch_id, title_id):
+        """Return each with its episode or the one suggested, and why."""
+        batch = _batch(request.user, batch_id)
+        title = get_object_or_404(StreamingTitle, pk=title_id, user=request.user)
+        query = LanguageQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        language = query.validated_data.get("language", "")
+        try:
+            viewings = picks.title_viewings(batch, title, language)
+        except processing.PROVIDER_ERRORS:
+            return _provider_down()
+        data = summary.title_data(title) | {
+            "pickable": picks.pickable(title),
+            "viewings": viewings,
+        }
+        return Response(PickViewingsSerializer(data).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class EpisodesView(APIView):
+    """The episodes to choose from."""
+
+    @extend_schema(
+        parameters=[EpisodeQuerySerializer],
+        responses=EpisodeListSerializer,
+    )
+    def get(self, request):
+        """Return a season of a series, or an anime."""
+        query = EpisodeQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        asked = query.validated_data
+        if asked["source"] == picks.MAL and not request.user.anime_enabled:
+            return Response(status=404)
+        try:
+            data = picks.episode_list(
+                request.user,
+                asked["source"],
+                asked["media_id"],
+                asked.get("season"),
+                asked.get("language", ""),
+            )
+        except processing.PROVIDER_ERRORS:
+            return _provider_down()
+        return Response(EpisodeListSerializer(data).data)
 
 
 @method_decorator(login_not_required, name="dispatch")
@@ -619,6 +827,12 @@ urlpatterns = [
         BatchReviewView.as_view(),
         name="shelfaware_api_sync_batch_review",
     ),
+    path(
+        "batches/<int:batch_id>/titles/<int:title_id>/viewings/",
+        TitleViewingsView.as_view(),
+        name="shelfaware_api_sync_title_viewings",
+    ),
+    path("episodes/", EpisodesView.as_view(), name="shelfaware_api_sync_episodes"),
     path("review/", ReviewView.as_view(), name="shelfaware_api_sync_review"),
     path("search/", CatalogueView.as_view(), name="shelfaware_api_sync_search"),
     path(

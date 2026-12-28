@@ -463,6 +463,12 @@ class StreamingViewing(models.Model):
     # The record this viewing created, to take it back.
     entry_type = models.CharField(max_length=10, blank=True)
     entry_id = models.PositiveBigIntegerField(null=True, blank=True)
+    # The episode the user chose for this viewing, of any series or anime
+    # (spec 0025): "tmdb" with a season, or "mal" without one. Empty for none.
+    picked_source = models.CharField(max_length=10, blank=True, db_default="")
+    picked_media_id = models.CharField(max_length=20, blank=True, db_default="")
+    picked_season = models.PositiveSmallIntegerField(null=True, blank=True)
+    picked_episode = models.PositiveIntegerField(null=True, blank=True)
 
     class Meta:
         """The same item on the same day arrives once."""
@@ -1357,3 +1363,37 @@ class MusicPreference(models.Model):
     def __str__(self):
         """Return the user and the choice."""
         return f"{self.user}: {'hidden' if self.hidden else 'shown'}"
+
+
+class EpisodeChoice(models.Model):
+    """A season of a service that the user found somewhere else (spec 0025).
+
+    Offered again for the next episodes, never applied by itself.
+    """
+
+    title = models.ForeignKey(
+        StreamingTitle,
+        on_delete=models.CASCADE,
+        related_name="episode_choices",
+    )
+    # The season as the service says it: its name, or else its number.
+    season_key = models.CharField(max_length=200, blank=True)
+    source = models.CharField(max_length=10)
+    media_id = models.CharField(max_length=20)
+    season = models.PositiveSmallIntegerField(null=True, blank=True)
+    # What is added to the service's episode number; empty when it has none.
+    offset = models.IntegerField(null=True, blank=True)
+
+    class Meta:
+        """One per title and season."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["title", "season_key"],
+                name="shelfaware_episode_choice_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return the title and where its season goes."""
+        return f"{self.title}: {self.source} {self.media_id}"

@@ -28,7 +28,7 @@ from shelfaware.models import (
     StreamingViewing,
     SyncBatch,
 )
-from shelfaware.streaming import matching, tmdb_data
+from shelfaware.streaming import matching, picks, tmdb_data
 
 logger = logging.getLogger(__name__)
 
@@ -119,6 +119,28 @@ def _as_anime(user, viewing, title, language):
         viewing.season_number = None
 
 
+def _picked(user, viewing, language):
+    """Point a viewing where the user said it goes."""
+    found = picks.episode_of(
+        viewing.picked_source,
+        viewing.picked_media_id,
+        viewing.picked_season,
+        viewing.picked_episode,
+        language,
+    )
+    if not found:
+        # The provider no longer has it: asked again.
+        viewing.state = STATE.REVIEW
+        return
+    viewing.media_type, viewing.season_number, viewing.episode_number, runtime = found
+    viewing.media_id = viewing.picked_media_id
+    percentage = _percentage(viewing, runtime)
+    if percentage is not None and percentage < FINISHED_FROM:
+        viewing.state = STATE.UNFINISHED
+        return
+    _check_enabled(user, viewing)
+
+
 def resolve(user, viewing, title, language):
     """Say what a viewing of a matched title is, or why it cannot be recorded."""
     viewing.media_type = title.media_type
@@ -128,8 +150,15 @@ def resolve(user, viewing, title, language):
     if viewing.item_key == WANTED:
         _wanted(user, viewing, title, language)
         return
+    if viewing.picked_source:
+        _picked(user, viewing, language)
+        return
 
     if title.media_type == MediaTypes.TV.value:
+        # The user found this season elsewhere: the next ones are confirmed.
+        if not viewing.answered and picks.held(viewing):
+            viewing.state = STATE.REVIEW
+            return
         found = _episode(viewing, title, language)
         if not found and title.service == LETTERBOXD:
             # Letterboxd does not say which episodes were watched.

@@ -87,6 +87,11 @@ def search(media_type, query, language):
     return found
 
 
+def image_url(path):
+    """Return the address of a picture of TMDB, or None without one."""
+    return tmdb.get_image_url(path) if path else None
+
+
 def _season(data):
     return {
         "number": data["season_number"],
@@ -97,6 +102,7 @@ def _season(data):
                 "name": episode.get("name") or "",
                 "air_date": episode.get("air_date"),
                 "runtime": episode.get("runtime"),
+                "still": episode.get("still_path"),
             }
             for episode in data.get("episodes") or []
         ],
@@ -105,7 +111,7 @@ def _season(data):
 
 def show(media_id, language):
     """Return every season and episode of a series, in one language."""
-    cache_key = f"shelfaware_tmdb_show_{media_id}_{language}"
+    cache_key = f"shelfaware_tmdb_episodes_{media_id}_{language}"
     data = cache.get(cache_key)
     if data is None:
         base = _ask(f"tv/{media_id}", language, append_to_response="external_ids")

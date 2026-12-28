@@ -2657,6 +2657,44 @@ paths:
               schema:
                 $ref: '#/components/schemas/Review'
           description: ''
+  /api/shelfaware/v1/sync/batches/{batch_id}/titles/{title_id}/viewings/:
+    get:
+      operationId: sync_batches_titles_viewings_retrieve
+      description: Return each with its episode or the one suggested, and why.
+      parameters:
+      - in: path
+        name: batch_id
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: language
+        schema:
+          enum:
+          - pt-BR
+          - en
+          type: string
+          minLength: 1
+        description: |-
+          * `pt-BR` - pt-BR
+          * `en` - en
+      - in: path
+        name: title_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PickViewings'
+          description: ''
   /api/shelfaware/v1/sync/data/:
     delete:
       operationId: sync_data_destroy
@@ -2669,6 +2707,59 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/shelfaware/v1/sync/episodes/:
+    get:
+      operationId: sync_episodes_retrieve
+      description: Return a season of a series, or an anime.
+      parameters:
+      - in: query
+        name: language
+        schema:
+          enum:
+          - pt-BR
+          - en
+          type: string
+          minLength: 1
+        description: |-
+          * `pt-BR` - pt-BR
+          * `en` - en
+      - in: query
+        name: media_id
+        schema:
+          type: string
+          pattern: ^[0-9]{1,18}$
+          minLength: 1
+        required: true
+      - in: query
+        name: season
+        schema:
+          type: integer
+          maximum: 1000
+          minimum: 0
+      - in: query
+        name: source
+        schema:
+          enum:
+          - tmdb
+          - mal
+          type: string
+          minLength: 1
+        description: |-
+          * `tmdb` - tmdb
+          * `mal` - mal
+        required: true
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EpisodeList'
+          description: ''
   /api/shelfaware/v1/sync/files/letterboxd/:
     post:
       operationId: sync_files_letterboxd_create
@@ -2931,7 +3022,7 @@ paths:
   /api/shelfaware/v1/sync/search/:
     get:
       operationId: sync_search_retrieve
-      description: Return the movies or series a name finds.
+      description: Return the movies, series or anime a name finds.
       parameters:
       - in: query
         name: language
@@ -2950,11 +3041,15 @@ paths:
           enum:
           - movie
           - tv
+          - anime
           type: string
           minLength: 1
         description: |-
+          anime only to choose an episode: a title is movie or tv.
+
           * `movie` - movie
           * `tv` - tv
+          * `anime` - anime
         required: true
       - in: query
         name: q
@@ -3153,7 +3248,7 @@ paths:
   /api/shelfaware/v1/sync/viewings/:
     post:
       operationId: sync_viewings_create
-      description: Say what to do with episodes not found.
+      description: Say which episode viewings are, or leave them out.
       tags:
       - sync
       requestBody:
@@ -5131,6 +5226,40 @@ components:
       - runtime_minutes
       - title
       - viewings
+    EpisodeList:
+      type: object
+      description: The episodes of one season or anime, and what else to offer.
+      properties:
+        source:
+          $ref: '#/components/schemas/SourceEnum'
+        media_id:
+          type: string
+        title:
+          type: string
+        seasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/SeasonName'
+        season:
+          type: integer
+          nullable: true
+        episodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/PickedEpisode'
+        related:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListedShow'
+          description: Anime of the same story.
+      required:
+      - episodes
+      - media_id
+      - related
+      - season
+      - seasons
+      - source
+      - title
     EpisodeViewing:
       type: object
       description: One time an episode was watched.
@@ -5906,6 +6035,20 @@ components:
             $ref: '#/components/schemas/List'
       required:
       - results
+    ListedShow:
+      type: object
+      description: A series or anime the picker can list.
+      properties:
+        source:
+          $ref: '#/components/schemas/SourceEnum'
+        media_id:
+          type: string
+        title:
+          type: string
+      required:
+      - media_id
+      - source
+      - title
     Login:
       type: object
       description: A service that is entered by login, and whether the instance can.
@@ -6679,6 +6822,136 @@ components:
       - genres
       - pick
       - restarted
+    PickViewing:
+      type: object
+      description: A viewing that can be answered, and what is offered for it.
+      properties:
+        id:
+          type: integer
+        day:
+          type: string
+          format: date
+          nullable: true
+        season_name:
+          type: string
+        episode_name:
+          type: string
+        season:
+          type: integer
+          nullable: true
+        episode:
+          type: integer
+          nullable: true
+        state:
+          $ref: '#/components/schemas/PickViewingStateEnum'
+        current:
+          allOf:
+          - $ref: '#/components/schemas/PickedEpisode'
+          nullable: true
+          description: Where a recognised one goes.
+        suggestion:
+          allOf:
+          - $ref: '#/components/schemas/PickedEpisode'
+          nullable: true
+        reason:
+          oneOf:
+          - $ref: '#/components/schemas/PickViewingReasonEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+      required:
+      - current
+      - day
+      - episode
+      - episode_name
+      - id
+      - reason
+      - season
+      - season_name
+      - state
+      - suggestion
+    PickViewingReasonEnum:
+      enum:
+      - chosen
+      - name
+      - date
+      - number
+      type: string
+      description: "* `` - \n* `chosen` - chosen\n* `name` - name\n* `date` - date\n*
+        `number` - number"
+    PickViewingStateEnum:
+      enum:
+      - pending
+      - ready
+      - recorded
+      - present
+      - again
+      - dating
+      - series
+      - left_out
+      - review
+      - unfinished
+      - ignored
+      - disabled
+      - undone
+      type: string
+      description: |-
+        * `pending` - pending
+        * `ready` - ready
+        * `recorded` - recorded
+        * `present` - present
+        * `again` - again
+        * `dating` - dating
+        * `series` - series
+        * `left_out` - left_out
+        * `review` - review
+        * `unfinished` - unfinished
+        * `ignored` - ignored
+        * `disabled` - disabled
+        * `undone` - undone
+    PickViewings:
+      type: object
+      description: A title of an import with the viewings to choose episodes for.
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        named_kind:
+          $ref: '#/components/schemas/NamedKindEnum'
+        match:
+          $ref: '#/components/schemas/MatchEnum'
+        media_type:
+          type: string
+          nullable: true
+        media_id:
+          type: string
+          nullable: true
+        matched_title:
+          type: string
+        matched_year:
+          type: integer
+          nullable: true
+        image:
+          type: string
+          nullable: true
+        pickable:
+          type: boolean
+          description: 'False without a series to list: they can only be left out.'
+        viewings:
+          type: array
+          items:
+            $ref: '#/components/schemas/PickViewing'
+      required:
+      - id
+      - image
+      - match
+      - matched_title
+      - matched_year
+      - media_id
+      - media_type
+      - name
+      - named_kind
+      - pickable
+      - viewings
     Picked:
       type: object
       description: The title "Decidir por mim" drew.
@@ -6762,6 +7035,39 @@ components:
       - title
       - total
       - year
+    PickedEpisode:
+      type: object
+      description: One episode of a series or anime, as the picker shows it.
+      properties:
+        source:
+          $ref: '#/components/schemas/SourceEnum'
+        media_id:
+          type: string
+        season:
+          type: integer
+          nullable: true
+        number:
+          type: integer
+        show:
+          type: string
+          description: The name of the series or anime.
+        name:
+          type: string
+        image:
+          type: string
+          nullable: true
+        air_date:
+          type: string
+          nullable: true
+      required:
+      - air_date
+      - image
+      - media_id
+      - name
+      - number
+      - season
+      - show
+      - source
     Picture:
       type: object
       description: A picture of a title, small and large.
@@ -7309,6 +7615,17 @@ components:
       - episodes
       - number
       - orphans
+    SeasonName:
+      type: object
+      description: A season of a series.
+      properties:
+        number:
+          type: integer
+        name:
+          type: string
+      required:
+      - name
+      - number
     Section:
       type: object
       description: One section of Início.
@@ -7486,6 +7803,14 @@ components:
       - next_offset
       - results
       - total
+    SourceEnum:
+      enum:
+      - tmdb
+      - mal
+      type: string
+      description: |-
+        * `tmdb` - tmdb
+        * `mal` - mal
     StageEnum:
       enum:
       - receiving
@@ -8680,6 +9005,32 @@ components:
         * `movie` - movie
         * `episode` - episode
         * `unknown` - unknown
+    ViewingPick:
+      type: object
+      description: The episode one viewing is.
+      properties:
+        id:
+          type: integer
+        source:
+          $ref: '#/components/schemas/SourceEnum'
+        media_id:
+          type: string
+          pattern: ^[0-9]{1,18}$
+        season:
+          type: integer
+          maximum: 1000
+          minimum: 0
+          nullable: true
+          description: Of a series of TMDB; an anime has none.
+        episode:
+          type: integer
+          maximum: 100000
+          minimum: 1
+      required:
+      - episode
+      - id
+      - media_id
+      - source
     ViewingsAnswer:
       type: object
       description: What to do with viewings in doubt.
@@ -8688,10 +9039,15 @@ components:
           allOf:
           - $ref: '#/components/schemas/ViewingsAnswerActionEnum'
           description: |-
-            episode says which one it was; skip leaves it out.
+            pick says which episode each one is; episode gives all the same numbers in their own series; skip leaves them out.
 
             * `episode` - episode
             * `skip` - skip
+            * `pick` - pick
+        picks:
+          type: array
+          items:
+            $ref: '#/components/schemas/ViewingPick'
         ids:
           type: array
           items:
@@ -8712,10 +9068,12 @@ components:
       enum:
       - episode
       - skip
+      - pick
       type: string
       description: |-
         * `episode` - episode
         * `skip` - skip
+        * `pick` - pick
     WatchDate:
       type: object
       description: When something was watched. Absent means now; null, an unknown
