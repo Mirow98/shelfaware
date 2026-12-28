@@ -387,6 +387,14 @@ class Offers:
             if row["season"] in seasons and row["number"] == viewing.episode
         ]
 
+    def season_of(self, viewing):
+        """Return the season of the series a viewing speaks of, or None."""
+        labelled = self._labelled(viewing.season_name)
+        if len(labelled) == 1:
+            return labelled.pop()
+        known = {one["number"] for one in self.seasons}
+        return viewing.season if viewing.season in known else None
+
     def suggest(self, viewing):
         """Return (target, reason) for a viewing; (None, "") when unsure."""
         chosen = self._chosen(viewing)
@@ -463,6 +471,7 @@ def title_viewings(batch, title, language):
                 "season": viewing.season,
                 "episode": viewing.episode,
                 "state": viewing.state,
+                "opens_season": offers and offers.season_of(viewing),
                 "current": current,
                 "suggestion": target and shelf.reference(*target),
                 "reason": reason,

@@ -255,6 +255,10 @@ class PickViewingSerializer(serializers.Serializer):
     season = serializers.IntegerField(allow_null=True)
     episode = serializers.IntegerField(allow_null=True)
     state = serializers.ChoiceField(choices=StreamingViewing.State.values)
+    opens_season = serializers.IntegerField(
+        allow_null=True,
+        help_text="Season of the title's series the list opens on.",
+    )
     current = PickedEpisodeSerializer(
         allow_null=True,
         help_text="Where a recognised one goes.",

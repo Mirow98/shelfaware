@@ -6844,6 +6844,10 @@ components:
           nullable: true
         state:
           $ref: '#/components/schemas/PickViewingStateEnum'
+        opens_season:
+          type: integer
+          nullable: true
+          description: Season of the title's series the list opens on.
         current:
           allOf:
           - $ref: '#/components/schemas/PickedEpisode'
@@ -6863,6 +6867,7 @@ components:
       - episode
       - episode_name
       - id
+      - opens_season
       - reason
       - season
       - season_name

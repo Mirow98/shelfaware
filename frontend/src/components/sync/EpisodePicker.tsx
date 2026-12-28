@@ -108,7 +108,7 @@ function Row({ viewing, choice, picked, show, open, onToggle, onPick, onSkip, fo
             <input type="checkbox" checked={follow} onChange={(event) => onFollow(event.target.checked)} className="size-5" />
             {t('sync.picker.follow')}
           </label>
-          <EpisodeList own={show} anime={me.media_types.includes('anime')} start={episode} onPick={onPick} />
+          <EpisodeList own={show} anime={me.media_types.includes('anime')} start={episode} season={viewing.opens_season} onPick={onPick} />
         </>
       )}
     </li>

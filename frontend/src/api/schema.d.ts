@@ -2953,6 +2953,8 @@ export interface components {
             season: number | null;
             episode: number | null;
             state: components["schemas"]["PickViewingStateEnum"];
+            /** @description Season of the title's series the list opens on. */
+            opens_season: number | null;
             /** @description Where a recognised one goes. */
             current: components["schemas"]["PickedEpisode"] | null;
             suggestion: components["schemas"]["PickedEpisode"] | null;

@@ -107,6 +107,7 @@ const season = (number: number) => ({
 const toPick = (id: number, more: object = {}) => ({
   ...viewing(id, { episode_name: `Nome ${id}` }),
   state: 'review',
+  opens_season: null,
   current: null,
   suggestion: null,
   reason: '',

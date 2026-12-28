@@ -96,14 +96,16 @@ type Props = {
   anime: boolean
   /** O que começa aberto: a sugestão, quando há. */
   start: Episode | null
+  /** Sem sugestão, a temporada de que o serviço falou. */
+  season: number | null
   onPick: (episode: Episode, following: Episode[]) => void
 }
 
-export function EpisodeList({ own, anime, start, onPick }: Props) {
+export function EpisodeList({ own, anime, start, season: said, onPick }: Props) {
   const { t } = useTranslation()
   const [others, setOthers] = useState<Show[]>([])
   const [shown, setShown] = useState<Pick<Show, 'source' | 'media_id'>>(start ?? own)
-  const [season, setSeason] = useState(start?.season ?? undefined)
+  const [season, setSeason] = useState(start ? (start.season ?? undefined) : (said ?? undefined))
   const [searching, setSearching] = useState(false)
   const [text, setText] = useState('')
   // Os anime da mesma história vêm com a lista da própria série.

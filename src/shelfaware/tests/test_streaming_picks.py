@@ -126,6 +126,14 @@ class SuggestionTests(PickTestCase):
             ("number", ("tmdb", "10", 2)),
         )
 
+    def test_without_a_suggestion_the_list_opens_on_the_season_said(self):
+        batch = self.imported(("Lâminas: Temporada 2: Nome Errado", day(5)))
+
+        [viewing] = self.viewings(batch["id"])["viewings"]
+
+        self.assertIsNone(viewing["suggestion"])
+        self.assertEqual(viewing["opens_season"], 2)
+
     def test_listing_writes_nothing(self):
         batch = self.imported(("Lâminas: Temporada 9: Trem", day(5)))
 
