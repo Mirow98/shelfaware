@@ -327,6 +327,8 @@ class SyncBatch(models.Model):
     sync_id = models.CharField(max_length=64, blank=True)
     latest_at = models.DateTimeField(null=True, blank=True)
     repeated = models.PositiveIntegerField(default=0)
+    # Sent again but undone before: they do not come back by themselves.
+    undone = models.PositiveIntegerField(default=0, db_default=0)
     invalid = models.PositiveIntegerField(default=0)
     # Brought back after being undone: it waits in the preview once more.
     asks_first = models.BooleanField(default=False, db_default=False)
@@ -636,6 +638,12 @@ class ServiceState(models.Model):
     checked_at = models.DateTimeField()
     # The latest viewing of the syncs that ended: the next one can stop there.
     last_viewing_at = models.DateTimeField(null=True, blank=True)
+    # What the last sync that ended found (spec 0028).
+    synced_at = models.DateTimeField(null=True, blank=True)
+    new = models.PositiveIntegerField(default=0, db_default=0)
+    undone = models.PositiveIntegerField(default=0, db_default=0)
+    # The import it left, if it brought anything; a number, as it may be gone.
+    batch_id = models.PositiveBigIntegerField(null=True, blank=True)
 
     class Meta:
         """One row per service and profile of a browser."""

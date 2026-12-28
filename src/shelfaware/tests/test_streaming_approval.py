@@ -1,19 +1,29 @@
 from datetime import timedelta
+from types import SimpleNamespace
 from unittest.mock import patch
 
+import requests
+from django.test import SimpleTestCase
 from django.urls import reverse
 from django.utils import timezone
 
 from app.models import TV, Anime, Item, Sources, Status
-from shelfaware import actions, episodes
+from shelfaware import actions, anime_info, episodes
 from shelfaware.models import StreamingViewing, SyncBatch, SyncMark
-from shelfaware.streaming import decisions, link, matching, processing, tmdb_data
+from shelfaware.streaming import (
+    approval,
+    decisions,
+    link,
+    matching,
+    processing,
+    tmdb_data,
+)
 from shelfaware.tests.test_streaming_crunchyroll import CrunchyrollTestCase, watched
 
 STATE = StreamingViewing.State
 
 
-class AutoApprovalTests(CrunchyrollTestCase):
+class SyncTestCase(CrunchyrollTestCase):
     def first(self):
         """Send and confirm the first sync, which always waits."""
         self.key = self.connect()
@@ -28,6 +38,8 @@ class AutoApprovalTests(CrunchyrollTestCase):
         self.crunchyroll(self.key, *viewings, sync_id=sync_id)
         return SyncBatch.objects.filter(sync_id=sync_id).get()
 
+
+class AutoApprovalTests(SyncTestCase):
     def test_a_clean_sync_is_recorded_by_itself(self):
         self.first()
 
@@ -130,6 +142,132 @@ class AutoApprovalTests(CrunchyrollTestCase):
         self.client.delete(reverse("shelfaware_api_sync_data"))
 
         self.assertFalse(SyncMark.objects.exists())
+
+
+class LengthTests(SyncTestCase):
+    """How close is too close depends on the episode (spec 0028)."""
+
+    def apart(self, minutes, length=24):
+        self.first()
+        when = timezone.now() - timedelta(days=2)
+        with patch("shelfaware.streaming.approval.minutes_of", return_value=length):
+            return self.later(
+                watched(2, name="Partida", watched_at=when.isoformat()),
+                watched(
+                    3,
+                    name="Volta",
+                    watched_at=(when + timedelta(minutes=minutes)).isoformat(),
+                ),
+            )
+
+    def test_opening_and_ending_skipped(self):
+        self.assertEqual(self.apart(16).approval, "auto")
+
+    def test_marked_and_not_watched(self):
+        self.assertEqual(self.apart(8).approval, "dates")
+
+    def test_short_episodes(self):
+        self.assertEqual(self.apart(4, length=4).approval, "auto")
+
+    def test_a_long_one_needs_more(self):
+        self.assertEqual(self.apart(20, length=60).approval, "dates")
+
+
+class LengthSourceTests(SimpleTestCase):
+    """Where the length of an episode comes from (spec 0028)."""
+
+    ROW = SimpleNamespace(
+        media_type="anime",
+        media_id="1",
+        season_number=None,
+        episode_number=2,
+    )
+
+    def test_the_episode_of_the_anime(self):
+        found = {"episodes": {2: {"runtime": 4}}}
+
+        with patch.object(anime_info, "fetch", return_value=found):
+            self.assertEqual(approval.minutes_of(self.ROW, "en-US"), 4)
+
+    def test_a_provider_that_does_not_answer_gives_the_default(self):
+        with patch.object(anime_info, "fetch", side_effect=requests.Timeout):
+            self.assertEqual(approval.minutes_of(self.ROW, "en-US"), 24)
+
+
+class SyncResultTests(SyncTestCase):
+    """What a sync found, and bringing back what was undone (spec 0028)."""
+
+    def result(self):
+        state = self.user.extensionlink_set.get().services.get()
+        return state.new, state.undone, state.batch_id
+
+    def undone(self):
+        self.first()
+        batch = self.later(watched(2, name="Partida", days=3))
+        with self.captureOnCommitCallbacks(execute=True):
+            decisions.undo(batch)
+        return batch
+
+    def test_the_new_ones_are_counted(self):
+        self.first()
+
+        batch = self.later(watched(2, name="Partida", days=3))
+
+        self.assertEqual(self.result(), (1, 0, batch.pk))
+
+    def test_nothing_new_is_said_too(self):
+        self.first()
+
+        self.later_nothing(watched(1, name="Chegada", days=40))
+
+        self.assertEqual(self.result(), (0, 0, None))
+        self.assertIsNotNone(
+            self.user.extensionlink_set.get().services.get().synced_at,
+        )
+
+    def test_what_was_undone_is_counted_apart(self):
+        self.undone()
+
+        self.later_nothing(watched(2, name="Partida", days=3), sync_id="c3")
+
+        self.assertEqual(self.result(), (0, 1, None))
+        self.assertEqual(len(self.episodes()), 1)
+
+    def later_nothing(self, *viewings, sync_id="c2"):
+        self.crunchyroll(self.key, *viewings, sync_id=sync_id)
+        self.assertFalse(SyncBatch.objects.filter(sync_id=sync_id).exists())
+
+    def restore(self, batch, **body):
+        self.client.force_login(self.user)
+        address = reverse("shelfaware_api_sync_restore", args=[batch.pk])
+        with self.captureOnCommitCallbacks(execute=True):
+            answer = self.client.post(address, body, content_type="application/json")
+        batch.refresh_from_db()
+        return answer
+
+    def test_brought_back_it_waits(self):
+        batch = self.undone()
+
+        self.restore(batch)
+
+        self.assertEqual((batch.state, batch.approval), ("preview", "waited"))
+
+    def test_brought_back_to_be_approved(self):
+        batch = self.undone()
+
+        self.restore(batch, auto=True)
+
+        self.assertEqual((batch.state, batch.approval), ("done", "auto"))
+        self.assertEqual(len(self.episodes()), 2)
+
+    def test_only_a_trusted_service_is_approved(self):
+        batch = self.undone()
+
+        with patch("shelfaware.streaming.approval.TRUSTED", frozenset()):
+            answer = self.restore(batch, auto=True)
+
+        self.assertEqual(answer.status_code, 409)
+        self.assertEqual(batch.state, SyncBatch.State.UNDONE)
 
 
 class JoinedEpisodeTests(CrunchyrollTestCase):

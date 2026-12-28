@@ -2919,7 +2919,7 @@ paths:
   /api/shelfaware/v1/sync/batches/{batch_id}/restore/:
     post:
       operationId: sync_batches_restore_create
-      description: Recognise again what it received; it waits in the preview.
+      description: Recognise again what it received; it waits, unless asked to approve.
       parameters:
       - in: path
         name: batch_id
@@ -2928,6 +2928,17 @@ paths:
         required: true
       tags:
       - sync
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Restore'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Restore'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Restore'
       security:
       - cookieAuth: []
       - XSessionTokenAuth: []
@@ -4407,6 +4418,9 @@ components:
         restorable:
           type: boolean
           description: Undone, and it can be brought back.
+        trusted:
+          type: boolean
+          description: Of a service whose clean syncs record by themselves.
         repeated:
           type: integer
         invalid:
@@ -4433,6 +4447,7 @@ components:
       - restorable
       - service
       - stage
+      - trusted
     BatchDay:
       type: object
       description: What a title has on one date of an import.
@@ -4476,6 +4491,9 @@ components:
         restorable:
           type: boolean
           description: Undone, and it can be brought back.
+        trusted:
+          type: boolean
+          description: Of a service whose clean syncs record by themselves.
         repeated:
           type: integer
         invalid:
@@ -4507,6 +4525,7 @@ components:
       - service
       - stage
       - titles
+      - trusted
     BatchList:
       type: object
       description: The imports, newest first.
@@ -8302,6 +8321,14 @@ components:
           $ref: '#/components/schemas/ServiceStateEnum'
       required:
       - state
+    Restore:
+      type: object
+      description: How to bring an import back.
+      properties:
+        auto:
+          type: boolean
+          default: false
+          description: Record by itself if nothing looks wrong.
     Review:
       type: object
       description: Everything that waits for an answer.
@@ -8614,12 +8641,29 @@ components:
           type: string
           format: date-time
           nullable: true
+        synced_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the last sync ended; the three below are of it.
+        new:
+          type: integer
+        undone:
+          type: integer
+          description: Sent again, but undone before.
+        batch_id:
+          type: integer
+          nullable: true
       required:
+      - batch_id
       - checked_at
       - last_viewing_at
+      - new
       - profile
       - service
       - state
+      - synced_at
+      - undone
     ServiceStateEnum:
       enum:
       - ok

@@ -16,6 +16,7 @@ import letterboxdIcon from '../../assets/letterboxd.png'
 import { Chip } from '../ui/chip'
 import { DialogPanel, DialogRoot } from '../ui/dialog'
 import { Badge, type Tone } from './Badge'
+import { CardSync } from './CardSync'
 import { Connections } from './Connections'
 import { ImportPanel } from './ImportPanel'
 import { LetterboxdExport, LetterboxdImport } from './LetterboxdPanel'
@@ -51,6 +52,8 @@ type CardProps = {
   /** Um formulário curto não pede o painel largo. */
   narrow?: boolean
   open: Panel | undefined
+  /** O que o cartão faz sem abrir o painel. */
+  extra?: ReactNode
   children: ReactNode
 }
 
@@ -62,7 +65,7 @@ function usePanel() {
 }
 
 /** O cartão e o painel que ele abre; qual está aberto fica no endereço. */
-function Card({ id, name, picture, brings, state, actions, about, narrow, open, children }: CardProps) {
+function Card({ id, name, picture, brings, state, actions, about, narrow, open, extra, children }: CardProps) {
   const { t } = useTranslation()
   const show = usePanel()
   // O foco volta para o botão que abriu.
@@ -78,6 +81,7 @@ function Card({ id, name, picture, brings, state, actions, about, narrow, open, 
         </div>
       </div>
       {state && <Badge tone={state.tone}>{state.text}</Badge>}
+      {extra}
       <div className="mt-auto flex flex-wrap gap-2">
         {actions.map((action) => (
           <button
@@ -194,6 +198,7 @@ function Streaming({ id, open, extension, batches }: Opening & { id: keyof typeo
       brings={t(`sync.grid.brings.${brings}`)}
       state={state}
       actions={[{ id: 'manage' }]}
+      extra={<CardSync id={id} name={name} extension={extension} batches={batches} said={said} />}
       about={t(`sync.grid.about.${id}`)}
     >
       {id === 'netflix' ? <Netflix connections={connections} /> : connections}

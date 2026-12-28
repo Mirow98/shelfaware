@@ -21,7 +21,7 @@ from shelfaware.models import (
     StreamingViewing,
     SyncBatch,
 )
-from shelfaware.streaming import matching, picks, processing
+from shelfaware.streaming import approval, matching, picks, processing
 from shelfaware.tasks import process_streaming_import
 
 STATE = StreamingViewing.State
@@ -331,10 +331,14 @@ def restorable(batch):
 
 
 @transaction.atomic
-def restore(batch):
-    """Look at an undone import again; it waits in the preview as a first one."""
+def restore(batch, *, auto=False):
+    """Look at an undone import again.
+
+    It waits in the preview as a first one, or with `auto`, of a service that is
+    trusted, goes on by the rule of any later sync (spec 0028).
+    """
     processing.lock(batch)
-    if not restorable(batch):
+    if not restorable(batch) or (auto and batch.service not in approval.TRUSTED):
         raise NotAvailableError
     batch.viewings.filter(state=STATE.UNDONE).update(
         state=STATE.PENDING,
@@ -344,7 +348,7 @@ def restore(batch):
         episode_number=None,
     )
     batch.state = SyncBatch.State.RECOGNISING
-    batch.asks_first = True
+    batch.asks_first = not auto
     batch.approval = ""
     batch.confirmed_at = None
     batch.error = ""

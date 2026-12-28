@@ -314,6 +314,9 @@ class _Arrival:
             self.revived += 1
             return
         self.repeated += 1
+        if old.state == old.State.UNDONE and old.batch_id != self.batch.pk:
+            self.batch.undone += 1
+            return
         # A part sent twice does not make its viewings repeated ones.
         if old.batch_id != self.batch.pk:
             self.batch.repeated += 1
@@ -380,5 +383,7 @@ def add(batch, entries, *, strict=False):
             arrival.take(titles.row(title), viewing)
 
     StreamingViewing.objects.bulk_create(arrival.new.values(), batch_size=500)
-    batch.save(update_fields=["repeated", "invalid", "latest_at", "updated_at"])
+    batch.save(
+        update_fields=["repeated", "undone", "invalid", "latest_at", "updated_at"],
+    )
     return Received(len(arrival.new) + arrival.revived, arrival.repeated, refused)

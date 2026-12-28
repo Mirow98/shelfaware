@@ -87,6 +87,9 @@ class BatchSerializer(serializers.Serializer):
     restorable = serializers.BooleanField(
         help_text="Undone, and it can be brought back.",
     )
+    trusted = serializers.BooleanField(
+        help_text="Of a service whose clean syncs record by themselves.",
+    )
     repeated = serializers.IntegerField()
     invalid = serializers.IntegerField()
     counts = CountsSerializer()
@@ -521,16 +524,28 @@ class DaysView(APIView):
         return Response(status=204)
 
 
+class RestoreSerializer(serializers.Serializer):
+    """How to bring an import back."""
+
+    auto = serializers.BooleanField(
+        required=False,
+        default=False,
+        help_text="Record by itself if nothing looks wrong.",
+    )
+
+
 @method_decorator(login_not_required, name="dispatch")
 class RestoreView(APIView):
     """An undone import of the extension, brought back."""
 
-    @extend_schema(request=None, responses=BatchSerializer)
+    @extend_schema(request=RestoreSerializer, responses=BatchSerializer)
     def post(self, request, batch_id):
-        """Recognise again what it received; it waits in the preview."""
+        """Recognise again what it received; it waits, unless asked to approve."""
         batch = _batch(request.user, batch_id)
+        body = RestoreSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
         try:
-            decisions.restore(batch)
+            decisions.restore(batch, auto=body.validated_data["auto"])
         except decisions.NotAvailableError:
             return _not_available()
         batch.refresh_from_db()

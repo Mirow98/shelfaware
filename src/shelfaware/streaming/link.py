@@ -11,8 +11,14 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
-from shelfaware.models import ExtensionLink, ServiceState, SyncBatch, SyncMark
-from shelfaware.streaming import decisions, intake, processing
+from shelfaware.models import (
+    ExtensionLink,
+    ServiceState,
+    StreamingViewing,
+    SyncBatch,
+    SyncMark,
+)
+from shelfaware.streaming import approval, decisions, intake, processing
 
 # Without 0, 1, I, L and O, which are read one for another.
 CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
@@ -85,8 +91,9 @@ def _batch_of(link, service, sync_id, language):
     )
 
 
-def _completed(link, service, profile, latest_at):
-    """Note that a sync ended: the next one can stop at its latest viewing."""
+def _completed(link, batch, profile):
+    """Note that a sync ended, what it found and where the next one can stop."""
+    service, latest_at = batch.service, batch.latest_at
     state, _ = ServiceState.objects.get_or_create(
         link=link,
         service=service,
@@ -94,7 +101,14 @@ def _completed(link, service, profile, latest_at):
         defaults={"checked_at": timezone.now()},
     )
     state.state = ServiceState.State.OK
-    state.checked_at = timezone.now()
+    state.checked_at = state.synced_at = timezone.now()
+    state.undone = batch.undone
+    # What will never be recorded is not news.
+    state.new = batch.viewings.filter(
+        approval.FINISHED,
+        state=StreamingViewing.State.PENDING,
+    ).count()
+    state.batch_id = batch.pk if state.new else None
     if latest_at:
         state.last_viewing_at = max(state.last_viewing_at or latest_at, latest_at)
     state.save()
@@ -118,7 +132,7 @@ def receive_part(link, part):
     batch = _batch_of(link, part["service"], part["sync_id"], part["language"])
     received = intake.add(batch, part["viewings"], strict=True)
     if part["last"]:
-        _completed(link, part["service"], part["profile"], batch.latest_at)
+        _completed(link, batch, part["profile"])
         if batch.state != SyncBatch.State.UNDONE and processing.close(batch):
             decisions.process(batch)
     return received

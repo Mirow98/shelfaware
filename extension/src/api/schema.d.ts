@@ -1130,7 +1130,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Recognise again what it received; it waits in the preview. */
+        /** @description Recognise again what it received; it waits, unless asked to approve. */
         post: operations["sync_batches_restore_create"];
         delete?: never;
         options?: never;
@@ -1909,6 +1909,8 @@ export interface components {
             approval: string;
             /** @description Undone, and it can be brought back. */
             restorable: boolean;
+            /** @description Of a service whose clean syncs record by themselves. */
+            trusted: boolean;
             repeated: number;
             invalid: number;
             counts: components["schemas"]["Counts"];
@@ -1939,6 +1941,8 @@ export interface components {
             approval: string;
             /** @description Undone, and it can be brought back. */
             restorable: boolean;
+            /** @description Of a service whose clean syncs record by themselves. */
+            trusted: boolean;
             repeated: number;
             invalid: number;
             counts: components["schemas"]["Counts"];
@@ -3587,6 +3591,14 @@ export interface components {
             profile: string;
             state: components["schemas"]["ServiceStateEnum"];
         };
+        /** @description How to bring an import back. */
+        Restore: {
+            /**
+             * @description Record by itself if nothing looks wrong.
+             * @default false
+             */
+            auto: boolean;
+        };
         /** @description Everything that waits for an answer. */
         Review: {
             titles: components["schemas"]["Doubt"][];
@@ -3714,6 +3726,15 @@ export interface components {
             checked_at: string;
             /** Format: date-time */
             last_viewing_at: string | null;
+            /**
+             * Format: date-time
+             * @description When the last sync ended; the three below are of it.
+             */
+            synced_at: string | null;
+            new: number;
+            /** @description Sent again, but undone before. */
+            undone: number;
+            batch_id: number | null;
         };
         /**
          * @description * `ok` - ok
@@ -6677,7 +6698,13 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Restore"];
+                "application/x-www-form-urlencoded": components["schemas"]["Restore"];
+                "multipart/form-data": components["schemas"]["Restore"];
+            };
+        };
         responses: {
             200: {
                 headers: {

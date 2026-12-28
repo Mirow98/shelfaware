@@ -123,14 +123,21 @@ export function Restore({ batch }: { batch: Batch }) {
   if (!batch.restorable) return null
 
   return (
-    <button
-      type="button"
-      disabled={restore.isPending}
-      onClick={() => restore.mutate(batch.id)}
-      className={`${SECONDARY} self-start`}
-    >
-      {t('sync.restoreImport')}
-    </button>
+    <div className="flex flex-wrap gap-2 self-start">
+      <button type="button" disabled={restore.isPending} onClick={() => restore.mutate({ id: batch.id })} className={SECONDARY}>
+        {t('sync.restoreImport')}
+      </button>
+      {batch.trusted && (
+        <button
+          type="button"
+          disabled={restore.isPending}
+          onClick={() => restore.mutate({ id: batch.id, auto: true })}
+          className={SECONDARY}
+        >
+          {t('sync.restoreApprove')}
+        </button>
+      )}
+    </div>
   )
 }
 

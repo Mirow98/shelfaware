@@ -7,7 +7,7 @@ from app.models import MediaTypes, Sources, Status
 from shelfaware import actions
 from shelfaware.letterboxd import WANTED
 from shelfaware.models import StreamingTitle, StreamingViewing, SyncBatch
-from shelfaware.streaming import decisions
+from shelfaware.streaming import approval, decisions
 
 STATE = StreamingViewing.State
 # Under a title in doubt they wait for the user, not for the job.
@@ -104,6 +104,7 @@ def batch_summary(batch):
         "confirmed": batch.confirmed_at is not None,
         "approval": batch.approval,
         "restorable": decisions.restorable(batch),
+        "trusted": batch.service in approval.TRUSTED,
         "repeated": batch.repeated,
         "invalid": batch.invalid,
         "counts": counts,

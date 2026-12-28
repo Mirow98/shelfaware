@@ -188,9 +188,13 @@ export function useConfirm() {
 /** Traz de volta uma importação da extensão que foi desfeita. */
 export function useRestore() {
   return useMutation({
-    mutationFn: async (id: number) =>
+    mutationFn: async ({ id, auto }: { id: number; auto?: boolean }) =>
       unwrap(
-        await api.POST('/api/shelfaware/v1/sync/batches/{batch_id}/restore/', { params: { path: { batch_id: id } } }),
+        await api.POST('/api/shelfaware/v1/sync/batches/{batch_id}/restore/', {
+          params: { path: { batch_id: id } },
+          // Sem pedir nada, vale o de sempre: esperar na conferência.
+          ...(auto && { body: { auto } }),
+        }),
       ),
     ...useAfter(),
   })

@@ -1,6 +1,6 @@
 # Spec 0028: Sync on demand, and dates judged by the length of the episode
 
-- **Status:** Approved by the owner on 2026-12-28. Being built
+- **Status:** Approved by the owner and built on 2026-12-28. The real sync (task 5) is to be done
 - **Date:** 2026-12-28
 - **Owner:** Project owner
 - **Related:** [spec 0022](0022-extension-crunchyroll.md), [spec 0025](0025-sync-screen-redesign.md), [spec 0027](0027-sync-auto-approval.md) (this replaces its limit of 5 minutes and part of its rule 5)
@@ -9,7 +9,7 @@ Labels: `[Decision]` confirmed by the owner · `[Assumption]` inferred, not conf
 
 ## Summary
 
-Two episodes are "too close" when less than half the length of the second one passed between them. "Sincronizar agora" moves to the card of the service and always says what it found. An undone import can be brought back under the automatic rule.
+Two episodes are "too close" when less than half the length of the second one passed between them. "Sincronizar agora" is on the card of the service too, and the card says what the last sync found. An undone import can be brought back under the automatic rule.
 
 ## Problem
 
@@ -69,17 +69,17 @@ Extension 0.3.0 has no request for a single service, so the button syncs all tha
 
 ### Requirement: What a sync found
 
-When a sync asked for by the person ends, the screen SHALL say what it found, also when nothing is new [Decision]:
+When a sync ends, asked for by the person or not, the card of the service SHALL say what it found, also when nothing is new [Decision]:
 
 - "N novos", with how it went on: recorded by itself, or waiting for a check;
 - "Nada novo";
 - "N desfeitos antes não voltam sozinhos", with a link to bring them back.
 
-The card keeps the day and time of the last sync that ended, also of the automatic ones, and of those that found nothing.
+It keeps the day and time of that sync, and it stays until the next one.
 
 #### Scenario: Only what was undone
 - **WHEN** the only items sent belong to an undone import
-- **THEN** the screen says there is nothing new and how many were undone before, and nothing is recorded
+- **THEN** the card says there is nothing new and how many were undone before, and nothing is recorded
 
 ### Requirement: Bring back
 
@@ -99,11 +99,18 @@ The card keeps the day and time of the last sync that ended, also of the automat
 |---|---|---|
 | Length of an episode | What the app already has: the TheTVDB episode for an anime, `ItemDuration`, then the TMDB season. Asked in the background job, where `decide` runs | `duration_ms` of Crunchyroll: exact, but needs a new signed extension |
 | Limit | One constant, `CLOSE_SHARE = 0.5`, in `streaming/approval.py` | A setting on screen |
-| Where the result is | `SyncMark`: `synced_at`, `new`, `undone`, written when the last part arrives | An empty import in the history: it would fill with nothing, once a day |
+| Where the result is | `ServiceState`, one per browser and service: `synced_at`, `new`, `undone`, `batch_id`, written when the last part arrives; the card shows the latest | An empty import in the history: it would fill with nothing, once a day |
 | Undone items | Counted apart from `repeated` in `intake.py` | Telling them from `repeated`: it mixes them with what is recorded |
 | Bring back | `POST sync/batches/{id}/restore/` takes `auto`; without it, as today | A new route |
 
 If a provider does not answer, the length is unknown and the default is used: the sync never stops for it.
+
+## What was checked
+
+- The server tests of the fork, the front tests and those of the extension.
+- On a copy of the real data: 65 gaps held, and the 63 under 5 minutes among them.
+- The card at 360 and 1440 px, with a fake extension and made-up data.
+- Not checked: a sync in a real browser with the real extension.
 
 ## Later, with the next version of the extension
 

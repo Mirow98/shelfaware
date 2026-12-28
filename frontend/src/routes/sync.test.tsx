@@ -868,6 +868,80 @@ describe('a service of the extension', () => {
   })
 })
 
+describe('the card of a service of the extension', () => {
+  const service = { id: 'crunchyroll', name: 'Crunchyroll', state: 'ok', lastSyncAt: null, on: true, profile: 'P' }
+  const said = (more: object) =>
+    link({
+      services: [
+        {
+          service: 'crunchyroll',
+          profile: 'p1',
+          state: 'ok',
+          checked_at: '2026-12-28T12:16:00-03:00',
+          last_viewing_at: null,
+          synced_at: '2026-12-28T12:16:00-03:00',
+          new: 0,
+          undone: 0,
+          batch_id: null,
+          ...more,
+        },
+      ],
+    })
+  const card = async () => within(await screen.findByRole('listitem', { name: 'Crunchyroll' }))
+
+  it('syncs from the card', async () => {
+    const extension = fakeExtension({ connected: true, services: [service] })
+    server()
+    await renderApp('/app/sincronizacao')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Sincronizar agora: Crunchyroll' }))
+
+    expect(extension.asked.at(-1)).toMatchObject({ type: 'sync' })
+    await extension.tell({ ...extension.said, running: true })
+    await extension.tell({ type: 'progress', service: 'crunchyroll', read: 40 })
+    expect((await card()).getByText('Lendo o histórico: 40')).toBeInTheDocument()
+  })
+
+  it('says that nothing is new, and how many were undone before', async () => {
+    server({ links: [said({ undone: 3 })], batches: [batch({ service: 'crunchyroll', stage: 'undone', restorable: true })] })
+    await renderApp('/app/sincronizacao')
+
+    const found = await card()
+    expect(await found.findByText('Nada novo')).toBeInTheDocument()
+    expect(found.getByText(/3 desfeitos antes não voltam sozinhos/)).toBeInTheDocument()
+    expect(found.getByRole('link', { name: 'Trazer de volta' })).toHaveAttribute('href', expect.stringContaining('batch=3'))
+  })
+
+  it('says how what is new went on', async () => {
+    server({
+      links: [said({ new: 2, batch_id: 3 })],
+      batches: [batch({ service: 'crunchyroll', stage: 'done', approval: 'auto' })],
+    })
+    await renderApp('/app/sincronizacao')
+
+    expect(await (await card()).findByText('2 novos, gravado sozinho')).toBeInTheDocument()
+  })
+
+  it('says that a service turned off does not sync', async () => {
+    fakeExtension({ connected: true, services: [{ ...service, on: false }] })
+    server()
+    await renderApp('/app/sincronizacao')
+
+    expect(await (await card()).findByText(/Não sincroniza/)).toBeInTheDocument()
+  })
+
+  it('brings an undone import back to be approved', async () => {
+    const { sent } = server({
+      batches: [batch({ origin: 'extension', stage: 'undone', restorable: true, trusted: true, counts: counts() })],
+    })
+    await renderApp('/app/sincronizacao?batch=3')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Trazer e aprovar se estiver tudo certo' }))
+
+    await waitFor(() => expect(sent).toEqual([['POST', '/batches/3/restore/', { auto: true }]]))
+  })
+})
+
 describe('imports of the extension', () => {
   it('warn that abandoned titles of Netflix may be among them', async () => {
     server({ batches: [batch({ origin: 'extension', service: 'netflix' })] })

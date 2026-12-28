@@ -14,7 +14,7 @@ This changes the rule of 2026-12-27 for Crunchyroll only. Netflix, files and Let
 
 1. A sync of the extension that is not the first of its service is recorded by itself. Titles and episodes in doubt stay waiting.
 2. It waits in the preview when:
-   - a finished episode (80% or more, to be recorded or in doubt) is less than 5 minutes from another one of the service. Real data: 64 such episodes on 2026-10-09 were dates of marking, and no other episode to be recorded was that close;
+   - a finished episode (80% or more, to be recorded or in doubt) is less than 5 minutes from another one of the service. Real data: 64 such episodes on 2026-10-09 were dates of marking, and no other episode to be recorded was that close; (Since 2026-12-28 the limit is half the length of the episode: [spec 0028](0028-sync-on-demand.md).)
    - an episode would be recorded in a series that the library also has as anime.
 3. Once it waits, it goes on waiting: answering a doubt records nothing by itself.
 4. The history says "Aprovada sozinha" and keeps "Desfazer".

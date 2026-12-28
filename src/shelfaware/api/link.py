@@ -46,6 +46,13 @@ class ServiceStateSerializer(serializers.Serializer):
     state = serializers.ChoiceField(choices=SERVICE_STATES)
     checked_at = serializers.DateTimeField()
     last_viewing_at = serializers.DateTimeField(allow_null=True)
+    synced_at = serializers.DateTimeField(
+        allow_null=True,
+        help_text="When the last sync ended; the three below are of it.",
+    )
+    new = serializers.IntegerField()
+    undone = serializers.IntegerField(help_text="Sent again, but undone before.")
+    batch_id = serializers.IntegerField(allow_null=True)
 
 
 class ConnectionSerializer(serializers.Serializer):
