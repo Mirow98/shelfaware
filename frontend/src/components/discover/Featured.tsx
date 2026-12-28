@@ -18,9 +18,12 @@ type Props = {
   /** Há outras sugestões além destas vinte: traz a próxima leva. */
   onRenew?: () => void
   renewing?: boolean
+  /** Dentro de uma seção com nome próprio, o título desce um nível. */
+  nested?: boolean
 }
 
-export function Featured({ items, answers, onRenew, renewing }: Props) {
+export function Featured({ items, answers, onRenew, renewing, nested }: Props) {
+  const Title = nested ? 'h3' : 'h2'
   const { t, i18n } = useTranslation()
   const { item, index, total, step, asking, ask, close, reply, last, undo, wantButton, seenButton } = useFeatured(
     items,
@@ -79,9 +82,9 @@ export function Featured({ items, answers, onRenew, renewing }: Props) {
             <Sparkles size={16} aria-hidden="true" className="hidden flex-none @2xl:mt-0.5 @2xl:block" />
             <span className="line-clamp-2 @2xl:line-clamp-1">{reasonText(item.reason, t, i18n.language)}</span>
           </p>
-          <h2 className="mt-1 line-clamp-2 flex-none text-[22px] leading-[26px] font-extrabold @2xl:mt-2.5 @2xl:text-[32px] @2xl:leading-9 @4xl:text-[42px] @4xl:leading-[46px]">
+          <Title className="mt-1 line-clamp-2 flex-none text-[22px] leading-[26px] font-extrabold @2xl:mt-2.5 @2xl:text-[32px] @2xl:leading-9 @4xl:text-[42px] @4xl:leading-[46px]">
             {item.title}
-          </h2>
+          </Title>
           <p className="mt-1.5 line-clamp-2 flex-none text-[13px] leading-[18px] opacity-85 @2xl:mt-2 @2xl:line-clamp-1 @2xl:text-sm @2xl:leading-5">
             {metaText(item, t, i18n.language)}
           </p>
@@ -140,7 +143,7 @@ export function Featured({ items, answers, onRenew, renewing }: Props) {
 }
 
 /** O que foi feito com a última sugestão, e o "Desfazer". */
-export function DoneNotice({ last, onUndo, className }: { last: Last | null; onUndo: () => void; className: string }) {
+function DoneNotice({ last, onUndo, className }: { last: Last | null; onUndo: () => void; className: string }) {
   const { t } = useTranslation()
   return (
     <p aria-live="polite" className={`flex min-w-0 items-center gap-1 ${className}`}>
@@ -157,7 +160,7 @@ export function DoneNotice({ last, onUndo, className }: { last: Last | null; onU
   )
 }
 
-export function Arrows({ index, total, onStep }: { index: number; total: number; onStep: (by: number) => void }) {
+function Arrows({ index, total, onStep }: { index: number; total: number; onStep: (by: number) => void }) {
   const { t } = useTranslation()
   return (
     <>

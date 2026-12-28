@@ -4,7 +4,7 @@ import { ChevronRight } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { keyOf, SUGGESTED, useAnswers, useDiscover, useDiscoverPage, type Discover, type Suggestion } from '../../app/discover'
 import { useMedia } from '../../app/media'
-import { FeaturedMini } from '../discover/FeaturedMini'
+import { Featured } from '../discover/Featured'
 import { SuggestionCard } from '../discover/Shelves'
 import { useFeaturedKey } from '../discover/useFeatured'
 import { useReplyWithNotice } from '../discover/useReplyWithNotice'
@@ -13,14 +13,16 @@ import { Notice } from '../states'
 import { useSectionInfo } from './sectionInfo'
 import { useSectionMedia } from './useSectionMedia'
 
-const CARD = 280
+// A altura do destaque: a partir de `WIDE` ele se deita, como na tela.
+const WIDE = 672
+const CARD_WIDE = 364
+const CARD_NARROW = 368
+const ROW = 280
 const ROW_PHONE = 250
-// A partir daqui o card e a estante ficam lado a lado.
-const SIDE_BY_SIDE = 640
 const SHELF_MOST = 20
 
-const beside = (size: SectionSize) => !size.phone && size.sized >= SIDE_BY_SIDE
-const sectionHeight = (size: SectionSize) => (beside(size) ? CARD : CARD + 12 + ROW_PHONE)
+const sectionHeight = (size: SectionSize) =>
+  (size.width >= WIDE ? CARD_WIDE : CARD_NARROW) + 12 + (size.phone ? ROW_PHONE : ROW)
 
 /** Uma de cada estante por vez, sem repetir; o que está no destaque fica de fora. */
 function shelfCards(data: Discover): Suggestion[] {
@@ -53,7 +55,7 @@ export function DiscoverSection({ types }: { types: string[] }) {
   // para dar como voltar.
   if (empty && !(menu && menu.value !== 'all')) return null
 
-  const content = (size: SectionSize, height: number | undefined) => {
+  const content = (_: SectionSize, height: number | undefined) => {
     if (!data) {
       return (
         <div className="grid" style={{ height }}>
@@ -69,18 +71,17 @@ export function DiscoverSection({ types }: { types: string[] }) {
     const cards = shelfCards(data).filter((card) => !answers.replies.has(keyOf(card)))
 
     return (
-      <div className={`flex min-w-0 gap-3 ${beside(size) ? 'items-start gap-4' : 'flex-col'}`}>
-        <div className={beside(size) ? 'w-[320px] flex-none' : 'w-full max-w-[420px]'}>
-          <FeaturedMini
-            key={featured}
-            items={data.featured}
-            answers={answers}
-            onRenew={data.renewable ? renew : undefined}
-            renewing={screen.isPlaceholderData}
-          />
-        </div>
+      <div className="flex min-w-0 flex-col gap-3">
+        <Featured
+          key={featured}
+          nested
+          items={data.featured}
+          answers={answers}
+          onRenew={data.renewable ? renew : undefined}
+          renewing={screen.isPlaceholderData}
+        />
         {cards.length > 0 && (
-          <div className="min-w-0 flex-1 overflow-x-auto">
+          <div className="min-w-0 overflow-x-auto">
             <ul aria-label={t('discover.suggestions')} className="flex w-max min-w-full pb-1">
               {cards.map((card) => (
                 <li key={keyOf(card)} className="w-[122px] flex-none md:w-[150px]">

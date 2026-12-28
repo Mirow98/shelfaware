@@ -225,7 +225,7 @@ The system SHALL offer "Uma noite" (up to 3 h), "Um fim de semana" (3 to 12 h) a
 
 ### Requirement: Section on Início
 
-The system SHALL offer a section "Descobrir": the featured suggestion, a shelf of suggestions and a link to the screen [Decision: one section, in place of "Recomendações" and "Em alta"]. On a wide window the card sits beside the shelf with a fixed width (320 px in the mock), only what its content needs, and the shelf takes the rest, so the section is no taller than a shelf; on a narrow window and on the phone the shelf goes below the card [Decision]. With few suggestions the shelf keeps the same cover size and height. It is part of the default sections, so who never used "Personalizar" gets it; the others add it there [Evidence: src/shelfaware/home.py:28].
+The system SHALL offer a section "Descobrir": the featured suggestion, a shelf of suggestions and a link to the screen [Decision: one section, in place of "Recomendações" and "Em alta"]. The card is the screen's own featured card, across the whole section and without "Decidir por mim", and the shelf goes below it [Decision, 2026-12-27; before, a narrow card beside the shelf]. With few suggestions the shelf keeps the same cover size and height. It is part of the default sections, so who never used "Personalizar" gets it; the others add it there [Evidence: src/shelfaware/home.py:28].
 
 #### Scenario: Answering on Início
 - **THEN** the featured card behaves as on the screen ("Quero ver", "Já vi" with date and score, "Nunca sugerir", arrows, "Desfazer") [Decision]

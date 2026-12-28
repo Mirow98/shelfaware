@@ -1,5 +1,5 @@
 // O estado do destaque: uma sugestão por vez, a posição, o "Já vi" aberto e a
-// última resposta. A tela e o Início desenham o card cada um a seu modo.
+// última resposta.
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { keyOf, type Answers, type Featured, type Reply, type Target, type Undo } from '../../app/discover'
