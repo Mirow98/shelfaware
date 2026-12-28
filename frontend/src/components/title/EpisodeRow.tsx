@@ -12,6 +12,8 @@ import { DialogPanel, DialogRoot } from '../ui/dialog'
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '../ui/menu'
 import { DateInput } from './DateInput'
 import { dateValue, SAVE } from './fields'
+import { Reveal } from './Reveal'
+import { BLUR, useSpoiler } from './spoiler'
 import { useAskWhen } from './useAskWhen'
 
 type Props = {
@@ -39,6 +41,7 @@ export function EpisodeRow({ identity, title, episode, seen: told, anime, next, 
   const { ask, dialog } = useAskWhen()
   const times = episode.viewings.length
   const seen = told ?? times > 0
+  const { blurred, reveal } = useSpoiler(!seen && episode.image !== null)
   const named = episode.title || t('episode.number', { n: episode.number })
 
   let meta = episode.air_date
@@ -58,10 +61,11 @@ export function EpisodeRow({ identity, title, episode, seen: told, anime, next, 
 
   return (
     <li className={`flex items-center gap-3 rounded-xl p-2 ${next ? 'bg-panel ring-2 ring-ink/70' : ''}`}>
-      <div className={`aspect-video w-24 flex-none overflow-hidden rounded-md bg-panel md:w-38 ${episode.can_mark ? '' : 'opacity-50'}`}>
+      <div className={`relative aspect-video w-24 flex-none overflow-hidden rounded-md bg-panel md:w-38 ${episode.can_mark ? '' : 'opacity-50'}`}>
         {episode.image && (
-          <img src={episode.image} alt="" loading="lazy" referrerPolicy="no-referrer" className="size-full object-cover" />
+          <img src={episode.image} alt="" loading="lazy" referrerPolicy="no-referrer" className={`size-full object-cover ${blurred ? BLUR : ''}`} />
         )}
+        {blurred && <Reveal onClick={reveal} />}
       </div>
       <div className="min-w-0 flex-1">
         <p className="font-semibold break-words">

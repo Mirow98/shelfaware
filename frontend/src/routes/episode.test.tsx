@@ -70,6 +70,10 @@ const PAGE: EpisodePage = {
   },
   record: { score: null, note: '', favorite: false },
   can_record: true,
+  siblings: [
+    { code: 's2e3', number: 3, title: 'O vigia', image: 'https://example.test/3.jpg', seen: true, score: 9 },
+    { code: 's2e4', number: 4, title: 'A lâmpada apagada', image: 'https://example.test/4.jpg', seen: false, score: null },
+  ],
   previous: 's2e3',
   next: 's3e1',
   source_url: null,
@@ -82,6 +86,8 @@ const API = '/api/shelfaware/v1/titles/tv/tmdb/8/episodes/s2e4/'
 const NOTHING = {
   score: null,
   votes: 0,
+  score_url: null,
+  cast: [],
   directors: [],
   writers: [],
   storyboard: [],
@@ -94,8 +100,10 @@ const NOTHING = {
 
 const CREDITS = {
   ...NOTHING,
-  score: 8.2,
-  votes: 51,
+  score: 8.4,
+  votes: 14615,
+  score_url: 'https://www.imdb.com/title/tt13293602/',
+  cast: [{ name: 'Kana', character: 'Coco', image: null }],
   directors: ['Haru'],
   animation: ['Emi', 'Aki'],
   guests: [{ name: 'Sora', character: 'Vendedora', image: null }],
@@ -148,6 +156,21 @@ describe('episode page', () => {
     expect(screen.getByRole('link', { name: 'O Farol Sete' })).toHaveAttribute('href', '/app/titulo/tv/tmdb/8?tab=episodes&season=2')
     expect(screen.getByRole('link', { name: 'Anterior' })).toHaveAttribute('href', '/app/titulo/tv/tmdb/8/episodio/s2e3')
     expect(screen.getByRole('link', { name: 'Próximo' })).toHaveAttribute('href', '/app/titulo/tv/tmdb/8/episodio/s3e1')
+  })
+
+  it('shows the season beside it, and hides the picture of what was not seen', async () => {
+    server()
+    const user = userEvent.setup()
+    await renderApp(PATH)
+
+    const strip = await screen.findByRole('navigation', { name: 'Outros episódios' })
+    expect(within(strip).getByRole('link', { name: /A lâmpada apagada/ })).toHaveAttribute('aria-current', 'page')
+    expect(within(strip).getByRole('link', { name: /O vigia/ })).toHaveAttribute('href', '/app/titulo/tv/tmdb/8/episodio/s2e3')
+    expect(within(strip).getByRole('link', { name: 'Temporada 3' })).toBeInTheDocument()
+    // Só o que não foi visto tem a imagem coberta.
+    const cover = within(strip).getByRole('button', { name: 'Mostrar imagem' })
+    await user.click(cover)
+    expect(within(strip).queryByRole('button', { name: 'Mostrar imagem' })).not.toBeInTheDocument()
   })
 
   it('saves the score at once and takes it back', async () => {
@@ -218,8 +241,8 @@ describe('episode page', () => {
 
     expect(await screen.findByText('Haru')).toBeInTheDocument()
     expect(screen.getByText('Emi, Aki')).toBeInTheDocument()
-    expect(screen.getByText('8,2')).toBeInTheDocument()
-    expect(screen.getByText('Nota do público, 51 votos')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /8,4 de 10.*IMDb, 14\.615 votos/ })).toHaveAttribute('href', 'https://www.imdb.com/title/tt13293602/')
+    expect(screen.getByText('Coco')).toBeInTheDocument()
     expect(screen.getByText('Vendedora')).toBeInTheDocument()
     expect(screen.queryByText('Roteiro')).not.toBeInTheDocument()
   })

@@ -22,6 +22,8 @@ SERIES = re.compile(r"s(\d{1,4})e(\d{1,5})")
 NUMBER = re.compile(r"\d{1,5}")
 SPECIAL = re.compile(r"especial-(\d{1,12})")
 DOWN = (services.ProviderAPIError, requests.RequestException)
+# A long anime goes by blocks of this many, as its list does.
+BLOCK = 100
 
 
 def code_of(media_type, season, number, special=None):
@@ -81,6 +83,29 @@ def mark_rows(user, media_type, media_id, data, season=None):
         row["code"] = code_of(media_type, season, row["number"], special)
 
 
+def _siblings(media_type, season, rows, notes):
+    """Describe the episodes of a list, to be shown beside one of them."""
+    found = []
+    for row in rows:
+        special = row.get("special")
+        key = (
+            (season, row["number"], None)
+            if media_type == TV
+            else (None, None if special else row["number"], special)
+        )
+        found.append(
+            {
+                "code": code_of(media_type, season, row["number"], special),
+                "number": row["number"],
+                "title": row["title"],
+                "image": row["image"],
+                "seen": row.get("seen", bool(row["viewings"])),
+                "score": _record(notes.get(key))["score"],
+            },
+        )
+    return found
+
+
 def _library_item(user, media_type, media_id):
     """Return the item of a title in the user's library, or None."""
     model = apps.get_model("app", media_type)
@@ -129,13 +154,13 @@ def _around(rows, number):
 
 
 def _series(user, media_id, season, number):
-    """Return (episode, previous, next, failed) of an episode of a series."""
+    """Return (episode, previous, next, its season, failed) of an episode."""
     source = SOURCES[TV]
     try:
         listed = details.season(user, TV, source, media_id, season)["episodes"]
         seasons = sorted(details.season_numbers(source, media_id))
     except DOWN:
-        return _stored_episode(user, media_id, season, number), None, None, True
+        return _stored_episode(user, media_id, season, number), None, None, [], True
     row = next((one for one in listed if one["number"] == number), None)
     if not row:
         msg = "episode not found"
@@ -157,7 +182,7 @@ def _series(user, media_id, season, number):
         before = edge(lower[-1], -1)
     if season and not after and (higher := [n for n in seasons if n > season]):
         after = edge(higher[0], 0)
-    return row, before, after, False
+    return row, before, after, listed, False
 
 
 def page(user, media_type, source, media_id, code, language):
@@ -179,7 +204,7 @@ def page(user, media_type, source, media_id, code, language):
         meta = {"title": stored.title, "image": stored.image} if stored else {}
     source_url = None
     if media_type == TV:
-        row, before, after, failed = _series(user, media_id, season, number)
+        row, before, after, beside, failed = _series(user, media_id, season, number)
     else:
         data = anime_episodes.episodes(user, media_id, language)
         rows = data["specials" if special else "episodes"]
@@ -197,8 +222,11 @@ def page(user, media_type, source, media_id, code, language):
             return code_of(ANIME, None, rows[to]["number"], rows[to]["special"])
 
         before, after = near(-1), near(1)
+        first = at - at % BLOCK
+        beside = rows[first : first + BLOCK]
 
-    note = _notes(user, media_type, media_id).get((season, number, special))
+    notes = _notes(user, media_type, media_id)
+    note = notes.get((season, number, special))
     said = _record(note)
     row = {
         "special": None,
@@ -218,6 +246,7 @@ def page(user, media_type, source, media_id, code, language):
         "episode": row,
         "record": said if item else None,
         "can_record": bool(item and row["released"]),
+        "siblings": _siblings(media_type, season, beside, notes),
         "previous": before,
         "next": after,
         "source_url": source_url,

@@ -5877,15 +5877,20 @@ components:
       - viewings
     EpisodeCredits:
       type: object
-      description: What TMDB says of one episode; empty lists where it says nothing.
+      description: What TMDB and IMDb say of one episode; empty lists where nothing
+        is said.
       properties:
         score:
           type: number
           format: double
           nullable: true
-          description: Of the public.
+          description: IMDb's, of 10.
         votes:
           type: integer
+        score_url:
+          type: string
+          format: uri
+          nullable: true
         directors:
           type: array
           items:
@@ -5903,6 +5908,10 @@ components:
           items:
             type: string
           description: Animation directors.
+        cast:
+          type: array
+          items:
+            $ref: '#/components/schemas/Cast'
         guests:
           type: array
           items:
@@ -5921,10 +5930,12 @@ components:
           nullable: true
       required:
       - animation
+      - cast
       - directors
       - guests
       - pictures
       - score
+      - score_url
       - source_url
       - storyboard
       - videos
@@ -5992,6 +6003,11 @@ components:
           description: Null when the title is not in the library.
         can_record:
           type: boolean
+        siblings:
+          type: array
+          items:
+            $ref: '#/components/schemas/Sibling'
+          description: Of the season, this one too; a part of it when very long.
         previous:
           type: string
           nullable: true
@@ -6016,6 +6032,7 @@ components:
       - previous
       - record
       - season
+      - siblings
       - source
       - source_url
       - title
@@ -9170,6 +9187,34 @@ components:
       required:
       - date
       - minutes
+    Sibling:
+      type: object
+      description: One of the episodes beside the page's, in its season.
+      properties:
+        code:
+          type: string
+        number:
+          type: integer
+        title:
+          type: string
+        image:
+          type: string
+          format: uri
+          nullable: true
+        seen:
+          type: boolean
+        score:
+          type: number
+          format: double
+          nullable: true
+          description: The user's.
+      required:
+      - code
+      - image
+      - number
+      - score
+      - seen
+      - title
     Song:
       type: object
       description: 'One song of the library: the card of music.'

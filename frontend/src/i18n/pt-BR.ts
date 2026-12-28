@@ -648,6 +648,8 @@ export default {
       rarity: '{{percent}}% dos jogadores',
     },
     gallery: {
+      fromEpisodes: 'Dos episódios',
+      covers: 'Capas',
       videos: 'Vídeos',
       pictures: 'Imagens',
       picture: 'Imagem {{n}} de {{total}}',
@@ -724,6 +726,10 @@ export default {
     card: 'Média {{score}}',
     fromEpisodes: 'média dos episódios',
   },
+  spoiler: {
+    show: 'Mostrar imagem',
+    media: 'Mostrar imagens e vídeos do episódio',
+  },
   episodePage: {
     notFound: 'Episódio não encontrado.',
     failed: 'Não foi possível abrir o episódio.',
@@ -739,7 +745,9 @@ export default {
     neighbours: 'Outros episódios',
     previous: 'Anterior',
     next: 'Próximo',
-    publicScore: 'Nota do público',
+    episodes: 'Episódios',
+    outOf: 'de 10',
+    imdbCredit: 'Informações do IMDb (imdb.com), usadas com permissão.',
     crew: 'Quem fez',
     directors: 'Direção',
     writers: 'Roteiro',

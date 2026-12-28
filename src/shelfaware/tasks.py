@@ -2,7 +2,7 @@ import time
 
 from celery import shared_task
 
-from shelfaware import anime_groups, discover_fill, durations, info, states, steam
+from shelfaware import anime_groups, discover_fill, durations, imdb, info, states, steam
 from shelfaware.covers import compute_pending
 from shelfaware.models import TitleState
 from shelfaware.music import colors
@@ -30,6 +30,12 @@ def fetch_durations():
     # What is left of the minute; who did not answer is not asked again.
     _, _, down = info.fetch_pending(seconds=max(0, end - time.monotonic()), skip=down)
     anime_groups.fetch_pending(seconds=max(0, end - time.monotonic()), skip=down)
+
+
+@shared_task(name="Fetch IMDb scores", ignore_result=True, track_started=False)
+def fetch_imdb_scores():
+    """Keep the scores IMDb publishes, downloaded once a day."""
+    imdb.fetch()
 
 
 @shared_task(name="Fill suggestions", ignore_result=True, track_started=False)

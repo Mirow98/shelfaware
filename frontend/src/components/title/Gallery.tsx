@@ -18,7 +18,14 @@ function inOrder(videos: Pictures['videos'], language: string) {
   return [...videos].sort((a, b) => KINDS[a.kind] - KINDS[b.kind] || other(a) - other(b))
 }
 
-export function Gallery({ gallery, name }: { gallery: Pictures; name: string }) {
+type Props = {
+  gallery: Pictures
+  name: string
+  /** O título da fila de imagens, quando não são só imagens. */
+  picturesTitle?: string
+}
+
+export function Gallery({ gallery, name, picturesTitle }: Props) {
   const { t, i18n } = useTranslation()
   const { pictures } = gallery
   const videos = inOrder(gallery.videos, i18n.language === 'pt-BR' ? 'pt' : 'en')
@@ -62,7 +69,7 @@ export function Gallery({ gallery, name }: { gallery: Pictures; name: string }) 
       {pictures.length > 0 && (
         <section aria-labelledby="pictures" className="flex flex-col gap-3">
           <h2 id="pictures" className="text-lg font-bold">
-            {t('title.gallery.pictures')}
+            {picturesTitle ?? t('title.gallery.pictures')}
           </h2>
           <ul
             className={`grid gap-3 ${

@@ -935,10 +935,11 @@ class CastSerializer(serializers.Serializer):
 
 
 class EpisodeCreditsSerializer(serializers.Serializer):
-    """What TMDB says of one episode; empty lists where it says nothing."""
+    """What TMDB and IMDb say of one episode; empty lists where nothing is said."""
 
-    score = serializers.FloatField(allow_null=True, help_text="Of the public.")
+    score = serializers.FloatField(allow_null=True, help_text="IMDb's, of 10.")
     votes = serializers.IntegerField()
+    score_url = serializers.URLField(allow_null=True)
     directors = serializers.ListField(child=serializers.CharField())
     writers = serializers.ListField(child=serializers.CharField())
     storyboard = serializers.ListField(child=serializers.CharField())
@@ -946,6 +947,7 @@ class EpisodeCreditsSerializer(serializers.Serializer):
         child=serializers.CharField(),
         help_text="Animation directors.",
     )
+    cast = CastSerializer(many=True)
     guests = CastSerializer(many=True)
     pictures = PictureSerializer(many=True)
     videos = VideoSerializer(many=True)
@@ -1156,6 +1158,17 @@ class EpisodeChangeSerializer(serializers.Serializer):
     favorite = serializers.BooleanField(required=False)
 
 
+class SiblingSerializer(serializers.Serializer):
+    """One of the episodes beside the page's, in its season."""
+
+    code = serializers.CharField()
+    number = serializers.IntegerField()
+    title = serializers.CharField(allow_blank=True)
+    image = serializers.URLField(allow_null=True)
+    seen = serializers.BooleanField()
+    score = serializers.FloatField(allow_null=True, help_text="The user's.")
+
+
 class EpisodePageSerializer(serializers.Serializer):
     """The page of one episode."""
 
@@ -1171,6 +1184,10 @@ class EpisodePageSerializer(serializers.Serializer):
         help_text="Null when the title is not in the library.",
     )
     can_record = serializers.BooleanField()
+    siblings = SiblingSerializer(
+        many=True,
+        help_text="Of the season, this one too; a part of it when very long.",
+    )
     previous = serializers.CharField(allow_null=True)
     next = serializers.CharField(allow_null=True)
     source_url = serializers.URLField(allow_null=True)

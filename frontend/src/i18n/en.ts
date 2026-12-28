@@ -651,6 +651,8 @@ const en: typeof ptBR = {
       rarity: '{{percent}}% of players',
     },
     gallery: {
+      fromEpisodes: 'From the episodes',
+      covers: 'Covers',
       videos: 'Videos',
       pictures: 'Images',
       picture: 'Image {{n}} of {{total}}',
@@ -727,6 +729,10 @@ const en: typeof ptBR = {
     card: 'Average {{score}}',
     fromEpisodes: 'average of the episodes',
   },
+  spoiler: {
+    show: 'Show picture',
+    media: 'Show the pictures and videos of the episode',
+  },
   episodePage: {
     notFound: 'Episode not found.',
     failed: 'Could not open the episode.',
@@ -742,7 +748,9 @@ const en: typeof ptBR = {
     neighbours: 'Other episodes',
     previous: 'Previous',
     next: 'Next',
-    publicScore: 'Public score',
+    episodes: 'Episodes',
+    outOf: 'of 10',
+    imdbCredit: 'Information courtesy of IMDb (imdb.com). Used with permission.',
     crew: 'Who made it',
     directors: 'Directing',
     writers: 'Writing',

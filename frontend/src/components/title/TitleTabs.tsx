@@ -3,7 +3,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { Images, Info, Layers, Play, Sparkles, Trophy, Users, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Identity, TitleData, TitleInfo } from '../../app/titleData'
+import { useAnimeEpisodes, type Identity, type TitleData, type TitleInfo } from '../../app/titleData'
 import type { Title } from '../title'
 import { Achievements, type Found } from './Achievements'
 import { AnimeEpisodes } from './AnimeEpisodes'
@@ -11,6 +11,7 @@ import { AnimeGrid } from './AnimeGrid'
 import { Cast } from './Cast'
 import { Details } from './Details'
 import { Episodes } from './Episodes'
+import { EpisodeStills } from './EpisodeStills'
 import { Franchise } from './Franchise'
 import { Gallery } from './Gallery'
 import { RelatedGrid } from './RelatedGrid'
@@ -31,10 +32,14 @@ type Props = {
 /** As abas do título. Só aparecem as que têm o que mostrar. */
 export function TitleTabs({ info, title, identity, trackTime, achievements, accent, grouped }: Props) {
   const { media_type: media, media_id: mediaId } = identity
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const { tab } = useSearch({ from: '/titulo/$media/$source/$id' })
   const tabs: Tab[] = []
+  const anime = media === 'anime' && identity.source === 'mal'
+  const episodes = useAnimeEpisodes(mediaId, i18n.language, anime).data
+  // Só o que já foi visto: a galeria não conta o que falta.
+  const stills = episodes ? [...episodes.episodes, ...episodes.specials].filter((one) => one.seen && one.image) : []
   const inSelector = new Set(grouped)
   const related = info.related.filter((one) => !(one.media_type === 'anime' && inSelector.has(one.media_id)))
 
@@ -63,8 +68,16 @@ export function TitleTabs({ info, title, identity, trackTime, achievements, acce
     const content = <Achievements achievements={achievements} accent={accent} />
     tabs.push({ id: 'achievements', label: t('title.tab.achievements'), icon: Trophy, content })
   }
-  if (info.gallery) {
-    tabs.push({ id: 'gallery', label: t('title.tab.gallery'), icon: Images, content: <Gallery gallery={info.gallery} name={info.title} /> })
+  if (info.gallery || stills.length > 0) {
+    const content = (
+      <div className="flex flex-col gap-7">
+        {stills.length > 0 && <EpisodeStills key={mediaId} mediaId={mediaId} episodes={stills} />}
+        {info.gallery && (
+          <Gallery gallery={info.gallery} name={info.title} picturesTitle={stills.length > 0 ? t('title.gallery.covers') : undefined} />
+        )}
+      </div>
+    )
+    tabs.push({ id: 'gallery', label: t('title.tab.gallery'), icon: Images, content })
   }
   if (info.cast.length > 0) {
     tabs.push({ id: 'cast', label: t('title.tab.cast'), icon: Users, content: <Cast cast={info.cast} source={info.cast_source} media={media} /> })

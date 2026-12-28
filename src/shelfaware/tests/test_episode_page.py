@@ -34,6 +34,10 @@ class SeriesPageTests(EpisodeTestCase):
         data = self.read("s1e3")
 
         self.assertEqual(data["episode"]["title"], "E3")
+        self.assertEqual(
+            [(one["code"], one["seen"]) for one in data["siblings"]],
+            [("s1e1", False), ("s1e2", False), ("s1e3", False)],
+        )
         self.assertEqual((data["previous"], data["next"]), ("s1e2", "s2e1"))
         self.assertEqual((data["record"], data["can_record"]), (None, False))
 

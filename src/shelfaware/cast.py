@@ -6,6 +6,7 @@ series; without it, MyAnimeList has the characters of each season and no voices.
 
 import logging
 import re
+import unicodedata
 
 import requests
 from django.conf import settings
@@ -32,6 +33,7 @@ MAL_PICTURE = re.compile(
 SLUG = re.compile(r"[a-z0-9-]+")
 LATIN = re.compile(r"[A-Za-z\u00c0-\u024f]")
 VOICE = re.compile(r"\s*\(voice\)", re.IGNORECASE)
+WORD = re.compile(r"[a-z0-9]+")
 # The others wrote it, or directed it.
 PLAYED = ("Actor", "Guest Star")
 FAILURES = (
@@ -131,6 +133,61 @@ def _keep(key, ask, media_id):
     return found
 
 
+def _asked(provider, ask, media_id):
+    """Return what one provider says of the cast, or None when it cannot."""
+    key = f"shelfaware_cast_{provider}_{media_id}"
+    try:
+        found = cache.get(key)
+        if found is None:
+            found = patience.ask(provider, _keep, key, ask, media_id)
+    except FAILURES:
+        logger.warning("Cast of anime %s not available", media_id, exc_info=True)
+        return None
+    except (AttributeError, KeyError, TypeError, ValueError):
+        # The page does without the cast of an answer in another shape.
+        logger.exception("Cast of anime %s unreadable", media_id)
+        return None
+    return found
+
+
+def _providers():
+    return (("tvdb", _from_tvdb), (Sources.MAL.value, _from_mal))
+
+
+def _words(text):
+    """Return the words of a name, so that their order and accents do not count."""
+    plain = unicodedata.normalize("NFKD", VOICE.sub("", text or ""))
+    plain = "".join(one for one in plain if not unicodedata.combining(one))
+    return frozenset(WORD.findall(plain.lower()))
+
+
+def pictures(media_id):
+    """Return a function giving the picture of a character of an anime.
+
+    It takes the names of the character and of who voices it, as another source
+    tells them, and returns None when no picture is surely theirs.
+    """
+    characters, voices = {}, {}
+    for provider, ask in _providers():
+        found = _asked(provider, ask, media_id)
+        for one in found["cast"] if found else []:
+            if not one["image"]:
+                continue
+            characters.setdefault(_words(one["character"]), one["image"])
+            if one["name"]:
+                voices.setdefault(_words(one["name"]), set()).add(one["image"])
+
+    def of_one(character, voice):
+        for name in (character or "").split(" / "):
+            if (words := _words(name)) and words in characters:
+                return characters[words]
+        # Who voices one character only here can only be voicing that one.
+        theirs = voices.get(_words(voice), set())
+        return next(iter(theirs)) if len(theirs) == 1 else None
+
+    return of_one
+
+
 def of(media_id):
     """Return the cast of an anime and who to credit for it.
 
@@ -138,18 +195,9 @@ def of(media_id):
     a later visit asks that one again.
     """
     best = NOBODY
-    for provider, ask in (("tvdb", _from_tvdb), (Sources.MAL.value, _from_mal)):
-        key = f"shelfaware_cast_{provider}_{media_id}"
-        try:
-            found = cache.get(key)
-            if found is None:
-                found = patience.ask(provider, _keep, key, ask, media_id)
-        except FAILURES:
-            logger.warning("Cast of anime %s not available", media_id, exc_info=True)
-            continue
-        except (AttributeError, KeyError, TypeError, ValueError):
-            # The page does without the cast of an answer in another shape.
-            logger.exception("Cast of anime %s unreadable", media_id)
+    for provider, ask in _providers():
+        found = _asked(provider, ask, media_id)
+        if found is None:
             continue
         if _good(found):
             best = found

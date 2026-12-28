@@ -50,8 +50,9 @@ export function useTitleInfo(identity: Identity) {
   })
 }
 
-export function useAnimeEpisodes(mediaId: string, lang: string) {
+export function useAnimeEpisodes(mediaId: string, lang: string, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ['anime-episodes', mediaId, lang],
     queryFn: async () =>
       unwrap(

@@ -2471,19 +2471,22 @@ export interface components {
             score: number | null;
             favorite: boolean;
         };
-        /** @description What TMDB says of one episode; empty lists where it says nothing. */
+        /** @description What TMDB and IMDb say of one episode; empty lists where nothing is said. */
         EpisodeCredits: {
             /**
              * Format: double
-             * @description Of the public.
+             * @description IMDb's, of 10.
              */
             score: number | null;
             votes: number;
+            /** Format: uri */
+            score_url: string | null;
             directors: string[];
             writers: string[];
             storyboard: string[];
             /** @description Animation directors. */
             animation: string[];
+            cast: components["schemas"]["Cast"][];
             guests: components["schemas"]["Cast"][];
             pictures: components["schemas"]["Picture"][];
             videos: components["schemas"]["Video"][];
@@ -2514,6 +2517,8 @@ export interface components {
             /** @description Null when the title is not in the library. */
             record: components["schemas"]["EpisodeRecord"] | null;
             can_record: boolean;
+            /** @description Of the season, this one too; a part of it when very long. */
+            siblings: components["schemas"]["Sibling"][];
             previous: string | null;
             next: string | null;
             /** Format: uri */
@@ -3931,6 +3936,20 @@ export interface components {
             /** Format: date-time */
             date: string;
             minutes: number;
+        };
+        /** @description One of the episodes beside the page's, in its season. */
+        Sibling: {
+            code: string;
+            number: number;
+            title: string;
+            /** Format: uri */
+            image: string | null;
+            seen: boolean;
+            /**
+             * Format: double
+             * @description The user's.
+             */
+            score: number | null;
         };
         /** @description One song of the library: the card of music. */
         Song: {

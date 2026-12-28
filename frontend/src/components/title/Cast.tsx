@@ -11,7 +11,7 @@ export function Cast({ cast, source, media }: Props) {
     <div className="flex flex-col gap-4">
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-3">
         {cast.map((person, index) => {
-          const lines = media === 'anime' ? [person.character, person.name] : [person.name, person.character]
+          const lines = (media === 'anime' ? [person.character, person.name] : [person.name, person.character]).filter(Boolean)
           return (
             <li key={`${person.name}:${index}`} className="flex items-center gap-3 rounded-lg bg-panel p-2.5">
               {person.image ? (

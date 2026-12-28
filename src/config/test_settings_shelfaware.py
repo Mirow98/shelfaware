@@ -5,3 +5,6 @@ from .test_settings import (  # noqa: F401
     STEAM_API_KEY,
     TESTING,
 )
+
+# Os testes não leem as notas do IMDb que houver na máquina.
+SHELFAWARE_IMDB_FILE = "/nonexistent/imdb_ratings.sqlite3"

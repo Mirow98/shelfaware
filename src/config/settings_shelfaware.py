@@ -65,6 +65,7 @@ HEADLESS_ONLY = False
 # Importações de streaming (shelfaware/streaming/): retoma as que pararam.
 # Sugestões (shelfaware/discover_fill.py): o que o Descobrir mostra.
 # Steam (shelfaware/steam.py): cada conta uma vez por dia, ou quando pedem.
+# IMDb (shelfaware/imdb.py): as notas do arquivo que ele publica.
 CELERY_BEAT_SCHEDULE = {
     **CELERY_BEAT_SCHEDULE,  # noqa: F405
     "shelfaware_cover_colors": {
@@ -74,6 +75,11 @@ CELERY_BEAT_SCHEDULE = {
     "shelfaware_durations": {
         "task": "Fetch durations",
         "schedule": 60 * 5,
+    },
+    # Só baixa quando o arquivo guardado tem um dia.
+    "shelfaware_imdb": {
+        "task": "Fetch IMDb scores",
+        "schedule": 60 * 60,
     },
     "shelfaware_suggestions": {
         "task": "Fill suggestions",

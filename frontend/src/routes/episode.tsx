@@ -1,6 +1,6 @@
 // A página de um episódio: o que ele é, quando foi visto e o que a pessoa diz dele.
 import { Link, useParams } from '@tanstack/react-router'
-import { CalendarDays, Check, ChevronLeft, ChevronRight, Heart } from 'lucide-react'
+import { CalendarDays, Check, Heart } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useEpisodePage, useSaveEpisode, type EpisodePage } from '../app/episodePage'
@@ -17,6 +17,9 @@ import { EpisodeCredits } from '../components/title/EpisodeCredits'
 import type { Title } from '../components/title'
 import { BackButton } from '../components/title/BackButton'
 import { EpisodeDates } from '../components/title/EpisodeRow'
+import { EpisodeStrip } from '../components/title/EpisodeStrip'
+import { Reveal } from '../components/title/Reveal'
+import { BLUR, useSpoiler } from '../components/title/spoiler'
 import { useAskWhen } from '../components/title/useAskWhen'
 
 export function EpisodeRoute() {
@@ -59,6 +62,7 @@ function Page({ identity, code, data }: PageProps) {
   const { t, i18n } = useTranslation()
   const { episode, record } = data
   const save = useSaveEpisode(identity, code, i18n.language)
+  const { blurred, reveal } = useSpoiler(!episode.seen)
   const own = useTitleData(identity).data
   const title = own?.title ?? null
 
@@ -115,7 +119,10 @@ function Page({ identity, code, data }: PageProps) {
             <p className="text-sm text-quiet">{t(identity.media_type === 'anime' ? 'episode.tvdbFailed' : 'episodePage.sourceFailed')}</p>
           )}
           {episode.image && (
-            <img src={episode.image} alt="" referrerPolicy="no-referrer" className="aspect-video w-full rounded-xl object-cover" />
+            <div className="relative aspect-video w-full overflow-hidden rounded-xl">
+              <img src={episode.image} alt="" referrerPolicy="no-referrer" className={`size-full object-cover ${blurred ? BLUR : ''}`} />
+              {blurred && <Reveal onClick={reveal} />}
+            </div>
           )}
           {episode.overview && <p className="leading-relaxed text-soft">{episode.overview}</p>}
         </div>
@@ -155,15 +162,8 @@ function Page({ identity, code, data }: PageProps) {
         </aside>
 
         <div className="flex min-w-0 flex-col gap-4 lg:col-span-2">
-          <nav aria-label={t('episodePage.neighbours')} className="flex justify-between gap-3">
-            {data.previous ? (
-              <Neighbour params={{ ...to, code: data.previous }} label={t('episodePage.previous')} back />
-            ) : (
-              <span />
-            )}
-            {data.next && <Neighbour params={{ ...to, code: data.next }} label={t('episodePage.next')} />}
-          </nav>
-          <EpisodeCredits identity={identity} code={code} name={name} shown={episode.image} />
+          <EpisodeStrip to={to} data={data} current={code} />
+          <EpisodeCredits identity={identity} code={code} name={name} shown={episode.image} seen={episode.seen} />
           {/* Os termos do TheTVDB pedem o link onde os dados dele aparecem. */}
           {data.source_url && (
             <a href={data.source_url} target="_blank" rel="noreferrer" className="self-start text-sm text-quiet underline">
@@ -173,28 +173,6 @@ function Page({ identity, code, data }: PageProps) {
         </div>
       </div>
     </article>
-  )
-}
-
-type NeighbourProps = {
-  params: { media: string; source: string; id: string; code: string }
-  label: string
-  back?: boolean
-}
-
-function Neighbour({ params, label, back }: NeighbourProps) {
-  return (
-    <Link
-      to="/titulo/$media/$source/$id/episodio/$code"
-      params={params}
-      // Passar de um em um não enche o histórico: "Voltar" sai do episódio.
-      replace
-      className="flex h-11 items-center gap-1.5 rounded-lg bg-control px-4 text-sm font-semibold hover:bg-selected"
-    >
-      {back && <ChevronLeft size={18} aria-hidden="true" />}
-      {label}
-      {!back && <ChevronRight size={18} aria-hidden="true" />}
-    </Link>
   )
 }
 
