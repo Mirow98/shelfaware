@@ -22,6 +22,7 @@ from shelfaware.models import (
     StreamingTitle,
     StreamingViewing,
     SyncBatch,
+    SyncMark,
 )
 from shelfaware.streaming import (
     decisions,
@@ -79,6 +80,10 @@ class BatchSerializer(serializers.Serializer):
     error = serializers.CharField(help_text="Empty while all is well.")
     created_at = serializers.DateTimeField()
     confirmed = serializers.BooleanField()
+    approval = serializers.CharField(
+        allow_blank=True,
+        help_text='"auto": recorded without asking. "dates" or "series": why not.',
+    )
     restorable = serializers.BooleanField(
         help_text="Undone, and it can be brought back.",
     )
@@ -532,6 +537,24 @@ class RestoreView(APIView):
         return Response(BatchSerializer(summary.batch_summary(batch)).data)
 
 
+class PendingSerializer(serializers.Serializer):
+    """How much waits for the user, for the menu."""
+
+    count = serializers.IntegerField(
+        help_text="Imports to check and titles in doubt.",
+    )
+
+
+@method_decorator(login_not_required, name="dispatch")
+class PendingView(APIView):
+    """The number on the menu."""
+
+    @extend_schema(responses=PendingSerializer)
+    def get(self, request):
+        """Return how much waits for an answer."""
+        return Response({"count": summary.pending(request.user)})
+
+
 @method_decorator(login_not_required, name="dispatch")
 class ReviewView(APIView):
     """What waits for an answer."""
@@ -744,6 +767,8 @@ class DataView(APIView):
     def delete(self, request):
         """Erase it all; what was recorded in the library stays."""
         SyncBatch.objects.filter(user=request.user).delete()
+        # So that what was erased can be sent again.
+        SyncMark.objects.filter(user=request.user).delete()
         StreamingTitle.objects.filter(user=request.user).delete()
         return Response(status=204)
 
@@ -805,6 +830,7 @@ class NetflixFileView(APIView):
 
 
 urlpatterns = [
+    path("pending/", PendingView.as_view(), name="shelfaware_api_sync_pending"),
     path("batches/", BatchesView.as_view(), name="shelfaware_api_sync_batches"),
     path(
         "batches/<int:batch_id>/",

@@ -345,10 +345,18 @@ def restore(batch):
     )
     batch.state = SyncBatch.State.RECOGNISING
     batch.asks_first = True
+    batch.approval = ""
     batch.confirmed_at = None
     batch.error = ""
     batch.save(
-        update_fields=["state", "asks_first", "confirmed_at", "error", "updated_at"],
+        update_fields=[
+            "state",
+            "asks_first",
+            "approval",
+            "confirmed_at",
+            "error",
+            "updated_at",
+        ],
     )
     _start(batch.pk)
 

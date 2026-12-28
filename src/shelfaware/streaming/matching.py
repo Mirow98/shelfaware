@@ -10,7 +10,7 @@ from datetime import date
 from django.apps import apps
 from django.utils import timezone
 
-from app.models import Anime, MediaTypes, Sources, Status
+from app.models import TV, Anime, Episode, MediaTypes, Sources, Status
 from app.providers import services
 from integrations.webhooks import anime_mappings
 from shelfaware.models import StreamingTitle
@@ -396,8 +396,11 @@ def find_episode(  # noqa: PLR0913
     numbered = season is not None and episode is not None
     wanted = {names.key(name) for name in episode_names if name}
     named = []
-    for one_language in spoken if wanted else ():
-        named = _by_name(tmdb_data.show(media_id, one_language), season_name, wanted)
+    # "Episódio 12" is no name: a special may be called that, and it would win
+    # over the number in the season.
+    searched = {one for one in wanted if not NUMBERED.fullmatch(one)}
+    for one_language in spoken if searched else ():
+        named = _by_name(tmdb_data.show(media_id, one_language), season_name, searched)
         if named:
             break
     if len(named) == 1:
@@ -459,19 +462,96 @@ def completed_as_anime(user, media_id, season_name, language):
     return bool(wanted) and set(done) == wanted
 
 
+def _through_others(mapping, descriptor, episode):
+    """Find the MyAnimeList episode by way of another catalogue of anime.
+
+    The numbering of TMDB may lead only to AniList or AniDB for some episodes,
+    and those lead to MyAnimeList.
+    """
+    for other, ranges in mapping.get(descriptor, {}).items():
+        # Yamtrack has no public function for this either.
+        number = anime_mappings._map_episode_number(ranges, episode)
+        if number is None:
+            continue
+        mal_id, found = anime_mappings._get_mal_mapping(mapping, other, number)
+        if mal_id and found:
+            return str(mal_id), found
+    return None
+
+
 def anime_episode(media_id, tvdb_id, season, episode, mapping=None):
     """Return (MAL id, number) of a series episode that is an anime, or None."""
     if mapping is None:
         mapping = anime_mappings.fetch_mapping_data()
-    descriptors = [f"tmdb_show:{media_id}:s{season}"]
-    if tvdb_id:
-        descriptors.append(f"tvdb_show:{tvdb_id}:s{season}")
-    for descriptor in descriptors:
-        # Yamtrack has no public function for TMDB's numbering.
-        mal_id, number = anime_mappings._get_mal_mapping(mapping, descriptor, episode)
-        if mal_id and number:
-            return str(mal_id), number
-    return None
+    own = f"tmdb_show:{media_id}:s{season}"
+    # Yamtrack has no public function for TMDB's numbering.
+    mal_id, number = anime_mappings._get_mal_mapping(mapping, own, episode)
+    if mal_id and number:
+        return str(mal_id), number
+    found = _through_others(mapping, own, episode)
+    if found or not tvdb_id:
+        return found
+    mal_id, number = anime_mappings._get_mal_mapping(
+        mapping,
+        f"tvdb_show:{tvdb_id}:s{season}",
+        episode,
+    )
+    return (str(mal_id), number) if mal_id and number else None
+
+
+def anime_of_series(user, media_id, show, mapping=None):
+    """Return the MAL ids of a series that the library has as anime."""
+    if mapping is None:
+        mapping = anime_mappings.fetch_mapping_data()
+    mapped = set()
+    for season in show["seasons"]:
+        for episode in season["episodes"]:
+            target = anime_episode(
+                media_id,
+                show["tvdb_id"],
+                season["number"],
+                episode["number"],
+                mapping,
+            )
+            if target:
+                mapped.add(target[0])
+    return set(
+        Anime.objects.filter(
+            user=user,
+            item__source=Sources.MAL.value,
+            item__media_id__in=mapped,
+        ).values_list("item__media_id", flat=True),
+    )
+
+
+def followed_as_series(user, media_id):
+    """Tell whether the library has episodes of a series, specials aside."""
+    return Episode.objects.filter(
+        related_season__user=user,
+        item__source=Sources.TMDB.value,
+        item__media_id=media_id,
+        item__season_number__gt=0,
+    ).exists()
+
+
+def kept_as_series(user, media_id, show, mapping=None):
+    """Tell whether an anime the library has as a series stays one.
+
+    Unless it only holds specials or nothing, and the anime is there too.
+    """
+    in_library = TV.objects.filter(
+        user=user,
+        item__source=Sources.TMDB.value,
+        item__media_id=media_id,
+    ).exists()
+    if not in_library:
+        return False
+    return followed_as_series(user, media_id) or not anime_of_series(
+        user,
+        media_id,
+        show,
+        mapping,
+    )
 
 
 def anime_movie(media_id):

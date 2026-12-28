@@ -11,7 +11,7 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
-from shelfaware.models import ExtensionLink, ServiceState, SyncBatch
+from shelfaware.models import ExtensionLink, ServiceState, SyncBatch, SyncMark
 from shelfaware.streaming import decisions, intake, processing
 
 # Without 0, 1, I, L and O, which are read one for another.
@@ -98,6 +98,14 @@ def _completed(link, service, profile, latest_at):
     if latest_at:
         state.last_viewing_at = max(state.last_viewing_at or latest_at, latest_at)
     state.save()
+    if latest_at:
+        mine = {"user": link.user, "service": service, "profile": profile}
+        mark, _ = SyncMark.objects.get_or_create(
+            **mine,
+            defaults={"last_viewing_at": latest_at},
+        )
+        mark.last_viewing_at = max(mark.last_viewing_at, latest_at)
+        mark.save()
 
 
 @transaction.atomic
@@ -117,13 +125,13 @@ def receive_part(link, part):
 
 
 def stopped_at(link, service, profile):
-    """Return the latest viewing sent by this browser, or None to send all."""
-    state = ServiceState.objects.filter(
-        link=link,
+    """Return the latest viewing sent to the account, or None to send all."""
+    mark = SyncMark.objects.filter(
+        user=link.user,
         service=service,
         profile=profile,
     ).first()
-    return state and state.last_viewing_at
+    return mark and mark.last_viewing_at
 
 
 def report(link, service, profile, state):

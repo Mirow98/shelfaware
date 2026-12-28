@@ -185,6 +185,33 @@ def _item_key(viewing):
     return "|".join(names.key(part) if part else "" for part in parts)[:500]
 
 
+# Crunchyroll shows two episodes as one, their names split by a backslash.
+JOINING_SERVICE = "crunchyroll"
+JOINED = " \\ "
+
+
+def _halves(service, entry):
+    """Split a viewing of two joined episodes into one for each.
+
+    The numbers and the day are of the joined one, and would point elsewhere:
+    each half is found by its name.
+    """
+    if service != JOINING_SERVICE or not isinstance(entry, dict):
+        return [entry]
+    name = entry.get("episode_name")
+    if entry.get("kind") != "episode" or not isinstance(name, str):
+        return [entry]
+    halves = [one.strip() for one in name.split(JOINED)]
+    if len(halves) != 2 or not all(halves):
+        return [entry]
+    kept = {k: v for k, v in entry.items() if k not in ("episode", "air_date")}
+    first = kept | {"episode_name": halves[0]}
+    second = kept | {"episode_name": halves[1]}
+    if isinstance(entry.get("external_id"), str) and entry["external_id"]:
+        second["external_id"] = f"{entry['external_id'][:98]}#2"
+    return [first, second]
+
+
 class _Titles:
     """The rows of a user's titles on one service, found or created."""
 
@@ -340,14 +367,17 @@ def add(batch, entries, *, strict=False):
     refused = []
     for position, entry in enumerate(entries):
         try:
-            title, viewing = _read(entry, strict=strict)
+            read = [
+                _read(one, strict=strict) for one in _halves(batch.service, entry)
+            ]
         except InvalidViewingError:
             batch.invalid += 1
             refused.append(position)
             continue
-        moment = viewing["watched_at"]
-        batch.latest_at = max(batch.latest_at or moment, moment)
-        arrival.take(titles.row(title), viewing)
+        for title, viewing in read:
+            moment = viewing["watched_at"]
+            batch.latest_at = max(batch.latest_at or moment, moment)
+            arrival.take(titles.row(title), viewing)
 
     StreamingViewing.objects.bulk_create(arrival.new.values(), batch_size=500)
     batch.save(update_fields=["repeated", "invalid", "latest_at", "updated_at"])

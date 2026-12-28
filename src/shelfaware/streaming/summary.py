@@ -83,6 +83,14 @@ def listed(user, limit):
     return found, mine.count() > len(found)
 
 
+def pending(user):
+    """Return how many things wait for the user: previews and titles in doubt."""
+    previews = SyncBatch.objects.filter(user=user, state=SyncBatch.State.PREVIEW)
+    owed = StreamingViewing.objects.filter(COUNTED["review"], title__user=user)
+    titles = owed.exclude(batch__in=previews).values("title_id").distinct()
+    return previews.count() + titles.count()
+
+
 def batch_summary(batch):
     """Return the state of an import and how many viewings are in each group."""
     counts = _counts(_received(batch))
@@ -94,6 +102,7 @@ def batch_summary(batch):
         "error": batch.error,
         "created_at": batch.created_at,
         "confirmed": batch.confirmed_at is not None,
+        "approval": batch.approval,
         "restorable": decisions.restorable(batch),
         "repeated": batch.repeated,
         "invalid": batch.invalid,

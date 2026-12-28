@@ -28,13 +28,12 @@ from shelfaware.models import (
     StreamingViewing,
     SyncBatch,
 )
-from shelfaware.streaming import matching, picks, tmdb_data
+from shelfaware.streaming import approval, matching, picks, tmdb_data
+from shelfaware.streaming.approval import FINISHED_FROM
 
 logger = logging.getLogger(__name__)
 
 STATE = StreamingViewing.State
-# Less than this much watched is left unfinished.
-FINISHED_FROM = 80
 # A sync that says nothing for this long is taken as it is.
 QUIET_SYNC = timedelta(minutes=10)
 PROVIDER_ERRORS = (ProviderAPIError, requests.RequestException)
@@ -99,14 +98,10 @@ def _as_anime(user, viewing, title, language):
         mal_id = matching.anime_movie(title.media_id)
         target = mal_id and (mal_id, 1)
     else:
-        # What the library already has as a series stays a series.
-        if TV.objects.filter(
-            user=user,
-            item__media_id=title.media_id,
-            item__source=Sources.TMDB.value,
-        ).exists():
-            return
         show = tmdb_data.show(title.media_id, tmdb_data.languages(language)[0])
+        # What the library already has as a series stays a series.
+        if matching.kept_as_series(user, title.media_id, show):
+            return
         target = matching.anime_episode(
             title.media_id,
             show["tvdb_id"],
@@ -155,14 +150,19 @@ def resolve(user, viewing, title, language):
         return
 
     if title.media_type == MediaTypes.TV.value:
+        # What was not finished is not recorded: nothing to ask about it.
+        halfway = viewing.progress is not None and viewing.progress < FINISHED_FROM
         # The user found this season elsewhere: the next ones are confirmed.
         if not viewing.answered and picks.held(viewing):
-            viewing.state = STATE.REVIEW
+            viewing.state = STATE.UNFINISHED if halfway else STATE.REVIEW
             return
         found = _episode(viewing, title, language)
         if not found and title.service == LETTERBOXD:
             # Letterboxd does not say which episodes were watched.
             viewing.state = STATE.SERIES
+            return
+        if not found and halfway:
+            viewing.state = STATE.UNFINISHED
             return
         if not found:
             # A finished anime needs no episode: the library has all of them.
@@ -569,20 +569,26 @@ def _move_on(batch):
             confirmed_at__isnull=False,
         ).exclude(state=SyncBatch.State.UNDONE)
         first = batch.asks_first or not earlier.exists()
+        later = batch.origin == SyncBatch.Origin.EXTENSION and not first
         # A title in doubt leaves its viewings pending.
         to_see = batch.viewings.filter(
             state__in=(STATE.PENDING, STATE.REVIEW, *TO_RECORD),
         )
         if batch.confirmed_at:
             batch.state = SyncBatch.State.RECORDING
-        elif (
-            batch.origin == SyncBatch.Origin.EXTENSION
-            and not first
-            and not to_see.exists()
-        ):
+        elif later and not to_see.exists():
             batch.state = SyncBatch.State.DONE
         else:
-            batch.state = SyncBatch.State.PREVIEW
+            # Decided once: a preview the user is looking at stays one.
+            if not batch.approval:
+                batch.approval = (
+                    approval.decide(batch) if later else SyncBatch.Approval.WAITED
+                )
+            if batch.approval == SyncBatch.Approval.AUTO:
+                batch.confirmed_at = timezone.now()
+                batch.state = SyncBatch.State.RECORDING
+            else:
+                batch.state = SyncBatch.State.PREVIEW
     else:
         batch.state = SyncBatch.State.DONE
         if batch.service == LETTERBOXD:
@@ -592,7 +598,9 @@ def _move_on(batch):
         items = _new_items(batch)
         if items:
             reload_calendar.delay(items_to_process=items)
-    batch.save(update_fields=["changes", "state", "updated_at"])
+    batch.save(
+        update_fields=["changes", "state", "approval", "confirmed_at", "updated_at"],
+    )
 
 
 def _set_aside(batch, title):
@@ -657,7 +665,11 @@ def run(batch_id, seconds=None):
             break
         title = _next_title(batch)
         if not title:
-            _move_on(batch)
+            try:
+                _move_on(batch)
+            except PROVIDER_ERRORS:
+                logger.warning("Streaming batch %s waits for the provider", batch.pk)
+                return False
             continue
         if deadline is not None and time.monotonic() >= deadline:
             return True

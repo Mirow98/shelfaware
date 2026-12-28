@@ -294,6 +294,18 @@ class SyncBatch(models.Model):
         UNDOING = "undoing"
         UNDONE = "undone"
 
+    class Approval(models.TextChoices):
+        """How the batch went past recognising (spec 0027); empty before."""
+
+        # Recorded without asking.
+        AUTO = "auto"
+        # Waits for the user, as any first import does.
+        WAITED = "waited"
+        # Waits: finished episodes too close together.
+        DATES = "dates"
+        # Waits: an episode would open a series beside its anime.
+        SERIES = "series"
+
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     service = models.CharField(max_length=20)
     origin = models.CharField(max_length=10, choices=Origin)
@@ -318,6 +330,13 @@ class SyncBatch(models.Model):
     invalid = models.PositiveIntegerField(default=0)
     # Brought back after being undone: it waits in the preview once more.
     asks_first = models.BooleanField(default=False, db_default=False)
+    # Kept once decided: answering a doubt must not record a preview by itself.
+    approval = models.CharField(
+        max_length=8,
+        choices=Approval,
+        blank=True,
+        db_default="",
+    )
     # Why the job stopped, as a short code; empty while all is well.
     error = models.CharField(max_length=40, blank=True)
     # What was added to the library or changed in it, so it can be undone.
@@ -334,6 +353,33 @@ class SyncBatch(models.Model):
     def __str__(self):
         """Return who imported from where, and how far it is."""
         return f"{self.user}: {self.service} ({self.state})"
+
+
+class SyncMark(models.Model):
+    """The latest viewing a service profile has sent to an account.
+
+    Kept apart from the connected browsers: one connected again goes on from
+    where the others stopped.
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    service = models.CharField(max_length=20)
+    profile = models.CharField(max_length=64, blank=True)
+    last_viewing_at = models.DateTimeField()
+
+    class Meta:
+        """One for each profile of a service."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "service", "profile"],
+                name="shelfaware_sync_mark_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return who, where and until when."""
+        return f"{self.user}: {self.service} ({self.last_viewing_at})"
 
 
 class StreamingTitle(models.Model):

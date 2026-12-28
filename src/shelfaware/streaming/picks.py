@@ -7,7 +7,7 @@ the library: suggestions are only shown.
 
 from datetime import date
 
-from app.models import TV, MediaTypes, Sources
+from app.models import MediaTypes, Sources
 from app.providers import mal, services
 from integrations.webhooks import anime_mappings
 from shelfaware import anime_groups, anime_info
@@ -268,13 +268,10 @@ class Offers:
         user = self.shelf.user
         # What the library already has as a series stays a series.
         mapping = None
-        if (
-            user.anime_enabled
-            and not TV.objects.filter(
-                user=user,
-                item__media_id=self.media_id,
-                item__source=TMDB,
-            ).exists()
+        if user.anime_enabled and not matching.kept_as_series(
+            user,
+            self.media_id,
+            show,
         ):
             mapping = anime_mappings.fetch_mapping_data()
         shows = [show] + [tmdb_data.show(self.media_id, one) for one in spoken[1:]]

@@ -263,8 +263,8 @@ class BringBackTests(CrunchyrollTestCase):
         self.crunchyroll(self.key, watched(1, name="Chegada"))
         batch = self.batch()
         self.confirm(batch)
+        # A later sync with nothing odd records by itself (spec 0027).
         self.crunchyroll(self.key, watched(2, name="Partida", days=5), sync_id="c2")
-        self.confirm(SyncBatch.objects.get(sync_id="c2"))
         self.undo(batch)
         self.assertTrue(self.summary(batch)["restorable"])
 
