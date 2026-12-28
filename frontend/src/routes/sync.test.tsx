@@ -79,7 +79,42 @@ const viewing = (id: number, more: object = {}) => ({
 
 const NOTHING = { titles: [], episodes: [], ignored: [] }
 
+const episode = (number: number, more: object = {}) => ({
+  source: 'tmdb',
+  media_id: '10',
+  season: 1,
+  number,
+  show: 'Escuro',
+  name: `Capítulo ${number}`,
+  image: null,
+  air_date: null,
+  ...more,
+})
+
+const season = (number: number) => ({
+  source: 'tmdb',
+  media_id: '10',
+  title: 'Escuro',
+  seasons: [
+    { number: 1, name: '' },
+    { number: 2, name: '' },
+  ],
+  season: number,
+  episodes: [1, 2, 3].map((one) => episode(one, { season: number })),
+  related: [],
+})
+
+const toPick = (id: number, more: object = {}) => ({
+  ...viewing(id, { episode_name: `Nome ${id}` }),
+  state: 'review',
+  current: null,
+  suggestion: null,
+  reason: '',
+  ...more,
+})
+
 type Setup = {
+  picking?: object[]
   batches?: object[]
   titles?: object[]
   review?: object
@@ -87,7 +122,7 @@ type Setup = {
   links?: object[]
 }
 
-function server({ batches = [], titles = [], review = NOTHING, upload = [], links = [] }: Setup = {}) {
+function server({ batches = [], titles = [], review = NOTHING, upload = [], links = [], picking = [] }: Setup = {}) {
   const sent: [string, string, unknown][] = []
   const state = { batches: batches as ReturnType<typeof batch>[] }
   const calls = mockServer((path, method, url, body) => {
@@ -97,6 +132,10 @@ function server({ batches = [], titles = [], review = NOTHING, upload = [], link
     if (method === 'GET') {
       if (sync === '/batches/') return [200, { results: state.batches }]
       if (sync === '/review/' || /^\/batches\/\d+\/review\/$/.test(sync)) return [200, review]
+      if (/^\/batches\/\d+\/titles\/\d+\/viewings\/$/.test(sync)) {
+        return [200, { ...title({ id: 2 }), pickable: true, viewings: picking }]
+      }
+      if (sync === '/episodes/') return [200, season(Number(url.searchParams.get('season') ?? 1))]
       if (sync === '/links/') return [200, { results: links }]
       if (sync === '/imports/') return [200, { logins: [], schedules: [], results: [] }]
       if (sync === '/imports/history/') return [200, { results: [], more: false }]
@@ -459,7 +498,11 @@ describe('sync', () => {
   }
 
   it('answers the doubts of one import, one at a time', async () => {
-    const { sent } = server({ batches: [batch({ doubts: 2 })], review: doubts })
+    const { sent } = server({
+      batches: [batch({ doubts: 2 })],
+      review: doubts,
+      picking: [toPick(21, { suggestion: episode(2), reason: 'number' })],
+    })
     const { history } = await renderApp('/app/sincronizacao')
 
     const strip = within(await screen.findByRole('region', { name: 'O que espera você' }))
@@ -470,14 +513,77 @@ describe('sync', () => {
 
     await userEvent.click(await window.findByRole('button', { name: 'É este: Retorno (2020)' }))
     await userEvent.click(within(window.getByRole('navigation')).getByRole('button', { name: /Escuro/ }))
-    await userEvent.type(window.getByLabelText('Número do episódio de Nome Trocado'), '2{Enter}')
-    await userEvent.click(window.getByRole('button', { name: 'Continuar depois' }))
+    expect(await window.findByText('Mesmo número')).toBeInTheDocument()
+    await userEvent.click(window.getByRole('button', { name: 'Confirmar 1 episódio' }))
+    await userEvent.click(window.getByRole('button', { name: /Continuar depois|Concluir/ }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(sent).toEqual([
       ['POST', '/titles/1/', { action: 'choose', media_type: 'movie', media_id: '3' }],
-      ['POST', '/viewings/', { action: 'episode', ids: [21], season: 1, episode: 2 }],
+      ['POST', '/viewings/', { action: 'pick', picks: [{ id: 21, source: 'tmdb', media_id: '10', season: 1, episode: 2 }] }],
     ])
+  })
+
+  it('picks an episode by its name, the next ones following, and leaves one out', async () => {
+    const { sent } = server({
+      batches: [batch({ doubts: 1, stage: 'done' })],
+      review: { ...NOTHING, episodes: [{ ...title({ id: 2 }), viewings: [viewing(21), viewing(22), viewing(23)] }] },
+      picking: [toPick(21), toPick(22), toPick(23)],
+    })
+    await renderApp('/app/sincronizacao?review=3')
+    const window = within(await screen.findByRole('dialog', { name: 'Para revisar' }))
+
+    expect(await window.findByRole('button', { name: 'Faltam escolher 3' })).toBeDisabled()
+    await userEvent.click(window.getByRole('button', { name: /^Escolher o episódio de Nome 21/ }))
+    await userEvent.click(await window.findByRole('button', { name: /Capítulo 2/ }))
+    // O seguinte toma o episódio seguinte; a temporada acaba antes do terceiro.
+    expect(window.getByRole('button', { name: 'Falta escolher 1' })).toBeDisabled()
+    await userEvent.click(window.getByRole('button', { name: /^Escolher o episódio de Nome 23/ }))
+    await userEvent.click(window.getByRole('button', { name: /^Não gravar Nome 23/ }))
+    await userEvent.click(window.getByRole('button', { name: 'Confirmar 2 episódios' }))
+
+    await waitFor(() =>
+      expect(sent).toEqual([
+        ['POST', '/viewings/', { action: 'skip', ids: [23] }],
+        [
+          'POST',
+          '/viewings/',
+          {
+            action: 'pick',
+            picks: [
+              { id: 21, source: 'tmdb', media_id: '10', season: 1, episode: 2 },
+              { id: 22, source: 'tmdb', media_id: '10', season: 1, episode: 3 },
+            ],
+          },
+        ],
+      ]),
+    )
+  })
+
+  it('swaps a recognised episode in the preview, saving only what changed', async () => {
+    const { sent } = server({
+      batches: [batch()],
+      titles: [row({ id: 2 })],
+      picking: [
+        toPick(31, { state: 'ready', current: episode(1) }),
+        toPick(32, { state: 'ready', current: episode(2) }),
+      ],
+    })
+    await renderApp('/app/sincronizacao?batch=3')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver episódios de Escuro' }))
+    const window = within(await screen.findByRole('dialog', { name: 'Episódios de Escuro' }))
+    expect(await window.findByRole('button', { name: 'Nada para confirmar' })).toBeDisabled()
+    await userEvent.click(window.getByRole('button', { name: /^Trocar o episódio de Nome 32/ }))
+    await userEvent.click(window.getByRole('checkbox', { name: 'Seguir a ordem nos próximos' }))
+    await userEvent.click(await window.findByRole('button', { name: /Capítulo 3/ }))
+    await userEvent.click(window.getByRole('button', { name: 'Confirmar 1 episódio' }))
+
+    await waitFor(() =>
+      expect(sent).toEqual([
+        ['POST', '/viewings/', { action: 'pick', picks: [{ id: 32, source: 'tmdb', media_id: '10', season: 1, episode: 3 }] }],
+      ]),
+    )
   })
 
   it('brings back an ignored title from its tab of the history', async () => {

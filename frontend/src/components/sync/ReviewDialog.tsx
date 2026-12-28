@@ -17,7 +17,7 @@ import {
 } from '../../app/sync'
 import { DialogPanel, DialogRoot } from '../ui/dialog'
 import { ChooseTitle } from './ChooseTitle'
-import { EpisodeQuestion } from './EpisodeQuestion'
+import { EpisodePicker } from './EpisodePicker'
 import { Found, Thumb } from './parts'
 import { matchOf, named, PRIMARY, SECONDARY } from './shared'
 
@@ -265,7 +265,16 @@ export function ReviewDialog({ batch: id, back }: { batch: number; back?: number
               onSaid={answering}
             />
           ) : open(selected) ? (
-            <EpisodeQuestion key={selected.key} title={selected.title} onSaid={answering} />
+            <div key={selected.key} className="flex flex-col gap-3">
+              <div>
+                <h3 className="text-lg font-bold break-words">{selected.title.name}</h3>
+                <p className="text-sm text-quiet">
+                  {matchOf(selected.title) && `${matchOf(selected.title)} · `}
+                  {t('sync.review.waiting', { count: selected.title.viewings.length })}
+                </p>
+              </div>
+              <EpisodePicker batch={id} title={selected.title.id} doubtsOnly onSaid={answering} />
+            </div>
           ) : (
             <div className="flex flex-col gap-2">
               <h3 className="text-lg font-bold break-words">{selected.title.name}</h3>

@@ -6,7 +6,9 @@ import { formatDay } from '../../app/format'
 import { useDayAnswer, useTitleAnswer, working, type BatchDetail, type BatchTitle } from '../../app/sync'
 import type { Status } from '../../routes/library-search'
 import { FIELD } from '../title/fields'
+import { DialogPanel, DialogRoot } from '../ui/dialog'
 import { ChooseTitle } from './ChooseTitle'
+import { EpisodePicker } from './EpisodePicker'
 import { Thumb } from './parts'
 import { CARD, HEADING, matchOf, SECONDARY } from './shared'
 import { useSlice } from './useSlice'
@@ -91,9 +93,15 @@ function Days({ batch, title }: { batch: number; title: BatchTitle }) {
   )
 }
 
-type RowProps = { title: BatchTitle; editable: boolean; onCorrect: () => void; preview: number | null }
+type RowProps = {
+  title: BatchTitle
+  editable: boolean
+  onCorrect: () => void
+  onEpisodes: () => void
+  preview: number | null
+}
 
-function Row({ title, editable, onCorrect, preview }: RowProps) {
+function Row({ title, editable, onCorrect, onEpisodes, preview }: RowProps) {
   const { t } = useTranslation()
   const answer = useTitleAnswer()
   const match = matchOf(title)
@@ -154,6 +162,16 @@ function Row({ title, editable, onCorrect, preview }: RowProps) {
                 {t(`sync.${action}`)}
               </button>
             )}
+            {preview !== null && title.match === 'matched' && title.media_type === 'tv' && title.series === 0 && (
+              <button
+                type="button"
+                aria-label={t('sync.picker.seeOf', { title: title.name })}
+                onClick={onEpisodes}
+                className={SECONDARY}
+              >
+                {t('sync.picker.see')}
+              </button>
+            )}
             {ignorable && (
               <button
                 type="button"
@@ -175,6 +193,7 @@ export function TitleList({ batch }: { batch: BatchDetail }) {
   const { t } = useTranslation()
   const [filter, setFilter] = useState('')
   const [correcting, setCorrecting] = useState<BatchTitle | null>(null)
+  const [listing, setListing] = useState<BatchTitle | null>(null)
   const wanted = filter.trim().toLocaleLowerCase()
   // Os que mudam de status vêm primeiro: são os que pedem um olhar.
   const found = batch.titles
@@ -207,11 +226,24 @@ export function TitleList({ batch }: { batch: BatchDetail }) {
             editable={!working(batch)}
             preview={batch.stage === 'preview' ? batch.id : null}
             onCorrect={() => setCorrecting(title)}
+            onEpisodes={() => setListing(title)}
           />
         ))}
       </ul>
       {more}
       {correcting && <ChooseTitle title={correcting} onClose={() => setCorrecting(null)} />}
+      {listing && (
+        <DialogRoot open onOpenChange={(open) => !open && setListing(null)}>
+          <DialogPanel
+            title={t('sync.picker.seeTitle', { title: listing.name })}
+            description={t('sync.picker.seeHint')}
+            closeLabel={t('common.close')}
+            wide
+          >
+            <EpisodePicker batch={batch.id} title={listing.id} onSaid={() => setListing(null)} />
+          </DialogPanel>
+        </DialogRoot>
+      )}
     </section>
   )
 }

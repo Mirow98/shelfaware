@@ -17,6 +17,9 @@ export type SyncTitle = Schemas['SyncTitle']
 export type Doubt = Schemas['Doubt']
 export type TitleViewings = Schemas['TitleViewings']
 export type DateOrder = Schemas['DateOrderEnum']
+export type Episode = Schemas['PickedEpisode']
+export type EpisodeSource = Schemas['SourceEnum']
+export type PickViewing = Schemas['PickViewing']
 export type Candidate = Schemas['Candidate']
 export type Connection = Schemas['Connection']
 
@@ -70,6 +73,42 @@ export function useBatchReview(id: number, busy: boolean) {
   })
 }
 
+/** A língua da tela, como a API a conhece. */
+function useScreenLanguage() {
+  const { i18n } = useTranslation()
+  return i18n.language === 'pt-BR' ? 'pt-BR' : 'en'
+}
+
+/** Cada registro de um título de uma importação, com o episódio ou a sugestão. */
+export function useTitleViewings(batch: number, title: number) {
+  const language = useScreenLanguage()
+  return useQuery({
+    queryKey: ['sync', 'review', batch, 'title', title, language],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/shelfaware/v1/sync/batches/{batch_id}/titles/{title_id}/viewings/', {
+          params: { path: { batch_id: batch, title_id: title }, query: { language } },
+        }),
+      ),
+  })
+}
+
+/** Os episódios de uma temporada ou de um anime, e o que mais oferecer. */
+export function useEpisodes(source: EpisodeSource, mediaId: string, season?: number) {
+  const language = useScreenLanguage()
+  return useQuery({
+    queryKey: ['sync-episodes', source, mediaId, season ?? null, language],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/shelfaware/v1/sync/episodes/', {
+          params: { query: { source, media_id: mediaId, season, language } },
+        }),
+      ),
+    staleTime: 5 * 60 * 1000,
+    placeholderData: keepPreviousData,
+  })
+}
+
 export function useReview() {
   return useQuery({
     queryKey: ['sync', 'review'],
@@ -81,7 +120,7 @@ export function useReview() {
  * O catálogo, com ano e nome original: é o que separa dois títulos de mesmo nome.
  * Só busca depois de enviado o texto.
  */
-export function useSyncSearch(media: 'movie' | 'tv', query: string) {
+export function useSyncSearch(media: 'movie' | 'tv' | 'anime', query: string) {
   const { i18n } = useTranslation()
   const language = i18n.language === 'pt-BR' ? 'pt-BR' : 'en'
   return useQuery({
