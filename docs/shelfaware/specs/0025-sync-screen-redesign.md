@@ -1,6 +1,6 @@
 # Spec 0025: Sincronização, redesigned
 
-- **Status:** Approved by the owner on 2026-12-27, being built on `feat/sync-redesign`
+- **Status:** Built on `feat/sync-redesign` on 2026-12-27 (parts A to D); waiting for the owner's use. Not merged, not on the instance
 - **Date:** 2026-12-27
 - **Owner:** Project owner
 - **Related:** [spec 0018](0018-sync-screen.md) (the screen this replaces), [spec 0005](0005-streaming-intake.md) (recognition and review), [spec 0007](0007-sync-api.md), [spec 0009](0009-extension-netflix.md), [spec 0020](0020-anime-seasons-one-card.md), [spec 0021](0021-anime-episodes.md), [spec 0023](0023-letterboxd.md), [spec 0024](0024-music.md) (part C adds a Spotify card), mockup approved on 2026-12-27: <https://claude.ai/artifact/JSJQUPAnK3cjY2v9pD4Eht>
@@ -314,15 +314,15 @@ Migrations only add tables and columns; old code ignores them, so rolling back i
 
 ## Acceptance criteria
 
-- [ ] Chips filter the cards as in the table, several at once.
-- [ ] Every card has a state badge; the panels have the tabs listed.
-- [ ] The Yamtrack CSV downloads from the screen.
-- [ ] The history shows both kinds of import with badges, older than 7 days included.
-- [ ] A review window shows only its import's doubts.
-- [ ] An episode can be picked by name, from another anime, and is recorded there only.
-- [ ] Undo of that import takes it back.
-- [ ] A later episode of that season waits, with the choice suggested.
-- [ ] No suggestion is recorded without confirmation.
+- [x] Chips filter the cards as in the table, several at once.
+- [x] Every card has a state badge; the panels have the tabs listed.
+- [x] The Yamtrack CSV downloads from the screen.
+- [x] The history shows both kinds of import with badges, older than 7 days included.
+- [x] A review window shows only its import's doubts.
+- [x] An episode can be picked by name, from another anime, and is recorded there only.
+- [x] Undo of that import takes it back.
+- [x] A later episode of that season waits, with the choice suggested.
+- [x] No suggestion is recorded without confirmation.
 
 ## Tasks
 
@@ -343,6 +343,20 @@ Migrations only add tables and columns; old code ignores them, so rolling back i
 8. Suggestions and episode lists - **Verify:** tests with faked TMDB and TVDB, one per reason and the no-answer case; no library write on read.
 9. Remembered choice - **Verify:** a later sync waits and suggests; picking back forgets.
 10. Picker in the window and in the preview - **Verify:** front tests; a real import of the owner on a copy of the data.
+
+## As built (2026-12-27)
+
+**Checked** with the server, front and extension tests, and in Chromium at 360, 800 and 1440 px on a scratch copy of the owner's data with a real worker: CSV downloaded and imported back, a Netflix preview with six doubts answered by suggestion, recorded and undone, and another anime found by search and listed. The CSV was not downloaded through the instance's proxy, and the time of a review with hundreds of viewings was not measured. The owner's own trial (task D.10) is still to come.
+
+**Differences and additions:**
+
+- The episode list opens on the season the service named ("Volume 4"), when there is no suggestion.
+- "Same name" also reads the names in the screen's language. A Netflix file in Portuguese is read as `pt`, which TMDB answers in European Portuguese, so none of six real episodes matched. **Recognition is unchanged** and still asks in `pt`.
+- A finished anime is "already in the library" with no episode to point at: its row says so, with no suggestion.
+- A Yamtrack import still waiting or running after a day is shown as failed.
+- "Com avisos" for a streaming import means lines it could not read.
+- Correcting a title now also records again what other titles had put on the same anime or movie (first risk below).
+- The API still takes the old answer by season and episode numbers; the screen no longer uses it.
 
 ## Risks
 

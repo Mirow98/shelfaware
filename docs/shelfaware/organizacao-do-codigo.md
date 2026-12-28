@@ -216,10 +216,17 @@ Specs [0005](specs/0005-streaming-intake.md), [0006](specs/0006-netflix-file.md)
 | `matching.py`, `tmdb_data.py`, `names.py` | Que título e que episódio é. Na dúvida, pergunta |
 | `processing.py` | O trabalho em segundo plano: reconhecer, comparar com a biblioteca, gravar |
 | `decisions.py` | O que a pessoa responde: confirmar, escolher, ignorar, desfazer, trazer de novo uma importação desfeita |
+| `picks.py` | Que episódio é cada registro, quando quem diz é a pessoa: sugestões com o porquê, listas de série e de anime, a escolha lembrada |
 | `summary.py` | O que a tela mostra. Só lê |
 | `link.py` | Os navegadores ligados pela extensão: código, chave, partes de uma sincronização e estado de cada serviço |
 
 A gravação continua em `actions.py` e `episodes.py`. Os endpoints estão em `api/sync.py`, e a tela em `frontend/src/routes/sync.tsx`, `components/sync/` e `app/sync.ts`.
+
+**A tela** ([spec 0025](specs/0025-sync-screen-redesign.md)). Os cartões se filtram por mídia (`MEDIA` em `components/sync/services.ts`), e os painéis com mais de um caminho têm abas (`PanelTabs.tsx`). O histórico (`History.tsx`) junta as importações dos streamings com as do Yamtrack. A dúvida é respondida numa janela por importação (`ReviewDialog.tsx`), e o episódio é escolhido numa lista (`EpisodePicker.tsx` e `EpisodeList.tsx`).
+
+**O histórico do Yamtrack** é guardado por nós (`ImportRecord`, `import_history.py`): o Celery apaga o resultado em 7 dias. A cópia é feita no `post_save` do resultado (`signals.py`) e nunca leva os argumentos da tarefa, que podem ter chaves. Uma tarefa nova de importação do Yamtrack precisa entrar em `SOURCES`.
+
+**Uma escolha de episódio** fica em campos próprios do registro (`picked_*`): o que o serviço disse continua guardado. Ela só vale para aquele registro. Quando aponta para fora da própria série, é lembrada por título e temporada (`EpisodeChoice`) como **sugestão**: nada é gravado sem a pessoa confirmar.
 
 **A extensão tem endereços e chave próprios** (`api/link.py` e `api/link_auth.py`). A chave só vale neles: a autenticação é declarada em cada view e nunca pode entrar em `DEFAULT_AUTHENTICATION_CLASSES`, ou abriria a API inteira. Um teste percorre todas as rotas para garantir isso. O servidor guarda só o resumo (digest) do código e da chave, e recusa campos que o formato não conhece, para que um cookie ou uma senha não tenham onde entrar.
 
