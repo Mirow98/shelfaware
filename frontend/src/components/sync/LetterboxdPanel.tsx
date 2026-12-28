@@ -1,12 +1,12 @@
 // Os dois sentidos com o Letterboxd (spec 0023): o .zip que vem, o CSV que vai.
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { ExternalLink } from 'lucide-react'
+import { Download, ExternalLink, TriangleAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { formatDay } from '../../app/format'
 import { HttpError, SessionExpired } from '../../app/session'
 import { letterboxdFile, useLetterboxdExport, useLetterboxdUpload, type ExportOptions } from '../../app/sync'
-import { HEADING, PRIMARY, SECONDARY } from './shared'
+import { PRIMARY, SECONDARY } from './shared'
 
 // O mesmo limite do servidor: não vale mandar o que ele vai recusar.
 const MAX_BYTES = 10 * 1024 * 1024
@@ -23,7 +23,7 @@ function Outside({ href, children }: { href: string; children: string }) {
   )
 }
 
-function Import() {
+export function LetterboxdImport() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const upload = useLetterboxdUpload()
@@ -49,10 +49,7 @@ function Import() {
       : null
 
   return (
-    <section aria-labelledby="letterboxd-import" className="flex flex-col gap-3">
-      <h2 id="letterboxd-import" className={HEADING}>
-        {t('sync.letterboxd.importTitle')}
-      </h2>
+    <section aria-label={t('sync.letterboxd.importTitle')} className="flex flex-col gap-3">
       <ol className="list-decimal pl-5 text-sm text-soft">
         <li>{t('sync.letterboxd.step1')}</li>
         <li>{t('sync.letterboxd.step2')}</li>
@@ -88,36 +85,63 @@ function Import() {
   )
 }
 
-/** Um botão por arquivo; só há mais de um quando passa do que o Letterboxd aceita. */
-function Downloads({
+/** Um arquivo da exportação: quanto leva, baixar e enviar. */
+function ExportFile({
+  name,
+  about,
   content,
   parts,
   label,
   options,
+  send,
+  sendLabel,
 }: {
+  name: string
+  about: string
   content: 'films' | 'watchlist'
   parts: number
   label: string
   options: ExportOptions
+  send: string
+  sendLabel: string
 }) {
   const { t } = useTranslation()
+  const part = (index: number) => t('sync.letterboxd.part', { part: index + 1, total: parts })
+
   return (
-    <div className="flex flex-wrap gap-2">
+    <li className="flex flex-wrap items-center gap-3 rounded-lg bg-bg p-3">
+      <div className="min-w-40 flex-1">
+        <p className="font-bold">{name}</p>
+        <p className="text-sm text-quiet">{about}</p>
+      </div>
+      {/* Só há mais de um quando passa do que o Letterboxd aceita. */}
       {Array.from({ length: parts }, (_, index) => (
         <a
           key={index}
           href={letterboxdFile(content, index + 1, options)}
           download
-          className={`${SECONDARY} flex items-center`}
+          aria-label={parts > 1 ? `${label} · ${part(index)}` : label}
+          className={`${PRIMARY} flex items-center gap-2`}
         >
-          {parts > 1 ? `${label} · ${t('sync.letterboxd.part', { part: index + 1, total: parts })}` : label}
+          <Download size={16} aria-hidden="true" />
+          {parts > 1 ? `${t('sync.letterboxd.download')} · ${part(index)}` : t('sync.letterboxd.download')}
         </a>
       ))}
-    </div>
+      <a
+        href={send}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={sendLabel}
+        className={`${SECONDARY} flex items-center gap-2`}
+      >
+        {t('sync.letterboxd.send')}
+        <ExternalLink size={16} aria-hidden="true" />
+      </a>
+    </li>
   )
 }
 
-function Export() {
+export function LetterboxdExport() {
   const { t, i18n } = useTranslation()
   const [options, setOptions] = useState<ExportOptions>({ dates: true, tags: true, notes: false })
   const found = useLetterboxdExport(options).data
@@ -134,66 +158,76 @@ function Export() {
     </label>
   )
 
+  const left = found ? found.left_anime + found.left_manual : 0
+  const notices = (found?.crowded.length ?? 0) + (left > 0 ? 1 : 0)
+
   return (
-    <section aria-labelledby="letterboxd-export" className="flex flex-col gap-3 border-t border-board pt-4">
-      <h2 id="letterboxd-export" className={HEADING}>
-        {t('sync.letterboxd.exportTitle')}
-      </h2>
+    <section aria-label={t('sync.letterboxd.exportTitle')} className="flex flex-col gap-3">
       <p className="text-sm text-soft">{t('sync.letterboxd.exportAbout')}</p>
-      <fieldset>
-        {option('dates', t('sync.letterboxd.dates'))}
-        {options.dates && option('tags', t('sync.letterboxd.tags'))}
-        {option('notes', t('sync.letterboxd.notesOption'))}
-      </fieldset>
       {!found ? (
         <p className="text-sm text-quiet">{t('common.loading')}</p>
       ) : !found.parts && !found.watchlist_parts ? (
         <p className="text-sm">{t('sync.letterboxd.nothing')}</p>
       ) : (
-        <>
-          <p className="text-sm">
-            {t('sync.letterboxd.films', { count: found.films })}
-            {found.diary > 0 && ` · ${t('sync.letterboxd.diary', { count: found.diary })}`}
-          </p>
-          {found.left_anime + found.left_manual > 0 && (
-            <p className="text-sm text-quiet">
-              {t('sync.letterboxd.left', { anime: found.left_anime, manual: found.left_manual })}
-            </p>
-          )}
-          {found.crowded.map((one) => (
-            <p key={one.day} className="text-sm font-semibold">
-              {t('sync.letterboxd.crowded', { count: one.count, day: formatDay(one.day, i18n.language) })}
-            </p>
-          ))}
-          <p className="text-sm text-soft">{t('sync.letterboxd.warning')}</p>
+        <ul className="flex flex-col gap-2">
           {found.parts > 0 && (
-            <>
-              <Downloads content="films" parts={found.parts} label={t('sync.letterboxd.downloadFilms')} options={options} />
-              <Outside href="https://letterboxd.com/import/">{t('sync.letterboxd.sendFilms')}</Outside>
-            </>
+            <ExportFile
+              name={t('sync.letterboxd.watched')}
+              about={[
+                t('sync.letterboxd.films', { count: found.films }),
+                found.diary > 0 && t('sync.letterboxd.diary', { count: found.diary }),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+              content="films"
+              parts={found.parts}
+              label={t('sync.letterboxd.downloadFilms')}
+              options={options}
+              send="https://letterboxd.com/import/"
+              sendLabel={t('sync.letterboxd.sendFilms')}
+            />
           )}
           {found.watchlist_parts > 0 && (
-            <>
-              <Downloads
-                content="watchlist"
-                parts={found.watchlist_parts}
-                label={t('sync.letterboxd.downloadWatchlist', { total: found.watchlist })}
-                options={options}
-              />
-              <Outside href="https://letterboxd.com/watchlist/">{t('sync.letterboxd.sendWatchlist')}</Outside>
-            </>
+            <ExportFile
+              name={t('sync.letterboxd.watchlist')}
+              about={t('sync.letterboxd.wanted', { count: found.watchlist })}
+              content="watchlist"
+              parts={found.watchlist_parts}
+              label={t('sync.letterboxd.downloadWatchlist', { total: found.watchlist })}
+              options={options}
+              send="https://letterboxd.com/watchlist/"
+              sendLabel={t('sync.letterboxd.sendWatchlist')}
+            />
           )}
-        </>
+        </ul>
       )}
+      <fieldset>
+        <legend className="text-sm font-bold">{t('sync.letterboxd.options')}</legend>
+        {option('dates', t('sync.letterboxd.dates'))}
+        {options.dates && option('tags', t('sync.letterboxd.tags'))}
+        {option('notes', t('sync.letterboxd.notesOption'))}
+      </fieldset>
+      {notices > 0 && (
+        <details className="text-sm">
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
+            {t('sync.letterboxd.notices', { count: notices })}
+          </summary>
+          <ul className="flex list-disc flex-col gap-1 pb-1 pl-5 text-soft">
+            {found?.crowded.map((one) => (
+              <li key={one.day}>
+                {t('sync.letterboxd.crowded', { count: one.count, day: formatDay(one.day, i18n.language) })}
+              </li>
+            ))}
+            {found && left > 0 && (
+              <li>{t('sync.letterboxd.left', { anime: found.left_anime, manual: found.left_manual })}</li>
+            )}
+          </ul>
+        </details>
+      )}
+      <p className="flex gap-2 rounded-lg bg-warn-bg p-3 text-sm text-warn">
+        <TriangleAlert size={18} aria-hidden="true" className="flex-none" />
+        {t('sync.letterboxd.warning')}
+      </p>
     </section>
-  )
-}
-
-export function LetterboxdPanel() {
-  return (
-    <div className="flex flex-col gap-5">
-      <Import />
-      <Export />
-    </div>
   )
 }

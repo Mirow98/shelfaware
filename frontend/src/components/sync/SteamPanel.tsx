@@ -12,6 +12,7 @@ import {
   type SteamAccount,
 } from '../../app/steam'
 import { ConfirmDialog } from '../ui/confirm'
+import { PanelTabs } from './PanelTabs'
 import { PRIMARY, SECONDARY } from './shared'
 
 const KEY_PAGE = 'https://steamcommunity.com/dev/apikey'
@@ -105,8 +106,7 @@ function Wishlist({ wishlist }: { wishlist: NonNullable<SteamAccount['wishlist']
   const day = left_at && new Intl.DateTimeFormat(i18n.language, { day: 'numeric', month: 'short' }).format(new Date(left_at))
 
   return (
-    <section className="flex flex-col gap-2 border-t border-board pt-3 text-sm">
-      <h3 className="font-bold">{t('sync.steam.wishlist.title')}</h3>
+    <section aria-label={t('sync.steam.wishlist.title')} className="flex flex-col gap-2 text-sm">
       {state === '' && <p>{t('sync.steam.wishlist.count', { count })}</p>}
       {state === 'missing' && <p role="alert">{t('sync.steam.wishlist.missing')}</p>}
       {state === 'empty' && <p role="alert">{t('sync.steam.wishlist.empty')}</p>}
@@ -199,7 +199,6 @@ function Connected({ account }: { account: SteamAccount }) {
           {more > 0 && <p className="text-quiet">{t('sync.steam.andMore', { count: more })}</p>}
         </details>
       )}
-      {account.wishlist && <Wishlist wishlist={account.wishlist} />}
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
@@ -233,6 +232,33 @@ function Connected({ account }: { account: SteamAccount }) {
   )
 }
 
+/** A conta conectada; com lista de desejos, ela fica numa aba. */
+function Tabbed({ account }: { account: SteamAccount }) {
+  const { t } = useTranslation()
+  const [tab, setTab] = useState<'account' | 'wishlist'>('account')
+  if (!account.wishlist) return <Connected account={account} />
+
+  return (
+    <PanelTabs
+      label={t('sync.tabs.steam')}
+      tabs={[
+        { id: 'account', label: t('sync.tabs.account') },
+        { id: 'wishlist', label: t('sync.steam.wishlist.title') },
+      ]}
+      value={tab}
+      onChange={setTab}
+    >
+      {tab === 'account' ? (
+        <div className="flex flex-col gap-3">
+          <Connected account={account} />
+        </div>
+      ) : (
+        <Wishlist wishlist={account.wishlist} />
+      )}
+    </PanelTabs>
+  )
+}
+
 export function SteamPanel() {
   const { t } = useTranslation()
   const steam = useSteam()
@@ -247,7 +273,7 @@ export function SteamPanel() {
         </p>
       )}
       {account ? (
-        <Connected account={account} />
+        <Tabbed account={account} />
       ) : (
         <>
           <p className="text-sm">{t('sync.steam.intro')}</p>

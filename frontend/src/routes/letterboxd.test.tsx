@@ -109,6 +109,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals())
 
 const PANEL = '/app/sincronizacao?service=letterboxd'
+const EXPORT = `${PANEL}&tab=export`
 const zip = () => new File(['x'], 'letterboxd.zip', { type: 'application/zip' })
 
 it('sends the zip and opens the preview', async () => {
@@ -133,7 +134,7 @@ it('says why a file was refused', async () => {
 
 it('offers the files of the export with what was chosen', async () => {
   const { calls } = server()
-  await renderApp(PANEL)
+  await renderApp(EXPORT)
   const panel = within(await screen.findByRole('dialog', { name: 'Letterboxd' }))
 
   const films = await panel.findByRole('link', { name: 'Baixar os filmes assistidos' })
@@ -144,6 +145,19 @@ it('offers the files of the export with what was chosen', async () => {
   await userEvent.click(panel.getByRole('checkbox', { name: /Anotações/ }))
 
   await waitFor(() => expect(calls.some((call) => call.includes('notes=true'))).toBe(true))
+})
+
+it('opens on the tab of the button that was pressed', async () => {
+  server()
+  await renderApp('/app/sincronizacao')
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Exportar Letterboxd' }))
+
+  const panel = within(await screen.findByRole('dialog', { name: 'Letterboxd' }))
+  expect(panel.getByRole('tab', { name: 'Exportar' })).toHaveAttribute('aria-selected', 'true')
+  expect(await panel.findByText(/não se desfaz/)).toBeVisible()
+  await userEvent.click(panel.getByRole('tab', { name: 'Importar' }))
+  expect(panel.getByLabelText('Escolher o .zip')).toBeInTheDocument()
 })
 
 it('asks about the dates and the scores before recording', async () => {

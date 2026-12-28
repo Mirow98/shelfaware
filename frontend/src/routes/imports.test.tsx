@@ -126,7 +126,7 @@ describe('imports by user name and by file', () => {
     const dialog = await panel('imdb', 'IMDb')
 
     expect(dialog.queryByLabelText('Quando')).not.toBeInTheDocument()
-    await userEvent.upload(dialog.getByLabelText('Arquivo'), new File(['a\n'], 'notas.csv', { type: 'text/csv' }))
+    await userEvent.upload(dialog.getByLabelText('Arquivo', { selector: 'input' }), new File(['a\n'], 'notas.csv', { type: 'text/csv' }))
     await send(dialog)
 
     expect(await screen.findByText('IMDb: a importação entrou na fila.')).toBeInTheDocument()
@@ -137,10 +137,10 @@ describe('imports by user name and by file', () => {
     server()
     const dialog = await panel('trakt', 'Trakt')
 
-    expect(dialog.getAllByRole('option', { name: /Pelo|Entrando/ })).toHaveLength(3)
+    expect(dialog.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Usuário', 'Entrar na conta', 'Arquivo'])
     expect(dialog.getByLabelText('Nome de usuário')).toBeInTheDocument()
-    await userEvent.selectOptions(dialog.getByLabelText('Como importar'), 'file')
-    expect(dialog.getByLabelText('Arquivo')).toHaveAttribute('accept', '.zip')
+    await userEvent.click(dialog.getByRole('tab', { name: 'Arquivo' }))
+    expect(dialog.getByLabelText('Arquivo', { selector: 'input' })).toHaveAttribute('accept', '.zip')
     expect(dialog.queryByLabelText('Nome de usuário')).not.toBeInTheDocument()
   })
 
@@ -166,11 +166,12 @@ describe('imports by user name and by file', () => {
     await renderApp('/app/sincronizacao')
 
     const card = (name: string) => within(screen.getByRole('listitem', { name }))
-    await screen.findByText('Importando…')
-    expect(card('Trakt').getByText('Importando…')).toBeInTheDocument()
+    await screen.findByText('Importando')
+    expect(card('Trakt').getByText('Importando')).toBeInTheDocument()
     // Vale a mais nova.
-    expect(card('Kitsu').getByText('A última importação falhou.')).toBeInTheDocument()
-    expect(card('MyAnimeList').getByText('Agendada: todo dia.')).toBeInTheDocument()
+    expect(card('Kitsu').getByText('A última falhou')).toBeInTheDocument()
+    expect(card('MyAnimeList').getByText('Todo dia, 03:00')).toBeInTheDocument()
+    expect(card('IMDb').getByText('Ainda não usado')).toBeInTheDocument()
   })
 
   it('lists what came of each one, with its warnings', async () => {
@@ -224,7 +225,7 @@ describe('imports by logging in', () => {
     server({ ready: false })
     const dialog = await panel('anilist', 'AniList')
 
-    await userEvent.selectOptions(dialog.getByLabelText('Como importar'), 'login')
+    await userEvent.click(dialog.getByRole('tab', { name: 'Entrar na conta' }))
 
     expect(await dialog.findByText(/ainda não tem um aplicativo registrado no AniList/)).toBeInTheDocument()
     expect(dialog.getByText('http://exemplo.local/import/anilist')).toBeInTheDocument()

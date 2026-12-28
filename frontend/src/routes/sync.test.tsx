@@ -163,8 +163,11 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-// O painel da Netflix, aberto.
+// O painel da Netflix, aberto na aba da extensão.
 const NETFLIX = '/app/sincronizacao?service=netflix'
+
+/** A aba do arquivo, no painel da Netflix. */
+const fileTab = async () => userEvent.click(await screen.findByRole('tab', { name: 'Arquivo' }))
 
 /** A parte dos navegadores sozinha, ouvindo a extensão como o cartão faz. */
 function Alone() {
@@ -180,7 +183,8 @@ describe('sync', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Sincronização' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Para revisar' })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Abrir Netflix' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Gerenciar Netflix' }))
+    await fileTab()
     expect(await screen.findByRole('link', { name: 'Abrir a atividade na Netflix' })).toHaveAttribute(
       'href',
       'https://www.netflix.com/viewingactivity',
@@ -210,9 +214,50 @@ describe('sync', () => {
     ])
     // Nenhum cartão sai do app: cada um abre o seu painel.
     expect(grid.queryByRole('link')).not.toBeInTheDocument()
-    expect(grid.getAllByRole('button')).toHaveLength(13)
-    expect(await grid.findByText('Não conectada.')).toBeInTheDocument()
-    expect(grid.getByText('Pelo arquivo do histórico ou pela extensão.')).toBeInTheDocument()
+    // Um botão por cartão; o Letterboxd e o CSV têm importar e exportar.
+    const cards = grid.getByRole('list')
+    expect(within(cards).getAllByRole('button')).toHaveLength(15)
+    expect(await grid.findByText('Não conectada')).toBeInTheDocument()
+    expect(within(grid.getByRole('listitem', { name: 'Netflix' })).getByText('Ainda não usado')).toBeInTheDocument()
+  })
+
+  it('leaves only the cards of the chosen media, several at once', async () => {
+    server()
+    await renderApp('/app/sincronizacao')
+
+    const grid = within(await screen.findByRole('region', { name: 'Serviços' }))
+    const chips = within(grid.getByRole('group', { name: 'Mostrar serviços de' }))
+    const shown = () => within(grid.getByRole('list')).getAllByRole('listitem').map((card) => card.getAttribute('aria-label'))
+    // Os livros e os mangás estão desligados nas preferências.
+    expect(chips.queryByRole('button', { name: 'Livros' })).not.toBeInTheDocument()
+
+    await userEvent.click(chips.getByRole('button', { name: 'Jogos' }))
+    expect(shown()).toEqual(['Steam', 'HowLongToBeat', 'CSV do Yamtrack'])
+    expect(chips.getByRole('button', { name: 'Todas' })).toHaveAttribute('aria-pressed', 'false')
+
+    await userEvent.click(chips.getByRole('button', { name: 'Filmes' }))
+    expect(shown()).toEqual(['Netflix', 'Letterboxd', 'Steam', 'Trakt', 'SIMKL', 'HowLongToBeat', 'IMDb', 'CSV do Yamtrack'])
+
+    // Desligar o último volta a mostrar tudo.
+    await userEvent.click(chips.getByRole('button', { name: 'Filmes' }))
+    await userEvent.click(chips.getByRole('button', { name: 'Jogos' }))
+    expect(shown()).toHaveLength(13)
+    await userEvent.click(chips.getByRole('button', { name: 'Animes' }))
+    await userEvent.click(chips.getByRole('button', { name: 'Todas' }))
+    expect(shown()).toHaveLength(13)
+  })
+
+  it('offers the CSV of the library to take away', async () => {
+    server()
+    const { history } = await renderApp('/app/sincronizacao')
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Exportar CSV do Yamtrack' }))
+
+    const panel = within(await screen.findByRole('dialog', { name: 'CSV do Yamtrack' }))
+    expect(history.location.search).toContain('tab=export')
+    expect(panel.getByRole('link', { name: 'Baixar o CSV' })).toHaveAttribute('href', expect.stringMatching(/\/export\/csv$/))
+    await userEvent.click(panel.getByRole('tab', { name: 'Importar' }))
+    expect(panel.getByLabelText('Arquivo', { selector: 'input' })).toBeInTheDocument()
   })
 
   it('says on the card that a browser needs attention', async () => {
@@ -232,7 +277,7 @@ describe('sync', () => {
     await renderApp('/app/sincronizacao')
 
     const card = within(await screen.findByRole('listitem', { name: 'Netflix' }))
-    expect(await card.findByText('Precisa da sua atenção.')).toBeInTheDocument()
+    expect(await card.findByText('Precisa da sua atenção')).toBeInTheDocument()
   })
 
   it('keeps the trouble of each service on its own card and panel', async () => {
@@ -251,15 +296,15 @@ describe('sync', () => {
     await userEvent.click(panel.getByRole('button', { name: 'Fechar' }))
 
     const card = (name: string) => within(screen.getByRole('listitem', { name }))
-    expect(card('Crunchyroll').getByText('Precisa da sua atenção.')).toBeInTheDocument()
-    expect(card('Netflix').getByText('1 navegador conectado.')).toBeInTheDocument()
+    expect(card('Crunchyroll').getByText('Precisa da sua atenção')).toBeInTheDocument()
+    expect(card('Netflix').getByText('1 navegador conectado')).toBeInTheDocument()
   })
 
   it('keeps the open panel in the address, and closing returns to the card', async () => {
     server()
     const { history } = await renderApp('/app/sincronizacao')
 
-    const open = await screen.findByRole('button', { name: 'Abrir Netflix' })
+    const open = await screen.findByRole('button', { name: 'Gerenciar Netflix' })
     await userEvent.click(open)
     const panel = await screen.findByRole('dialog', { name: 'Netflix' })
     expect(history.location.search).toContain('service=netflix')
@@ -267,7 +312,7 @@ describe('sync', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(history.location.search).not.toContain('service')
-    expect(screen.getByRole('button', { name: 'Abrir Netflix' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Gerenciar Netflix' })).toHaveFocus()
   })
 
   it('asks how the dates are written, then shows the preview', async () => {
@@ -281,6 +326,7 @@ describe('sync', () => {
       titles: [row()],
     })
     await renderApp(NETFLIX)
+    await fileTab()
 
     await userEvent.upload(await screen.findByLabelText(/Escolher arquivo/), file())
     await userEvent.click(await screen.findByRole('radio', { name: /Dia antes do mês/ }))
@@ -298,6 +344,7 @@ describe('sync', () => {
     recordForms()
     server({ upload: [[400, { detail: 'zip' }]] })
     await renderApp(NETFLIX)
+    await fileTab()
 
     await userEvent.upload(await screen.findByLabelText(/Escolher arquivo/), file())
 

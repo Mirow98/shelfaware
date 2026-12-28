@@ -59,6 +59,9 @@ async function steamCard() {
   return panel
 }
 
+const wishlistTab = (card: ReturnType<typeof within>) =>
+  userEvent.click(card.getByRole('tab', { name: 'Lista de desejos' }))
+
 async function fill(card: ReturnType<typeof within>) {
   await userEvent.type(card.getByLabelText('Chave da Steam Web API'), ` ${KEY} `)
   await userEvent.type(card.getByLabelText('SteamID (64 bits)'), STEAM_ID)
@@ -174,6 +177,7 @@ describe('the Steam card', () => {
     server({ card: { account: account({ wishlist: found }) } })
     const card = await steamCard()
 
+    await wishlistTab(card)
     expect(card.getByText('12 jogos na lista.')).toBeInTheDocument()
     expect(card.getByText(/Saíram da biblioteca em .* por saírem da lista: Farol, Maré\./)).toBeInTheDocument()
     await userEvent.click(card.getByText('1 jogo não reconhecido'))
@@ -186,6 +190,7 @@ describe('the Steam card', () => {
   it('removes what an empty wishlist brought only after confirming', async () => {
     const { sent } = server({ card: { account: account({ wishlist: wishlist({ state: 'empty', count: 0, removable: 2 }) }) } })
     const card = await steamCard()
+    await wishlistTab(card)
     expect(card.getByRole('alert')).toHaveTextContent('Nada foi removido')
 
     await userEvent.click(card.getByRole('button', { name: 'Remover 2 jogos que vieram dela' }))
@@ -200,6 +205,7 @@ describe('the Steam card', () => {
     server({ card: { account: account({ wishlist: wishlist({ state: 'missing' }) }) } })
     const card = await steamCard()
 
+    await wishlistTab(card)
     expect(card.getByRole('alert')).toHaveTextContent('A lista não veio desta vez')
   })
 

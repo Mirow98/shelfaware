@@ -17,7 +17,7 @@ import { TrackRoute } from './routes/music-track'
 import { Library } from './routes/library'
 import { parseLibrarySearch } from './routes/library-search'
 import { Pending } from './routes/pending'
-import { LOGIN_OUTCOMES, PANELS, type LoginOutcome, type Panel } from './components/sync/panels'
+import { LOGIN_OUTCOMES, PANELS, PANEL_TABS, type LoginOutcome, type Panel, type PanelTab } from './components/sync/panels'
 import { Sync } from './routes/sync'
 import { TitlePage } from './routes/title'
 
@@ -100,13 +100,14 @@ const routes = [
     getParentRoute: () => rootRoute,
     path: '/sincronizacao',
     // Sem `batch`, a visão geral; com ele, uma importação. `service` diz qual
-    // painel está aberto.
+    // painel está aberto, e `tab` em que aba ele abre.
     // `login` e `via` são a volta de um login: viram um aviso e saem do endereço.
     validateSearch: (
       raw: Record<string, unknown>,
-    ): { batch?: number; service?: Panel; login?: LoginOutcome; via?: Panel } => ({
+    ): { batch?: number; service?: Panel; tab?: PanelTab; login?: LoginOutcome; via?: Panel } => ({
       batch: Number.isInteger(raw.batch) ? (raw.batch as number) : undefined,
       service: PANELS.find((one) => one === raw.service),
+      tab: PANEL_TABS.find((one) => one === raw.tab),
       login: LOGIN_OUTCOMES.find((one) => one === raw.login),
       via: PANELS.find((one) => one === raw.via),
     }),

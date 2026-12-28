@@ -2,6 +2,28 @@
 // trazem e o que se informa a cada um.
 import type { TFunction } from 'i18next'
 import type { Source } from '../../app/imports'
+import type { Panel } from './panels'
+
+/** Os tipos de mídia que filtram os cartões, na ordem dos botões. */
+export const MEDIA = ['movie', 'tv', 'anime', 'manga', 'game', 'book'] as const
+export type Media = (typeof MEDIA)[number]
+
+/** O que cada serviço traz. */
+export const PANEL_MEDIA: Record<Panel, readonly Media[]> = {
+  netflix: ['movie', 'tv'],
+  crunchyroll: ['anime'],
+  letterboxd: ['movie'],
+  steam: ['game'],
+  trakt: ['movie', 'tv'],
+  simkl: ['movie', 'tv', 'anime'],
+  myanimelist: ['anime', 'manga'],
+  anilist: ['anime', 'manga'],
+  kitsu: ['anime', 'manga'],
+  hltb: ['game'],
+  imdb: ['movie', 'tv'],
+  goodreads: ['book'],
+  yamtrack: MEDIA,
+}
 
 export type Brings = 'films' | 'filmsAnime' | 'animeManga' | 'games' | 'books' | 'everything'
 

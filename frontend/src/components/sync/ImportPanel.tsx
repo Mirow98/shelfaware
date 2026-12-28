@@ -16,6 +16,7 @@ import {
 } from '../../app/imports'
 import { useNotify } from '../../app/notify'
 import { SessionExpired } from '../../app/session'
+import { PanelTabs } from './PanelTabs'
 import { SERVICES, sourceName } from './services'
 import { PRIMARY } from './shared'
 
@@ -27,7 +28,6 @@ const GUIDE = 'https://github.com/FuzzyGrim/Yamtrack/wiki/Media-Import-Configura
 const LINK = 'font-semibold underline'
 
 type Method = 'user' | 'file' | 'login'
-const METHODS = { user: 'byUser', file: 'byFile', login: 'byLogin' } as const
 
 // Onde se registra o aplicativo de cada login, e como a instância o recebe.
 const APPS: Record<LoginService, { page: string; settings: [string, string] }> = {
@@ -73,8 +73,8 @@ export function ImportPanel({ service, onDone }: { service: Source; onDone: () =
   const { user: byUser, file: accept, login: byLogin } = SERVICES[service]
   const methods: Method[] = []
   if (byUser) methods.push('user')
-  if (accept) methods.push('file')
   if (byLogin) methods.push('login')
+  if (accept) methods.push('file')
   const [method, setMethod] = useState<Method>(methods[0])
   const [user, setUser] = useState('')
   const [file, setFile] = useState<File>()
@@ -124,30 +124,8 @@ export function ImportPanel({ service, onDone }: { service: Source; onDone: () =
         ? 'other'
         : null
 
-  return (
+  const form = (
     <form onSubmit={send} className="flex flex-col gap-3">
-      {methods.length > 1 && (
-        <label className={LABEL}>
-          {t('sync.import.method')}
-          <select
-            value={method}
-            onChange={(event) => {
-              setMethod(event.target.value as Method)
-              setFile(undefined)
-              start.reset()
-              login.reset()
-            }}
-            className={FIELD}
-          >
-            {methods.map((one) => (
-              <option key={one} value={one}>
-                {t(`sync.import.${METHODS[one]}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-
       {notSetUp ? (
         <NotSetUp login={registered} />
       ) : (
@@ -233,5 +211,23 @@ export function ImportPanel({ service, onDone }: { service: Source; onDone: () =
         </>
       )}
     </form>
+  )
+
+  if (methods.length === 1) return form
+
+  return (
+    <PanelTabs
+      label={t('sync.import.method')}
+      tabs={methods.map((one) => ({ id: one, label: t(`sync.tabs.${one}`) }))}
+      value={method}
+      onChange={(next) => {
+        setMethod(next)
+        setFile(undefined)
+        start.reset()
+        login.reset()
+      }}
+    >
+      {form}
+    </PanelTabs>
   )
 }
