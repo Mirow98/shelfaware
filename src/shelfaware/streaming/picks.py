@@ -10,7 +10,7 @@ from datetime import date
 from app.models import TV, MediaTypes, Sources
 from app.providers import mal, services
 from integrations.webhooks import anime_mappings
-from shelfaware import anime_info, anime_groups
+from shelfaware import anime_groups, anime_info
 from shelfaware.models import AnimeEntry, EpisodeChoice, StreamingViewing
 from shelfaware.streaming import matching, names, tmdb_data
 
@@ -243,7 +243,10 @@ class Offers:
         spoken = tmdb_data.languages(language)
         show = tmdb_data.show(self.media_id, spoken[0])
         self.seasons = show["seasons"]
-        self._add_series(spoken, show)
+        # The names of the screen's language too: a file may only say "pt",
+        # which TMDB answers in European Portuguese.
+        others = [shelf.language] if shelf.language not in spoken else []
+        self._add_series(spoken + others, show)
         for media_id in related_anime(shelf.user, self.media_id, show):
             self._add_anime(media_id, language)
 
@@ -310,8 +313,8 @@ class Offers:
                         row["dates"].add(date.fromisoformat(episode["air_date"]))
 
     def _add_anime(self, media_id, language):
-        for spoken in (language, "en"):
-            for number, info in self.shelf.anime(media_id, spoken or "en").items():
+        for spoken in dict.fromkeys((language or "en", self.shelf.language, "en")):
+            for number, info in self.shelf.anime(media_id, spoken).items():
                 row = self._row((MAL, media_id, None, number))
                 row["anime_number"] = number
                 row["names"].add(names.key(info.get("title") or ""))
@@ -322,7 +325,7 @@ class Offers:
         """Return the numbers of the seasons a label points to."""
         return {
             one["number"]
-            for one in matching._labelled(  # noqa: SLF001
+            for one in matching._labelled(
                 {"seasons": self.seasons},
                 season_name,
             )

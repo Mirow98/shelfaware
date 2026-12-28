@@ -7,6 +7,7 @@ from datetime import date
 from unittest.mock import patch
 
 from django.core.cache import cache
+from django.test import override_settings
 
 from app.models import TV, Anime, Episode, Movie
 from shelfaware.models import (
@@ -14,6 +15,7 @@ from shelfaware.models import (
     EpisodeChoice,
     StreamingTitle,
     StreamingViewing,
+    SyncBatch,
 )
 from shelfaware.tests.test_streaming_api import API, ApiTestCase, day
 
@@ -133,6 +135,24 @@ class SuggestionTests(PickTestCase):
 
         self.assertIsNone(viewing["suggestion"])
         self.assertEqual(viewing["opens_season"], 2)
+
+    @override_settings(TMDB_LANG="en-US")
+    def test_by_name_in_the_language_of_the_screen(self):
+        # A Netflix file in Portuguese says "pt"; the names it uses are Brazil's.
+        said = {"en-US": "Hello", "pt": "Olá", "pt-BR": "Oi"}
+        self.catalogue.show(22, "Falas", {1: [said, "Bye"]})
+        batch = self.imported(("Falas: Temporada 9: Nome", day(5)))
+        StreamingViewing.objects.update(episode_name="Oi")
+        SyncBatch.objects.update(language="pt")
+        title = StreamingTitle.objects.get(user=self.user)
+
+        [viewing] = self.client.get(
+            f"{API}/batches/{batch['id']}/titles/{title.pk}/viewings/",
+            {"language": "pt-BR"},
+        ).json()["viewings"]
+
+        self.assertEqual(viewing["reason"], "name")
+        self.assertEqual(viewing["suggestion"]["number"], 1)
 
     def test_listing_writes_nothing(self):
         batch = self.imported(("Lâminas: Temporada 9: Trem", day(5)))
