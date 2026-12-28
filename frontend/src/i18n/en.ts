@@ -905,6 +905,7 @@ const en: typeof ptBR = {
     picker: {
       which: 'Which episode was it?',
       noList: 'No list of episodes: it can be left out.',
+      present: 'Already in the library',
       skipped: 'Will not be recorded',
       choose: 'Choose',
       change: 'Change',

@@ -59,6 +59,8 @@ function Row({ viewing, choice, picked, show, open, onToggle, onPick, onSkip, fo
   const day = viewing.day ? formatDay(viewing.day, i18n.language) : ''
   const label = [said, day].filter(Boolean).join(', ')
   const episode = choice && choice !== SKIP ? choice : null
+  // Um anime completo já está na biblioteca sem apontar um episódio.
+  const present = viewing.state === 'present' && !choice
   const reason = picked
     ? t('sync.picker.reason.now')
     : viewing.reason
@@ -82,7 +84,11 @@ function Row({ viewing, choice, picked, show, open, onToggle, onPick, onSkip, fo
           </>
         ) : (
           <p className="min-w-40 flex-1 text-sm font-semibold">
-            {choice === SKIP ? t('sync.picker.skipped') : t(show ? 'sync.picker.which' : 'sync.picker.noList')}
+            {choice === SKIP
+              ? t('sync.picker.skipped')
+              : present
+                ? t('sync.picker.present')
+                : t(show ? 'sync.picker.which' : 'sync.picker.noList')}
           </p>
         )}
         {show && (
@@ -91,7 +97,7 @@ function Row({ viewing, choice, picked, show, open, onToggle, onPick, onSkip, fo
             aria-expanded={open}
             aria-label={t(open ? 'sync.picker.closeOf' : episode ? 'sync.picker.changeOf' : 'sync.picker.chooseOf', { name: label })}
             onClick={onToggle}
-            className={episode || choice || open ? SECONDARY : PRIMARY}
+            className={episode || choice || present || open ? SECONDARY : PRIMARY}
           >
             {t(open ? 'common.close' : episode || choice === SKIP ? 'sync.picker.change' : 'sync.picker.choose')}
           </button>

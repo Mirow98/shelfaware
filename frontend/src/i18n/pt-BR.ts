@@ -902,6 +902,7 @@ export default {
     picker: {
       which: 'Qual episódio foi?',
       noList: 'Sem lista de episódios: dá para deixar de fora.',
+      present: 'Já está na biblioteca',
       skipped: 'Não vai ser gravado',
       choose: 'Escolher',
       change: 'Trocar',

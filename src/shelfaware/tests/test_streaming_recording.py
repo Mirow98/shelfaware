@@ -8,7 +8,7 @@ from django.utils import timezone
 from app.models import TV, Anime, Episode, Item, Movie, Season, Status
 from shelfaware import activity
 from shelfaware.models import Favorite, StreamingTitle, StreamingViewing, SyncBatch
-from shelfaware.streaming import decisions, processing
+from shelfaware.streaming import decisions, picks, processing
 from shelfaware.streaming.intake import receive
 from shelfaware.tasks import process_streaming_import, resume_streaming_imports
 from shelfaware.tests.streaming_base import StreamingTestCase
@@ -573,6 +573,16 @@ class FinishedAnimeTests(RecordingTestCase):
 
         self.assertEqual(self.states(batch), [STATE.PRESENT])
         self.assertFalse(TV.objects.exists())
+
+    def test_one_already_there_is_listed_with_nothing_suggested(self):
+        self.completed("801")
+        self.imported(self.named("Quatro"))
+        viewing = StreamingViewing.objects.get()
+
+        [shown] = picks.title_viewings(viewing.batch, viewing.title, "")
+
+        self.assertEqual(shown["state"], STATE.PRESENT)
+        self.assertEqual((shown["current"], shown["suggestion"]), (None, None))
 
     def test_a_season_not_completed_is_still_asked_about(self):
         self.completed("800")

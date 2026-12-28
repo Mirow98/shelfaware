@@ -463,7 +463,8 @@ def title_viewings(batch, title, language):
     for viewing in viewings:
         current = shelf and _current(shelf, viewing)
         target, reason = None, ""
-        if offers and not current:
+        # A finished anime is there with no episode: nothing is missing.
+        if offers and not current and viewing.state != STATE.PRESENT:
             target, reason = offers.suggest(viewing)
         found.append(
             {
