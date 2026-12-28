@@ -77,7 +77,7 @@ function Row({ viewing, choice, picked, show, open, onToggle, onPick, onSkip, fo
               <p className="text-soft">
                 {episode.show} · {episodeCode(t, episode)}
               </p>
-              {reason && <Badge tone={picked ? 'ok' : 'run'}>{reason}</Badge>}
+              {reason && <Badge tone={picked ? 'ok' : 'hint'}>{reason}</Badge>}
             </div>
           </>
         ) : (

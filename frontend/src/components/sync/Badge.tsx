@@ -1,8 +1,8 @@
 // O selo que diz como está um serviço ou uma importação: ícone, cor e palavra.
 import type { ReactNode } from 'react'
-import { CheckCircle2, Circle, CircleAlert, CircleX, Clock, LoaderCircle, type LucideIcon } from 'lucide-react'
+import { CheckCircle2, Circle, CircleAlert, CircleX, Clock, LoaderCircle, Sparkles, type LucideIcon } from 'lucide-react'
 
-export type Tone = 'ok' | 'warn' | 'bad' | 'run' | 'off' | 'clock'
+export type Tone = 'ok' | 'warn' | 'bad' | 'run' | 'off' | 'clock' | 'hint'
 
 const TONES: Record<Tone, [string, LucideIcon]> = {
   ok: ['bg-ok-bg text-ok', CheckCircle2],
@@ -11,6 +11,8 @@ const TONES: Record<Tone, [string, LucideIcon]> = {
   run: ['bg-run-bg text-run', LoaderCircle],
   off: ['bg-board text-soft', Circle],
   clock: ['bg-run-bg text-run', Clock],
+  // O porquê de uma sugestão: não há nada em andamento.
+  hint: ['bg-run-bg text-run', Sparkles],
 }
 
 export function Badge({ tone, children }: { tone: Tone; children: ReactNode }) {
