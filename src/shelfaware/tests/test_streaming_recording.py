@@ -576,8 +576,10 @@ class FinishedAnimeTests(RecordingTestCase):
 
     def test_one_already_there_is_listed_with_nothing_suggested(self):
         self.completed("801")
-        self.imported(self.named("Quatro"))
+        self.imported(self.named("Outra Tradução"))
         viewing = StreamingViewing.objects.get()
+        # Still to be checked: that is when a recognised one may be changed.
+        viewing.batch.state = BATCH.PREVIEW
 
         [shown] = picks.title_viewings(viewing.batch, viewing.title, "")
 
