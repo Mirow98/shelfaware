@@ -79,9 +79,32 @@ const PAGE: EpisodePage = {
 const PATH = '/titulo/tv/tmdb/8/episodio/s2e4'
 const API = '/api/shelfaware/v1/titles/tv/tmdb/8/episodes/s2e4/'
 
-type Options = { page?: [number, unknown]; data?: TitleData }
+const NOTHING = {
+  score: null,
+  votes: 0,
+  directors: [],
+  writers: [],
+  storyboard: [],
+  animation: [],
+  guests: [],
+  pictures: [],
+  videos: [],
+  source_url: null,
+}
 
-function server({ page = [200, PAGE], data = DATA }: Options = {}) {
+const CREDITS = {
+  ...NOTHING,
+  score: 8.2,
+  votes: 51,
+  directors: ['Haru'],
+  animation: ['Emi', 'Aki'],
+  guests: [{ name: 'Sora', character: 'Vendedora', image: null }],
+  source_url: 'https://www.themoviedb.org/tv/8/season/2/episode/4',
+}
+
+type Options = { page?: [number, unknown]; data?: TitleData; credits?: [number, unknown] }
+
+function server({ page = [200, PAGE], data = DATA, credits = [200, NOTHING] }: Options = {}) {
   const sent: [string, string, unknown][] = []
   let record = { ...PAGE.record! }
   mockServer((path, method, _url, body) => {
@@ -92,6 +115,7 @@ function server({ page = [200, PAGE], data = DATA }: Options = {}) {
       return [200, record]
     }
     if (method === 'POST') return [200, { title: SHOW, season: 2, episode: 4, amount: 1, undo: 'token' }]
+    if (path.endsWith('/credits/')) return credits as [number, unknown]
     // Depois de gravar, a página relida traz o que ficou.
     if (path.includes('/episodes/')) {
       const [status, body] = page
@@ -186,6 +210,26 @@ describe('episode page', () => {
     expect(screen.queryByRole('slider')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Marcar como visto' })).not.toBeInTheDocument()
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  })
+
+  it('tells who made it and what the public thinks, block by block', async () => {
+    server({ credits: [200, CREDITS] })
+    await renderApp(PATH)
+
+    expect(await screen.findByText('Haru')).toBeInTheDocument()
+    expect(screen.getByText('Emi, Aki')).toBeInTheDocument()
+    expect(screen.getByText('8,2')).toBeInTheDocument()
+    expect(screen.getByText('Nota do público, 51 votos')).toBeInTheDocument()
+    expect(screen.getByText('Vendedora')).toBeInTheDocument()
+    expect(screen.queryByText('Roteiro')).not.toBeInTheDocument()
+  })
+
+  it('is the same page when the public source does not answer', async () => {
+    server({ credits: [503, null] })
+    await renderApp(PATH)
+
+    expect(await screen.findByRole('slider', { name: 'Nota' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Quem fez' })).not.toBeInTheDocument()
   })
 
   it('says that there is no such episode', async () => {

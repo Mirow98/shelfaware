@@ -1,6 +1,6 @@
 # Spec 0030: The page of an episode, with score and note
 
-- **Status:** Approved by the owner on 2026-12-28. Parts A and B built; C not yet
+- **Status:** Approved by the owner on 2026-12-28. Built (parts A, B and C)
 - **Date:** 2026-12-28
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md) (title page), [spec 0020](0020-anime-seasons-one-card.md) (score of an anime), [spec 0021](0021-anime-episodes.md) (episodes of an anime; this brings in what it left out), [spec 0024](0024-music.md) (the page of a song, the pattern)
@@ -140,6 +140,12 @@ Each part can go to the instance alone, in this order.
 - A season of a series takes a score only once something of it was watched: scoring one never touched would take making up a status for it in Yamtrack [Assumption].
 - A card of an anime that mixes both counts both: "Sem nota" still goes by the scores given.
 - On a copy of the library, with no episode rated, all 1378 titles had the same score as before, and the filters of minimum score and "Sem nota" the same counts. Two series with scored seasons and no score of their own now show their average, and so changed place in the order by score.
+
+### Part C (2026-12-28)
+
+- TMDB is asked apart, at `.../episodes/{code}/credits/`, so the page never waits for it; kept for a day. When it does not answer, the page shows without these blocks and says nothing.
+- Guests show the person first, also in an anime: the picture is theirs.
+- The picture the page already shows is left out of the other pictures.
 
 ## References
 

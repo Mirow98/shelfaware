@@ -27,6 +27,22 @@ export function useEpisodePage(identity: Identity, code: string, lang: string) {
   })
 }
 
+/** O que o TMDB diz do episódio: pedido à parte, a página não espera por ele. */
+export function useEpisodeCredits(identity: Identity, code: string) {
+  return useQuery({
+    queryKey: ['episode-credits', identity.media_type, identity.source, identity.media_id, code],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/shelfaware/v1/titles/{media_type}/{source}/{media_id}/episodes/{code}/credits/', {
+          params: { path: { ...identity, code } },
+        }),
+      ),
+    staleTime: 60 * 60 * 1000,
+    // Sem resposta, a página fica como está.
+    retry: false,
+  })
+}
+
 type Save = { change: EpisodeChange; undone?: boolean }
 
 /** Grava na hora o que mudou; o aviso desfaz devolvendo o que havia antes. */

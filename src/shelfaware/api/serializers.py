@@ -934,6 +934,24 @@ class CastSerializer(serializers.Serializer):
     )
 
 
+class EpisodeCreditsSerializer(serializers.Serializer):
+    """What TMDB says of one episode; empty lists where it says nothing."""
+
+    score = serializers.FloatField(allow_null=True, help_text="Of the public.")
+    votes = serializers.IntegerField()
+    directors = serializers.ListField(child=serializers.CharField())
+    writers = serializers.ListField(child=serializers.CharField())
+    storyboard = serializers.ListField(child=serializers.CharField())
+    animation = serializers.ListField(
+        child=serializers.CharField(),
+        help_text="Animation directors.",
+    )
+    guests = CastSerializer(many=True)
+    pictures = PictureSerializer(many=True)
+    videos = VideoSerializer(many=True)
+    source_url = serializers.URLField(allow_null=True)
+
+
 class CastSourceSerializer(serializers.Serializer):
     """Who has to be credited for the cast."""
 

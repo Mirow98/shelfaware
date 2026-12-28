@@ -13,6 +13,7 @@ import { useDelayed } from '../app/useDelayed'
 import { NoteField } from '../components/card/NoteField'
 import { ScoreField } from '../components/card/ScoreField'
 import { Notice } from '../components/states'
+import { EpisodeCredits } from '../components/title/EpisodeCredits'
 import type { Title } from '../components/title'
 import { BackButton } from '../components/title/BackButton'
 import { EpisodeDates } from '../components/title/EpisodeRow'
@@ -162,6 +163,7 @@ function Page({ identity, code, data }: PageProps) {
             )}
             {data.next && <Neighbour params={{ ...to, code: data.next }} label={t('episodePage.next')} />}
           </nav>
+          <EpisodeCredits identity={identity} code={code} name={name} shown={episode.image} />
           {/* Os termos do TheTVDB pedem o link onde os dados dele aparecem. */}
           {data.source_url && (
             <a href={data.source_url} target="_blank" rel="noreferrer" className="self-start text-sm text-quiet underline">

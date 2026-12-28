@@ -3772,6 +3772,43 @@ paths:
               schema:
                 $ref: '#/components/schemas/EpisodeRecord'
           description: ''
+  /api/shelfaware/v1/titles/{media_type}/{source}/{media_id}/episodes/{code}/credits/:
+    get:
+      operationId: titles_episodes_credits_retrieve
+      description: Return who made the episode and what the public thinks of it.
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: media_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: media_type
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: source
+        schema:
+          type: string
+        required: true
+      tags:
+      - titles
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EpisodeCredits'
+          description: ''
   /api/shelfaware/v1/titles/{media_type}/{source}/{media_id}/info/:
     get:
       operationId: titles_info_retrieve
@@ -5838,6 +5875,61 @@ components:
       - score
       - title
       - viewings
+    EpisodeCredits:
+      type: object
+      description: What TMDB says of one episode; empty lists where it says nothing.
+      properties:
+        score:
+          type: number
+          format: double
+          nullable: true
+          description: Of the public.
+        votes:
+          type: integer
+        directors:
+          type: array
+          items:
+            type: string
+        writers:
+          type: array
+          items:
+            type: string
+        storyboard:
+          type: array
+          items:
+            type: string
+        animation:
+          type: array
+          items:
+            type: string
+          description: Animation directors.
+        guests:
+          type: array
+          items:
+            $ref: '#/components/schemas/Cast'
+        pictures:
+          type: array
+          items:
+            $ref: '#/components/schemas/Picture'
+        videos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Video'
+        source_url:
+          type: string
+          format: uri
+          nullable: true
+      required:
+      - animation
+      - directors
+      - guests
+      - pictures
+      - score
+      - source_url
+      - storyboard
+      - videos
+      - votes
+      - writers
     EpisodeList:
       type: object
       description: The episodes of one season or anime, and what else to offer.

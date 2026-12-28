@@ -22,6 +22,7 @@ from shelfaware import (
     catalogue,
     details,
     discover,
+    episode_credits,
     episode_page,
     episodes,
     home,
@@ -30,6 +31,7 @@ from shelfaware import (
 )
 from shelfaware.api.serializers import (
     EpisodeChangeSerializer,
+    EpisodeCreditsSerializer,
     EpisodePageSerializer,
     EpisodeRecordSerializer,
     AddedSerializer,
@@ -609,6 +611,27 @@ class EpisodePageView(APIView):
         except PROVIDER_ERRORS as error:
             return _provider_down(error)
         return Response(EpisodeRecordSerializer(data).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class EpisodeCreditsView(APIView):
+    """What TMDB says of one episode, asked apart from its page."""
+
+    @extend_schema(responses=EpisodeCreditsSerializer)
+    def get(self, request, media_type, source, media_id, code):
+        """Return who made the episode and what the public thinks of it."""
+        try:
+            data = episode_credits.of(request.user, media_type, source, media_id, code)
+        except episode_credits.FAILURES:
+            episode_credits.logger.warning(
+                "TMDB episode of %s %s %s not available",
+                media_type,
+                media_id,
+                code,
+                exc_info=True,
+            )
+            return Response(status=HTTPStatus.SERVICE_UNAVAILABLE)
+        return Response(EpisodeCreditsSerializer(data).data)
 
 
 @method_decorator(login_not_required, name="dispatch")

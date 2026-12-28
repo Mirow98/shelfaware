@@ -1587,6 +1587,23 @@ export interface paths {
         patch: operations["titles_episodes_partial_update"];
         trace?: never;
     };
+    "/api/shelfaware/v1/titles/{media_type}/{source}/{media_id}/episodes/{code}/credits/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return who made the episode and what the public thinks of it. */
+        get: operations["titles_episodes_credits_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/titles/{media_type}/{source}/{media_id}/info/": {
         parameters: {
             query?: never;
@@ -2453,6 +2470,25 @@ export interface components {
              */
             score: number | null;
             favorite: boolean;
+        };
+        /** @description What TMDB says of one episode; empty lists where it says nothing. */
+        EpisodeCredits: {
+            /**
+             * Format: double
+             * @description Of the public.
+             */
+            score: number | null;
+            votes: number;
+            directors: string[];
+            writers: string[];
+            storyboard: string[];
+            /** @description Animation directors. */
+            animation: string[];
+            guests: components["schemas"]["Cast"][];
+            pictures: components["schemas"]["Picture"][];
+            videos: components["schemas"]["Video"][];
+            /** Format: uri */
+            source_url: string | null;
         };
         /** @description The episodes of one season or anime, and what else to offer. */
         EpisodeList: {
@@ -7643,6 +7679,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EpisodeRecord"];
+                };
+            };
+        };
+    };
+    titles_episodes_credits_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                media_id: string;
+                media_type: string;
+                source: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EpisodeCredits"];
                 };
             };
         };
