@@ -1,6 +1,6 @@
 # Spec 0029: Lists: finding titles, titles not out yet, and dragging
 
-- **Status:** Approved by the owner on 2026-12-28. Parts A and B built; part C to build
+- **Status:** Approved by the owner on 2026-12-28. Built. Dragging is still to be tried on a real phone
 - **Date:** 2026-12-28
 - **Owner:** Project owner
 - **Related:** [spec 0002](0002-library.md) (search), [spec 0020](0020-anime-seasons-one-card.md) (`AnimeEntry`), [spec 0026](0026-lists-and-goals.md) (lists; this changes how a goal counts)
@@ -119,7 +119,7 @@ It works with "Todos" on. In "Faltam" and "Feitos" part of the order is hidden, 
 | Release of an anime | `AnimeEntry.start_date` and `.airing_status`, already refreshed every 7 days for what is not over. Anime that are only on a list are asked too: today only those of the library are [Evidence: src/shelfaware/anime_groups.py, `_seeds`] | Yamtrack's calendar: it has no title that is only on a list |
 | Release of the rest | `ItemInfo.released_on`, as the source writes it ("2027", "2027-10" or the day), asked again every 7 days while not out | Keeping only the year, as today |
 | Unknown release | Counts as out, except an anime that MyAnimeList says is not | Hiding it from the goal: old titles with no date would vanish |
-| Dragging | A library made for it, chosen when building: it must do touch, scrolling and several lists, and work with React 19 `[Confirm]` | The browser's own dragging, used today in "Organizar": it does not work on touch |
+| Dragging | dnd-kit (`@dnd-kit/core` and `sortable`, MIT): touch, scrolling near the edge, several lists, React 19 | The browser's own dragging, used today in "Organizar": it does not work on touch |
 | Saving the order | `PUT lists/{id}/order/`, as today | |
 
 Whether a title is out is worked out when read, in the time zone of the server, so no job has to run on the day.
@@ -142,6 +142,10 @@ On a copy of a real library:
 - 3 of the 20 titles of the goal wait; the lists with everything out give the same numbers as before.
 - 113 of 1419 stored titles are asked again for their date; 26 of 27 titles on lists came with one.
 - The goal and its card at 360 and 1440 px, with made-up data.
+
+## Checked, part C
+
+In a browser, with made-up data and a simulated touch screen: to an empty section and inside one, Esc and letting go outside, a plain click and a short touch open the title, sliding scrolls, holding drags. Not yet tried on a real phone.
 
 ## Out of scope
 

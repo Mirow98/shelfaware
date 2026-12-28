@@ -1877,6 +1877,8 @@ export default {
     perDay_one: '{{count}} título por dia',
     perDay_many: '{{count}} títulos por dia',
     perDay_other: '{{count}} títulos por dia',
+    moved: '{{title}} mudou de lugar.',
+    dropHere: 'Solte aqui',
     back: 'Listas',
     addTitles: 'Adicionar títulos',
     makeGoal: 'Criar meta com estes',

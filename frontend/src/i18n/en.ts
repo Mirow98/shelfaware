@@ -1878,6 +1878,8 @@ const en: typeof ptBR = {
     perDay_one: '{{count}} title a day',
     perDay_many: '{{count}} titles a day',
     perDay_other: '{{count}} titles a day',
+    moved: '{{title}} moved.',
+    dropHere: 'Drop here',
     back: 'Lists',
     addTitles: 'Add titles',
     makeGoal: 'Make a goal of these',
