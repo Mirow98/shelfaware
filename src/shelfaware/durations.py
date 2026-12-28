@@ -26,6 +26,7 @@ from app.models import (
     Status,
 )
 from app.providers import services
+from lists.models import CustomListItem
 from shelfaware.models import ItemDuration
 
 logger = logging.getLogger(__name__)
@@ -35,6 +36,14 @@ RETRY_AFTER = timedelta(days=30)
 NOT_FOUND = 404
 # Games being followed: their time to beat draws the bar on "Continuar".
 FOLLOWED = (Status.IN_PROGRESS.value, Status.PAUSED.value)
+# The listed titles a time can be asked for.
+LISTED_TYPES = (
+    MediaTypes.MOVIE.value,
+    MediaTypes.TV.value,
+    MediaTypes.ANIME.value,
+    MediaTypes.GAME.value,
+    MediaTypes.EPISODE.value,
+)
 
 
 def read_minutes(duration):
@@ -78,6 +87,12 @@ def pending_items():
             id__in=Game.objects.filter(status__in=(*FOLLOWED, planned)).values(
                 "item_id",
             ),
+        )
+        # What is on a list says how much is left (spec 0026).
+        | Q(
+            id__in=CustomListItem.objects.filter(
+                item__media_type__in=LISTED_TYPES,
+            ).values("item_id"),
         )
     )
     due = Q(shelfaware_duration__isnull=True) | Q(

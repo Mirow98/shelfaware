@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from app.models import Item, MediaTypes, Sources
 from app.providers import services
+from lists.models import CustomListItem
 from shelfaware import companies
 from shelfaware.durations import RETRY_AFTER, ask_providers
 from shelfaware.library import LIBRARY_TYPES
@@ -46,6 +47,8 @@ def pending_items():
     for media_type in LIBRARY_TYPES:
         model = apps.get_model("app", media_type)
         tracked |= Q(id__in=model.objects.values("item_id"))
+    # What is on a list says how long it takes (spec 0026).
+    tracked |= Q(id__in=CustomListItem.objects.values("item_id"))
     blank = Q(shelfaware_info__genres=[]) | Q(
         media_type__in=EPISODIC_TYPES,
         shelfaware_info__episodes__isnull=True,

@@ -26,6 +26,7 @@ from shelfaware.companies import ROLES
 from shelfaware.models import (
     Favorite,
     ItemInfo,
+    ListDetails,
     PlayedPlatform,
     SteamGame,
     TaggedItem,
@@ -249,6 +250,17 @@ def _matcher(user, filters):
         for wanted in _marked(user, filters)
     )
     return lambda row: all(test(row) for test in tests)
+
+
+def filtered_items(user, media, filters):
+    """Return the item ids of the titles that pass, the last added first.
+
+    One per title: the seasons of an anime are not folded into one card.
+    """
+    types = [value for value in enabled_types(user) if media in (None, value)]
+    rows = [row for value in types for row in title_rows(user, value)]
+    matched = sorted(filter(_matcher(user, filters), rows), key=KEYS["added"])
+    return [row.item_id for row in matched]
 
 
 def _marked(user, filters):
@@ -500,6 +512,16 @@ def _list_members(user, list_id):
     if not mine.filter(id=list_id).exists():
         msg = "list not found"
         raise Http404(msg)
+    rules = (
+        ListDetails.objects.filter(custom_list_id=list_id)
+        .values_list("rules", flat=True)
+        .first()
+    )
+    if rules:
+        # What fills itself has no date of its own: the library's order holds.
+        from shelfaware.lists import rule_items  # noqa: PLC0415
+
+        return dict.fromkeys(rule_items(user, rules))
     return dict(
         CustomListItem.objects.filter(custom_list_id=list_id).values_list(
             "item_id",

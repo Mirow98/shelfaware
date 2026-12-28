@@ -52,6 +52,8 @@ SPECTACULAR_SETTINGS = {
         "StatusEnum": "shelfaware.states.SHOWN",
         "SongStatusEnum": "shelfaware.music.records.STATUSES",
         "AlbumKindEnum": "shelfaware.api.music.ALBUM_KINDS",
+        "ListedMediaEnum": "shelfaware.api.lists.LISTED_TYPES",
+        "ListFrontEnum": "shelfaware.api.lists.FRONTS",
     },
 }
 

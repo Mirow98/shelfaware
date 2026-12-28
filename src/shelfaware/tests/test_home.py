@@ -60,7 +60,7 @@ class HomeApiTests(LibraryTestCase):
         )
         self.assertEqual(
             ids(layout["available"]),
-            ["planned", "owned", "recent", "favorites"],
+            ["goals", "planned", "owned", "recent", "favorites"],
         )
         self.assertEqual(layout["media_types"], ["game"])
 
@@ -411,6 +411,7 @@ class LayoutTests(LibraryTestCase):
                 "month",
                 "releases",
                 "discover",
+                "goals",
                 "planned",
                 "owned",
                 "favorites",

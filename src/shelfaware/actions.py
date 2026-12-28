@@ -27,7 +27,7 @@ from app.models import (
 from app.providers import services
 from events.models import Event
 from lists.models import CustomList
-from shelfaware import anime_groups, anime_marks, states
+from shelfaware import anime_groups, anime_marks, lists, states
 from shelfaware.activity import REWATCH, seen_on
 from shelfaware.library import LIBRARY_TYPES, quick_action
 from shelfaware.models import (
@@ -205,7 +205,7 @@ def change(user, entry, data):
 
 def lists_of(user, item):
     """Return the user's lists, each saying whether it has the title."""
-    return CustomList.objects.get_user_lists_with_item(user, item)
+    return lists.memberships(user, item)
 
 
 def set_list_membership(user, item, list_id, *, member):

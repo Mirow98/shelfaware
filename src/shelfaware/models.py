@@ -1397,3 +1397,130 @@ class EpisodeChoice(models.Model):
     def __str__(self):
         """Return the title and where its season goes."""
         return f"{self.title}: {self.source} {self.media_id}"
+
+
+class ListDetails(models.Model):
+    """What a list of Yamtrack's has here beside its titles (spec 0026)."""
+
+    class Front(models.TextChoices):
+        """Which titles are shown on the card of the list."""
+
+        FIRST = "first"
+        NEXT = "next"
+
+    custom_list = models.OneToOneField(
+        "lists.CustomList",
+        on_delete=models.CASCADE,
+        related_name="shelfaware",
+    )
+    # A goal has both dates; a plain list, neither.
+    goal_start = models.DateField(null=True, blank=True)
+    goal_end = models.DateField(null=True, blank=True)
+    # What was completed before the start counts too.
+    count_before = models.BooleanField(default=False)
+    # The filters of a list that fills itself; null for one filled by hand.
+    rules = models.JSONField(null=True, blank=True)
+    front = models.CharField(max_length=5, choices=Front, default=Front.FIRST)
+
+    def __str__(self):
+        """Return the list."""
+        return f"{self.custom_list}"
+
+
+class ListSection(models.Model):
+    """A part of a list, such as "Fase 1"."""
+
+    custom_list = models.ForeignKey(
+        "lists.CustomList",
+        on_delete=models.CASCADE,
+        related_name="shelfaware_sections",
+    )
+    name = models.CharField(max_length=100, blank=True)
+    position = models.PositiveIntegerField()
+
+    class Meta:
+        """In the order given."""
+
+        ordering = ["position", "id"]
+
+    def __str__(self):
+        """Return the list and the section."""
+        return f"{self.custom_list}: {self.name}"
+
+
+class ListPlace(models.Model):
+    """Where a title stands in a list ordered by hand."""
+
+    list_item = models.OneToOneField(
+        "lists.CustomListItem",
+        on_delete=models.CASCADE,
+        related_name="shelfaware_place",
+    )
+    section = models.ForeignKey(
+        ListSection,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="places",
+    )
+    position = models.PositiveIntegerField()
+
+    def __str__(self):
+        """Return the title and its position."""
+        return f"{self.list_item}: {self.position}"
+
+
+class ListFavorite(models.Model):
+    """A list a person marked as favourite."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    custom_list = models.ForeignKey(
+        "lists.CustomList",
+        on_delete=models.CASCADE,
+        related_name="shelfaware_favorites",
+    )
+
+    class Meta:
+        """One mark per person and list."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "custom_list"],
+                name="shelfaware_list_favorite_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return who favourited what."""
+        return f"{self.user}: {self.custom_list}"
+
+
+class ListCounted(models.Model):
+    """A title a person counted by hand for a goal."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    custom_list = models.ForeignKey(
+        "lists.CustomList",
+        on_delete=models.CASCADE,
+        related_name="shelfaware_counted",
+    )
+    item = models.ForeignKey(
+        "app.Item",
+        on_delete=models.CASCADE,
+        related_name="shelfaware_counted",
+    )
+    day = models.DateField()
+
+    class Meta:
+        """Once per person, list and title."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "custom_list", "item"],
+                name="shelfaware_list_counted_unique",
+            ),
+        ]
+
+    def __str__(self):
+        """Return the title and the list."""
+        return f"{self.item}: {self.custom_list}"

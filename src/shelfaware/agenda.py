@@ -12,7 +12,7 @@ from django.utils import timezone
 from app.models import TV, Anime, Episode, Item, MediaTypes, Status
 from app.templatetags.app_tags import media_url
 from events.models import Event
-from shelfaware import activity, anime_marks, states
+from shelfaware import activity, anime_marks, lists, states
 from shelfaware.home import current_scores, has_time, release_order
 from shelfaware.library import enabled_types, spine_colors
 from shelfaware.models import ItemDuration
@@ -42,7 +42,7 @@ def month(user, month=None, media=None):
     def day_of(day):
         return days.setdefault(
             day,
-            {"date": day, "done": [], "releases": [], "added": []},
+            {"date": day, "done": [], "releases": [], "added": [], "goals": []},
         )
 
     for day, done in _consumed(user, first, last, types):
@@ -51,6 +51,10 @@ def month(user, month=None, media=None):
         day_of(day)["releases"].append(release)
     for day, item_id in _added(user, first, last, types):
         day_of(day)["added"].append(item_id)
+    # The day a goal ends; with a media chosen, the goals that have it.
+    for day, list_id, name, medias in lists.goals_ending(user, first, last):
+        if media is None or media in medias:
+            day_of(day)["goals"].append({"id": list_id, "name": name})
 
     named = {
         item_id

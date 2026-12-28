@@ -426,6 +426,13 @@ class CalendarReleaseSerializer(serializers.Serializer):
     )
 
 
+class CalendarGoalSerializer(serializers.Serializer):
+    """A goal that ends on the day."""
+
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+
+
 class CalendarDaySerializer(serializers.Serializer):
     """One day with something on it."""
 
@@ -436,6 +443,7 @@ class CalendarDaySerializer(serializers.Serializer):
         child=serializers.IntegerField(),
         help_text="Titles that entered the list to see.",
     )
+    goals = CalendarGoalSerializer(many=True)
 
 
 class CalendarSerializer(serializers.Serializer):

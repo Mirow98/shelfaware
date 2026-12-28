@@ -30,6 +30,7 @@ SECTIONS = (
     "continue",
     "releases",
     "discover",
+    "goals",
     "planned",
     "owned",
     "recent",
