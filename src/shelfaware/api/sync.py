@@ -8,7 +8,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.urls import path
 from django.utils.decorators import method_decorator
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import serializers
 from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
@@ -16,6 +16,7 @@ from rest_framework.views import APIView
 
 from app.models import MediaTypes, Sources
 from app.providers import services
+from shelfaware.api.paging import limit_of
 from shelfaware.library import LIBRARY_TYPES
 from shelfaware.models import (
     StreamingTitle,
@@ -84,12 +85,16 @@ class BatchSerializer(serializers.Serializer):
     invalid = serializers.IntegerField()
     counts = CountsSerializer()
     progress = SyncProgressSerializer()
+    doubts = serializers.IntegerField(
+        help_text="How many titles have something to be answered.",
+    )
 
 
 class BatchListSerializer(serializers.Serializer):
     """The imports, newest first."""
 
     results = BatchSerializer(many=True)
+    more = serializers.BooleanField()
 
 
 class SyncTitleSerializer(serializers.Serializer):
@@ -316,12 +321,17 @@ class BatchesView(APIView):
     """The imports of the user."""
 
     @extend_schema(
-        operation_id="shelfaware_sync_batches_list", responses=BatchListSerializer
+        operation_id="shelfaware_sync_batches_list",
+        parameters=[OpenApiParameter("limit", int)],
+        responses=BatchListSerializer,
     )
     def get(self, request):
-        """Return the latest imports."""
-        batches = SyncBatch.objects.filter(user=request.user)[:20]
-        data = {"results": [summary.batch_summary(batch) for batch in batches]}
+        """Return the latest imports, and the older ones that still wait."""
+        batches, more = summary.listed(request.user, limit_of(request))
+        data = {
+            "results": [summary.batch_summary(batch) for batch in batches],
+            "more": more,
+        }
         return Response(BatchListSerializer(data).data)
 
 

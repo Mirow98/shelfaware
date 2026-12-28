@@ -363,7 +363,7 @@ export function ServiceGrid({ open }: Opening) {
   const { t } = useTranslation()
   // Ouve a extensão com os painéis fechados também: o que ela enviar aparece.
   const extension = useExtension()
-  const batches = useBatches().data ?? []
+  const batches = useBatches().data?.results ?? []
   const [chosen, setChosen] = useState<Media[]>([])
   const shown = PANEL_ORDER.filter(
     (id) => !chosen.length || PANEL_MEDIA[id].some((media) => chosen.includes(media)),

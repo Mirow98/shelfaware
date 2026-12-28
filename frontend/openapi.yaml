@@ -2450,7 +2450,12 @@ paths:
   /api/shelfaware/v1/sync/batches/:
     get:
       operationId: shelfaware_sync_batches_list
-      description: Return the latest imports.
+      description: Return the latest imports, and the older ones that still wait.
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
       tags:
       - sync
       security:
@@ -2689,7 +2694,7 @@ paths:
   /api/shelfaware/v1/sync/imports/:
     get:
       operationId: sync_imports_retrieve
-      description: Return what is scheduled and what was asked lately.
+      description: Return what is scheduled and how the imports of each source are.
       tags:
       - sync
       security:
@@ -2728,6 +2733,27 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ImportRefused'
+          description: ''
+  /api/shelfaware/v1/sync/imports/history/:
+    get:
+      operationId: sync_imports_history_retrieve
+      description: Return as many of the latest as asked for.
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportHistory'
           description: ''
   /api/shelfaware/v1/sync/imports/login/:
     post:
@@ -3922,10 +3948,14 @@ components:
           $ref: '#/components/schemas/Counts'
         progress:
           $ref: '#/components/schemas/SyncProgress'
+        doubts:
+          type: integer
+          description: How many titles have something to be answered.
       required:
       - confirmed
       - counts
       - created_at
+      - doubts
       - error
       - id
       - invalid
@@ -3982,6 +4012,9 @@ components:
           $ref: '#/components/schemas/Counts'
         progress:
           $ref: '#/components/schemas/SyncProgress'
+        doubts:
+          type: integer
+          description: How many titles have something to be answered.
         titles:
           type: array
           items:
@@ -3990,6 +4023,7 @@ components:
       - confirmed
       - counts
       - created_at
+      - doubts
       - error
       - id
       - invalid
@@ -4008,7 +4042,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Batch'
+        more:
+          type: boolean
       required:
+      - more
       - results
     BatchTitle:
       type: object
@@ -5491,6 +5528,19 @@ components:
         * `once` - once
         * `daily` - daily
         * `2days` - 2days
+    ImportHistory:
+      type: object
+      description: The imports, newest first, and whether there are older ones.
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportResult'
+        more:
+          type: boolean
+      required:
+      - more
+      - results
     ImportRefused:
       type: object
       description: Why nothing was queued.
@@ -5541,8 +5591,7 @@ components:
       - service
     ImportResult:
       type: object
-      description: An import asked in the last days. The texts are Yamtrack's, in
-        English.
+      description: An import that was asked. The texts are Yamtrack's, in English.
       properties:
         id:
           type: integer
@@ -5640,7 +5689,7 @@ components:
       - outcome
     Imports:
       type: object
-      description: The scheduled imports, the past ones and the logins of the instance.
+      description: The schedules, the latest import of each source and the logins.
       properties:
         logins:
           type: array

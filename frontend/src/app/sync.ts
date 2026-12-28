@@ -1,6 +1,6 @@
 // "Sincronização": o que veio dos serviços de streaming e o que se faz com isso.
 import { useEffect, useRef } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
@@ -34,11 +34,18 @@ function every(batches: Batch[]) {
   return running.every((batch) => batch.error) ? 15_000 : 1_500
 }
 
-export function useBatches() {
+/** Quantas importações o histórico mostra de cada vez. */
+export const HISTORY_PAGE = 20
+
+/** As últimas importações, e as mais velhas que ainda esperam alguma coisa. */
+export function useBatches(limit = HISTORY_PAGE) {
   return useQuery({
-    queryKey: ['sync', 'batches'],
-    queryFn: async () => unwrap(await api.GET('/api/shelfaware/v1/sync/batches/')).results,
-    refetchInterval: (query) => every(query.state.data ?? []),
+    queryKey: ['sync', 'batches', limit],
+    queryFn: async () =>
+      unwrap(await api.GET('/api/shelfaware/v1/sync/batches/', { params: { query: { limit } } })),
+    refetchInterval: (query) => every(query.state.data?.results ?? []),
+    // "Ver mais" não esvazia a lista enquanto chega.
+    placeholderData: keepPreviousData,
   })
 }
 

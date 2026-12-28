@@ -1,7 +1,7 @@
 // As importações do Yamtrack pedidas daqui (spec 0018): agora ou agendadas, por
 // nome, arquivo ou login, o que está agendado e o que deu cada uma.
 import { useEffect, useRef } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import type { components } from '../api/schema'
@@ -33,6 +33,17 @@ export function useImports() {
     queryKey: KEY,
     queryFn: async () => unwrap(await api.GET(PATH)),
     refetchInterval: (query) => (query.state.data?.results.some(pending) ? 4_000 : false),
+  })
+}
+
+/** Todas as importações pedidas, da mais nova para a mais velha. */
+export function useImportHistory(limit: number) {
+  return useQuery({
+    queryKey: [...KEY, 'history', limit],
+    queryFn: async () =>
+      unwrap(await api.GET('/api/shelfaware/v1/sync/imports/history/', { params: { query: { limit } } })),
+    refetchInterval: (query) => (query.state.data?.results.some(pending) ? 4_000 : false),
+    placeholderData: keepPreviousData,
   })
 }
 

@@ -1,13 +1,20 @@
+import logging
+
 from celery.signals import task_postrun, task_prerun
 from django.apps import apps
+from django.contrib.auth import get_user_model
+from django.db import DatabaseError, transaction
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 from django.utils import timezone
+from django_celery_results.models import TaskResult
 
 from app.models import Anime, Movie, Status
-from shelfaware import anime_marks, states
+from shelfaware import anime_marks, import_history, states
 from shelfaware.library import LIBRARY_TYPES
-from shelfaware.models import DiaryEntry
+from shelfaware.models import DiaryEntry, ImportRecord
+
+logger = logging.getLogger(__name__)
 
 # Yamtrack's Steam import, and the games each running one started with.
 STEAM_IMPORT = "Import from Steam"
@@ -35,6 +42,19 @@ def keep_marks(sender, instance, created, raw, **kwargs):  # noqa: ARG001
             instance,
             timezone.now().replace(second=0, microsecond=0),
         )
+
+
+@receiver(post_save, sender=TaskResult, dispatch_uid="shelfaware_import_record")
+def keep_import(sender, instance, raw, **kwargs):  # noqa: ARG001
+    """Copy each of Yamtrack's imports as Celery writes it down."""
+    if raw:
+        return
+    try:
+        with transaction.atomic():
+            import_history.keep(instance, ImportRecord, get_user_model())
+    except DatabaseError:
+        # The result of the task is Celery's to store, whatever happens here.
+        logger.exception("Could not keep the import %s", instance.task_id)
 
 
 for media_type in LIBRARY_TYPES:

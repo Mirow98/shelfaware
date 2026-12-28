@@ -104,8 +104,10 @@ const routes = [
     // `login` e `via` são a volta de um login: viram um aviso e saem do endereço.
     validateSearch: (
       raw: Record<string, unknown>,
-    ): { batch?: number; service?: Panel; tab?: PanelTab; login?: LoginOutcome; via?: Panel } => ({
+    ): { batch?: number; review?: number; service?: Panel; tab?: PanelTab; login?: LoginOutcome; via?: Panel } => ({
       batch: Number.isInteger(raw.batch) ? (raw.batch as number) : undefined,
+      // A importação cujas dúvidas estão abertas.
+      review: Number.isInteger(raw.review) ? (raw.review as number) : undefined,
       service: PANELS.find((one) => one === raw.service),
       tab: PANEL_TABS.find((one) => one === raw.tab),
       login: LOGIN_OUTCOMES.find((one) => one === raw.login),

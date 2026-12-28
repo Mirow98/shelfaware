@@ -6,16 +6,16 @@ import { useTranslation } from 'react-i18next'
 import { formatDay } from '../app/format'
 import { useNotify } from '../app/notify'
 import { useFollowImports, useImports } from '../app/imports'
-import { serviceName, useBatch, useBatches, useFollow, working, type Batch } from '../app/sync'
+import { serviceName, useBatch, useBatches, useFollow, useReview, type Batch } from '../app/sync'
 import { Notice } from '../components/states'
 import { History } from '../components/sync/History'
 import { LetterboxdChoices } from '../components/sync/LetterboxdChoices'
-import { Scheduled } from '../components/sync/Scheduled'
-import { CARD, HEADING, PRIMARY } from '../components/sync/shared'
+import { HEADING, PRIMARY } from '../components/sync/shared'
 import { Review } from '../components/sync/Review'
 import { ServiceGrid } from '../components/sync/ServiceGrid'
 import { sourceName } from '../components/sync/services'
-import { Progress, Summary } from '../components/sync/Summary'
+import { Strip } from '../components/sync/Strip'
+import { Summary } from '../components/sync/Summary'
 import { TitleList } from '../components/sync/TitleList'
 
 const PAGE = 'mx-auto flex w-full max-w-3xl flex-col gap-4 px-3 py-4 md:px-7'
@@ -78,23 +78,6 @@ function Import({ id }: { id: number }) {
   )
 }
 
-/** A importação que pede atenção: em andamento ou esperando conferência. */
-function Current({ batch }: { batch: Batch }) {
-  const { t } = useTranslation()
-  return (
-    <section className={`${CARD} flex flex-col gap-3`}>
-      {working(batch) ? <Progress batch={batch} /> : <p className="font-bold">{t(`sync.stage.${batch.stage}`)}</p>}
-      <Link
-        to="/sincronizacao"
-        search={{ batch: batch.id }}
-        className={`${PRIMARY} flex items-center self-start`}
-      >
-        {t(batch.stage === 'preview' ? 'sync.check' : 'sync.follow')}
-      </Link>
-    </section>
-  )
-}
-
 /** A volta de um login: diz como terminou e limpa o endereço. */
 function useLoginReturn() {
   const { login, via } = useSearch({ strict: false })
@@ -115,24 +98,22 @@ export function Sync() {
   const { batch: chosen, service } = useSearch({ strict: false })
   useLoginReturn()
   const batches = useBatches()
-  useFollow(batches.data)
+  useFollow(batches.data?.results)
+  const review = useReview()
   const imports = useImports()
   useFollowImports(imports.data)
 
   if (chosen !== undefined) return <Import key={chosen} id={chosen} />
 
-  const current = batches.data?.find((batch) => working(batch) || batch.stage === 'preview')
-  const schedules = imports.data?.schedules ?? []
-  const results = imports.data?.results ?? []
+  const items = (review.data?.titles.length ?? 0) + (review.data?.episodes.length ?? 0)
   return (
     <div className={OVERVIEW}>
-      {current && <Current batch={current} />}
+      <Strip batches={batches.data?.results ?? []} items={items} />
       <ServiceGrid open={service} />
       <Review />
       {batches.isError && <Failed retry={() => void batches.refetch()} />}
       {imports.isError && <Failed retry={() => void imports.refetch()} />}
-      {schedules.length > 0 && <Scheduled schedules={schedules} />}
-      {(!!batches.data?.length || results.length > 0) && <History batches={batches.data ?? []} results={results} />}
+      <History schedules={imports.data?.schedules ?? []} />
     </div>
   )
 }

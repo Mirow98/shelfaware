@@ -99,6 +99,7 @@ function server({ batches = [], titles = [], review = NOTHING, upload = [], link
       if (sync === '/review/') return [200, review]
       if (sync === '/links/') return [200, { results: links }]
       if (sync === '/imports/') return [200, { logins: [], schedules: [], results: [] }]
+      if (sync === '/imports/history/') return [200, { results: [], more: false }]
       if (sync === '/steam/') return [200, { account: null, scheduled_import: false }]
       if (sync === '/search/') return [200, { results: [candidate(url.searchParams.get('media') ?? '', 2001)] }]
       return [200, { ...state.batches[0], titles }]
@@ -463,6 +464,7 @@ describe('sync', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'É este: Retorno (2020)' }))
     await userEvent.type(screen.getByLabelText('Número do episódio de Nome Trocado'), '2{Enter}')
+    await userEvent.click(screen.getByRole('tab', { name: 'Ignorados (1)' }))
     await userEvent.click(screen.getByRole('button', { name: 'Restaurar: Deserto' }))
 
     await waitFor(() =>
@@ -610,9 +612,9 @@ describe('the extension of this browser', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cancelar sincronização' }))
     expect(extension.asked.at(-1)).toMatchObject({ type: 'cancel' })
 
-    const before = calls.filter((call) => call.endsWith('/batches/')).length
+    const before = calls.filter((call) => call.includes('/sync/batches/?')).length
     await extension.tell({ type: 'done', ok: true })
-    await waitFor(() => expect(calls.filter((call) => call.endsWith('/batches/')).length).toBeGreaterThan(before))
+    await waitFor(() => expect(calls.filter((call) => call.includes('/sync/batches/?')).length).toBeGreaterThan(before))
     await extension.tell(extension.said!)
     expect(screen.queryByText('Lidos do histórico da Netflix: 40')).not.toBeInTheDocument()
   })

@@ -5,7 +5,7 @@ import { formatDay } from '../../app/format'
 import { useRemoveSchedule, type ImportSchedule } from '../../app/imports'
 import { ConfirmDialog } from '../ui/confirm'
 import { sourceName } from './services'
-import { CARD, HEADING, SECONDARY } from './shared'
+import { SECONDARY } from './shared'
 
 export function Scheduled({ schedules }: { schedules: ImportSchedule[] }) {
   const { t, i18n } = useTranslation()
@@ -15,11 +15,10 @@ export function Scheduled({ schedules }: { schedules: ImportSchedule[] }) {
   // No horário da instância, o mesmo do campo em que ele foi escolhido.
   const when = (value: string) => `${formatDay(value, i18n.language)}, ${value.slice(11, 16)}`
 
+  if (!schedules.length) return <p className="text-sm text-quiet">{t('sync.scheduled.none')}</p>
+
   return (
-    <section aria-labelledby="sync-scheduled" className={`${CARD} flex flex-col gap-2`}>
-      <h2 id="sync-scheduled" className={HEADING}>
-        {t('sync.scheduled.title')}
-      </h2>
+    <section aria-label={t('sync.scheduled.title')}>
       <ul className="flex flex-col divide-y divide-board">
         {schedules.map((one) => (
           <li key={one.id} className="flex flex-wrap items-center gap-3 py-2">

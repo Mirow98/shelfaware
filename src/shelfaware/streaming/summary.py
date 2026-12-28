@@ -61,6 +61,28 @@ def _progress(batch, counts):
     return {"done": counts["total"] - left, "total": counts["total"]}
 
 
+def _doubts(batch):
+    """Return how many titles of an import have something to be answered."""
+    owed = batch.viewings.filter(COUNTED["review"])
+    return owed.values("title_id").distinct().count()
+
+
+def listed(user, limit):
+    """Return the latest imports, and older ones that still ask for something.
+
+    The second value tells whether others are left out.
+    """
+    mine = SyncBatch.objects.filter(user=user)
+    found = list(mine[:limit])
+    owed = StreamingViewing.objects.filter(COUNTED["review"], title__user=user)
+    ended = Q(state__in=(SyncBatch.State.DONE, SyncBatch.State.UNDONE))
+    older = mine.exclude(pk__in=[batch.pk for batch in found]).filter(
+        Q(pk__in=owed.values("batch_id")) | ~ended,
+    )
+    found += list(older)
+    return found, mine.count() > len(found)
+
+
 def batch_summary(batch):
     """Return the state of an import and how many viewings are in each group."""
     counts = _counts(_received(batch))
@@ -77,6 +99,7 @@ def batch_summary(batch):
         "invalid": batch.invalid,
         "counts": counts,
         "progress": _progress(batch, counts),
+        "doubts": _doubts(batch),
     }
 
 

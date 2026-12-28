@@ -3,19 +3,27 @@
 No service is called: the task is replaced, and what it would receive is checked.
 """
 
+import importlib
 import inspect
 import json
 import pickle
+from datetime import timedelta
+from types import SimpleNamespace
 from unittest.mock import patch
 
+from django.apps import apps
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db import connection
+from django.utils import timezone
 from django_celery_beat.models import CrontabSchedule, PeriodicTask
 from django_celery_results.models import TaskResult
 from kombu.exceptions import OperationalError
 
 from app.signals import create_task_result_on_publish
 from integrations import tasks
+from shelfaware import import_history
 from shelfaware.api import imports
+from shelfaware.models import ImportRecord
 from shelfaware.tests.base import LibraryTestCase
 
 URL = "/api/shelfaware/v1/sync/imports/"
@@ -266,7 +274,7 @@ class HistoryTests(ImportTestCase):
         self.result("c", "STARTED")
         self.result("d", "SUCCESS", "Imported 1 Manga.", user=self.other)
 
-        response = self.client.get(URL)
+        response = self.client.get(URL + "history/")
 
         found = {
             (one["state"], one["summary"], one["warnings"])
@@ -281,3 +289,112 @@ class HistoryTests(ImportTestCase):
             },
         )
         self.assertNotIn("secret path", response.content.decode())
+
+
+class RecordTests(ImportTestCase):
+    """The history Celery forgets after a week (spec 0025)."""
+
+    URL_HISTORY = URL + "history/"
+
+    def arrive(self, task_id, name="Import from Kitsu", user=None, **fields):
+        """Publish a task, as the web process does, and end it as the worker does."""
+        kwargs = {"username": "x", "user_id": (user or self.user).id, "mode": "new"}
+        create_task_result_on_publish(
+            headers={"id": task_id, "task": name, "kwargsrepr": repr(kwargs)},
+        )
+        if fields:
+            task = TaskResult.objects.get(task_id=task_id)
+            for key, value in fields.items():
+                setattr(task, key, value)
+            task.save()
+
+    def history(self, query=""):
+        return self.client.get(self.URL_HISTORY + query).json()
+
+    def test_it_stays_after_celery_forgets(self):
+        self.arrive("a", status="SUCCESS", result=json.dumps("Imported 2 Anime."))
+        TaskResult.objects.all().delete()
+
+        [found] = self.history()["results"]
+
+        self.assertEqual(
+            (found["source"], found["state"], found["summary"]),
+            ("kitsu", "done", "Imported 2 Anime."),
+        )
+        # The card of the source says the same.
+        [card] = self.client.get(URL).json()["results"]
+        self.assertEqual(card["id"], found["id"])
+
+    def test_the_arguments_are_not_kept(self):
+        self.arrive("a")
+
+        record = ImportRecord.objects.get()
+
+        kept = " ".join(str(value) for value in vars(record).values())
+        self.assertNotIn("username", kept)
+        self.assertEqual(record.state, "waiting")
+
+    def test_a_later_save_without_name_and_arguments(self):
+        self.arrive("a")
+        self.arrive_again("a", "STARTED")
+
+        self.assertEqual(ImportRecord.objects.get().state, "running")
+
+    def arrive_again(self, task_id, status):
+        task = TaskResult.objects.get(task_id=task_id)
+        task.task_name = task.task_kwargs = None
+        task.status = status
+        task.save()
+
+    def test_every_source_of_yamtrack_is_known(self):
+        for number, name in enumerate(import_history.SOURCES):
+            self.arrive(str(number), name)
+
+        sources = [one["source"] for one in self.user.get_import_tasks()["results"]]
+
+        self.assertEqual(sorted(sources), sorted(import_history.SOURCES.values()))
+        self.assertEqual(ImportRecord.objects.count(), len(import_history.SOURCES))
+
+    def test_only_mine_and_only_imports(self):
+        self.arrive("a", user=self.other)
+        self.arrive("b", "Reload calendar")
+
+        self.assertEqual(self.history(), {"results": [], "more": False})
+
+    def test_pages_and_the_latest_of_each_source(self):
+        for number in range(3):
+            self.arrive(f"k{number}", status="SUCCESS", result=json.dumps(str(number)))
+        self.arrive(
+            "i",
+            "Import from IMDB",
+            status="SUCCESS",
+            result=json.dumps("imdb"),
+        )
+
+        first = self.history("?limit=2")
+        everything = self.history("?limit=nothing")
+        cards = self.client.get(URL).json()["results"]
+
+        self.assertEqual([one["summary"] for one in first["results"]], ["imdb", "2"])
+        self.assertTrue(first["more"])
+        self.assertEqual(len(everything["results"]), 4)
+        self.assertEqual([one["summary"] for one in cards], ["imdb", "2"])
+
+    def test_one_that_never_ended(self):
+        self.arrive("a")
+        ImportRecord.objects.update(date=timezone.now() - timedelta(days=2))
+
+        [found] = self.history()["results"]
+
+        self.assertEqual(found["state"], "failed")
+
+    def test_the_first_copy_brings_what_celery_holds(self):
+        migration = importlib.import_module(
+            "shelfaware.migrations.0031_import_record",
+        )
+        self.arrive("a", status="SUCCESS", result=json.dumps("Imported 1 Manga."))
+        ImportRecord.objects.all().delete()
+
+        migration.first_copy(apps, SimpleNamespace(connection=connection))
+
+        self.assertEqual(ImportRecord.objects.get().summary, "Imported 1 Manga.")

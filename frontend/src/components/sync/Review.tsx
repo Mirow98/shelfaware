@@ -205,40 +205,12 @@ function Episodes({ titles }: { titles: TitleViewings[] }) {
   )
 }
 
-function Ignored({ titles }: { titles: SyncTitle[] }) {
-  const { t } = useTranslation()
-  const answer = useTitleAnswer()
-
-  return (
-    <details>
-      <summary className="min-h-11 cursor-pointer py-2 font-bold">
-        {t('sync.review.ignored', { total: titles.length })}
-      </summary>
-      <ul className="flex flex-col gap-2">
-        {titles.map((title) => (
-          <li key={title.id} className="flex items-center gap-3 text-sm">
-            <span className="min-w-0 flex-1 break-words">{title.name}</span>
-            <button
-              type="button"
-              aria-label={t('sync.restoreOf', { title: title.name })}
-              onClick={() => answer.mutate({ id: title.id, action: 'restore' })}
-              className={SECONDARY}
-            >
-              {t('sync.restore')}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </details>
-  )
-}
-
 export function Review() {
   const { t } = useTranslation()
   const review = useReview()
   if (!review.data) return null
-  const { titles, episodes, ignored } = review.data
-  if (!titles.length && !episodes.length && !ignored.length) return null
+  const { titles, episodes } = review.data
+  if (!titles.length && !episodes.length) return null
 
   return (
     <section aria-labelledby="sync-review" className={`${CARD} flex flex-col gap-4`}>
@@ -247,7 +219,6 @@ export function Review() {
       </h2>
       {titles.length > 0 && <Doubts titles={titles} />}
       {episodes.length > 0 && <Episodes titles={episodes} />}
-      {ignored.length > 0 && <Ignored titles={ignored} />}
     </section>
   )
 }

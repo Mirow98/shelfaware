@@ -86,6 +86,7 @@ function server({ upload = [201, { batch }] as [number, object] } = {}) {
     if (sync === '/review/') return [200, { titles: [], episodes: [], ignored: [] }]
     if (sync === '/links/') return [200, { results: [] }]
     if (sync === '/imports/') return [200, { logins: [], schedules: [], results: [] }]
+    if (sync === '/imports/history/') return [200, { results: [], more: false }]
     return [200, { account: null, scheduled_import: false }]
   })
   return { calls, sent }

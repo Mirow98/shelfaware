@@ -45,6 +45,7 @@ function server({ results = [], schedules = [], refused, ready = true }: Setup =
     if (sync === path) return [200, { results: [], media_types: [] }]
     if (method === 'GET') {
       if (sync === '/imports/') return [200, { logins: logins(ready), schedules: kept, results }]
+      if (sync === '/imports/history/') return [200, { results, more: false }]
       if (sync === '/steam/') return [200, { account: null, scheduled_import: false }]
       if (sync === '/review/') return [200, { titles: [], episodes: [], ignored: [] }]
       return [200, { results: [] }]
@@ -179,18 +180,39 @@ describe('imports by user name and by file', () => {
     await renderApp('/app/sincronizacao')
 
     const history = within(await screen.findByRole('region', { name: 'Importações' }))
-    expect(history.getByText('Imported 2 Anime.')).toHaveAttribute('lang', 'en')
-    expect(history.getByText('Concluída')).toBeInTheDocument()
+    expect(await history.findByText('Imported 2 Anime.')).toHaveAttribute('lang', 'en')
+    expect(history.getByText('Com avisos')).toBeInTheDocument()
+    await userEvent.click(history.getByRole('button', { name: /^Detalhes: Kitsu/ }))
     expect(history.getByText('Um título: não encontrado')).toBeInTheDocument()
     // Nada da Netflix a apagar.
     expect(history.queryByRole('button', { name: 'Apagar dados recebidos' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Agendadas' })).not.toBeInTheDocument()
+    await userEvent.click(history.getByRole('tab', { name: 'Agendadas' }))
+    expect(history.getByText('Nada agendado.')).toBeInTheDocument()
+  })
+
+  it('says how each import of the history ended, and tries again the failed one', async () => {
+    server({
+      results: [
+        result({ id: 3, source: 'trakt', state: 'running', summary: '' }),
+        result({ id: 2, state: 'failed', summary: 'User not found.' }),
+        result({ id: 1, source: 'imdb' }),
+      ],
+    })
+    const { history: address } = await renderApp('/app/sincronizacao')
+
+    const history = within(await screen.findByRole('region', { name: 'Importações' }))
+    expect(await history.findByText('Em andamento')).toBeInTheDocument()
+    expect(history.getByText('Falhou')).toBeInTheDocument()
+    expect(history.getByText('Concluída')).toBeInTheDocument()
+    await userEvent.click(history.getByRole('button', { name: 'Tentar de novo: Kitsu' }))
+    expect(address.location.search).toContain('service=kitsu')
   })
 
   it('removes a schedule after asking', async () => {
     const sent = server({ schedules: [schedule()] })
     await renderApp('/app/sincronizacao')
 
+    await userEvent.click(await screen.findByRole('tab', { name: 'Agendadas (1)' }))
     const list = within(await screen.findByRole('region', { name: 'Agendadas' }))
     expect(list.getByText('MyAnimeList · ninguem')).toBeInTheDocument()
     expect(list.getByText(/próxima em 26 de dez.*, 03:00/)).toBeInTheDocument()

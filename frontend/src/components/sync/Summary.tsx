@@ -60,7 +60,7 @@ export function Progress({ batch }: { batch: Batch }) {
   )
 }
 
-function Counts({ batch }: { batch: Batch }) {
+export function Counts({ batch }: { batch: Batch }) {
   const { t } = useTranslation()
   const amount = useAmount()
   const { counts } = batch
@@ -89,31 +89,61 @@ function Counts({ batch }: { batch: Batch }) {
   )
 }
 
+/** Desfaz uma importação, ou descarta a que ainda não foi gravada. */
+export function Undo({ batch, disabled }: { batch: Batch; disabled?: boolean }) {
+  const { t } = useTranslation()
+  const undo = useUndo()
+  const [asking, setAsking] = useState(false)
+  // O que veio da extensão não volta sozinho; um arquivo pode ser enviado de novo.
+  const from = batch.origin === 'extension' ? 'Extension' : ''
+
+  return (
+    <>
+      <button type="button" disabled={disabled || undo.isPending} onClick={() => setAsking(true)} className={SECONDARY}>
+        {t(batch.confirmed ? 'sync.undo' : 'sync.discard')}
+      </button>
+      <ConfirmDialog
+        open={asking}
+        title={t(batch.confirmed ? 'sync.undoAsk' : 'sync.discardAsk')}
+        description={t(batch.confirmed ? `sync.undoHint${from}` : `sync.discardHint${from}`)}
+        confirm={t(batch.confirmed ? 'sync.undo' : 'sync.discard')}
+        cancel={t('common.cancel')}
+        closeLabel={t('common.close')}
+        onConfirm={() => undo.mutate(batch.id)}
+        onClose={() => setAsking(false)}
+      />
+    </>
+  )
+}
+
+/** Traz de volta o que a extensão enviou e foi desfeito. */
+export function Restore({ batch }: { batch: Batch }) {
+  const { t } = useTranslation()
+  const restore = useRestore()
+  if (!batch.restorable) return null
+
+  return (
+    <button
+      type="button"
+      disabled={restore.isPending}
+      onClick={() => restore.mutate(batch.id)}
+      className={`${SECONDARY} self-start`}
+    >
+      {t('sync.restoreImport')}
+    </button>
+  )
+}
+
 export function Summary({ batch, changing }: { batch: Batch; changing: number }) {
   const { t } = useTranslation()
   const confirm = useConfirm()
-  const undo = useUndo()
-  const restore = useRestore()
-  const [asking, setAsking] = useState(false)
   const preview = batch.stage === 'preview'
-  const busy = confirm.isPending || undo.isPending
-  // O que veio da extensão não volta sozinho; um arquivo pode ser enviado de novo.
-  const from = batch.origin === 'extension' ? 'Extension' : ''
 
   if (batch.stage === 'undone') {
     return (
       <div className={`${CARD} flex flex-col gap-3`}>
         <p className="text-soft">{t('sync.undone')}</p>
-        {batch.restorable && (
-          <button
-            type="button"
-            disabled={restore.isPending}
-            onClick={() => restore.mutate(batch.id)}
-            className={`${SECONDARY} self-start`}
-          >
-            {t('sync.restoreImport')}
-          </button>
-        )}
+        <Restore batch={batch} />
       </div>
     )
   }
@@ -135,7 +165,7 @@ export function Summary({ batch, changing }: { batch: Batch; changing: number })
           {batch.counts.review > 0 && (
             <p className="text-sm text-soft">
               {t('sync.doubtsWait')}{' '}
-              <Link to="/sincronizacao" search={{}} className="font-semibold text-ink underline">
+              <Link to="/sincronizacao" search={{ batch: batch.id, review: batch.id }} className="font-semibold text-ink underline">
                 {t('sync.reviewNow')}
               </Link>
             </p>
@@ -144,24 +174,12 @@ export function Summary({ batch, changing }: { batch: Batch; changing: number })
       )}
       <div className="flex flex-wrap gap-2">
         {preview && (
-          <button type="button" disabled={busy} onClick={() => confirm.mutate(batch.id)} className={PRIMARY}>
+          <button type="button" disabled={confirm.isPending} onClick={() => confirm.mutate(batch.id)} className={PRIMARY}>
             {t(batch.counts.ready || batch.counts.wanted ? 'sync.confirm' : 'sync.finish')}
           </button>
         )}
-        <button type="button" disabled={busy} onClick={() => setAsking(true)} className={SECONDARY}>
-          {t(batch.confirmed ? 'sync.undo' : 'sync.discard')}
-        </button>
+        <Undo batch={batch} disabled={confirm.isPending} />
       </div>
-      <ConfirmDialog
-        open={asking}
-        title={t(batch.confirmed ? 'sync.undoAsk' : 'sync.discardAsk')}
-        description={t(batch.confirmed ? `sync.undoHint${from}` : `sync.discardHint${from}`)}
-        confirm={t(batch.confirmed ? 'sync.undo' : 'sync.discard')}
-        cancel={t('common.cancel')}
-        closeLabel={t('common.close')}
-        onConfirm={() => undo.mutate(batch.id)}
-        onClose={() => setAsking(false)}
-      />
     </div>
   )
 }

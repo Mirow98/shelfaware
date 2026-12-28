@@ -900,7 +900,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Return the latest imports. */
+        /** @description Return the latest imports, and the older ones that still wait. */
         get: operations["shelfaware_sync_batches_list"];
         put?: never;
         post?: never;
@@ -1055,11 +1055,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Return what is scheduled and what was asked lately. */
+        /** @description Return what is scheduled and how the imports of each source are. */
         get: operations["sync_imports_retrieve"];
         put?: never;
         /** @description Queue an import now, or schedule it. */
         post: operations["sync_imports_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/imports/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return as many of the latest as asked for. */
+        get: operations["sync_imports_history_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1675,6 +1692,8 @@ export interface components {
             invalid: number;
             counts: components["schemas"]["Counts"];
             progress: components["schemas"]["SyncProgress"];
+            /** @description How many titles have something to be answered. */
+            doubts: number;
         };
         /** @description What a title has on one date of an import. */
         BatchDay: {
@@ -1701,11 +1720,14 @@ export interface components {
             invalid: number;
             counts: components["schemas"]["Counts"];
             progress: components["schemas"]["SyncProgress"];
+            /** @description How many titles have something to be answered. */
+            doubts: number;
             titles: components["schemas"]["BatchTitle"][];
         };
         /** @description The imports, newest first. */
         BatchList: {
             results: components["schemas"]["Batch"][];
+            more: boolean;
         };
         /** @description A title of an import, with its counts. */
         BatchTitle: {
@@ -2298,6 +2320,11 @@ export interface components {
          * @enum {string}
          */
         ImportFrequencyEnum: "once" | "daily" | "2days";
+        /** @description The imports, newest first, and whether there are older ones. */
+        ImportHistory: {
+            results: components["schemas"]["ImportResult"][];
+            more: boolean;
+        };
         /** @description Why nothing was queued. */
         ImportRefused: {
             reason: components["schemas"]["ImportRefusedReasonEnum"];
@@ -2323,7 +2350,7 @@ export interface components {
             frequency: components["schemas"]["ImportFrequencyEnum"];
             time?: string;
         };
-        /** @description An import asked in the last days. The texts are Yamtrack's, in English. */
+        /** @description An import that was asked. The texts are Yamtrack's, in English. */
         ImportResult: {
             id: number;
             source: string;
@@ -2374,7 +2401,7 @@ export interface components {
         ImportStarted: {
             outcome: components["schemas"]["OutcomeEnum"];
         };
-        /** @description The scheduled imports, the past ones and the logins of the instance. */
+        /** @description The schedules, the latest import of each source and the logins. */
         Imports: {
             logins: components["schemas"]["Login"][];
             schedules: components["schemas"]["ImportSchedule"][];
@@ -5640,7 +5667,9 @@ export interface operations {
     };
     shelfaware_sync_batches_list: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5924,6 +5953,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportRefused"];
+                };
+            };
+        };
+    };
+    sync_imports_history_retrieve: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportHistory"];
                 };
             };
         };

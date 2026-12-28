@@ -304,7 +304,10 @@ class OwnershipTests(ApiTestCase):
         stranger.force_login(self.other)
         url = f"{API}/batches/{batch['id']}/"
 
-        self.assertEqual(stranger.get(f"{API}/batches/").json(), {"results": []})
+        self.assertEqual(
+            stranger.get(f"{API}/batches/").json(),
+            {"results": [], "more": False},
+        )
         self.assertEqual(stranger.get(url).status_code, 404)
         self.assertEqual(stranger.delete(url).status_code, 404)
         self.assertEqual(

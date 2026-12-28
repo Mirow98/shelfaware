@@ -6,10 +6,13 @@ asking is ours, because its views answer with a page and messages of its own.
 
 import json
 import logging
+from datetime import timedelta
 
+from django.db.models import OuterRef, Q, Subquery
 from django.urls import path
+from django.utils import timezone
 from django_celery_beat.models import PeriodicTask
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from kombu.exceptions import OperationalError
 from rest_framework import serializers
 from rest_framework.response import Response
@@ -18,6 +21,8 @@ from rest_framework.views import APIView
 from integrations import tasks
 from integrations.imports.helpers import create_import_schedule
 from shelfaware import logins
+from shelfaware.api.paging import limit_of
+from shelfaware.models import ImportRecord
 
 logger = logging.getLogger(__name__)
 
@@ -123,7 +128,7 @@ class ImportScheduleSerializer(serializers.Serializer):
 
 
 class ImportResultSerializer(serializers.Serializer):
-    """An import asked in the last days. The texts are Yamtrack's, in English."""
+    """An import that was asked. The texts are Yamtrack's, in English."""
 
     id = serializers.IntegerField()
     source = serializers.CharField()
@@ -134,28 +139,45 @@ class ImportResultSerializer(serializers.Serializer):
 
 
 class ImportsSerializer(serializers.Serializer):
-    """The scheduled imports, the past ones and the logins of the instance."""
+    """The schedules, the latest import of each source and the logins."""
 
     logins = LoginSerializer(many=True)
     schedules = ImportScheduleSerializer(many=True)
     results = ImportResultSerializer(many=True)
 
 
-STATES = {"SUCCESS": "done", "FAILURE": "failed", "STARTED": "running"}
+class ImportHistorySerializer(serializers.Serializer):
+    """The imports, newest first, and whether there are older ones."""
+
+    results = ImportResultSerializer(many=True)
+    more = serializers.BooleanField()
 
 
-def _result(found):
-    state = STATES.get(found["status"], "waiting")
-    done = state == "done"
+PENDING = (ImportRecord.State.WAITING, ImportRecord.State.RUNNING)
+# Longer than any task may take: one still waiting after it will never end.
+GIVEN_UP = timedelta(days=1)
+LOST = "This import stopped without saying how it ended."
+
+
+def _result(record):
+    state, summary = record.state, record.summary
+    if state in PENDING and record.date < timezone.now() - GIVEN_UP:
+        state, summary = ImportRecord.State.FAILED, LOST
     return {
-        "id": found["task"].id,
-        "source": found["source"],
-        "date": found["date"],
+        "id": record.pk,
+        "source": record.source,
+        "date": record.date,
         "state": state,
-        "summary": found["summary"] if state in ("done", "failed") else "",
-        # A failure keeps its traceback in the server.
-        "warnings": (found["errors"] or "") if done else "",
+        "summary": summary,
+        "warnings": record.warnings,
     }
+
+
+def _latest(user):
+    """Return what says how each source is: its newest, and what is under way."""
+    mine = ImportRecord.objects.filter(user=user)
+    newest = mine.filter(source=OuterRef("source")).values("pk")[:1]
+    return mine.filter(Q(pk=Subquery(newest)) | Q(state__in=PENDING))
 
 
 def _schedule(found):
@@ -225,7 +247,7 @@ class ImportsView(APIView):
 
     @extend_schema(responses=ImportsSerializer)
     def get(self, request):
-        """Return what is scheduled and what was asked lately."""
+        """Return what is scheduled and how the imports of each source are."""
         found = request.user.get_import_tasks()
         data = {
             "logins": [
@@ -237,7 +259,7 @@ class ImportsView(APIView):
                 for service in logins.LOGINS
             ],
             "schedules": [_schedule(one) for one in found["schedules"]],
-            "results": [_result(one) for one in found["results"]],
+            "results": [_result(one) for one in _latest(request.user)],
         }
         return Response(ImportsSerializer(data).data)
 
@@ -268,6 +290,25 @@ class ImportsView(APIView):
             user_id=request.user.id,
             mode=data["mode"],
         )
+
+
+class ImportHistoryView(APIView):
+    """Every import of Yamtrack the user asked, newest first."""
+
+    @extend_schema(
+        parameters=[OpenApiParameter("limit", int)],
+        responses=ImportHistorySerializer,
+    )
+    def get(self, request):
+        """Return as many of the latest as asked for."""
+        limit = limit_of(request)
+        records = ImportRecord.objects.filter(user=request.user)[: limit + 1]
+        found = list(records)
+        data = {
+            "results": [_result(one) for one in found[:limit]],
+            "more": len(found) > limit,
+        }
+        return Response(ImportHistorySerializer(data).data)
 
 
 class LoginView(APIView):
@@ -308,6 +349,11 @@ class ImportScheduleView(APIView):
 
 urlpatterns = [
     path("imports/", ImportsView.as_view(), name="shelfaware_api_imports"),
+    path(
+        "imports/history/",
+        ImportHistoryView.as_view(),
+        name="shelfaware_api_import_history",
+    ),
     path("imports/login/", LoginView.as_view(), name="shelfaware_api_import_login"),
     path(
         "imports/schedules/<int:schedule_id>/",

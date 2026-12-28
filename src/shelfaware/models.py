@@ -240,6 +240,38 @@ class TitleState(models.Model):
         return f"{self.state}: {self.item}"
 
 
+class ImportRecord(models.Model):
+    """One of Yamtrack's imports, kept after Celery forgets it (spec 0025)."""
+
+    class State(models.TextChoices):
+        """How it is."""
+
+        WAITING = "waiting"
+        RUNNING = "running"
+        DONE = "done"
+        FAILED = "failed"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    task_id = models.CharField(max_length=255, unique=True)
+    source = models.CharField(max_length=20)
+    # When it last changed, which is when it ended for one that did.
+    date = models.DateTimeField()
+    state = models.CharField(max_length=10, choices=State)
+    # Yamtrack's own texts, in English.
+    summary = models.TextField(blank=True)
+    warnings = models.TextField(blank=True)
+
+    class Meta:
+        """Newest first."""
+
+        ordering = ["-date", "-id"]
+        indexes = [models.Index(fields=["user", "-date"], name="shelfaware_import_user")]
+
+    def __str__(self):
+        """Return where it came from and how it ended."""
+        return f"{self.user}: {self.source} ({self.state})"
+
+
 class SyncBatch(models.Model):
     """One arrival of viewings from a streaming service: a file or a sync."""
 
