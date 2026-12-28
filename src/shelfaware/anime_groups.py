@@ -13,7 +13,8 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from app.models import Anime, Sources
+from app.models import Anime, MediaTypes, Sources
+from lists.models import CustomListItem
 from shelfaware import sources
 from shelfaware.durations import ask_providers
 from shelfaware.models import AnimeEntry, AnimePlace
@@ -68,9 +69,22 @@ def _links(media_id, entry, refused):
 
 
 def _seeds():
-    """Return the ids of the anime somebody has in the library."""
+    """Return the ids of the anime somebody has in the library or on a list.
+
+    A list needs to know when each of its titles comes out (spec 0029).
+    """
     mine = Anime.objects.filter(item__source=Sources.MAL.value)
-    return sorted(set(mine.values_list("item__media_id", flat=True)), key=int)
+    listed = CustomListItem.objects.filter(
+        item__source=Sources.MAL.value,
+        item__media_type=MediaTypes.ANIME.value,
+    )
+    return sorted(
+        {
+            *mine.values_list("item__media_id", flat=True),
+            *listed.values_list("item__media_id", flat=True),
+        },
+        key=int,
+    )
 
 
 def _reachable(seeds, stored):

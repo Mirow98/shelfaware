@@ -15,4 +15,8 @@ export const listColor = (types: string[]) => (types.length === 1 ? mediaColor(t
 /** O que "Todos / Faltam / Feitos" deixa ver. */
 export type Part = 'all' | 'left' | 'done'
 
-export const inPart = (item: ListItem, part: Part) => part === 'all' || (part === 'done') === item.done
+export const inPart = (item: ListItem, part: Part, goal: boolean) =>
+  part === 'all' || ((part === 'done') === item.done && !waits(item, goal))
+
+/** O que ainda não estreou fica de fora de uma meta; nas outras listas conta (spec 0029). */
+export const waits = (item: ListItem, goal: boolean) => goal && item.unreleased

@@ -43,14 +43,18 @@ export function GoalCard({ list, today }: { list: ListCard; today: string }) {
   const { t, i18n } = useTranslation()
   const goal = list.goal!
   const pace = paceOf({ ...list, goal }, today)
-  const label = t('lists.barLabel', { done: list.done, total: list.total })
+  const label = t('lists.barLabel', { done: list.done, total: pace.counted })
   const side = list.closed
     ? pace.left
       ? t('lists.leftOut', { count: pace.left })
-      : t('lists.allDone')
-    : pace.need
-      ? rateText(pace.need, t)
-      : ''
+      : list.waiting
+        ? t('lists.waiting', { count: list.waiting })
+        : t('lists.allDone')
+    : list.waiting
+      ? [pace.need && rateText(pace.need, t), t('lists.waiting', { count: list.waiting })].filter(Boolean).join(', ')
+      : pace.need
+        ? rateText(pace.need, t)
+        : ''
 
   return (
     <article className="relative flex min-w-0 flex-col">
@@ -76,7 +80,7 @@ export function GoalCard({ list, today }: { list: ListCard; today: string }) {
         <GoalBar ratio={pace.ratio} gone={pace.gone} color={listColor(list.media_types)} label={label} />
       </Wood>
       <div className="flex flex-wrap justify-between gap-x-3 rounded-b-xl bg-panel px-4 pt-2.5 pb-3 text-[15px]">
-        <strong>{t('lists.done', { done: list.done, total: list.total })}</strong>
+        <strong>{t('lists.done', { done: list.done, total: pace.counted })}</strong>
         <span className="text-soft">{side}</span>
       </div>
     </article>

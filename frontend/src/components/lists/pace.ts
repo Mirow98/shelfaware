@@ -3,13 +3,17 @@
 import { daysBetween, dayKey, parseDay } from '../home/releaseDays'
 import type { ListCard } from '../../app/lists'
 
-export type PaceState = 'full' | 'over' | 'soon' | 'empty' | 'ahead' | 'onPace' | 'behind'
+export type PaceState = 'full' | 'over' | 'soon' | 'waiting' | 'premiere' | 'empty' | 'ahead' | 'onPace' | 'behind'
 
 /** Um título a cada `n` dias, ou `n` por dia. */
 export type Rate = { every: number } | { perDay: number }
 
 export type Pace = {
   state: PaceState
+  /** Os títulos que contam: o que ainda não estreou fica de fora (spec 0029). */
+  counted: number
+  /** Dos que aguardam estreia, os que saem dentro do prazo. */
+  within: number
   left: number
   /** Dias daqui até o fim; 0 é hoje. */
   daysLeft: number
@@ -36,20 +40,21 @@ export function rate(days: number, titles: number): Rate {
   return each >= 1 ? { every: 1 } : { perDay: Math.ceil(titles / days) }
 }
 
-type Measured = Pick<ListCard, 'total' | 'done' | 'done_in_period' | 'minutes_left'> & {
+type Measured = Pick<ListCard, 'total' | 'waiting' | 'waiting_within' | 'done' | 'done_in_period' | 'minutes_left'> & {
   goal: { start: string; end: string }
 }
 
-export function paceOf({ goal, total, done, done_in_period, minutes_left }: Measured, today: string): Pace {
+export function paceOf({ goal, total, waiting, waiting_within: within, done, done_in_period, minutes_left }: Measured, today: string): Pace {
   const { start, end } = goal
-  const left = total - done
+  const counted = total - waiting
+  const left = counted - done
   const daysLeft = Math.max(0, daysBetween(today, end))
   const startsIn = Math.max(0, daysBetween(today, start))
   const length = daysBetween(start, end)
-  const full = total > 0 && left === 0
+  const full = counted > 0 && left === 0 && !within
   const running = !full && today >= start && today <= end
   const gone = running ? (length ? daysBetween(start, today) / length : 0) : null
-  const ratio = total ? done / total : 0
+  const ratio = counted ? done / counted : 0
 
   const state: PaceState = full
     ? 'full'
@@ -59,6 +64,10 @@ export function paceOf({ goal, total, done, done_in_period, minutes_left }: Meas
         ? 'soon'
         : !total
           ? 'empty'
+          : !counted
+            ? 'premiere'
+            : !left
+              ? 'waiting'
           : ratio > gone! + TOLERANCE
             ? 'ahead'
             : ratio >= gone! - TOLERANCE
@@ -83,6 +92,8 @@ export function paceOf({ goal, total, done, done_in_period, minutes_left }: Meas
 
   return {
     state,
+    counted,
+    within,
     left,
     daysLeft,
     startsIn,

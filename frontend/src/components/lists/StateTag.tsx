@@ -12,6 +12,8 @@ const LOOK: Record<PaceState, [LucideIcon, string]> = {
   behind: [Clock, 'bg-[#443722] text-[#f7c46c]'],
   over: [Flag, PLAIN],
   soon: [Clock, PLAIN],
+  waiting: [Check, GOOD],
+  premiere: [Clock, PLAIN],
   empty: [Clock, PLAIN],
 }
 
@@ -22,7 +24,7 @@ export function StateTag({ pace }: { pace: Pace }) {
   return (
     <span className={`inline-flex flex-none items-center gap-1.5 rounded-md px-2.5 py-1 text-[13px] font-semibold whitespace-nowrap ${colors}`}>
       <Icon size={14} aria-hidden="true" />
-      {t(`lists.state.${pace.state}`, { count: pace.startsIn })}
+      {t(`lists.state.${pace.state}`, { count: pace.state === 'waiting' ? pace.within : pace.startsIn })}
     </span>
   )
 }

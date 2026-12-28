@@ -4,9 +4,13 @@ Providers often list an episode without its date: that alone does not make it
 unreleased.
 """
 
+from datetime import date, timedelta
+from typing import NamedTuple
+
 from app.helpers import is_released_date
-from app.models import Sources
+from app.models import MediaTypes, Sources
 from app.providers import tmdb
+from shelfaware.models import AnimeEntry, ItemInfo
 
 # What TMDB says of a series that has nothing left to air.
 ENDED = ("Ended", "Canceled")
@@ -68,3 +72,68 @@ def next_episode(episodes, latest, undated):
     while number in undated:
         number = tmdb.find_next_episode(number, episodes)
     return number
+
+
+# --- Titles not out yet (spec 0029) --------------------------------------------
+
+NOT_AIRED = "not_yet_aired"
+AIRING = "currently_airing"
+
+
+class When(NamedTuple):
+    """When a title comes out, as far as its source says."""
+
+    # "", "2027", "2027-10" or the day.
+    date: str = ""
+    # MyAnimeList's airing status; "" of anything else.
+    airing: str = ""
+    episodes: int | None = None
+
+
+def dates(items):
+    """Return when each of these items comes out, by item id."""
+    ids = [item.id for item in items]
+    found = {
+        item_id: When(date, "", episodes)
+        for item_id, date, episodes in ItemInfo.objects.filter(
+            item_id__in=ids,
+        ).values_list("item_id", "released_on", "episodes")
+    }
+    anime = {
+        item.media_id: item.id
+        for item in items
+        if item.media_type == MediaTypes.ANIME.value and item.source == Sources.MAL.value
+    }
+    for entry in AnimeEntry.objects.filter(media_id__in=anime):
+        stored = found.get(anime[entry.media_id], When())
+        found[anime[entry.media_id]] = When(
+            entry.start_date or stored.date,
+            entry.airing_status,
+            entry.episodes or stored.episodes,
+        )
+    return found
+
+
+def is_to_come(when, day):
+    """Tell whether a title is not out on this day, "AAAA-MM-DD".
+
+    With no date it is out, unless MyAnimeList says it is not.
+    """
+    whole = len(when.date) == len(day)
+    if when.airing == NOT_AIRED:
+        return not (whole and when.date <= day)
+    if whole:
+        return when.date > day
+    # A month or a year still going waits, unless the source says it is out.
+    return bool(when.date) and not when.airing and when.date >= day[: len(when.date)]
+
+
+def ends_after(when, last):
+    """Tell whether one episode a week, from the premiere, runs past a day."""
+    if when.airing not in (NOT_AIRED, AIRING) or not when.episodes:
+        return False
+    try:
+        first = date.fromisoformat(when.date)
+    except ValueError:
+        return False
+    return first + timedelta(weeks=when.episodes - 1) > last

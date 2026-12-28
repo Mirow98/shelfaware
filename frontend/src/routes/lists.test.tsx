@@ -31,6 +31,9 @@ const item = (id: number, name: string, extra: object = {}) =>
     finished_before_on: null,
     minutes: 100,
     minutes_left: 100,
+    unreleased: false,
+    release_date: '',
+    ends_late: false,
     ...extra,
   })
 
@@ -48,6 +51,8 @@ const card = (id: number, name: string, extra: object = {}) => ({
   goal: null,
   closed: false,
   total: 2,
+  waiting: 0,
+  waiting_within: 0,
   done: 0,
   done_in_period: 0,
   minutes_left: 200,
@@ -310,5 +315,44 @@ describe('lists', () => {
 
     await waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0]).toMatchObject({ title: { media_type: 'anime', media_id: '2' } })
+  })
+
+  it('leaves what is not out yet waiting in a goal (spec 0029)', async () => {
+    server({
+      list: detail({
+        total: 4,
+        waiting: 2,
+        waiting_within: 1,
+        done: 2,
+        done_in_period: 2,
+        minutes_left: 0,
+        sections: [
+          {
+            id: null,
+            name: '',
+            items: [
+              item(1, 'Um', { done: true, done_on: '2026-12-03', in_period: true }),
+              item(2, 'Dois', { done: true, done_on: '2026-12-04', in_period: true }),
+              item(3, 'Três', { unreleased: true, release_date: '2027-01-15' }),
+              item(4, 'Quatro', { unreleased: true }),
+            ],
+          },
+        ],
+      }),
+    })
+    const user = userEvent.setup()
+    await renderApp('/app/listas/7')
+
+    const panel = await screen.findByRole('region', { name: 'Meta' })
+    expect(within(panel).getByText('2 de 2')).toBeInTheDocument()
+    expect(within(panel).getByText('2 aguardando estreia')).toBeInTheDocument()
+    expect(within(panel).getByText('Em dia, aguardando 1')).toBeInTheDocument()
+    expect(screen.getByText('Estreia em 15 de janeiro de 2027')).toBeInTheDocument()
+    expect(screen.getByText('Sem data de estreia')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Marcar como feito: Três' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Decidir por mim' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Faltam 0' }))
+    expect(screen.getByText('Nada aqui.')).toBeInTheDocument()
   })
 })

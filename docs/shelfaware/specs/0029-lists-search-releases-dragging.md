@@ -1,6 +1,6 @@
 # Spec 0029: Lists: finding titles, titles not out yet, and dragging
 
-- **Status:** Approved by the owner on 2026-12-28. Part A built; parts B and C to build
+- **Status:** Approved by the owner on 2026-12-28. Parts A and B built; part C to build
 - **Date:** 2026-12-28
 - **Owner:** Project owner
 - **Related:** [spec 0002](0002-library.md) (search), [spec 0020](0020-anime-seasons-one-card.md) (`AnimeEntry`), [spec 0026](0026-lists-and-goals.md) (lists; this changes how a goal counts)
@@ -79,7 +79,7 @@ An anime SHALL count from its premiere, not from its last episode [Decision]. Wh
 
 - Everything out is done, and something still comes out within the goal: the goal SHALL stay open, "Em dia, aguardando N" [Decision].
 - What is left has no date, or comes out after the end: it SHALL NOT keep the goal open [Decision].
-- After the end date the goal closes as today. "Repetir com o que ficou" takes also what never came out [Assumption].
+- After the end date the goal closes as today. "Repetir com o que ficou" takes also what never came out [Assumption]. A goal that ended goes by what was out on its last day, so a later release does not change its numbers [Assumption].
 
 Lists that are not goals show the date of release too, and count as today [Assumption]. A goal with nothing out yet shows no pace.
 
@@ -134,6 +134,14 @@ On a copy of a real library of 1376 titles:
 - A search took 23 to 36 ms before, and 36 to 53 ms with the other names.
 - Asking again: 699 of 704 films and series and 171 of 171 anime came with names; 472 of 634 games. At the pace of the background job, about two hours.
 - Not checked: the screens in a browser.
+
+## Measured, part B
+
+On a copy of a real library:
+
+- 3 of the 20 titles of the goal wait; the lists with everything out give the same numbers as before.
+- 113 of 1419 stored titles are asked again for their date; 26 of 27 titles on lists came with one.
+- The goal and its card at 360 and 1440 px, with made-up data.
 
 ## Out of scope
 

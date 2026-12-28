@@ -5,6 +5,7 @@ answering a request.
 """
 
 import re
+from datetime import timedelta
 
 from django.apps import apps
 from django.db.models import F, Q
@@ -31,6 +32,9 @@ DATE_KEYS = (
     "year",
 )
 YEAR = re.compile(r"(?<!\d)(1[5-9]\d\d|20\d\d)(?!\d)")
+WRITTEN = re.compile(r"\d{4}(-\d\d(-\d\d)?)?")
+# How often the date of what is not out yet is asked again.
+COMING_AGE = timedelta(days=7)
 
 
 def release_year(details):
@@ -39,6 +43,15 @@ def release_year(details):
         if found := YEAR.search(str(details.get(key) or "")):
             return int(found[1])
     return None
+
+
+def release_date(details):
+    """Return the first date a source gives, as precise as it gives it, or ""."""
+    for key in DATE_KEYS:
+        found = str(details.get(key) or "")[:10].strip()
+        if WRITTEN.fullmatch(found):
+            return found
+    return ""
 
 
 def pending_items():
@@ -53,10 +66,16 @@ def pending_items():
         media_type__in=EPISODIC_TYPES,
         shelfaware_info__episodes__isnull=True,
     )
+    today = timezone.localdate().isoformat()
+    # A date to come, or a month or year still going: it may move or get a day.
+    coming = Q(shelfaware_info__released_on__gt=today) | Q(
+        shelfaware_info__released_on__in=(today[:4], today[:7]),
+    )
     due = (
         Q(shelfaware_info__isnull=True)
         | Q(shelfaware_info__detailed=False)
         | (blank & Q(shelfaware_info__checked_at__lt=timezone.now() - RETRY_AFTER))
+        | (coming & Q(shelfaware_info__checked_at__lt=timezone.now() - COMING_AGE))
     )
     return (
         Item.objects.filter(tracked, due)
@@ -85,6 +104,7 @@ def _ask(items):
         "genres": genres[:MOST_GENRES],
         "episodes": episodes or None,
         "year": release_year(details),
+        "released_on": release_date(details),
         "platforms": [str(name) for name in platforms or [] if name],
         **companies.ask(item.media_type, item.source, item.media_id, details),
     }

@@ -19,7 +19,8 @@ from app.models import TV, Episode, Item, MediaTypes, Season, Status
 from app.providers import services
 from app.templatetags.app_tags import media_url
 from lists.models import CustomList, CustomListItem
-from shelfaware import states
+from shelfaware import release, states
+from shelfaware.anime_cards import FOLLOWED
 from shelfaware.library import enabled_types, filtered_items, spine_colors
 from shelfaware.models import (
     ItemDuration,
@@ -363,6 +364,8 @@ class Reading:
         everything = list(self.items.values())
         self.mine = records(user, everything)
         self.minutes, self.episodes = _durations(everything)
+        self.releases = release.dates(everything)
+        self.today = timezone.localdate()
         self.counted = {
             (list_id, item_id): day
             for list_id, item_id, day in ListCounted.objects.filter(
@@ -387,7 +390,28 @@ class Reading:
             self.counted.get((custom_list.id, item_id)),
         )
         total, left = time_of(item, mine, self.minutes, self.episodes)
+        details = details_of(custom_list)
+        end = details.goal_end if details.goal_start else None
+        over = end is not None and end < self.today
+        when = self.releases.get(item_id, release.When())
+        # A goal that is over goes by what was out when it ended. Otherwise what
+        # the person follows is out, whatever the source says.
+        followed = mine is not None and mine.status in FOLLOWED and not over
+        unreleased = (
+            not said.done
+            and not followed
+            and release.is_to_come(when, (end if over else self.today).isoformat())
+        )
+        ends_late = (
+            end is not None
+            and not over
+            and not said.done
+            and release.ends_after(when, end)
+        )
         return _cover(item) | {
+            "unreleased": unreleased,
+            "release_date": when.date,
+            "ends_late": ends_late,
             "in_library": mine is not None,
             "status": mine.status if mine else None,
             "done": said.done,
@@ -406,17 +430,34 @@ class Reading:
         titles = [
             self.title(custom_list, item_id) for item_id in self.members[custom_list.id]
         ]
-        left = [one for one in titles if not one["done"]]
         goal = None
         closed = False
+        # A goal leaves out what is not out yet; other lists count it (spec 0029).
+        waiting = [one for one in titles if details.goal_start and one["unreleased"]]
+        counted = len(titles) - len(waiting)
+        left = [
+            one
+            for one in titles
+            if not one["done"] and not (details.goal_start and one["unreleased"])
+        ]
+        within = []
         if details.goal_start:
             goal = {
                 "start": details.goal_start,
                 "end": details.goal_end,
                 "count_before": details.count_before,
             }
-            over = details.goal_end < timezone.localdate()
-            closed = over or bool(titles and not left)
+            over = details.goal_end < self.today
+            end = details.goal_end.isoformat()
+            # What still comes out within the goal keeps it open.
+            within = [
+                one
+                for one in waiting
+                if not over
+                and one["release_date"]
+                and one["release_date"] <= end[: len(one["release_date"])]
+            ]
+            closed = over or bool(counted and not left and not within)
         front = titles
         if details.front == ListDetails.Front.NEXT or (goal and not closed):
             front = left or titles
@@ -435,7 +476,9 @@ class Reading:
             "goal": goal,
             "closed": closed,
             "total": len(titles),
-            "done": len(titles) - len(left),
+            "waiting": len(waiting),
+            "waiting_within": len(within),
+            "done": counted - len(left),
             "done_in_period": sum(one["in_period"] for one in titles),
             "minutes_left": sum(one["minutes_left"] or 0 for one in left),
             "without_time": sum(one["minutes_left"] is None for one in left),

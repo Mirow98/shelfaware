@@ -16,8 +16,9 @@ type Fact = { name: string; value: string; more?: string }
 export function GoalPanel({ list, onRepeat, onExtend }: Props) {
   const { t, i18n } = useTranslation()
   const goal = list.goal!
-  const { today, total, done, closed } = list
+  const { today, done, closed, waiting } = list
   const pace = paceOf({ ...list, goal }, today)
+  const total = pace.counted
   const date = (day: string) => dayText(day, today, i18n.language)
   const time = list.minutes_left ? t('lists.inTotal', { time: formatMinutes(list.minutes_left, t) }) : ''
   const unknown = list.without_time ? t('lists.unknownTime', { count: list.without_time }) : ''
@@ -41,9 +42,12 @@ export function GoalPanel({ list, onRepeat, onExtend }: Props) {
         },
         {
           name: t('lists.atThisPace'),
-          value: pace.end ? date(pace.end) : t('lists.noEstimate'),
+          value: pace.end ? date(pace.end) : t(pace.left ? 'lists.noEstimate' : 'lists.nothingLeft'),
           more: !pace.end
-            ? t('lists.firstDone')
+            ? pace.left
+              ? t('lists.firstDone')
+              : ''
+            
             : pace.spare > 0
               ? t('lists.early', { count: pace.spare })
               : pace.spare < 0
@@ -59,6 +63,7 @@ export function GoalPanel({ list, onRepeat, onExtend }: Props) {
           <strong className="text-[44px] leading-none font-extrabold [font-stretch:88%]">{t('lists.done', { done, total })}</strong>
           <span className="flex-[1_1_13rem] text-soft">
             {closed ? t('lists.doneInTime') : periodText(goal, closed, pace, today, i18n.language, t)}
+            {waiting > 0 && <span className="block text-sm">{t('lists.waiting', { count: waiting })}</span>}
           </span>
           <StateTag pace={pace} />
         </div>
@@ -73,10 +78,10 @@ export function GoalPanel({ list, onRepeat, onExtend }: Props) {
             </div>
           ))}
         </dl>
-        {closed && pace.left > 0 && (
+        {closed && list.total > done && (
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={onRepeat} className="min-h-11 rounded-lg bg-ink px-4 text-sm font-semibold text-sidebar">
-              {t('lists.repeat', { count: pace.left })}
+              {t('lists.repeat', { count: list.total - done })}
             </button>
             <button type="button" onClick={onExtend} className="h-11 rounded-lg bg-control px-4 text-sm font-semibold hover:bg-selected">
               {t('lists.extend')}

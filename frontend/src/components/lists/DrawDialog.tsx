@@ -8,6 +8,7 @@ import { CoverLink } from '../CoverLink'
 import { Poster } from '../Poster'
 import { Chip } from '../ui/chip'
 import { DialogPanel, DialogRoot } from '../ui/dialog'
+import { waits } from './media'
 import { itemName } from './text'
 
 const TIMES = [100, 120, 0]
@@ -16,7 +17,7 @@ export function DrawDialog({ list, onClose }: { list: ListDetail; onClose: () =>
   const { t } = useTranslation()
   const [most, setMost] = useState(0)
   const [drawn, setDrawn] = useState(() => Math.random())
-  const left = list.sections.flatMap((section) => section.items.filter((item) => !item.done).map((item) => ({ item, section: section.name })))
+  const left = list.sections.flatMap((section) => section.items.filter((item) => !item.done && !waits(item, !!list.goal)).map((item) => ({ item, section: section.name })))
   // Com limite de tempo, o que não se sabe quanto dura fica de fora.
   const fit = left.filter(({ item }) => !most || (item.minutes_left !== null && item.minutes_left <= most))
   const hit = fit[Math.floor(drawn * fit.length)]

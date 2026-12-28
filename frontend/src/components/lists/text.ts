@@ -34,6 +34,18 @@ export function rateText(rate: Rate, t: TFunction): string {
   return 'every' in rate ? t('lists.every', { count: rate.every }) : t('lists.perDay', { count: rate.perDay })
 }
 
+/** Quando estreia, com a precisão que a fonte dá: o dia, o mês ou o ano. */
+export function premiereText(date: string, today: string, language: string, t: TFunction): string {
+  if (!date) return t('lists.item.noDate')
+  const written =
+    date.length === 10
+      ? dayText(date, today, language)
+      : date.length === 7
+        ? new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric' }).format(parseDay(`${date}-01`))
+        : date
+  return t(date.length === 10 ? 'lists.item.premieres' : 'lists.item.premieresIn', { date: written })
+}
+
 /** O nome de um título da lista: temporada e episódio levam o número. */
 export function itemName(item: Pick<ListItem, 'title' | 'media_type' | 'season_number' | 'episode_number'>, t: TFunction) {
   const { title, season_number: season, episode_number: episode } = item

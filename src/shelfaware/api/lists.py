@@ -88,6 +88,14 @@ class ListItemSerializer(ListTitleSerializer):
     finished_before_on = serializers.DateField(allow_null=True)
     minutes = serializers.IntegerField(allow_null=True)
     minutes_left = serializers.IntegerField(allow_null=True)
+    unreleased = serializers.BooleanField(help_text="Not out yet.")
+    release_date = serializers.CharField(
+        allow_blank=True,
+        help_text="As the source writes it: a year, a month or a day.",
+    )
+    ends_late = serializers.BooleanField(
+        help_text="One episode a week would end after the goal.",
+    )
 
 
 class ListCardSerializer(serializers.Serializer):
@@ -106,6 +114,10 @@ class ListCardSerializer(serializers.Serializer):
     goal = GoalSerializer(allow_null=True)
     closed = serializers.BooleanField()
     total = serializers.IntegerField()
+    waiting = serializers.IntegerField(help_text="Left out of a goal: not out yet.")
+    waiting_within = serializers.IntegerField(
+        help_text="Of those waiting, the ones that come out within the goal.",
+    )
     done = serializers.IntegerField()
     done_in_period = serializers.IntegerField()
     minutes_left = serializers.IntegerField()

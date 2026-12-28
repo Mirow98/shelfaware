@@ -6509,6 +6509,12 @@ components:
           type: boolean
         total:
           type: integer
+        waiting:
+          type: integer
+          description: 'Left out of a goal: not out yet.'
+        waiting_within:
+          type: integer
+          description: Of those waiting, the ones that come out within the goal.
         done:
           type: integer
         done_in_period:
@@ -6554,6 +6560,8 @@ components:
       - owner
       - rules
       - total
+      - waiting
+      - waiting_within
       - without_time
     ListCreate:
       type: object
@@ -6638,6 +6646,12 @@ components:
           type: boolean
         total:
           type: integer
+        waiting:
+          type: integer
+          description: 'Left out of a goal: not out yet.'
+        waiting_within:
+          type: integer
+          description: Of those waiting, the ones that come out within the goal.
         done:
           type: integer
         done_in_period:
@@ -6692,6 +6706,8 @@ components:
       - sections
       - today
       - total
+      - waiting
+      - waiting_within
       - without_time
     ListFrontEnum:
       enum:
@@ -6778,11 +6794,21 @@ components:
         minutes_left:
           type: integer
           nullable: true
+        unreleased:
+          type: boolean
+          description: Not out yet.
+        release_date:
+          type: string
+          description: 'As the source writes it: a year, a month or a day.'
+        ends_late:
+          type: boolean
+          description: One episode a week would end after the goal.
       required:
       - colors
       - counted
       - done
       - done_on
+      - ends_late
       - episode_number
       - finished_before
       - finished_before_on
@@ -6794,10 +6820,12 @@ components:
       - media_type
       - minutes
       - minutes_left
+      - release_date
       - season_number
       - source
       - status
       - title
+      - unreleased
       - yamtrack_url
     ListMembership:
       type: object

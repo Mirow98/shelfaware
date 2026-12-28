@@ -76,8 +76,8 @@ function Opened({ list }: { list: ListDetail }) {
   const items = list.sections.flatMap((section) => section.items)
   const running = !!list.goal && !list.closed && list.goal.start <= list.today
   const manual = !list.automatic && !list.closed
-  const canDraw = list.total - list.done > 1 && !list.closed && (!list.goal || running)
-  const left = list.total - list.done
+  const left = list.total - list.waiting - list.done
+  const canDraw = left > 1 && !list.closed && (!list.goal || running)
   const close = () => setOpen(null)
   const goTo = (id: number) => void navigate({ to: '/listas/$id', params: { id: String(id) } })
   const toDo = { count: left, minutes: list.minutes_left }
@@ -174,7 +174,7 @@ function Opened({ list }: { list: ListDetail }) {
           <div role="group" aria-label={t('lists.show')} className="flex flex-wrap gap-2">
             {(['all', 'left', 'done'] as const).map((one) => (
               <Chip key={one} on={part === one} onClick={() => setPart(one)}>
-                {t(`lists.part.${one === 'done' && !list.goal ? 'completed' : one}`, { count: items.filter((item) => inPart(item, one)).length })}
+                {t(`lists.part.${one === 'done' && !list.goal ? 'completed' : one}`, { count: items.filter((item) => inPart(item, one, !!list.goal)).length })}
               </Chip>
             ))}
           </div>

@@ -9,8 +9,8 @@ import { CoverLink } from '../CoverLink'
 import { mediaColor } from '../media'
 import { Poster } from '../Poster'
 import { useAskWhen } from '../title/useAskWhen'
-import { inPart, type Part } from './media'
-import { dayText, itemName } from './text'
+import { inPart, type Part, waits } from './media'
+import { dayText, itemName, premiereText } from './text'
 import { Wood } from './shelf'
 
 /** Os que se concluem de uma vez. Séries e temporadas, episódio por episódio. */
@@ -53,7 +53,7 @@ export function ListTitles({ list, part, running }: Props) {
   }
 
   const sections = list.sections
-    .map((section) => ({ ...section, shown: section.items.filter((item) => inPart(item, part)) }))
+    .map((section) => ({ ...section, shown: section.items.filter((item) => inPart(item, part, !!list.goal)) }))
     .filter((section) => section.shown.length)
 
   return (
@@ -65,7 +65,7 @@ export function ListTitles({ list, part, running }: Props) {
             <div className="mb-2 flex items-baseline gap-2.5">
               <h2 className="text-lg font-bold break-words">{section.name}</h2>
               <span className="flex-none text-sm text-quiet">
-                {t('lists.done', { done: section.items.filter((item) => item.done).length, total: section.items.length })}
+                {t('lists.done', { done: section.items.filter((item) => item.done).length, total: section.items.filter((item) => !waits(item, !!list.goal)).length })}
               </span>
             </div>
           )}
@@ -105,20 +105,26 @@ function Item({ item, list, running, onFinish, onCount }: ItemProps) {
   const past = item.done || item.finished_before
 
   const verb = item.media_type === 'game' ? 'played' : 'watched'
+  // Numa meta que já acabou, o que não saiu nela não tem mais estreia a esperar.
+  const missed = !!list.goal && list.goal.end < list.today
   const line = past
     ? day
       ? t(`lists.item.${verb}On`, { date: dayText(day, list.today, i18n.language, true) })
       : t('lists.item.completed')
-    : item.minutes_left
-      ? formatMinutes(item.minutes_left, t)
-      : t(`mediaOne.${item.media_type}`)
+    : item.unreleased
+      ? missed
+        ? t('lists.item.notInTime')
+        : premiereText(item.release_date, list.today, i18n.language, t)
+      : item.minutes_left
+        ? formatMinutes(item.minutes_left, t)
+        : t(`mediaOne.${item.media_type}`)
 
   let action: { text: string; label: string; run: () => void } | null = null
   if (running && item.counted) {
     action = { text: t('lists.item.uncount'), label: t('lists.item.uncountOf', { title: name }), run: () => onCount(item, false) }
   } else if (running && !item.done && item.finished_before) {
     action = { text: t('lists.item.count'), label: t('lists.item.countOf', { title: name }), run: () => onCount(item, true) }
-  } else if (running && !item.done && FINISHABLE.includes(item.media_type)) {
+  } else if (running && !item.done && !item.unreleased && FINISHABLE.includes(item.media_type)) {
     action = { text: t('lists.item.mark'), label: t('lists.item.markOf', { title: name }), run: () => onFinish(item) }
   }
 
@@ -136,6 +142,9 @@ function Item({ item, list, running, onFinish, onCount }: ItemProps) {
         <p className="truncate text-sm font-semibold" title={name}>
           {name}
         </p>
+        {list.goal && !list.closed && item.ends_late && (
+          <p className="text-[13px] leading-tight text-[#f7c46c]">{t('lists.item.endsLate')}</p>
+        )}
         <div className="flex min-h-11 flex-wrap items-center gap-x-1.5 gap-y-1">
           {item.done && (
             <>

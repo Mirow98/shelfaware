@@ -75,6 +75,8 @@ class ItemInfo(models.Model):
     episodes = models.PositiveIntegerField(null=True, blank=True)
     # Of release; of the first episode for a series.
     year = models.PositiveSmallIntegerField(null=True, blank=True)
+    # As the source writes it: "2027", "2027-10" or the day (spec 0029).
+    released_on = models.CharField(max_length=10, blank=True)
     # The name in English, and every other name to search by (spec 0029).
     english = models.CharField(max_length=500, blank=True)
     names = models.JSONField(default=list, blank=True)

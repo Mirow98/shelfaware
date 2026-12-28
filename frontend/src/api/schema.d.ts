@@ -2778,6 +2778,10 @@ export interface components {
             goal: components["schemas"]["Goal"] | null;
             closed: boolean;
             total: number;
+            /** @description Left out of a goal: not out yet. */
+            waiting: number;
+            /** @description Of those waiting, the ones that come out within the goal. */
+            waiting_within: number;
             done: number;
             done_in_period: number;
             minutes_left: number;
@@ -2825,6 +2829,10 @@ export interface components {
             goal: components["schemas"]["Goal"] | null;
             closed: boolean;
             total: number;
+            /** @description Left out of a goal: not out yet. */
+            waiting: number;
+            /** @description Of those waiting, the ones that come out within the goal. */
+            waiting_within: number;
             done: number;
             done_in_period: number;
             minutes_left: number;
@@ -2883,6 +2891,12 @@ export interface components {
             finished_before_on: string | null;
             minutes: number | null;
             minutes_left: number | null;
+            /** @description Not out yet. */
+            unreleased: boolean;
+            /** @description As the source writes it: a year, a month or a day. */
+            release_date: string;
+            /** @description One episode a week would end after the goal. */
+            ends_late: boolean;
         };
         /** @description The lists a title can be in. */
         ListMembership: {
