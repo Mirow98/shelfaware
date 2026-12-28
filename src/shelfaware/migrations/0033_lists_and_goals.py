@@ -10,7 +10,7 @@ class Migration(migrations.Migration):
     dependencies = [
         ('app', '0064_restore_tz_shifted_media_dates'),
         ('lists', '0003_alter_customlist_unique_together_and_more'),
-        ('shelfaware', '0030_drop_album_records'),
+        ('shelfaware', '0032_episode_picks'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

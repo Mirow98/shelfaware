@@ -1717,6 +1717,309 @@ paths:
               schema:
                 $ref: '#/components/schemas/Facets'
           description: ''
+  /api/shelfaware/v1/lists/:
+    get:
+      operationId: lists_retrieve
+      description: Return each list with its progress.
+      tags:
+      - lists
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListIndex'
+          description: ''
+    post:
+      operationId: lists_create
+      description: Make a list.
+      tags:
+      - lists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ListCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ListCreate'
+        required: true
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListCreated'
+          description: ''
+  /api/shelfaware/v1/lists/{list_id}/:
+    get:
+      operationId: lists_read
+      description: Return the list with its titles.
+      parameters:
+      - in: path
+        name: list_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - lists
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListDetail'
+          description: ''
+    patch:
+      operationId: lists_partial_update
+      description: Change the list.
+      parameters:
+      - in: path
+        name: list_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - lists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedListChange'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedListChange'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedListChange'
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+    delete:
+      operationId: lists_destroy
+      description: Delete the list; the titles stay in the library.
+      parameters:
+      - in: path
+        name: list_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - lists
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/shelfaware/v1/lists/{list_id}/favorite/:
+    put:
+      operationId: lists_favorite_update
+      description: Mark it.
+      parameters:
+      - in: path
+        name: list_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - lists
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+    delete:
+      operationId: lists_favorite_destroy
+      description: Unmark it.
+      parameters:
+      - in: path
+        name: list_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - lists
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/shelfaware/v1/lists/{list_id}/items/:
+    post:
+      operationId: lists_items_create
+      description: Put a title in the list.
+      parameters:
+      - in: path
+        name: list_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - lists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListAdd'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ListAdd'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ListAdd'
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListAdded'
+          description: ''
+  /api/shelfaware/v1/lists/{list_id}/items/{item_id}/:
+    delete:
+      operationId: lists_items_destroy
+      description: Take it out.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: list_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - lists
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/shelfaware/v1/lists/{list_id}/items/{item_id}/counted/:
+    put:
+      operationId: lists_items_counted_update
+      description: Count it.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: list_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - lists
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+    delete:
+      operationId: lists_items_counted_destroy
+      description: Stop counting it.
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: list_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - lists
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/shelfaware/v1/lists/{list_id}/order/:
+    put:
+      operationId: lists_order_update
+      description: Keep them.
+      parameters:
+      - in: path
+        name: list_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - lists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Arrange'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Arrange'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Arrange'
+        required: true
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/shelfaware/v1/lists/preview/:
+    post:
+      operationId: lists_preview_create
+      description: Return how many titles pass the filters, and a few of them.
+      tags:
+      - lists
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Rules'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Rules'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Rules'
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListPreview'
+          description: ''
   /api/shelfaware/v1/me/:
     get:
       operationId: me_retrieve
@@ -4000,6 +4303,33 @@ components:
           type: string
       required:
       - undo
+    Arrange:
+      type: object
+      description: The whole arrangement of a list.
+      properties:
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArrangedSection'
+      required:
+      - sections
+    ArrangedSection:
+      type: object
+      description: A section and the order of its titles.
+      properties:
+        id:
+          type: integer
+          nullable: true
+        name:
+          type: string
+          maxLength: 100
+        items:
+          type: array
+          items:
+            type: integer
+          maxItems: 2000
+      required:
+      - items
     ArtistPage:
       type: object
       description: The page of an artist.
@@ -4298,10 +4628,15 @@ components:
           items:
             type: integer
           description: Titles that entered the list to see.
+        goals:
+          type: array
+          items:
+            $ref: '#/components/schemas/CalendarGoal'
       required:
       - added
       - date
       - done
+      - goals
       - releases
     CalendarDone:
       type: object
@@ -4361,6 +4696,17 @@ components:
       required:
       - number
       - season
+    CalendarGoal:
+      type: object
+      description: A goal that ends on the day.
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+      required:
+      - id
+      - name
     CalendarRelease:
       type: object
       description: Something that comes out on one day.
@@ -4503,6 +4849,23 @@ components:
       required:
       - name
       - url
+    CatalogueTitle:
+      type: object
+      description: A title of the catalogue, not necessarily in the library.
+      properties:
+        media_type:
+          $ref: '#/components/schemas/MediaTypeEnum'
+        source:
+          type: string
+          maxLength: 20
+        media_id:
+          type: string
+          maxLength: 40
+          pattern: ^[A-Za-z0-9]+$
+      required:
+      - media_id
+      - media_type
+      - source
     ChartColumn:
       type: object
       description: A month of a year, or a year of everything.
@@ -5568,6 +5931,23 @@ components:
           type: integer
       required:
       - restored
+    Goal:
+      type: object
+      description: The deadline of a list.
+      properties:
+        start:
+          type: string
+          format: date
+        end:
+          type: string
+          format: date
+        count_before:
+          type: boolean
+          default: false
+          description: What was completed before the start counts too.
+      required:
+      - end
+      - start
     Habit:
       type: object
       description: The days of one year.
@@ -6025,6 +6405,351 @@ components:
       - has_item
       - id
       - name
+    ListAdd:
+      type: object
+      description: 'A title to put in a list: by item, or from the catalogue.'
+      properties:
+        item_id:
+          type: integer
+        title:
+          $ref: '#/components/schemas/CatalogueTitle'
+        section:
+          type: integer
+          nullable: true
+    ListAdded:
+      type: object
+      description: The title put in the list.
+      properties:
+        item_id:
+          type: integer
+      required:
+      - item_id
+    ListCard:
+      type: object
+      description: A list, with its progress for the person asking.
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        owner:
+          type: string
+        is_owner:
+          type: boolean
+        collaborators:
+          type: array
+          items:
+            type: string
+        favorite:
+          type: boolean
+        automatic:
+          type: boolean
+        rules:
+          allOf:
+          - $ref: '#/components/schemas/Rules'
+          nullable: true
+        front_mode:
+          $ref: '#/components/schemas/ListFrontEnum'
+        goal:
+          allOf:
+          - $ref: '#/components/schemas/Goal'
+          nullable: true
+        closed:
+          type: boolean
+        total:
+          type: integer
+        done:
+          type: integer
+        done_in_period:
+          type: integer
+        minutes_left:
+          type: integer
+        without_time:
+          type: integer
+          description: Titles left whose duration is unknown.
+        media_types:
+          type: array
+          items:
+            type: string
+        front:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListTitle'
+          description: The covers on the card.
+        front_total:
+          type: integer
+        last_added:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - automatic
+      - closed
+      - collaborators
+      - description
+      - done
+      - done_in_period
+      - favorite
+      - front
+      - front_mode
+      - front_total
+      - goal
+      - id
+      - is_owner
+      - last_added
+      - media_types
+      - minutes_left
+      - name
+      - owner
+      - rules
+      - total
+      - without_time
+    ListCreate:
+      type: object
+      description: A new list.
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 5000
+        collaborators:
+          type: array
+          items:
+            type: string
+            maxLength: 150
+          maxItems: 50
+        goal:
+          allOf:
+          - $ref: '#/components/schemas/Goal'
+          nullable: true
+        rules:
+          allOf:
+          - $ref: '#/components/schemas/Rules'
+          nullable: true
+        front:
+          $ref: '#/components/schemas/ListFrontEnum'
+        items:
+          type: array
+          items:
+            type: integer
+          maxItems: 2000
+        copy_from:
+          type: integer
+        copy_left:
+          type: boolean
+          default: false
+          description: Copy only what is not done.
+      required:
+      - name
+    ListCreated:
+      type: object
+      description: The new list.
+      properties:
+        id:
+          type: integer
+      required:
+      - id
+    ListDetail:
+      type: object
+      description: A list opened.
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        owner:
+          type: string
+        is_owner:
+          type: boolean
+        collaborators:
+          type: array
+          items:
+            type: string
+        favorite:
+          type: boolean
+        automatic:
+          type: boolean
+        rules:
+          allOf:
+          - $ref: '#/components/schemas/Rules'
+          nullable: true
+        front_mode:
+          $ref: '#/components/schemas/ListFrontEnum'
+        goal:
+          allOf:
+          - $ref: '#/components/schemas/Goal'
+          nullable: true
+        closed:
+          type: boolean
+        total:
+          type: integer
+        done:
+          type: integer
+        done_in_period:
+          type: integer
+        minutes_left:
+          type: integer
+        without_time:
+          type: integer
+          description: Titles left whose duration is unknown.
+        media_types:
+          type: array
+          items:
+            type: string
+        front:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListTitle'
+          description: The covers on the card.
+        front_total:
+          type: integer
+        last_added:
+          type: string
+          format: date-time
+          nullable: true
+        today:
+          type: string
+          format: date
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListSection'
+      required:
+      - automatic
+      - closed
+      - collaborators
+      - description
+      - done
+      - done_in_period
+      - favorite
+      - front
+      - front_mode
+      - front_total
+      - goal
+      - id
+      - is_owner
+      - last_added
+      - media_types
+      - minutes_left
+      - name
+      - owner
+      - rules
+      - sections
+      - today
+      - total
+      - without_time
+    ListFrontEnum:
+      enum:
+      - first
+      - next
+      type: string
+      description: |-
+        * `first` - first
+        * `next` - next
+    ListIndex:
+      type: object
+      description: Every list of the person.
+      properties:
+        today:
+          type: string
+          format: date
+          description: In the server's time zone.
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListCard'
+      required:
+      - results
+      - today
+    ListItem:
+      type: object
+      description: A title of one list, and where it stands for the person asking.
+      properties:
+        id:
+          type: integer
+        media_type:
+          $ref: '#/components/schemas/ListedMediaEnum'
+        source:
+          type: string
+        media_id:
+          type: string
+        title:
+          type: string
+        image:
+          type: string
+          format: uri
+          nullable: true
+        colors:
+          allOf:
+          - $ref: '#/components/schemas/CoverColors'
+          nullable: true
+        yamtrack_url:
+          type: string
+        season_number:
+          type: integer
+          nullable: true
+        episode_number:
+          type: integer
+          nullable: true
+        in_library:
+          type: boolean
+        status:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        done:
+          type: boolean
+        done_on:
+          type: string
+          format: date
+          nullable: true
+        in_period:
+          type: boolean
+          description: Done within the goal.
+        counted:
+          type: boolean
+          description: Counted by hand.
+        finished_before:
+          type: boolean
+          description: Completed, at a time the goal does not count.
+        finished_before_on:
+          type: string
+          format: date
+          nullable: true
+        minutes:
+          type: integer
+          nullable: true
+        minutes_left:
+          type: integer
+          nullable: true
+      required:
+      - colors
+      - counted
+      - done
+      - done_on
+      - episode_number
+      - finished_before
+      - finished_before_on
+      - id
+      - image
+      - in_library
+      - in_period
+      - media_id
+      - media_type
+      - minutes
+      - minutes_left
+      - season_number
+      - source
+      - status
+      - title
+      - yamtrack_url
     ListMembership:
       type: object
       description: The lists a title can be in.
@@ -6035,6 +6760,101 @@ components:
             $ref: '#/components/schemas/List'
       required:
       - results
+    ListPreview:
+      type: object
+      description: What the filters hold today.
+      properties:
+        count:
+          type: integer
+        sample:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListTitle'
+      required:
+      - count
+      - sample
+    ListSection:
+      type: object
+      description: A part of a list, with its titles in order.
+      properties:
+        id:
+          type: integer
+          nullable: true
+        name:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListItem'
+      required:
+      - id
+      - items
+      - name
+    ListTitle:
+      type: object
+      description: A title as a list shows it.
+      properties:
+        id:
+          type: integer
+        media_type:
+          $ref: '#/components/schemas/ListedMediaEnum'
+        source:
+          type: string
+        media_id:
+          type: string
+        title:
+          type: string
+        image:
+          type: string
+          format: uri
+          nullable: true
+        colors:
+          allOf:
+          - $ref: '#/components/schemas/CoverColors'
+          nullable: true
+        yamtrack_url:
+          type: string
+        season_number:
+          type: integer
+          nullable: true
+        episode_number:
+          type: integer
+          nullable: true
+      required:
+      - colors
+      - episode_number
+      - id
+      - image
+      - media_id
+      - media_type
+      - season_number
+      - source
+      - title
+      - yamtrack_url
+    ListedMediaEnum:
+      enum:
+      - tv
+      - movie
+      - anime
+      - manga
+      - game
+      - book
+      - comic
+      - boardgame
+      - season
+      - episode
+      type: string
+      description: |-
+        * `tv` - tv
+        * `movie` - movie
+        * `anime` - anime
+        * `manga` - manga
+        * `game` - game
+        * `book` - book
+        * `comic` - comic
+        * `boardgame` - boardgame
+        * `season` - season
+        * `episode` - episode
     ListedShow:
       type: object
       description: A series or anime the picker can list.
@@ -6733,6 +7553,32 @@ components:
           type: string
           format: date-time
           nullable: true
+    PatchedListChange:
+      type: object
+      description: What can be changed in a list. A null goal or rules takes it away.
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+          maxLength: 5000
+        collaborators:
+          type: array
+          items:
+            type: string
+            maxLength: 150
+          maxItems: 50
+        goal:
+          allOf:
+          - $ref: '#/components/schemas/Goal'
+          nullable: true
+        rules:
+          allOf:
+          - $ref: '#/components/schemas/Rules'
+          nullable: true
+        front:
+          $ref: '#/components/schemas/ListFrontEnum'
     PatchedLyricsShift:
       type: object
       description: How much later than the video says the lines come.
@@ -7441,6 +8287,45 @@ components:
       - episodes
       - ignored
       - titles
+    Rules:
+      type: object
+      description: The filters of a list that fills itself; what is absent is any.
+      properties:
+        media:
+          $ref: '#/components/schemas/MediaTypeEnum'
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        min_score:
+          type: number
+          format: double
+          maximum: 10
+          minimum: 0
+        max_minutes:
+          type: integer
+          minimum: 1
+        genres:
+          type: array
+          items:
+            type: string
+            maxLength: 100
+        year_from:
+          type: integer
+          maximum: 2100
+          minimum: 1500
+        year_to:
+          type: integer
+          maximum: 2100
+          minimum: 1500
+        tags:
+          type: array
+          items:
+            type: string
+            maxLength: 40
+        platforms:
+          type: array
+          items:
+            type: string
+            maxLength: 100
     Run:
       type: object
       description: Days in a row with consumption.

@@ -595,6 +595,147 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/lists/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return each list with its progress. */
+        get: operations["lists_retrieve"];
+        put?: never;
+        /** @description Make a list. */
+        post: operations["lists_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/lists/{list_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the list with its titles. */
+        get: operations["lists_read"];
+        put?: never;
+        post?: never;
+        /** @description Delete the list; the titles stay in the library. */
+        delete: operations["lists_destroy"];
+        options?: never;
+        head?: never;
+        /** @description Change the list. */
+        patch: operations["lists_partial_update"];
+        trace?: never;
+    };
+    "/api/shelfaware/v1/lists/{list_id}/favorite/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Mark it. */
+        put: operations["lists_favorite_update"];
+        post?: never;
+        /** @description Unmark it. */
+        delete: operations["lists_favorite_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/lists/{list_id}/items/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Put a title in the list. */
+        post: operations["lists_items_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/lists/{list_id}/items/{item_id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** @description Take it out. */
+        delete: operations["lists_items_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/lists/{list_id}/items/{item_id}/counted/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Count it. */
+        put: operations["lists_items_counted_update"];
+        post?: never;
+        /** @description Stop counting it. */
+        delete: operations["lists_items_counted_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/lists/{list_id}/order/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Keep them. */
+        put: operations["lists_order_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/lists/preview/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Return how many titles pass the filters, and a few of them. */
+        post: operations["lists_preview_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/me/": {
         parameters: {
             query?: never;
@@ -1712,6 +1853,16 @@ export interface components {
         AnimeMoved: {
             undo: string;
         };
+        /** @description The whole arrangement of a list. */
+        Arrange: {
+            sections: components["schemas"]["ArrangedSection"][];
+        };
+        /** @description A section and the order of its titles. */
+        ArrangedSection: {
+            id?: number | null;
+            name?: string;
+            items: number[];
+        };
         /** @description The page of an artist. */
         ArtistPage: {
             mbid: string;
@@ -1834,6 +1985,7 @@ export interface components {
             releases: components["schemas"]["CalendarRelease"][];
             /** @description Titles that entered the list to see. */
             added: number[];
+            goals: components["schemas"]["CalendarGoal"][];
         };
         /** @description What was consumed of one title on one day. */
         CalendarDone: {
@@ -1860,6 +2012,11 @@ export interface components {
         CalendarEpisode: {
             season: number;
             number: number;
+        };
+        /** @description A goal that ends on the day. */
+        CalendarGoal: {
+            id: number;
+            name: string;
         };
         /** @description Something that comes out on one day. */
         CalendarRelease: {
@@ -1925,6 +2082,12 @@ export interface components {
             name: string;
             /** Format: uri */
             url: string;
+        };
+        /** @description A title of the catalogue, not necessarily in the library. */
+        CatalogueTitle: {
+            media_type: components["schemas"]["MediaTypeEnum"];
+            source: string;
+            media_id: string;
         };
         /** @description A month of a year, or a year of everything. */
         ChartColumn: {
@@ -2331,6 +2494,18 @@ export interface components {
         GivenBack: {
             restored: number;
         };
+        /** @description The deadline of a list. */
+        Goal: {
+            /** Format: date */
+            start: string;
+            /** Format: date */
+            end: string;
+            /**
+             * @description What was completed before the start counts too.
+             * @default false
+             */
+            count_before: boolean;
+        };
         /** @description The days of one year. */
         Habit: {
             year: number;
@@ -2551,10 +2726,180 @@ export interface components {
             name: string;
             has_item: boolean;
         };
+        /** @description A title to put in a list: by item, or from the catalogue. */
+        ListAdd: {
+            item_id?: number;
+            title?: components["schemas"]["CatalogueTitle"];
+            section?: number | null;
+        };
+        /** @description The title put in the list. */
+        ListAdded: {
+            item_id: number;
+        };
+        /** @description A list, with its progress for the person asking. */
+        ListCard: {
+            id: number;
+            name: string;
+            description: string;
+            owner: string;
+            is_owner: boolean;
+            collaborators: string[];
+            favorite: boolean;
+            automatic: boolean;
+            rules: components["schemas"]["Rules"] | null;
+            front_mode: components["schemas"]["ListFrontEnum"];
+            goal: components["schemas"]["Goal"] | null;
+            closed: boolean;
+            total: number;
+            done: number;
+            done_in_period: number;
+            minutes_left: number;
+            /** @description Titles left whose duration is unknown. */
+            without_time: number;
+            media_types: string[];
+            /** @description The covers on the card. */
+            front: components["schemas"]["ListTitle"][];
+            front_total: number;
+            /** Format: date-time */
+            last_added: string | null;
+        };
+        /** @description A new list. */
+        ListCreate: {
+            name: string;
+            description?: string;
+            collaborators?: string[];
+            goal?: components["schemas"]["Goal"] | null;
+            rules?: components["schemas"]["Rules"] | null;
+            front?: components["schemas"]["ListFrontEnum"];
+            items?: number[];
+            copy_from?: number;
+            /**
+             * @description Copy only what is not done.
+             * @default false
+             */
+            copy_left: boolean;
+        };
+        /** @description The new list. */
+        ListCreated: {
+            id: number;
+        };
+        /** @description A list opened. */
+        ListDetail: {
+            id: number;
+            name: string;
+            description: string;
+            owner: string;
+            is_owner: boolean;
+            collaborators: string[];
+            favorite: boolean;
+            automatic: boolean;
+            rules: components["schemas"]["Rules"] | null;
+            front_mode: components["schemas"]["ListFrontEnum"];
+            goal: components["schemas"]["Goal"] | null;
+            closed: boolean;
+            total: number;
+            done: number;
+            done_in_period: number;
+            minutes_left: number;
+            /** @description Titles left whose duration is unknown. */
+            without_time: number;
+            media_types: string[];
+            /** @description The covers on the card. */
+            front: components["schemas"]["ListTitle"][];
+            front_total: number;
+            /** Format: date-time */
+            last_added: string | null;
+            /** Format: date */
+            today: string;
+            sections: components["schemas"]["ListSection"][];
+        };
+        /**
+         * @description * `first` - first
+         *     * `next` - next
+         * @enum {string}
+         */
+        ListFrontEnum: "first" | "next";
+        /** @description Every list of the person. */
+        ListIndex: {
+            /**
+             * Format: date
+             * @description In the server's time zone.
+             */
+            today: string;
+            results: components["schemas"]["ListCard"][];
+        };
+        /** @description A title of one list, and where it stands for the person asking. */
+        ListItem: {
+            id: number;
+            media_type: components["schemas"]["ListedMediaEnum"];
+            source: string;
+            media_id: string;
+            title: string;
+            /** Format: uri */
+            image: string | null;
+            colors: components["schemas"]["CoverColors"] | null;
+            yamtrack_url: string;
+            season_number: number | null;
+            episode_number: number | null;
+            in_library: boolean;
+            status: (components["schemas"]["StatusEnum"] | components["schemas"]["NullEnum"]) | null;
+            done: boolean;
+            /** Format: date */
+            done_on: string | null;
+            /** @description Done within the goal. */
+            in_period: boolean;
+            /** @description Counted by hand. */
+            counted: boolean;
+            /** @description Completed, at a time the goal does not count. */
+            finished_before: boolean;
+            /** Format: date */
+            finished_before_on: string | null;
+            minutes: number | null;
+            minutes_left: number | null;
+        };
         /** @description The lists a title can be in. */
         ListMembership: {
             results: components["schemas"]["List"][];
         };
+        /** @description What the filters hold today. */
+        ListPreview: {
+            count: number;
+            sample: components["schemas"]["ListTitle"][];
+        };
+        /** @description A part of a list, with its titles in order. */
+        ListSection: {
+            id: number | null;
+            name: string;
+            items: components["schemas"]["ListItem"][];
+        };
+        /** @description A title as a list shows it. */
+        ListTitle: {
+            id: number;
+            media_type: components["schemas"]["ListedMediaEnum"];
+            source: string;
+            media_id: string;
+            title: string;
+            /** Format: uri */
+            image: string | null;
+            colors: components["schemas"]["CoverColors"] | null;
+            yamtrack_url: string;
+            season_number: number | null;
+            episode_number: number | null;
+        };
+        /**
+         * @description * `tv` - tv
+         *     * `movie` - movie
+         *     * `anime` - anime
+         *     * `manga` - manga
+         *     * `game` - game
+         *     * `book` - book
+         *     * `comic` - comic
+         *     * `boardgame` - boardgame
+         *     * `season` - season
+         *     * `episode` - episode
+         * @enum {string}
+         */
+        ListedMediaEnum: "tv" | "movie" | "anime" | "manga" | "game" | "book" | "comic" | "boardgame" | "season" | "episode";
         /** @description A series or anime the picker can list. */
         ListedShow: {
             source: components["schemas"]["SourceEnum"];
@@ -2901,6 +3246,15 @@ export interface components {
             /** Format: date-time */
             date?: string | null;
         };
+        /** @description What can be changed in a list. A null goal or rules takes it away. */
+        PatchedListChange: {
+            name?: string;
+            description?: string;
+            collaborators?: string[];
+            goal?: components["schemas"]["Goal"] | null;
+            rules?: components["schemas"]["Rules"] | null;
+            front?: components["schemas"]["ListFrontEnum"];
+        };
         /** @description How much later than the video says the lines come. */
         PatchedLyricsShift: {
             /** @description Milliseconds. */
@@ -3212,6 +3566,19 @@ export interface components {
             titles: components["schemas"]["Doubt"][];
             episodes: components["schemas"]["TitleViewings"][];
             ignored: components["schemas"]["SyncTitle"][];
+        };
+        /** @description The filters of a list that fills itself; what is absent is any. */
+        Rules: {
+            media?: components["schemas"]["MediaTypeEnum"];
+            status?: components["schemas"]["StatusEnum"];
+            /** Format: double */
+            min_score?: number;
+            max_minutes?: number;
+            genres?: string[];
+            year_from?: number;
+            year_to?: number;
+            tags?: string[];
+            platforms?: string[];
         };
         /** @description Days in a row with consumption. */
         Run: {
@@ -5204,6 +5571,298 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Facets"];
+                };
+            };
+        };
+    };
+    lists_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListIndex"];
+                };
+            };
+        };
+    };
+    lists_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["ListCreate"];
+                "multipart/form-data": components["schemas"]["ListCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListCreated"];
+                };
+            };
+        };
+    };
+    lists_read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListDetail"];
+                };
+            };
+        };
+    };
+    lists_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    lists_partial_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedListChange"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedListChange"];
+                "multipart/form-data": components["schemas"]["PatchedListChange"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    lists_favorite_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    lists_favorite_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    lists_items_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ListAdd"];
+                "application/x-www-form-urlencoded": components["schemas"]["ListAdd"];
+                "multipart/form-data": components["schemas"]["ListAdd"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListAdded"];
+                };
+            };
+        };
+    };
+    lists_items_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+                list_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    lists_items_counted_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+                list_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    lists_items_counted_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: number;
+                list_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    lists_order_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                list_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Arrange"];
+                "application/x-www-form-urlencoded": components["schemas"]["Arrange"];
+                "multipart/form-data": components["schemas"]["Arrange"];
+            };
+        };
+        responses: {
+            /** @description No response body */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    lists_preview_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["Rules"];
+                "application/x-www-form-urlencoded": components["schemas"]["Rules"];
+                "multipart/form-data": components["schemas"]["Rules"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListPreview"];
                 };
             };
         };
