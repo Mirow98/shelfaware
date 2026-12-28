@@ -989,6 +989,7 @@ const en: typeof ptBR = {
       doubts_one: '{{count}} to review',
       doubts_many: '{{count}} to review',
       doubts_other: '{{count}} to review',
+      ready_zero: 'Nothing to record',
       ready_one: '{{count}} ready to record',
       ready_many: '{{count}} ready to record',
       ready_other: '{{count}} ready to record',

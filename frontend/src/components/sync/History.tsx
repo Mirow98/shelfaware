@@ -69,19 +69,25 @@ function Item({ name, day, text, badge, actions, details }: ItemProps) {
 
   return (
     <li className="flex flex-col gap-2 py-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <p className="min-w-24 flex-1 font-semibold break-words sm:flex-none sm:basis-36">{name}</p>
-        <p className="order-last w-full text-sm break-words text-soft sm:order-none sm:w-0 sm:flex-1">{text}</p>
-        <p className="text-sm text-quiet">{when}</p>
-        <Badge tone={badge.tone}>{t(`sync.history_.${badge.state}`)}</Badge>
-        {actions}
+      {/* Largo, uma linha em colunas, a data e a seta sempre no mesmo lugar;
+          estreito, o nome, a data e a seta em cima, e o resto embaixo. */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_2.75rem] items-center gap-x-3 gap-y-2 @2xl:grid-cols-[7rem_minmax(0,1fr)_auto_5rem_2.75rem]">
+        <p className="col-start-1 row-start-1 font-semibold break-words">{name}</p>
+        <p className="col-span-3 row-start-3 text-sm break-words text-soft empty:hidden @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1">
+          {text}
+        </p>
+        <div className="col-span-3 row-start-2 flex flex-wrap items-center gap-2 @2xl:col-span-1 @2xl:col-start-3 @2xl:row-start-1 @2xl:justify-end">
+          <Badge tone={badge.tone}>{t(`sync.history_.${badge.state}`)}</Badge>
+          {actions}
+        </div>
+        <p className="col-start-2 row-start-1 text-right text-sm text-quiet @2xl:col-start-4">{when}</p>
         {details && (
           <button
             type="button"
             aria-expanded={open}
             aria-label={t('sync.history_.details', { name, day: when })}
             onClick={() => setOpen(!open)}
-            className="grid size-11 flex-none place-items-center rounded-full hover:bg-control"
+            className="col-start-3 row-start-1 grid size-11 place-items-center rounded-full hover:bg-control @2xl:col-start-5"
           >
             {open ? <ChevronUp size={18} aria-hidden="true" /> : <ChevronDown size={18} aria-hidden="true" />}
           </button>
@@ -274,7 +280,7 @@ export function History({ schedules }: { schedules: ImportSchedule[] }) {
         ) : (
           <div className="flex flex-col gap-2">
             {!rows.length && <p className="text-sm text-quiet">{t('sync.history_.none')}</p>}
-            <ul className="flex flex-col divide-y divide-board">
+            <ul className="@container flex flex-col divide-y divide-board">
               {visible.map(({ key, row }) => (
                 <Fragment key={key}>{row}</Fragment>
               ))}

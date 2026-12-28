@@ -986,6 +986,7 @@ export default {
       doubts_one: '{{count}} para revisar',
       doubts_many: '{{count}} para revisar',
       doubts_other: '{{count}} para revisar',
+      ready_zero: 'Nada para gravar',
       ready_one: '{{count}} pronto para gravar',
       ready_many: '{{count}} prontos para gravar',
       ready_other: '{{count}} prontos para gravar',

@@ -16,7 +16,7 @@ const TONES: Record<Tone, [string, LucideIcon]> = {
 export function Badge({ tone, children }: { tone: Tone; children: ReactNode }) {
   const [colors, Icon] = TONES[tone]
   return (
-    <span className={`inline-flex min-h-7 items-center gap-1.5 self-start rounded-full px-2.5 py-0.5 text-sm font-semibold ${colors}`}>
+    <span className={`inline-flex min-h-7 items-center gap-1.5 w-fit rounded-full px-2.5 py-0.5 text-sm font-semibold ${colors}`}>
       <Icon size={15} aria-hidden="true" className={`flex-none ${tone === 'run' ? 'motion-safe:animate-spin' : ''}`} />
       {children}
     </span>
