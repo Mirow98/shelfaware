@@ -130,7 +130,7 @@ What is missing from the library never changes the status of the card [Decision]
 #### Scenario: Different statuses
 
 - **WHEN** season 1 is completed, 2 is in progress and 3 is in the queue
-- **THEN** the card is in progress, and appears under that filter only
+- **THEN** the card is in progress, and appears under that filter only. Since [spec 0029](0029-lists-search-releases-dragging.md), a waiting entry of it also appears under its own status
 
 #### Scenario: Between seasons
 

@@ -162,7 +162,6 @@ class CurrentEntryTests(CardTestCase):
         card = self.assert_current("2", "In progress")
         self.assertEqual(card["group"]["position"], 2)
         self.assertEqual(self.cards(status=["Completed"]), [])
-        self.assertEqual(self.cards(status=["Planning"]), [])
 
     def test_paused_before_what_was_not_seen(self):
         self.have("1", Status.PAUSED)
@@ -317,6 +316,58 @@ class FindingTests(CardTestCase):
             self.cards()
 
         self.assertEqual(len(many), len(few))
+
+
+class WaitingTests(CardTestCase):
+    """A season that waits is found by its status (spec 0029)."""
+
+    def test_an_announced_season_is_among_the_wanted(self):
+        self.have("1")
+        waiting = self.have("4", Status.PLANNING)
+
+        card = self.card(status=["Planning"])
+
+        self.assertEqual(card["id"], waiting.id)
+        self.assertEqual(card["status"], "Planning")
+        self.assertEqual(card["group"]["name"], "Torre")
+        self.assertEqual(card["group"]["position"], 4)
+
+    def test_without_the_filter_the_card_stays_where_it_was(self):
+        self.have("1")
+        self.have("4", Status.PLANNING)
+
+        self.assertEqual(self.card()["status"], "Completed")
+        self.assertEqual(self.card(status=["Completed"])["status"], "Completed")
+
+    def test_an_anime_in_progress_has_its_wanted_season_too(self):
+        self.have("1", Status.IN_PROGRESS)
+        self.have("2", Status.PLANNING)
+
+        self.assertEqual(self.card(status=["Planning"])["status"], "Planning")
+        self.assertEqual(self.card(status=["In progress"])["status"], "In progress")
+
+    def test_the_first_that_waits_stands_for_the_card(self):
+        self.have("1")
+        first = self.have("2", Status.PLANNING)
+        self.have("4", Status.PLANNING)
+
+        self.assertEqual(self.card(status=["Planning"])["id"], first.id)
+
+    def test_what_is_owned_is_found_as_owned(self):
+        self.have("1", Status.IN_PROGRESS)
+        item = self.have("2", Status.PLANNING)
+        TitleState.objects.create(user=self.user, item=item, state="Owned")
+
+        self.assertEqual(self.card(status=["Owned"])["id"], item.id)
+        self.assertEqual(self.cards(status=["Planning"]), [])
+
+    def test_a_card_comes_once_for_two_statuses(self):
+        self.have("1")
+        self.have("4", Status.PLANNING)
+
+        card = self.card(status=["Completed", "Planning"])
+
+        self.assertEqual(card["status"], "Completed")
 
 
 class HomeTests(CardTestCase):

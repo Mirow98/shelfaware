@@ -97,36 +97,45 @@ def _card(key, members, known, today):
     # The latest season out; without one, the latest of anything out.
     covers = [one for one in out if _season(one[0])] or out
     cover = max(covers, key=lambda one: _release(one[0])) if covers else members[0]
-    position = next(
-        (
-            number
-            for number, entry in enumerate(seasons, 1)
-            for entry_of, row in members
-            if row is current and entry_of.media_id == entry.media_id
-        ),
-        None,
-    )
     rows = [row for _, row in members]
     score = score_of(members)
-    return replace(
-        current,
-        title=name,
-        score=score,
-        created_at=max(row.created_at for row in rows),
-        finished=max((row.finished for row in rows if row.finished), default=None),
-        touched=max((row.touched for row in rows if row.touched), default=None),
-        members=tuple(row.item_id for row in rows),
-        names=(name, *(row.title for row in rows)),
-        card={
-            "key": key,
-            "name": name,
-            "cover": cover[1].item_id,
-            "score": score,
-            "position": position,
-            "seasons": len(seasons),
-            "entries": len(rows),
-        },
+
+    def shown_as(chosen):
+        """Return the card standing for one of its entries."""
+        position = next(
+            (
+                number
+                for number, entry in enumerate(seasons, 1)
+                for entry_of, row in members
+                if row is chosen and entry_of.media_id == entry.media_id
+            ),
+            None,
+        )
+        return replace(
+            chosen,
+            title=name,
+            score=score,
+            created_at=max(row.created_at for row in rows),
+            finished=max((row.finished for row in rows if row.finished), default=None),
+            touched=max((row.touched for row in rows if row.touched), default=None),
+            members=tuple(row.item_id for row in rows),
+            names=(name, *(row.title for row in rows)),
+            card={
+                "key": key,
+                "name": name,
+                "cover": cover[1].item_id,
+                "score": score,
+                "position": position,
+                "seasons": len(seasons),
+                "entries": len(rows),
+            },
+        )
+
+    # What still waits stays findable by its status, out or not (spec 0029).
+    waiting = tuple(
+        shown_as(row) for row in rows if row.status in NOT_SEEN and row is not current
     )
+    return replace(shown_as(current), waiting=waiting)
 
 
 def _unnamed(media_id, title):

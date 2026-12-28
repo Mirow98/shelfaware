@@ -67,6 +67,8 @@ class Row:
     members: tuple = ()
     names: tuple = ()
     card: dict | None = None
+    # The same card standing for each other entry of it that still waits.
+    waiting: tuple = ()
     # The user corrected which anime this one goes with.
     moved: bool = False
 
@@ -210,6 +212,16 @@ KEYS = {
     "score": lambda row: (row.score is None, -(row.score or 0), fold(row.title)),
     "title": lambda row: (fold(row.title), row.entry_id),
 }
+
+
+def _as_asked(row, statuses):
+    """Return the card standing for the entry whose status was asked for.
+
+    A card shows where the anime is now, which hides a season still to come.
+    """
+    if not statuses or row.status in statuses:
+        return row
+    return next((one for one in row.waiting if one.status in statuses), row)
 
 
 def _matcher(user, filters):
@@ -397,6 +409,8 @@ def library(
 
     list_id = filters.get("list")
     listed = _list_members(user, list_id) if list_id else {}
+    statuses = set(filters.get("status") or ())
+    rows = [_as_asked(row, statuses) for row in rows]
     matched = list(filter(_matcher(user, filters), rows))
     if list_id:
         matched = [row for row in matched if not listed.keys().isdisjoint(row.items)]
