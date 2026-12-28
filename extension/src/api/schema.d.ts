@@ -900,7 +900,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Return the latest imports. */
+        /** @description Return the latest imports, and the older ones that still wait. */
         get: operations["shelfaware_sync_batches_list"];
         put?: never;
         post?: never;
@@ -997,6 +997,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/sync/batches/{batch_id}/review/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return its doubts, and what is ignored. */
+        get: operations["sync_batches_review_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/batches/{batch_id}/titles/{title_id}/viewings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return each with its episode or the one suggested, and why. */
+        get: operations["sync_batches_titles_viewings_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/sync/data/": {
         parameters: {
             query?: never;
@@ -1009,6 +1043,23 @@ export interface paths {
         post?: never;
         /** @description Erase it all; what was recorded in the library stays. */
         delete: operations["sync_data_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/episodes/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return a season of a series, or an anime. */
+        get: operations["sync_episodes_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1055,11 +1106,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Return what is scheduled and what was asked lately. */
+        /** @description Return what is scheduled and how the imports of each source are. */
         get: operations["sync_imports_retrieve"];
         put?: never;
         /** @description Queue an import now, or schedule it. */
         post: operations["sync_imports_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shelfaware/v1/sync/imports/history/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return as many of the latest as asked for. */
+        get: operations["sync_imports_history_retrieve"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1177,7 +1245,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Return the movies or series a name finds. */
+        /** @description Return the movies, series or anime a name finds. */
         get: operations["sync_search_retrieve"];
         put?: never;
         post?: never;
@@ -1284,7 +1352,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Say what to do with episodes not found. */
+        /** @description Say which episode viewings are, or leave them out. */
         post: operations["sync_viewings_create"];
         delete?: never;
         options?: never;
@@ -1675,6 +1743,8 @@ export interface components {
             invalid: number;
             counts: components["schemas"]["Counts"];
             progress: components["schemas"]["SyncProgress"];
+            /** @description How many titles have something to be answered. */
+            doubts: number;
         };
         /** @description What a title has on one date of an import. */
         BatchDay: {
@@ -1701,11 +1771,14 @@ export interface components {
             invalid: number;
             counts: components["schemas"]["Counts"];
             progress: components["schemas"]["SyncProgress"];
+            /** @description How many titles have something to be answered. */
+            doubts: number;
             titles: components["schemas"]["BatchTitle"][];
         };
         /** @description The imports, newest first. */
         BatchList: {
             results: components["schemas"]["Batch"][];
+            more: boolean;
         };
         /** @description A title of an import, with its counts. */
         BatchTitle: {
@@ -2138,6 +2211,17 @@ export interface components {
             image: string | null;
             viewings: components["schemas"]["EpisodeViewing"][];
         };
+        /** @description The episodes of one season or anime, and what else to offer. */
+        EpisodeList: {
+            source: components["schemas"]["SourceEnum"];
+            media_id: string;
+            title: string;
+            seasons: components["schemas"]["SeasonName"][];
+            season: number | null;
+            episodes: components["schemas"]["PickedEpisode"][];
+            /** @description Anime of the same story. */
+            related: components["schemas"]["ListedShow"][];
+        };
         /** @description One time an episode was watched. */
         EpisodeViewing: {
             id: number;
@@ -2298,6 +2382,11 @@ export interface components {
          * @enum {string}
          */
         ImportFrequencyEnum: "once" | "daily" | "2days";
+        /** @description The imports, newest first, and whether there are older ones. */
+        ImportHistory: {
+            results: components["schemas"]["ImportResult"][];
+            more: boolean;
+        };
         /** @description Why nothing was queued. */
         ImportRefused: {
             reason: components["schemas"]["ImportRefusedReasonEnum"];
@@ -2323,7 +2412,7 @@ export interface components {
             frequency: components["schemas"]["ImportFrequencyEnum"];
             time?: string;
         };
-        /** @description An import asked in the last days. The texts are Yamtrack's, in English. */
+        /** @description An import that was asked. The texts are Yamtrack's, in English. */
         ImportResult: {
             id: number;
             source: string;
@@ -2374,7 +2463,7 @@ export interface components {
         ImportStarted: {
             outcome: components["schemas"]["OutcomeEnum"];
         };
-        /** @description The scheduled imports, the past ones and the logins of the instance. */
+        /** @description The schedules, the latest import of each source and the logins. */
         Imports: {
             logins: components["schemas"]["Login"][];
             schedules: components["schemas"]["ImportSchedule"][];
@@ -2465,6 +2554,12 @@ export interface components {
         /** @description The lists a title can be in. */
         ListMembership: {
             results: components["schemas"]["List"][];
+        };
+        /** @description A series or anime the picker can list. */
+        ListedShow: {
+            source: components["schemas"]["SourceEnum"];
+            media_id: string;
+            title: string;
         };
         /** @description A service that is entered by login, and whether the instance can. */
         Login: {
@@ -2848,6 +2943,64 @@ export interface components {
             restarted: boolean;
             pick: components["schemas"]["Picked"] | null;
         };
+        /** @description A viewing that can be answered, and what is offered for it. */
+        PickViewing: {
+            id: number;
+            /** Format: date */
+            day: string | null;
+            season_name: string;
+            episode_name: string;
+            season: number | null;
+            episode: number | null;
+            state: components["schemas"]["PickViewingStateEnum"];
+            /** @description Season of the title's series the list opens on. */
+            opens_season: number | null;
+            /** @description Where a recognised one goes. */
+            current: components["schemas"]["PickedEpisode"] | null;
+            suggestion: components["schemas"]["PickedEpisode"] | null;
+            reason: components["schemas"]["PickViewingReasonEnum"] | components["schemas"]["BlankEnum"];
+        };
+        /**
+         * @description * `` -
+         *     * `chosen` - chosen
+         *     * `name` - name
+         *     * `date` - date
+         *     * `number` - number
+         * @enum {string}
+         */
+        PickViewingReasonEnum: "chosen" | "name" | "date" | "number";
+        /**
+         * @description * `pending` - pending
+         *     * `ready` - ready
+         *     * `recorded` - recorded
+         *     * `present` - present
+         *     * `again` - again
+         *     * `dating` - dating
+         *     * `series` - series
+         *     * `left_out` - left_out
+         *     * `review` - review
+         *     * `unfinished` - unfinished
+         *     * `ignored` - ignored
+         *     * `disabled` - disabled
+         *     * `undone` - undone
+         * @enum {string}
+         */
+        PickViewingStateEnum: "pending" | "ready" | "recorded" | "present" | "again" | "dating" | "series" | "left_out" | "review" | "unfinished" | "ignored" | "disabled" | "undone";
+        /** @description A title of an import with the viewings to choose episodes for. */
+        PickViewings: {
+            id: number;
+            name: string;
+            named_kind: components["schemas"]["NamedKindEnum"];
+            match: components["schemas"]["MatchEnum"];
+            media_type: string | null;
+            media_id: string | null;
+            matched_title: string;
+            matched_year: number | null;
+            image: string | null;
+            /** @description False without a series to list: they can only be left out. */
+            pickable: boolean;
+            viewings: components["schemas"]["PickViewing"][];
+        };
         /** @description The title "Decidir por mim" drew. */
         Picked: {
             media_type: components["schemas"]["SuggestedMediaEnum"];
@@ -2882,6 +3035,18 @@ export interface components {
              *     * `Owned` - Owned
              */
             status?: components["schemas"]["StatusEnum"];
+        };
+        /** @description One episode of a series or anime, as the picker shows it. */
+        PickedEpisode: {
+            source: components["schemas"]["SourceEnum"];
+            media_id: string;
+            season: number | null;
+            number: number;
+            /** @description The name of the series or anime. */
+            show: string;
+            name: string;
+            image: string | null;
+            air_date: string | null;
         };
         /** @description A picture of a title, small and large. */
         Picture: {
@@ -3123,6 +3288,11 @@ export interface components {
             episodes: components["schemas"]["Episode"][];
             orphans: components["schemas"]["Orphan"][];
         };
+        /** @description A season of a series. */
+        SeasonName: {
+            number: number;
+            name: string;
+        };
         /** @description One section of Início. */
         Section: {
             /** @description "continue", "releases", "planned", "recent", "favorites" or "list:<id>". */
@@ -3203,6 +3373,12 @@ export interface components {
             library_total: number;
             next_offset: number | null;
         };
+        /**
+         * @description * `tmdb` - tmdb
+         *     * `mal` - mal
+         * @enum {string}
+         */
+        SourceEnum: "tmdb" | "mal";
         /**
          * @description * `receiving` - receiving
          *     * `recognising` - recognising
@@ -3692,15 +3868,26 @@ export interface components {
          * @enum {string}
          */
         ViewingKindEnum: "movie" | "episode" | "unknown";
+        /** @description The episode one viewing is. */
+        ViewingPick: {
+            id: number;
+            source: components["schemas"]["SourceEnum"];
+            media_id: string;
+            /** @description Of a series of TMDB; an anime has none. */
+            season?: number | null;
+            episode: number;
+        };
         /** @description What to do with viewings in doubt. */
         ViewingsAnswer: {
             /**
-             * @description episode says which one it was; skip leaves it out.
+             * @description pick says which episode each one is; episode gives all the same numbers in their own series; skip leaves them out.
              *
              *     * `episode` - episode
              *     * `skip` - skip
+             *     * `pick` - pick
              */
             action: components["schemas"]["ViewingsAnswerActionEnum"];
+            picks?: components["schemas"]["ViewingPick"][];
             /** @description Left out, every viewing waiting for this answer. */
             ids?: number[];
             season?: number;
@@ -3709,9 +3896,10 @@ export interface components {
         /**
          * @description * `episode` - episode
          *     * `skip` - skip
+         *     * `pick` - pick
          * @enum {string}
          */
-        ViewingsAnswerActionEnum: "episode" | "skip";
+        ViewingsAnswerActionEnum: "episode" | "skip" | "pick";
         /** @description When something was watched. Absent means now; null, an unknown date. */
         WatchDate: {
             /** Format: date-time */
@@ -5640,7 +5828,9 @@ export interface operations {
     };
     shelfaware_sync_batches_list: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -5814,6 +6004,55 @@ export interface operations {
             };
         };
     };
+    sync_batches_review_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Review"];
+                };
+            };
+        };
+    };
+    sync_batches_titles_viewings_retrieve: {
+        parameters: {
+            query?: {
+                /**
+                 * @description * `pt-BR` - pt-BR
+                 *     * `en` - en
+                 */
+                language?: "pt-BR" | "en";
+            };
+            header?: never;
+            path: {
+                batch_id: number;
+                title_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PickViewings"];
+                };
+            };
+        };
+    };
     sync_data_destroy: {
         parameters: {
             query?: never;
@@ -5829,6 +6068,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    sync_episodes_retrieve: {
+        parameters: {
+            query: {
+                /**
+                 * @description * `pt-BR` - pt-BR
+                 *     * `en` - en
+                 */
+                language?: "pt-BR" | "en";
+                media_id: string;
+                season?: number;
+                /**
+                 * @description * `tmdb` - tmdb
+                 *     * `mal` - mal
+                 */
+                source: "tmdb" | "mal";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EpisodeList"];
+                };
             };
         };
     };
@@ -5924,6 +6195,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportRefused"];
+                };
+            };
+        };
+    };
+    sync_imports_history_retrieve: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportHistory"];
                 };
             };
         };
@@ -6115,10 +6407,13 @@ export interface operations {
                  */
                 language?: "pt-BR" | "en";
                 /**
-                 * @description * `movie` - movie
+                 * @description anime only to choose an episode: a title is movie or tv.
+                 *
+                 *     * `movie` - movie
                  *     * `tv` - tv
+                 *     * `anime` - anime
                  */
-                media: "movie" | "tv";
+                media: "movie" | "tv" | "anime";
                 q: string;
             };
             header?: never;
