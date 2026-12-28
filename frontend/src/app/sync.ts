@@ -58,6 +58,18 @@ export function useBatch(id: number) {
   })
 }
 
+/** O que uma importação espera; enquanto o trabalho roda, ainda chegam dúvidas. */
+export function useBatchReview(id: number, busy: boolean) {
+  return useQuery({
+    queryKey: ['sync', 'review', id],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/api/shelfaware/v1/sync/batches/{batch_id}/review/', { params: { path: { batch_id: id } } }),
+      ),
+    refetchInterval: busy ? 1_500 : false,
+  })
+}
+
 export function useReview() {
   return useQuery({
     queryKey: ['sync', 'review'],

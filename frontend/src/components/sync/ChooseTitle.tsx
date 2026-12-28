@@ -10,7 +10,9 @@ import { named, PRIMARY, SECONDARY } from './shared'
 
 const TYPES = ['movie', 'tv'] as const
 
-export function ChooseTitle({ title, onClose }: { title: SyncTitle; onClose: () => void }) {
+type Props = { title: SyncTitle; onClose: () => void; onChosen?: (name: string) => void }
+
+export function ChooseTitle({ title, onClose, onChosen }: Props) {
   const { t } = useTranslation()
   const [media, setMedia] = useState<(typeof TYPES)[number]>(title.named_kind === 'movie' ? 'movie' : 'tv')
   const [text, setText] = useState(title.name)
@@ -70,6 +72,7 @@ export function ChooseTitle({ title, onClose }: { title: SyncTitle; onClose: () 
                 aria-label={t('sync.choose.useOf', { title: named(result.title, result.year) })}
                 onClick={() => {
                   answer.mutate({ id: title.id, action: 'choose', media_type: media, media_id: result.media_id })
+                  onChosen?.(named(result.title, result.year))
                   onClose()
                 }}
                 className={SECONDARY}

@@ -96,7 +96,7 @@ function server({ batches = [], titles = [], review = NOTHING, upload = [], link
     if (sync === path) return [200, { results: [], media_types: [] }]
     if (method === 'GET') {
       if (sync === '/batches/') return [200, { results: state.batches }]
-      if (sync === '/review/') return [200, review]
+      if (sync === '/review/' || /^\/batches\/\d+\/review\/$/.test(sync)) return [200, review]
       if (sync === '/links/') return [200, { results: links }]
       if (sync === '/imports/') return [200, { logins: [], schedules: [], results: [] }]
       if (sync === '/imports/history/') return [200, { results: [], more: false }]
@@ -446,34 +446,48 @@ describe('sync', () => {
     )
   })
 
-  it('answers the doubts once per title', async () => {
-    const { sent } = server({
-      review: {
-        titles: [
-          {
-            ...title({ id: 1, name: 'Retorno', match: 'review', matched_title: '', media_id: null }),
-            amount: 2,
-            candidates: [candidate('3', 2020)],
-          },
-        ],
-        episodes: [{ ...title({ id: 2 }), viewings: [viewing(21, { season: 1, episode_name: 'Nome Trocado' })] }],
-        ignored: [title({ id: 5, name: 'Deserto', match: 'ignored' })],
+  const doubts = {
+    titles: [
+      {
+        ...title({ id: 1, name: 'Retorno', match: 'review', matched_title: '', media_id: null }),
+        amount: 2,
+        candidates: [candidate('3', 2020)],
       },
-    })
+    ],
+    episodes: [{ ...title({ id: 2 }), viewings: [viewing(21, { season: 1, episode_name: 'Nome Trocado' })] }],
+    ignored: [title({ id: 5, name: 'Deserto', match: 'ignored' })],
+  }
+
+  it('answers the doubts of one import, one at a time', async () => {
+    const { sent } = server({ batches: [batch({ doubts: 2 })], review: doubts })
+    const { history } = await renderApp('/app/sincronizacao')
+
+    const strip = within(await screen.findByRole('region', { name: 'O que espera você' }))
+    expect(strip.getByText('1 importação para conferir e 2 itens para revisar')).toBeInTheDocument()
+    await userEvent.click(strip.getByRole('link', { name: 'Revisar' }))
+    const window = within(await screen.findByRole('dialog', { name: 'Para revisar' }))
+    expect(history.location.search).toContain('review=3')
+
+    await userEvent.click(await window.findByRole('button', { name: 'É este: Retorno (2020)' }))
+    await userEvent.click(within(window.getByRole('navigation')).getByRole('button', { name: /Escuro/ }))
+    await userEvent.type(window.getByLabelText('Número do episódio de Nome Trocado'), '2{Enter}')
+    await userEvent.click(window.getByRole('button', { name: 'Continuar depois' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(sent).toEqual([
+      ['POST', '/titles/1/', { action: 'choose', media_type: 'movie', media_id: '3' }],
+      ['POST', '/viewings/', { action: 'episode', ids: [21], season: 1, episode: 2 }],
+    ])
+  })
+
+  it('brings back an ignored title from its tab of the history', async () => {
+    const { sent } = server({ review: doubts })
     await renderApp('/app/sincronizacao')
 
-    await userEvent.click(await screen.findByRole('button', { name: 'É este: Retorno (2020)' }))
-    await userEvent.type(screen.getByLabelText('Número do episódio de Nome Trocado'), '2{Enter}')
-    await userEvent.click(screen.getByRole('tab', { name: 'Ignorados (1)' }))
+    await userEvent.click(await screen.findByRole('tab', { name: 'Ignorados (1)' }))
     await userEvent.click(screen.getByRole('button', { name: 'Restaurar: Deserto' }))
 
-    await waitFor(() =>
-      expect(sent).toEqual([
-        ['POST', '/titles/1/', { action: 'choose', media_type: 'movie', media_id: '3' }],
-        ['POST', '/viewings/', { action: 'episode', ids: [21], season: 1, episode: 2 }],
-        ['POST', '/titles/5/', { action: 'restore' }],
-      ]),
-    )
+    await waitFor(() => expect(sent).toEqual([['POST', '/titles/5/', { action: 'restore' }]]))
   })
 
   it('erases what was received, after asking', async () => {

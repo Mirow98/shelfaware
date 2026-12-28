@@ -11,7 +11,7 @@ import { Notice } from '../components/states'
 import { History } from '../components/sync/History'
 import { LetterboxdChoices } from '../components/sync/LetterboxdChoices'
 import { HEADING, PRIMARY } from '../components/sync/shared'
-import { Review } from '../components/sync/Review'
+import { ReviewDialog } from '../components/sync/ReviewDialog'
 import { ServiceGrid } from '../components/sync/ServiceGrid'
 import { sourceName } from '../components/sync/services'
 import { Strip } from '../components/sync/Strip'
@@ -94,7 +94,18 @@ function useLoginReturn() {
   })
 }
 
+/** A tela, e por cima dela a revisão de uma importação, quando o endereço pede. */
 export function Sync() {
+  const { batch: chosen, review } = useSearch({ strict: false })
+  return (
+    <>
+      <Screen />
+      {review !== undefined && <ReviewDialog key={review} batch={review} back={chosen} />}
+    </>
+  )
+}
+
+function Screen() {
   const { batch: chosen, service } = useSearch({ strict: false })
   useLoginReturn()
   const batches = useBatches()
@@ -110,7 +121,6 @@ export function Sync() {
     <div className={OVERVIEW}>
       <Strip batches={batches.data?.results ?? []} items={items} />
       <ServiceGrid open={service} />
-      <Review />
       {batches.isError && <Failed retry={() => void batches.refetch()} />}
       {imports.isError && <Failed retry={() => void imports.refetch()} />}
       <History schedules={imports.data?.schedules ?? []} />

@@ -238,12 +238,23 @@ def _with_viewings(viewings):
     ]
 
 
-def review(user):
-    """Return everything of a user that waits for an answer, and what is ignored."""
+def review(user, batch=None):
+    """Return everything of a user that waits for an answer, and what is ignored.
+
+    With `batch`, only what that import waits for. A title in doubt is still
+    counted with what every import brought: one answer is for them all.
+    """
     mine = StreamingViewing.objects.filter(title__user=user)
+    titles = StreamingTitle.objects.filter(
+        user=user,
+        state=StreamingTitle.State.REVIEW,
+    )
+    if batch:
+        owed = batch.viewings.filter(COUNTED["review"])
+        titles = titles.filter(pk__in=owed.values("title_id"))
+        mine = mine.filter(batch=batch)
     doubts = (
-        StreamingTitle.objects.filter(user=user, state=StreamingTitle.State.REVIEW)
-        .annotate(amount=Count("viewings", filter=~Q(viewings__state=STATE.UNDONE)))
+        titles.annotate(amount=Count("viewings", filter=~Q(viewings__state=STATE.UNDONE)))
         # With everything discarded or undone there is nothing to answer about.
         .filter(amount__gt=0)
         .order_by("-amount", "key")

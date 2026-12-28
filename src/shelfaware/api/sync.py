@@ -420,6 +420,18 @@ class ReviewView(APIView):
 
 
 @method_decorator(login_not_required, name="dispatch")
+class BatchReviewView(APIView):
+    """What one import waits to be answered."""
+
+    @extend_schema(responses=ReviewSerializer)
+    def get(self, request, batch_id):
+        """Return its doubts, and what is ignored."""
+        batch = _batch(request.user, batch_id)
+        data = summary.review(request.user, batch)
+        return Response(ReviewSerializer(data).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
 class SyncTitleView(APIView):
     """One name of a service."""
 
@@ -601,6 +613,11 @@ urlpatterns = [
         "batches/<int:batch_id>/restore/",
         RestoreView.as_view(),
         name="shelfaware_api_sync_restore",
+    ),
+    path(
+        "batches/<int:batch_id>/review/",
+        BatchReviewView.as_view(),
+        name="shelfaware_api_sync_batch_review",
     ),
     path("review/", ReviewView.as_view(), name="shelfaware_api_sync_review"),
     path("search/", CatalogueView.as_view(), name="shelfaware_api_sync_search"),

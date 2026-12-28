@@ -296,6 +296,67 @@ class ReviewTests(ApiTestCase):
         )
 
 
+class BatchReviewTests(ApiTestCase):
+    """The doubts of one import (spec 0025)."""
+
+    def review(self, batch_id):
+        return self.client.get(f"{API}/batches/{batch_id}/review/").json()
+
+    def test_only_what_that_import_waits_for(self):
+        first = self.imported(("Retorno", day(40)))
+        second = self.imported(("Escuro: Temporada 1: Nome Trocado", day(5)))
+
+        one, other = self.review(first["id"]), self.review(second["id"])
+
+        self.assertEqual(
+            ([t["name"] for t in one["titles"]], one["episodes"]),
+            (["Retorno"], []),
+        )
+        self.assertEqual(other["titles"], [])
+        self.assertEqual([t["name"] for t in other["episodes"]], ["Escuro"])
+        self.assertEqual((first["doubts"], second["doubts"]), (1, 1))
+
+    def test_one_title_in_two_imports_is_answered_once(self):
+        first = self.imported(("Retorno", day(40)))
+        second = self.imported(("Retorno", day(5)))
+
+        [doubt] = self.review(second["id"])["titles"]
+        # Counted with what both brought.
+        self.assertEqual(doubt["amount"], 2)
+        self.assertEqual(self.batch(first["id"])["doubts"], 1)
+        self.post(
+            f"titles/{doubt['id']}/",
+            {"action": "choose", "media_type": "movie", "media_id": "3"},
+        )
+
+        for batch in (first, second):
+            self.assertEqual(self.batch(batch["id"])["doubts"], 0)
+            self.assertEqual(self.review(batch["id"])["titles"], [])
+
+    def test_an_old_import_with_doubts_is_still_listed(self):
+        old = self.imported(("Retorno", day(40)))
+        self.post(f"batches/{old['id']}/confirm/")
+        new = self.imported(("Filme Raro", day(5)))
+        self.post(f"batches/{new['id']}/confirm/")
+
+        listed = self.client.get(f"{API}/batches/?limit=1").json()
+
+        self.assertEqual(
+            [one["id"] for one in listed["results"]],
+            [new["id"], old["id"]],
+        )
+        self.assertFalse(listed["more"])
+
+    def test_nobody_reads_the_doubts_of_another(self):
+        batch = self.imported(("Retorno", day(5)))
+        stranger = Client()
+        stranger.force_login(self.other)
+
+        response = stranger.get(f"{API}/batches/{batch['id']}/review/")
+
+        self.assertEqual(response.status_code, 404)
+
+
 class OwnershipTests(ApiTestCase):
     def test_nobody_sees_or_touches_what_is_of_another(self):
         batch = self.imported(("Filme Raro", day(5)), ("Retorno", day(4)))

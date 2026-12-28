@@ -2635,6 +2635,28 @@ paths:
               schema:
                 $ref: '#/components/schemas/Batch'
           description: ''
+  /api/shelfaware/v1/sync/batches/{batch_id}/review/:
+    get:
+      operationId: sync_batches_review_retrieve
+      description: Return its doubts, and what is ignored.
+      parameters:
+      - in: path
+        name: batch_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Review'
+          description: ''
   /api/shelfaware/v1/sync/data/:
     delete:
       operationId: sync_data_destroy
