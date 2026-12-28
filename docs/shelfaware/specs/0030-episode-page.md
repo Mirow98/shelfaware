@@ -146,6 +146,7 @@ Each part can go to the instance alone, in this order.
 - TMDB is asked apart, at `.../episodes/{code}/credits/`, so the page never waits for it; kept for a day. When it does not answer, the page shows without these blocks and says nothing.
 - Guests show the person first, also in an anime: the picture is theirs.
 - The picture the page already shows is left out of the other pictures.
+- On the instance, with real data: the page in 1.0 s or less, TMDB in about 0.5 s more.
 
 ## References
 
