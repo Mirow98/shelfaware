@@ -93,7 +93,8 @@ def _card(key, members, known, today):
     out = [(entry, row) for entry, row in members if is_out(entry, row.status, today)]
     current = _current(out or members)
     seasons = sorted(filter(_season, known), key=_release)
-    name = name_of(known)
+    naming = min(known, key=_order)
+    name = naming.title
     # The latest season out; without one, the latest of anything out.
     covers = [one for one in out if _season(one[0])] or out
     cover = max(covers, key=lambda one: _release(one[0])) if covers else members[0]
@@ -123,6 +124,8 @@ def _card(key, members, known, today):
             card={
                 "key": key,
                 "name": name,
+                # Of the same entry as the name; the search reads it.
+                "english": naming.english,
                 "cover": cover[1].item_id,
                 "score": score,
                 "position": position,

@@ -2187,6 +2187,8 @@ export interface components {
             source: string;
             media_id: string;
             title: string;
+            /** @description Name in English when it is another; only when searching by name. */
+            english?: string;
             /** Format: uri */
             image: string | null;
             status: components["schemas"]["StatusEnum"];
@@ -3662,6 +3664,10 @@ export interface components {
             source: string;
             media_id: string;
             title: string;
+            /** @description When it is another. */
+            english?: string;
+            year?: number;
+            unreleased?: boolean;
             /** Format: uri */
             image: string | null;
             item_id: number | null;
@@ -4024,6 +4030,8 @@ export interface components {
             source: string;
             media_id: string;
             title: string;
+            /** @description Name in English when it is another; only when searching by name. */
+            english?: string;
             /** Format: uri */
             image: string | null;
             status: components["schemas"]["StatusEnum"];

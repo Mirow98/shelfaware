@@ -259,3 +259,44 @@ class InfoTests(LibraryTestCase):
 
         self.assertEqual(ItemInfo.objects.count(), 3)
         relations.assert_called_once()
+
+
+class OtherNamesTests(LibraryTestCase):
+    """The names a title is searched by (spec 0029)."""
+
+    def test_a_film_in_english_and_portuguese(self):
+        answer = {
+            "original_title": "千と千尋の神隠し",
+            "original_language": "ja",
+            "translations": {
+                "translations": [
+                    {
+                        "iso_639_1": "en",
+                        "iso_3166_1": "US",
+                        "data": {"title": "Spirited Away"},
+                    },
+                    {
+                        "iso_639_1": "pt",
+                        "iso_3166_1": "BR",
+                        "data": {"title": "A Viagem de Chihiro"},
+                    },
+                ],
+            },
+        }
+
+        with patch("shelfaware.companies.services.api_request", return_value=answer):
+            found = companies.ask("movie", "tmdb", "129", {})
+
+        self.assertEqual(found["english"], "Spirited Away")
+        self.assertEqual(
+            found["names"],
+            ["Spirited Away", "千と千尋の神隠し", "A Viagem de Chihiro"],
+        )
+
+    def test_an_english_original_has_no_english_translation(self):
+        answer = {"original_name": "Dark", "original_language": "en"}
+
+        with patch("shelfaware.companies.services.api_request", return_value=answer):
+            found = companies.ask("tv", "tmdb", "1", {})
+
+        self.assertEqual((found["english"], found["names"]), ("Dark", ["Dark"]))

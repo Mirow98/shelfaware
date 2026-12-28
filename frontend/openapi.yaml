@@ -5095,6 +5095,10 @@ components:
           type: string
         title:
           type: string
+        english:
+          type: string
+          description: Name in English when it is another; only when searching by
+            name.
         image:
           type: string
           format: uri
@@ -8495,6 +8499,13 @@ components:
           type: string
         title:
           type: string
+        english:
+          type: string
+          description: When it is another.
+        year:
+          type: integer
+        unreleased:
+          type: boolean
         image:
           type: string
           format: uri
@@ -9279,6 +9290,10 @@ components:
           type: string
         title:
           type: string
+        english:
+          type: string
+          description: Name in English when it is another; only when searching by
+            name.
         image:
           type: string
           format: uri

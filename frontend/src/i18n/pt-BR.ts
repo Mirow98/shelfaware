@@ -139,6 +139,7 @@ export default {
     Completed_music: 'Ouvida',
   },
   online: {
+    unreleased: 'Ainda não lançado',
     where: 'Onde buscar',
     mine: 'Na biblioteca',
     catalogue: 'Catálogo online',
@@ -2031,6 +2032,7 @@ export default {
       put: 'Colocar em',
       library: 'Na biblioteca',
       catalogue: 'No catálogo',
+      more: 'Ver mais',
       searchCatalogue: 'Buscar no catálogo',
       kind: 'O que buscar no catálogo',
       add: 'Adicionar',

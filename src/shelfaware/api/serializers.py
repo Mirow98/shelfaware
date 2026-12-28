@@ -186,6 +186,10 @@ class TitleSerializer(serializers.Serializer):
     source = serializers.CharField()
     media_id = serializers.CharField()
     title = serializers.CharField()
+    english = serializers.CharField(
+        required=False,
+        help_text="Name in English when it is another; only when searching by name.",
+    )
     image = serializers.URLField(allow_null=True)
     status = serializers.ChoiceField(choices=states.SHOWN)
     score = serializers.FloatField(allow_null=True)
@@ -625,6 +629,9 @@ class SearchResultSerializer(serializers.Serializer):
     source = serializers.CharField()
     media_id = serializers.CharField()
     title = serializers.CharField()
+    english = serializers.CharField(required=False, help_text="When it is another.")
+    year = serializers.IntegerField(required=False)
+    unreleased = serializers.BooleanField(required=False)
     image = serializers.URLField(allow_null=True)
     item_id = serializers.IntegerField(allow_null=True)
     status = serializers.ChoiceField(

@@ -18,12 +18,13 @@ from django.conf import settings
 from django.db.models import Count, F, Max, OuterRef, Q, Subquery
 from django.http import Http404
 
-from app.models import BasicMedia, Episode, Item, MediaTypes, Status
+from app.models import BasicMedia, Episode, Item, MediaTypes, Sources, Status
 from app.templatetags.app_tags import media_url
 from lists.models import CustomList, CustomListItem
 from shelfaware import anime_cards, anime_marks, states
 from shelfaware.companies import ROLES
 from shelfaware.models import (
+    AnimeEntry,
     Favorite,
     ItemInfo,
     ListDetails,
@@ -224,13 +225,68 @@ def _as_asked(row, statuses):
     return next((one for one in row.waiting if one.status in statuses), row)
 
 
-def _matcher(user, filters):
+def _known(model_field, ids):
+    """Return what is stored of these items, by item id (spec 0029).
+
+    Films, series and games keep it in ItemInfo; anime in AnimeEntry.
+    """
+    found = dict(
+        ItemInfo.objects.filter(item_id__in=ids)
+        .exclude(**{model_field: ItemInfo._meta.get_field(model_field).get_default()})
+        .values_list("item_id", model_field),
+    )
+    anime = dict(
+        Item.objects.filter(
+            id__in=ids,
+            source=Sources.MAL.value,
+            media_type=MediaTypes.ANIME.value,
+        ).values_list("media_id", "id"),
+    )
+    entries = AnimeEntry.objects.filter(media_id__in=anime).exclude(
+        **{model_field: AnimeEntry._meta.get_field(model_field).get_default()},
+    )
+    for media_id, value in entries.values_list("media_id", model_field):
+        found[anime[media_id]] = value
+    return found
+
+
+def _card_english(row):
+    """Return the English name of a card of seasons; "" of anything else.
+
+    The season that names the card need not be in the library.
+    """
+    return row.card["english"] if row.card else ""
+
+
+def _by_name(rows, text):
+    """Return how each of these rows is found by its names (spec 0029).
+
+    Every word typed has to be in the same name, in any order. 0 is by the
+    stored or the English name, 1 by another one, None not at all.
+    """
+    words = fold(text).split()
+    ids = [item_id for row in rows for item_id in row.items]
+    english = _known("english", ids)
+    others = _known("names", ids)
+
+    def has(names):
+        return any(all(word in name for word in words) for name in map(fold, names))
+
+    def found(row):
+        stored = [*(row.names or (row.title,)), *filter(None, [_card_english(row)])]
+        if has([*stored, *(english[i] for i in row.items if i in english)]):
+            return 0
+        more = [name for i in row.items for name in others.get(i, ())]
+        return 1 if has(more) else None
+
+    return found
+
+
+def _matcher(user, filters, by_name=None):
     """Return a test telling whether a row passes every filter."""
     tests = []
-    if text := fold(filters.get("q", "")):
-        tests.append(
-            lambda row: any(text in fold(name) for name in row.names or (row.title,)),
-        )
+    if by_name:
+        tests.append(lambda row: by_name(row) is not None)
     if statuses := set(filters.get("status") or ()):
         tests.append(lambda row: row.status in statuses)
     if (minimum := filters.get("min_score")) is not None:
@@ -271,7 +327,9 @@ def filtered_items(user, media, filters):
     """
     types = [value for value in enabled_types(user) if media in (None, value)]
     rows = [row for value in types for row in title_rows(user, value)]
-    matched = sorted(filter(_matcher(user, filters), rows), key=KEYS["added"])
+    text = filters.get("q", "").strip()
+    by_name = _by_name(rows, text) if text else None
+    matched = sorted(filter(_matcher(user, filters, by_name), rows), key=KEYS["added"])
     return [row.item_id for row in matched]
 
 
@@ -411,7 +469,9 @@ def library(
     listed = _list_members(user, list_id) if list_id else {}
     statuses = set(filters.get("status") or ())
     rows = [_as_asked(row, statuses) for row in rows]
-    matched = list(filter(_matcher(user, filters), rows))
+    text = filters.get("q", "").strip()
+    by_name = _by_name(rows, text) if text else None
+    matched = list(filter(_matcher(user, filters, by_name), rows))
     if list_id:
         matched = [row for row in matched if not listed.keys().isdisjoint(row.items)]
     music = {}
@@ -433,6 +493,10 @@ def library(
         )
     else:
         matched.sort(key=KEYS[sort])
+    if by_name:
+        # What was found only by a synonym comes after. Songs were already
+        # searched, by their artist too.
+        matched.sort(key=lambda row: row.media_type != MUSIC and by_name(row) == 1)
     asked = []
     if keep:
         page, asked = _kept(rows, keep)
@@ -450,6 +514,8 @@ def library(
     page = [row for row in page if row.media_type != MUSIC]
     results = describe(user, _load(user, page))
     _dress(user, page, results)
+    if text:
+        _name_in_english(page, results)
     return {
         "results": results,
         "songs": placed,
@@ -488,6 +554,16 @@ def _kept(rows, keep):
             page.append(row)
             asked.append(item_id)
     return page, asked
+
+
+def _name_in_english(rows, titles):
+    """Add to each title found its name in English, when it is another."""
+    english = _known("english", [row.item_id for row in rows if not row.card])
+    for row, title in zip(rows, titles, strict=True):
+        shown = row.card["name"] if row.card else title["title"]
+        found = _card_english(row) if row.card else english.get(row.item_id, "")
+        if found and fold(found) != fold(shown):
+            title["english"] = found
 
 
 def _dress(user, rows, titles):

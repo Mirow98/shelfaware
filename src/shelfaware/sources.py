@@ -1,8 +1,11 @@
-"""Requests Yamtrack does not make: what is popular in each media.
+"""Requests Yamtrack does not make: what is popular, and what a search drops.
 
-They go through Yamtrack's own request function, tokens and rate limits, and
-are made by the background job only (see discover_fill.py).
+They go through Yamtrack's own request function, tokens and rate limits. What
+is popular is asked by the background job only (see discover_fill.py).
 """
+
+from datetime import UTC, datetime
+from urllib.parse import quote
 
 import requests
 from django.conf import settings
@@ -190,12 +193,20 @@ def anime_relations(media_id):
         "GET",
         f"{mal.base_url}/anime/{media_id}",
         params={
-            "fields": "media_type,num_episodes,start_date,status,related_anime",
+            "fields": (
+                "media_type,num_episodes,start_date,status,related_anime,"
+                "alternative_titles"
+            ),
         },
         headers={"X-MAL-CLIENT-ID": settings.MAL_API},
     )
+    other = response.get("alternative_titles") or {}
+    english = other.get("en") or ""
+    names = [english, *(other.get("synonyms") or []), other.get("ja")]
     return {
         "title": response["title"],
+        "english": english[:500],
+        "names": list(dict.fromkeys(name for name in names if name)),
         "image": clean_image(mal.get_image_url(response)),
         "kind": response.get("media_type") or "",
         "episodes": response.get("num_episodes") or None,
@@ -225,3 +236,102 @@ def animation_name():
         )
         cache.set(key, name)
     return name
+
+
+def _mal_said(media_type, query, page):
+    params = {
+        "q": query,
+        "fields": "alternative_titles,start_date,status",
+        "limit": settings.PER_PAGE,
+        "offset": (page - 1) * settings.PER_PAGE,
+    }
+    if settings.MAL_NSFW:
+        params["nsfw"] = "true"
+    response = _request(
+        Sources.MAL.value,
+        "GET",
+        f"{mal.base_url}/{media_type}",
+        params=params,
+        headers={"X-MAL-CLIENT-ID": settings.MAL_API},
+    )
+    return {
+        str(one["node"]["id"]): {
+            "english": (one["node"].get("alternative_titles") or {}).get("en") or "",
+            "date": one["node"].get("start_date") or "",
+            "upcoming": str(one["node"].get("status")).startswith("not_yet"),
+        }
+        for one in response["data"]
+    }
+
+
+def _tmdb_said(media_type, query, page):
+    params = {**tmdb.base_params, "query": query, "page": page}
+    if settings.TMDB_NSFW:
+        params["include_adult"] = "true"
+    response = _request(
+        Sources.TMDB.value,
+        "GET",
+        f"{tmdb.base_url}/search/{media_type}",
+        params=params,
+    )
+    return {
+        str(one["id"]): {
+            "date": one.get("release_date") or one.get("first_air_date") or "",
+        }
+        for one in response["results"]
+    }
+
+
+def _igdb_said(media_ids):
+    wanted = ",".join(str(int(media_id)) for media_id in media_ids)
+    response = _request(
+        Sources.IGDB.value,
+        "POST",
+        f"{igdb.base_url}/games",
+        data=f"fields first_release_date;where id = ({wanted});limit 500;",
+        headers={
+            "Client-ID": settings.IGDB_ID,
+            "Authorization": f"Bearer {igdb.get_access_token()}",
+        },
+    )
+    return {
+        str(one["id"]): {
+            "date": datetime.fromtimestamp(one["first_release_date"], UTC)
+            .date()
+            .isoformat(),
+        }
+        for one in response
+        if one.get("first_release_date")
+    }
+
+
+def told_by_search(source, media_type, query, page, media_ids):
+    """Return what a search tells of its results and Yamtrack drops (spec 0029).
+
+    By media id: "english", "date" as the source writes it, and "upcoming". Empty
+    when the source cannot be asked: the results go on without it.
+    """
+    if not media_ids:
+        return {}
+    key = f"shelfaware_said_{source}_{media_type}_{page}_{quote(query)}"
+    found = cache.get(key)
+    if found is None:
+        try:
+            if source == Sources.MAL.value:
+                found = _mal_said(media_type, query, page)
+            elif source == Sources.TMDB.value:
+                found = _tmdb_said(media_type, query, page)
+            elif source == Sources.IGDB.value:
+                found = _igdb_said(media_ids)
+            else:
+                return {}
+        except (
+            services.ProviderAPIError,
+            requests.RequestException,
+            KeyError,
+            TypeError,
+            ValueError,
+        ):
+            return {}
+        cache.set(key, found)
+    return found

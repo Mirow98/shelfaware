@@ -1,6 +1,6 @@
 # Spec 0029: Lists: finding titles, titles not out yet, and dragging
 
-- **Status:** Approved by the owner on 2026-12-28. Task 0 built; the rest to build
+- **Status:** Approved by the owner on 2026-12-28. Part A built; parts B and C to build
 - **Date:** 2026-12-28
 - **Owner:** Project owner
 - **Related:** [spec 0002](0002-library.md) (search), [spec 0020](0020-anime-seasons-one-card.md) (`AnimeEntry`), [spec 0026](0026-lists-and-goals.md) (lists; this changes how a goal counts)
@@ -113,8 +113,9 @@ It works with "Todos" on. In "Faltam" and "Feitos" part of the order is hidden, 
 | Topic | Choice | Rejected |
 |---|---|---|
 | Names of an anime | `AnimeEntry.names` and `.english`, in the request already made to MyAnimeList (`alternative_titles`) | A table of names: one more to keep in step |
-| Names of films, series and games | `ItemInfo.names` and `.english`, in the requests `companies.py` already makes (TMDB `translations`, IGDB `alternative_names`) `[Confirm]` that both come in one answer | Asking while the user types |
-| Search | `Row.names`, which `_matcher` already reads | Searching MyAnimeList for each word typed |
+| Names of films, series and games | `ItemInfo.names` and `.english`, in the requests `companies.py` already makes (TMDB `translations`, IGDB `alternative_names`); both come in one answer | Asking while the user types |
+| Search | The stored names are read only when something is typed, beside `Row.names` | Searching MyAnimeList for each word typed |
+| Year and English name in the catalogue | A second request per page of results, of our own, in `sources.py`; without it the results go on | Changing Yamtrack's search: the fork leaves its providers alone |
 | Release of an anime | `AnimeEntry.start_date` and `.airing_status`, already refreshed every 7 days for what is not over. Anime that are only on a list are asked too: today only those of the library are [Evidence: src/shelfaware/anime_groups.py, `_seeds`] | Yamtrack's calendar: it has no title that is only on a list |
 | Release of the rest | `ItemInfo.released_on`, as the source writes it ("2027", "2027-10" or the day), asked again every 7 days while not out | Keeping only the year, as today |
 | Unknown release | Counts as out, except an anime that MyAnimeList says is not | Hiding it from the goal: old titles with no date would vanish |
@@ -124,6 +125,15 @@ It works with "Todos" on. In "Faltam" and "Feitos" part of the order is hidden, 
 Whether a title is out is worked out when read, in the time zone of the server, so no job has to run on the day.
 
 What is already stored is asked again once, in the background, in the runs of one minute that exist. Until then, a title is found by the name it has now.
+
+## Measured, part A
+
+On a copy of a real library of 1376 titles:
+
+- "your lie in april" found nothing before; it finds the anime now.
+- A search took 23 to 36 ms before, and 36 to 53 ms with the other names.
+- Asking again: 699 of 704 films and series and 171 of 171 anime came with names; 472 of 634 games. At the pace of the background job, about two hours.
+- Not checked: the screens in a browser.
 
 ## Out of scope
 

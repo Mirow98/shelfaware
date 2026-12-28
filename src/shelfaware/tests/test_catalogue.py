@@ -41,6 +41,16 @@ def entry_url(media_type, entry_id):
 
 
 class SearchTests(LibraryTestCase):
+    def setUp(self):
+        """No test asks a provider what its search says beyond Yamtrack's."""
+        super().setUp()
+        patcher = patch(
+            "shelfaware.catalogue.sources.told_by_search",
+            return_value={},
+        )
+        self.said = patcher.start()
+        self.addCleanup(patcher.stop)
+
     def search(self, **params):
         return self.client.get(SEARCH_URL, {"media": "movie", "q": "alien", **params})
 

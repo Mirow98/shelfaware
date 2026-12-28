@@ -142,6 +142,7 @@ const en: typeof ptBR = {
     Completed_music: 'Listened',
   },
   online: {
+    unreleased: 'Not released yet',
     where: 'Where to search',
     mine: 'In your library',
     catalogue: 'Online catalogue',
@@ -2032,6 +2033,7 @@ const en: typeof ptBR = {
       put: 'Put in',
       library: 'In your library',
       catalogue: 'In the catalogue',
+      more: 'See more',
       searchCatalogue: 'Search the catalogue',
       kind: 'What to search in the catalogue',
       add: 'Add',

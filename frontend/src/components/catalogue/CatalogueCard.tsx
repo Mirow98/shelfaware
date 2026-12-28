@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import type { Result } from '../../app/catalogue'
+import { resultLine, type Result } from '../../app/catalogue'
 import type { Status } from '../../routes/library-search'
 import { Board } from '../Card'
 import { CoverLink } from '../CoverLink'
@@ -35,6 +35,11 @@ export function CatalogueCard({ result }: { result: Result }) {
         <p className="truncate text-sm leading-5 font-semibold" title={result.title}>
           {result.title}
         </p>
+        {result.english && (
+          <p className="truncate text-[13px] leading-[18px] text-soft" title={result.english}>
+            {result.english}
+          </p>
+        )}
         <p className="mt-[3px] flex items-center gap-1.5 text-[13px] leading-[18px] text-quiet">
           {result.status ? (
             <>
@@ -47,7 +52,7 @@ export function CatalogueCard({ result }: { result: Result }) {
           ) : (
             <>
               <MediaIcon type={result.media_type} size={14} className="flex-none" />
-              <span className="truncate">{t(`mediaOne.${result.media_type}`)}</span>
+              <span className="truncate">{resultLine(result, t)}</span>
             </>
           )}
         </p>

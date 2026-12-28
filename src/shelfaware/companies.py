@@ -31,20 +31,38 @@ def _name(row):
     return row.get("name") if isinstance(row, dict) else None
 
 
+def _other_names(answer):
+    """Return the name in English and the names to search by, of TMDB (spec 0029)."""
+    original = answer.get("original_title") or answer.get("original_name") or ""
+    translated = {}
+    for one in rows((answer.get("translations") or {}).get("translations")):
+        data = one.get("data") or {}
+        if name := data.get("title") or data.get("name"):
+            translated[one.get("iso_639_1"), one.get("iso_3166_1")] = name
+    english = translated.get(("en", "US")) or translated.get(("en", "GB"))
+    # TMDB leaves the translation empty when it is the original name.
+    if not english:
+        english = original if answer.get("original_language") == "en" else ""
+    names = [english, original, *(translated.get(("pt", c)) for c in ("BR", "PT"))]
+    return {"english": english[:500], "names": _names(names)}
+
+
 def _from_tmdb(kind, media_id):
     answer = services.api_request(
         Sources.TMDB.value,
         "GET",
         f"{tmdb.base_url}/{kind}/{int(media_id)}",
-        params=tmdb.base_params,
+        params={**tmdb.base_params, "append_to_response": "translations"},
     )
-    return {"studios": _names(map(_name, rows(answer.get("production_companies"))))}
+    studios = _names(map(_name, rows(answer.get("production_companies"))))
+    return {"studios": studios, **_other_names(answer)}
 
 
 def _from_igdb(media_id):
     query = (
         "fields involved_companies.company.name,involved_companies.developer,"
-        f"involved_companies.publisher;where id = {int(media_id)};"
+        "involved_companies.publisher,alternative_names.name;"
+        f"where id = {int(media_id)};"
     )
     for attempt in range(2):
         try:
@@ -63,8 +81,10 @@ def _from_igdb(media_id):
             # An expired token is forgotten there; any other refusal goes up.
             if attempt or not igdb.handle_error(error):
                 raise
-    involved = rows(answer[0].get("involved_companies")) if answer else []
+    game = answer[0] if answer else {}
+    involved = rows(game.get("involved_companies"))
     return {
+        "names": _names(map(_name, rows(game.get("alternative_names")))),
         # The others only ported it, or helped.
         "developers": _names(
             _name(row.get("company")) for row in involved if row.get("developer")
@@ -76,9 +96,10 @@ def _from_igdb(media_id):
 
 
 def ask(media_type, source, media_id, details):
-    """Return who made a title. What a failing provider raises goes up.
+    """Return who made a title, and its other names when the same answer has them.
 
-    `details` is what Yamtrack already asked about it.
+    What a failing provider raises goes up. `details` is what Yamtrack already
+    asked about it.
     """
     found = {}
     if source == Sources.TMDB.value and media_type in TMDB_KINDS:
@@ -96,7 +117,8 @@ def ask(media_type, source, media_id, details):
 
 
 def _keep(key, *title):
-    found = ask(*title)
+    answer = ask(*title)
+    found = {role: answer[role] for role in ROLES}
     cache.set(key, found)
     return found
 

@@ -1,5 +1,6 @@
 // O catálogo online: buscar e acrescentar à biblioteca.
 import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { api } from '../api/client'
 import type { components } from '../api/schema'
@@ -12,6 +13,10 @@ export type Result = components['schemas']['SearchResult']
 /** O que basta saber de um título para acrescentá-lo. */
 export type Addable = Pick<Result, 'media_type' | 'source' | 'media_id' | 'title'>
 type Page = components['schemas']['Search']
+
+/** O tipo do resultado, com o ano ou o aviso de que ainda não saiu (spec 0029). */
+export const resultLine = (result: Result, t: TFunction) =>
+  [t(`mediaOne.${result.media_type}`), result.unreleased ? t('online.unreleased') : result.year].filter(Boolean).join(', ')
 
 /** Só busca depois de enviado o texto: nada vai ao provedor enquanto se digita. */
 export function useCatalogue(media: MediaType, query: string) {

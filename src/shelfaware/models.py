@@ -75,6 +75,9 @@ class ItemInfo(models.Model):
     episodes = models.PositiveIntegerField(null=True, blank=True)
     # Of release; of the first episode for a series.
     year = models.PositiveSmallIntegerField(null=True, blank=True)
+    # The name in English, and every other name to search by (spec 0029).
+    english = models.CharField(max_length=500, blank=True)
+    names = models.JSONField(default=list, blank=True)
     # Of a game only.
     platforms = models.JSONField(default=list, blank=True)
     # Who made it: of a game, who developed and who published it; of the rest,
@@ -1002,6 +1005,9 @@ class AnimeEntry(models.Model):
     # MyAnimeList's own names: "tv", "movie", "ova"...
     kind = models.CharField(max_length=20, blank=True)
     episodes = models.PositiveIntegerField(null=True, blank=True)
+    # The name in English, and every other name to search by (spec 0029).
+    english = models.CharField(max_length=500, blank=True)
+    names = models.JSONField(default=list, blank=True)
     # "2019", "2019-04" or "2019-04-07".
     start_date = models.CharField(max_length=10, blank=True)
     airing_status = models.CharField(max_length=20, blank=True)

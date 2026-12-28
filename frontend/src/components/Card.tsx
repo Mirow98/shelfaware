@@ -65,6 +65,11 @@ export function Card({ title, line, progress }: Props) {
         <p className="truncate text-sm leading-5 font-semibold" title={shown.title}>
           {shown.title}
         </p>
+        {title.english && (
+          <p className="truncate text-[13px] leading-[18px] text-soft" title={title.english}>
+            {title.english}
+          </p>
+        )}
         <div className="mt-[3px] flex items-center gap-1.5 text-[13px] leading-[18px] text-quiet">
           <MediaIcon type={title.media_type} size={14} className="flex-none" />
           <span className="sr-only">{t(`mediaOne.${title.media_type}`)}</span>

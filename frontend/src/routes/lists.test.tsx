@@ -262,4 +262,53 @@ describe('lists', () => {
     expect(await within(section).findByRole('link', { name: 'Meta aberta' })).toBeInTheDocument()
     expect(within(section).queryByRole('link', { name: 'Comum' })).not.toBeInTheDocument()
   })
+
+  it('finds by another name, and reaches the next page of the catalogue', async () => {
+    const found = (id: number, name: string, extra: object = {}) => ({
+      media_type: 'anime',
+      source: 'mal',
+      media_id: String(id),
+      title: name,
+      image: null,
+      item_id: null,
+      status: null,
+      yamtrack_url: `/details/mal/anime/${id}/x`,
+      ...extra,
+    })
+    const sent: unknown[] = []
+    mockServer((path, method, url, body) => {
+      if (path.endsWith('/me/')) return [200, ME]
+      if (path === '/api/shelfaware/v1/lists/7/' && method === 'GET') return [200, detail()]
+      if (path === '/api/shelfaware/v1/lists/7/items/') {
+        sent.push(JSON.parse(body!))
+        return [204]
+      }
+      if (path === '/api/shelfaware/v1/search/') {
+        const page = Number(new URL(url, 'http://x').searchParams.get('page'))
+        const results =
+          page === 1
+            ? [found(1, 'Shigatsu', { english: 'Your Lie in April', year: 2014 })]
+            : [found(2, 'Mirai', { unreleased: true })]
+        return [200, { page, total_pages: 2, results }]
+      }
+      return [200, { results: [], total: 0, library_total: 0, next_offset: null }]
+    })
+    const user = userEvent.setup()
+    await renderApp('/app/listas/7')
+
+    await user.click(await screen.findByRole('button', { name: 'Adicionar títulos' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Adicionar títulos' })
+    await user.type(within(dialog).getByRole('searchbox'), 'april')
+    await user.click(await within(dialog).findByRole('button', { name: 'Buscar no catálogo' }))
+
+    expect(await within(dialog).findByText('Your Lie in April')).toBeInTheDocument()
+    expect(within(dialog).getByText('Anime, 2014')).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Ver mais' }))
+    expect(await within(dialog).findByText('Anime, Ainda não lançado')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Pôr na lista: Mirai' }))
+
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0]).toMatchObject({ title: { media_type: 'anime', media_id: '2' } })
+  })
 })

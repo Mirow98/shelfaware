@@ -4,7 +4,7 @@ import { Check, Plus } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api } from '../../api/client'
-import { useCatalogue } from '../../app/catalogue'
+import { resultLine, useCatalogue } from '../../app/catalogue'
 import { useListWrites, type ListAdd, type ListDetail, type ListItem } from '../../app/lists'
 import { formatMinutes } from '../../app/record'
 import { HttpError, unwrap, useMe } from '../../app/session'
@@ -23,6 +23,8 @@ type Row = {
   key: string
   media_type: MediaType
   title: string
+  /** O nome em inglês, quando é outro. */
+  english?: string
   image: string | null
   line: string
   /** O item dele na lista, quando já está nela. */
@@ -62,6 +64,7 @@ export function AddDialog({ list, onClose }: { list: ListDetail; onClose: () => 
     key: `item-${title.id}`,
     media_type: title.media_type as MediaType,
     title: title.title,
+    english: title.english,
     image: title.image,
     line: `${t(`mediaOne.${title.media_type}`)}, ${t(`status.${title.status}`, { context: title.media_type })}`,
     listed: byItem.get(title.id),
@@ -74,8 +77,9 @@ export function AddDialog({ list, onClose }: { list: ListDetail; onClose: () => 
       key: `${result.source}-${result.media_id}`,
       media_type: result.media_type as MediaType,
       title: result.title,
+      english: result.english,
       image: result.image,
-      line: t(`mediaOne.${result.media_type}`),
+      line: resultLine(result, t),
       listed: byTitle.get(`${result.media_type}/${result.source}/${result.media_id}`),
       add: { title: { media_type: result.media_type as MediaType, source: result.source, media_id: result.media_id }, section },
     }))
@@ -107,6 +111,7 @@ export function AddDialog({ list, onClose }: { list: ListDetail; onClose: () => 
           </div>
           <div className="min-w-0 flex-1">
             <strong className="block truncate font-semibold">{row.title}</strong>
+            {row.english && <span className="block truncate text-sm text-soft">{row.english}</span>}
             <span className="block truncate text-sm text-quiet">{row.line}</span>
           </div>
           <button
@@ -124,6 +129,9 @@ export function AddDialog({ list, onClose }: { list: ListDetail; onClose: () => 
       ))}
     </ul>
   )
+
+  // Sem nada na biblioteca, buscar no catálogo é o que há a fazer.
+  const none = !!library.data && !mine.length
 
   const provider = catalogue.error instanceof HttpError ? catalogue.error.provider : undefined
 
@@ -158,7 +166,16 @@ export function AddDialog({ list, onClose }: { list: ListDetail; onClose: () => 
         <section aria-label={t('lists.add.library')}>
           <h3 className="pb-1 text-sm font-semibold text-quiet">{t('lists.add.library')}</h3>
           {rows(mine)}
-          {library.data && !mine.length && <p className="py-2 text-quiet">{t('lists.add.nothing')}</p>}
+          {none && (
+            <div className="flex flex-wrap items-center gap-2.5 py-2">
+              <p className="text-quiet">{t('lists.add.nothing')}</p>
+              {q && asked !== q && (
+                <button type="button" onClick={() => setAsked(q)} className="h-11 rounded-lg bg-ink px-4 text-sm font-semibold text-sidebar">
+                  {t('lists.add.searchCatalogue')}
+                </button>
+              )}
+            </div>
+          )}
         </section>
 
         {q && (
@@ -171,7 +188,7 @@ export function AddDialog({ list, onClose }: { list: ListDetail; onClose: () => 
                 </Chip>
               ))}
             </div>
-            {asked !== q && (
+            {asked !== q && !none && (
               <button type="button" onClick={() => setAsked(q)} className="h-11 self-start rounded-lg bg-control px-4 text-sm font-semibold hover:bg-selected">
                 {t('lists.add.searchCatalogue')}
               </button>
@@ -184,6 +201,16 @@ export function AddDialog({ list, onClose }: { list: ListDetail; onClose: () => 
             )}
             {rows(online)}
             {asked && catalogue.data && !online.length && <p className="text-quiet">{t('lists.add.nothing')}</p>}
+            {asked && catalogue.hasNextPage && (
+              <button
+                type="button"
+                disabled={catalogue.isFetchingNextPage}
+                onClick={() => void catalogue.fetchNextPage()}
+                className="h-11 self-center rounded-lg bg-control px-4 text-sm font-semibold hover:bg-selected"
+              >
+                {t(catalogue.isFetchingNextPage ? 'common.loading' : 'lists.add.more')}
+              </button>
+            )}
           </section>
         )}
 
