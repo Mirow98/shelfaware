@@ -1,6 +1,6 @@
 # Spec 0025: Sincronização, redesigned
 
-- **Status:** Built on `feat/sync-redesign` on 2026-12-27 (parts A to D); waiting for the owner's use. Not merged, not on the instance
+- **Status:** Built on 2026-12-27 (parts A to D), in `main` and on the instance the same day; waiting for the owner's use
 - **Date:** 2026-12-27
 - **Owner:** Project owner
 - **Related:** [spec 0018](0018-sync-screen.md) (the screen this replaces), [spec 0005](0005-streaming-intake.md) (recognition and review), [spec 0007](0007-sync-api.md), [spec 0009](0009-extension-netflix.md), [spec 0020](0020-anime-seasons-one-card.md), [spec 0021](0021-anime-episodes.md), [spec 0023](0023-letterboxd.md), [spec 0024](0024-music.md) (part C adds a Spotify card), mockup approved on 2026-12-27: <https://claude.ai/artifact/JSJQUPAnK3cjY2v9pD4Eht>
