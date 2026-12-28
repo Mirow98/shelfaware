@@ -31,6 +31,7 @@ function server({ fails = false, types = ['movie', 'tv', 'game', 'book'] } = {})
   asked.length = 0
   return mockServer((path, _method, url) => {
     if (path.endsWith('/me/')) return [200, { ...ME, media_types: [...ME.media_types, 'book'] }]
+    if (path.endsWith('/sync/pending/')) return [200, { count: 0 }]
     if (path.endsWith('/home/layout/')) {
       return [200, { sections: [{ id: 'month', name: null }], available: [], media_types: types }]
     }

@@ -63,6 +63,9 @@ export default {
     more: 'Mais',
     collapse: 'Recolher menu',
     expand: 'Expandir menu',
+    pending_one: '{{count}} para revisar',
+    pending_many: '{{count}} para revisar',
+    pending_other: '{{count}} para revisar',
   },
   media: {
     music: 'Músicas',
@@ -980,6 +983,7 @@ export default {
       history: 'Ver no histórico',
     },
     history_: {
+      automatic: 'Aprovada sozinha',
       tabs: 'Partes do histórico',
       tab: 'Histórico',
       ignored: 'Ignorados',
@@ -1325,6 +1329,10 @@ export default {
     statusChanges_one: '{{count}} título da biblioteca vai mudar de status. Ele está no começo da lista.',
     statusChanges_many: '{{count}} títulos da biblioteca vão mudar de status. Eles estão no começo da lista.',
     statusChanges_other: '{{count}} títulos da biblioteca vão mudar de status. Eles estão no começo da lista.',
+    held: {
+      dates: 'Não entrou sozinha: há episódios terminados com menos de 5 minutos entre si. Confira as datas.',
+      series: 'Não entrou sozinha: um episódio abriria uma série separada de um anime que você tem. Confira os episódios.',
+    },
     quickWarning:
       'O arquivo rápido da Netflix não diz quanto foi assistido: o que você começou e largou conta como visto. Confira a lista e ignore o que não quiser.',
     doubtsWait: 'O que está em dúvida fica esperando: dá para responder antes ou depois de gravar.',
@@ -1379,7 +1387,7 @@ export default {
     erase: 'Apagar dados recebidos',
     eraseAsk: 'Apagar os dados recebidos?',
     eraseHint:
-      'Somem as importações dos streamings, as dúvidas e as respostas lembradas. O que foi gravado continua na biblioteca, e já não dá para desfazer de uma vez.',
+      'Somem as importações dos streamings, as dúvidas e as respostas lembradas, e a próxima sincronização lê o histórico inteiro de novo. O que foi gravado continua na biblioteca, e já não dá para desfazer de uma vez.',
     erased: 'Dados apagados.',
     links: {
       title: 'Navegadores conectados',

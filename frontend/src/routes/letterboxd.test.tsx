@@ -28,6 +28,7 @@ const batch = {
   error: '',
   created_at: '2026-12-27T12:00:00-03:00',
   confirmed: false,
+  approval: '',
   restorable: false,
   repeated: 0,
   invalid: 0,

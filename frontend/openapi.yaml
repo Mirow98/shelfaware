@@ -3306,6 +3306,22 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/shelfaware/v1/sync/pending/:
+    get:
+      operationId: sync_pending_retrieve
+      description: Return how much waits for an answer.
+      tags:
+      - sync
+      security:
+      - cookieAuth: []
+      - XSessionTokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pending'
+          description: ''
   /api/shelfaware/v1/sync/review/:
     get:
       operationId: sync_review_retrieve
@@ -4384,6 +4400,10 @@ components:
           format: date-time
         confirmed:
           type: boolean
+        approval:
+          type: string
+          description: '"auto": recorded without asking. "dates" or "series": why
+            not.'
         restorable:
           type: boolean
           description: Undone, and it can be brought back.
@@ -4399,6 +4419,7 @@ components:
           type: integer
           description: How many titles have something to be answered.
       required:
+      - approval
       - confirmed
       - counts
       - created_at
@@ -4448,6 +4469,10 @@ components:
           format: date-time
         confirmed:
           type: boolean
+        approval:
+          type: string
+          description: '"auto": recorded without asking. "dates" or "series": why
+            not.'
         restorable:
           type: boolean
           description: Undone, and it can be brought back.
@@ -4467,6 +4492,7 @@ components:
           items:
             $ref: '#/components/schemas/BatchTitle'
       required:
+      - approval
       - confirmed
       - counts
       - created_at
@@ -7644,6 +7670,15 @@ components:
             type: string
             maxLength: 40
           maxItems: 30
+    Pending:
+      type: object
+      description: How much waits for the user, for the menu.
+      properties:
+        count:
+          type: integer
+          description: Imports to check and titles in doubt.
+      required:
+      - count
     Pick:
       type: object
       description: One title drawn, and what can still be chosen.

@@ -1,7 +1,7 @@
 """Whether a later sync of a service records by itself (spec 0027).
 
 Only for the services trusted to. It still waits when something looks wrong:
-dates that cannot be, or an episode going to a series that the library follows
+dates that cannot be, or an episode going to a series that the library also has
 as anime. Nothing here writes.
 """
 
@@ -61,7 +61,10 @@ def close_dates(batch):
 
 
 def stray_series(batch):
-    """Tell whether an episode would open a series beside the anime of it."""
+    """Tell whether an episode goes to a series that the library has as anime.
+
+    Even one followed as both: which one was meant is for the user to say.
+    """
     user = batch.user
     if not user.anime_enabled:
         return False
@@ -71,12 +74,7 @@ def stray_series(batch):
     ).values_list("media_id", flat=True)
     language = tmdb_data.languages(batch.language)[0]
     return any(
-        not matching.followed_as_series(user, media_id)
-        and matching.anime_of_series(
-            user,
-            media_id,
-            tmdb_data.show(media_id, language),
-        )
+        matching.anime_of_series(user, media_id, tmdb_data.show(media_id, language))
         for media_id in set(ids)
     )
 

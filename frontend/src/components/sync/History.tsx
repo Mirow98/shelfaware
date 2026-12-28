@@ -109,6 +109,7 @@ function BatchItem({ batch }: { batch: Batch }) {
       : stage === 'undone'
         ? t('sync.undone')
         : [
+            batch.approval === 'auto' && t('sync.history_.automatic'),
             t('sync.history_.recorded', { count: counts.recorded }),
             counts.wanted > 0 && `${t('sync.short.wanted')}: ${counts.wanted}`,
           ]

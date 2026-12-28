@@ -89,3 +89,23 @@ describe('shell', () => {
     expect(calls).toContain('DELETE /_allauth/browser/v1/auth/session')
   })
 })
+
+describe('menu', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    localStorage.clear()
+  })
+
+  it('counts on Sincronização what waits for an answer', async () => {
+    mockServer((path) => {
+      if (path === '/api/shelfaware/v1/me/') return [200, ME]
+      if (path === '/api/shelfaware/v1/sync/pending/') return [200, { count: 2 }]
+      return [200, { results: [], media_types: [] }]
+    })
+    await renderApp('/app/cadastrar')
+
+    const links = await screen.findAllByRole('link', { name: /Sincronização.*2 para revisar/ })
+
+    expect(links).toHaveLength(1)
+  })
+})

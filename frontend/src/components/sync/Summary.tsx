@@ -160,6 +160,9 @@ export function Summary({ batch, changing }: { batch: Batch; changing: number })
       )}
       {preview && (
         <>
+          {(batch.approval === 'dates' || batch.approval === 'series') && (
+            <p className="text-sm font-semibold">{t(`sync.held.${batch.approval}`)}</p>
+          )}
           {changing > 0 && <p className="text-sm">{t('sync.statusChanges', { count: changing })}</p>}
           {batch.origin === 'file' && batch.service === 'netflix' && <p className="text-sm text-soft">{t('sync.quickWarning')}</p>}
           {batch.counts.review > 0 && (

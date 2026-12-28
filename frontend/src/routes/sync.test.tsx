@@ -34,6 +34,7 @@ const batch = (more: object = {}) => ({
   error: '',
   created_at: '2026-12-20T12:00:00-03:00',
   confirmed: false,
+  approval: '',
   restorable: false,
   repeated: 0,
   invalid: 0,
@@ -585,6 +586,24 @@ describe('sync', () => {
         ['POST', '/viewings/', { action: 'pick', picks: [{ id: 32, source: 'tmdb', media_id: '10', season: 1, episode: 3 }] }],
       ]),
     )
+  })
+
+  it('says when a sync was approved by itself', async () => {
+    server({
+      batches: [batch({ origin: 'extension', stage: 'done', confirmed: true, approval: 'auto', counts: counts({ total: 3, recorded: 3 }) })],
+    })
+    await renderApp('/app/sincronizacao')
+
+    expect(await screen.findByText(/Aprovada sozinha/)).toBeInTheDocument()
+  })
+
+  it('says why a sync did not go by itself', async () => {
+    server({
+      batches: [batch({ origin: 'extension', stage: 'preview', approval: 'dates', counts: counts({ total: 2, ready: 2 }) })],
+    })
+    await renderApp('/app/sincronizacao?batch=1')
+
+    expect(await screen.findByText(/menos de 5 minutos/)).toBeInTheDocument()
   })
 
   it('brings back an ignored title from its tab of the history', async () => {

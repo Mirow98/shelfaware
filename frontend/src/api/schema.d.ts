@@ -1362,6 +1362,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/sync/pending/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return how much waits for an answer. */
+        get: operations["sync_pending_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shelfaware/v1/sync/review/": {
         parameters: {
             query?: never;
@@ -1888,6 +1905,8 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             confirmed: boolean;
+            /** @description "auto": recorded without asking. "dates" or "series": why not. */
+            approval: string;
             /** @description Undone, and it can be brought back. */
             restorable: boolean;
             repeated: number;
@@ -1916,6 +1935,8 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             confirmed: boolean;
+            /** @description "auto": recorded without asking. "dates" or "series": why not. */
+            approval: string;
             /** @description Undone, and it can be brought back. */
             restorable: boolean;
             repeated: number;
@@ -3286,6 +3307,11 @@ export interface components {
             favorite?: boolean;
             note?: string;
             tags?: string[];
+        };
+        /** @description How much waits for the user, for the menu. */
+        Pending: {
+            /** @description Imports to check and titles in doubt. */
+            count: number;
         };
         /** @description One title drawn, and what can still be chosen. */
         Pick: {
@@ -7035,6 +7061,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    sync_pending_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pending"];
+                };
             };
         };
     };

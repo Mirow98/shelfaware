@@ -462,13 +462,15 @@ def completed_as_anime(user, media_id, season_name, language):
     return bool(wanted) and set(done) == wanted
 
 
-def _through_others(mapping, descriptor, episode):
-    """Find the MyAnimeList episode by way of another catalogue of anime.
+def _through_anilist(mapping, descriptor, episode):
+    """Find the MyAnimeList episode by way of AniList.
 
-    The numbering of TMDB may lead only to AniList or AniDB for some episodes,
-    and those lead to MyAnimeList.
+    TMDB's numbering may lead only to AniList for some episodes, and that leads
+    to MyAnimeList. AniDB is not asked: it counts some seasons one apart.
     """
     for other, ranges in mapping.get(descriptor, {}).items():
+        if not other.startswith("anilist:"):
+            continue
         # Yamtrack has no public function for this either.
         number = anime_mappings._map_episode_number(ranges, episode)
         if number is None:
@@ -488,7 +490,7 @@ def anime_episode(media_id, tvdb_id, season, episode, mapping=None):
     mal_id, number = anime_mappings._get_mal_mapping(mapping, own, episode)
     if mal_id and number:
         return str(mal_id), number
-    found = _through_others(mapping, own, episode)
+    found = _through_anilist(mapping, own, episode)
     if found or not tvdb_id:
         return found
     mal_id, number = anime_mappings._get_mal_mapping(

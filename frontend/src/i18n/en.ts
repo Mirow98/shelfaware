@@ -66,6 +66,9 @@ const en: typeof ptBR = {
     more: 'More',
     collapse: 'Collapse menu',
     expand: 'Expand menu',
+    pending_one: '{{count}} to review',
+    pending_many: '{{count}} to review',
+    pending_other: '{{count}} to review',
   },
   media: {
     music: 'Music',
@@ -983,6 +986,7 @@ const en: typeof ptBR = {
       history: 'See in the history',
     },
     history_: {
+      automatic: 'Approved by itself',
       tabs: 'Parts of the history',
       tab: 'History',
       ignored: 'Ignored',
@@ -1326,6 +1330,10 @@ const en: typeof ptBR = {
     statusChanges_one: '{{count}} title of the library will change status. It is at the top of the list.',
     statusChanges_many: '{{count}} titles of the library will change status. They are at the top of the list.',
     statusChanges_other: '{{count}} titles of the library will change status. They are at the top of the list.',
+    held: {
+      dates: 'Not recorded by itself: some episodes were finished less than 5 minutes apart. Check the dates.',
+      series: 'Not recorded by itself: an episode would open a series beside an anime you have. Check the episodes.',
+    },
     quickWarning:
       'The quick file of Netflix does not say how much was watched: what you started and gave up counts as watched. Check the list and ignore what you do not want.',
     doubtsWait: 'What is in doubt waits: you can answer before or after recording.',
@@ -1380,7 +1388,7 @@ const en: typeof ptBR = {
     erase: 'Erase received data',
     eraseAsk: 'Erase the received data?',
     eraseHint:
-      'The streaming imports, the doubts and the remembered answers go away. What was recorded stays in the library, and can no longer be undone at once.',
+      'The streaming imports, the doubts and the remembered answers go away, and the next sync reads the whole history again. What was recorded stays in the library, and can no longer be undone at once.',
     erased: 'Data erased.',
     links: {
       title: 'Connected browsers',

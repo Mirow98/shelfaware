@@ -2,12 +2,15 @@ import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { SIDEBAR_GROUPS } from './sections'
+import { PendingCount } from './PendingCount'
+import { SIDEBAR_GROUPS, SYNC } from './sections'
 import { readStored, writeStored } from './storage'
+import { useSyncPending } from './syncPending'
 
 export function Sidebar() {
   const { t } = useTranslation()
   const [collapsed, setCollapsed] = useState(() => readStored('sidebar') === 'collapsed')
+  const pending = useSyncPending()
   const toggle = () => {
     writeStored('sidebar', collapsed ? 'open' : 'collapsed')
     setCollapsed(!collapsed)
@@ -40,12 +43,16 @@ export function Sidebar() {
               to={path}
               title={t(label)}
               activeOptions={{ exact: path === '/' }}
-              className="flex h-11 flex-none items-center gap-3.5 rounded-lg px-3.5 text-[15px] font-medium whitespace-nowrap"
+              className="relative flex h-11 flex-none items-center gap-3.5 rounded-lg px-3.5 text-[15px] font-medium whitespace-nowrap"
               activeProps={{ className: 'bg-control text-white' }}
               inactiveProps={{ className: 'text-soft hover:bg-control' }}
             >
               <Icon size={20} aria-hidden="true" className="flex-none" />
               <span className={collapsed ? 'sr-only' : ''}>{t(label)}</span>
+              {id === SYNC.id && (
+                // Recolhido, o número fica no canto do ícone.
+                <PendingCount count={pending} className={collapsed ? 'absolute top-0 right-0 h-5 min-w-5' : 'ml-auto'} />
+              )}
             </Link>
           ))}
         </div>

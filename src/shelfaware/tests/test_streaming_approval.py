@@ -178,9 +178,12 @@ class AnimeSeriesTests(CrunchyrollTestCase):
         self.catalogue.mapping = {
             "tmdb_show:20:s1": {
                 "mal:500": {"1-2": "1-2"},
+                # Counts one apart, and must not be asked.
+                "anidb:1:R": {"2-3": "1-2"},
                 "anilist:9": {"3": "1"},
             },
             "anilist:9": {"mal:501": {"1": "1"}},
+            "anidb:1:R": {"mal:500": {"1-2": "1-2"}},
         }
         self.catalogue.anime = {"500": 2, "501": 1}
         self.catalogue.show(
