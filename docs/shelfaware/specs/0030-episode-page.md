@@ -1,6 +1,6 @@
 # Spec 0030: The page of an episode, with score and note
 
-- **Status:** Approved by the owner on 2026-12-28. Being built
+- **Status:** Approved by the owner on 2026-12-28. Part A built; B and C not yet
 - **Date:** 2026-12-28
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md) (title page), [spec 0020](0020-anime-seasons-one-card.md) (score of an anime), [spec 0021](0021-anime-episodes.md) (episodes of an anime; this brings in what it left out), [spec 0024](0024-music.md) (the page of a song, the pattern)
@@ -124,6 +124,15 @@ Each part can go to the instance alone, in this order.
 | One episode with 10 makes a season 10 | The number of episodes always shows beside the average |
 | A place that reads scores is forgotten, and two screens disagree | One function, and a test that compares the screens |
 | The map of an anime changes and its numbers move | Notes are by the number of MyAnimeList, which does not move; specials, by their id |
+
+## As built
+
+### Part A (2026-12-28)
+
+- The page is at the address above; the name of an episode in the list leads to it, and the row shows the score and the favourite.
+- "Anterior" and "Próximo" replace the address instead of adding to the history, so "Voltar" leaves the episodes. Specials lead only to specials.
+- While TMDB does not answer, a series episode shows its number and the viewings; marking is off, and "Anterior" and "Próximo" are not there.
+- Checked with tests and, with made-up data, in a browser at 360 and 1440 px and by keyboard. The migration was rehearsed on a copy of the database.
 
 ## References
 

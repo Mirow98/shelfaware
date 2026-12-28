@@ -1,9 +1,9 @@
 // O que a pessoa diz de uma música, na página dela e no painel do card.
 import { Check, Heart, Pencil, Trash2, X } from 'lucide-react'
-import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatDay } from '../../app/format'
 import type { SongStatus, TrackPage, useTrackAction } from '../../app/music'
+import { NoteField } from '../card/NoteField'
 import { TagEditor } from '../card/TagEditor'
 import { StatusIcon } from '../title/StatusIcon'
 import { useAskWhen } from '../title/useAskWhen'
@@ -76,9 +76,11 @@ export function SongRecord({ track, action }: Props) {
   return (
     <div className="flex flex-col gap-6">
       {track.hearings.length > 0 && <Hearings track={track} action={action} />}
-      <Note
+      <NoteField
         key={track.note}
         note={track.note}
+        label={t('music.note')}
+        saveLabel={t('music.saveNote')}
         onSave={(note) => action.mutate({ kind: 'change', change: { note } })}
       />
       <TagEditor
@@ -139,35 +141,5 @@ function Hearings({ track, action }: Props) {
       </ul>
       {dialog}
     </section>
-  )
-}
-
-function Note({ note, onSave }: { note: string; onSave: (note: string) => void }) {
-  const { t } = useTranslation()
-  const [draft, setDraft] = useState(note)
-  return (
-    <form
-      className="flex flex-col gap-2"
-      onSubmit={(event) => {
-        event.preventDefault()
-        onSave(draft)
-      }}
-    >
-      <label className="flex flex-col gap-2 text-sm font-semibold">
-        {t('music.note')}
-        <textarea
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          rows={3}
-          maxLength={5000}
-          className="rounded-lg bg-white/10 p-3 text-sm font-normal text-ink"
-        />
-      </label>
-      {draft !== note && (
-        <button type="submit" className="h-11 self-start rounded-lg bg-ink px-4 text-sm font-semibold text-sidebar">
-          {t('music.saveNote')}
-        </button>
-      )}
-    </form>
   )
 }

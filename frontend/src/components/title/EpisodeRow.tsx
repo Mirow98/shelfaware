@@ -1,11 +1,12 @@
 // A linha de um episódio, de série ou de anime: marcar, rever, desmarcar e corrigir a data.
-import { CalendarDays, Check, Trash2 } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { CalendarDays, Check, Heart, Star, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { formatDay } from '../../app/format'
 import { useDeleteEpisodeViewing, useEpisodeDate } from '../../app/recording'
-import type { Episode } from '../../app/titleData'
-import type { Title } from '../title'
+import type { Episode, Identity } from '../../app/titleData'
+import { formatScore, type Title } from '../title'
 import { ConfirmDialog } from '../ui/confirm'
 import { DialogPanel, DialogRoot } from '../ui/dialog'
 import { MenuContent, MenuItem, MenuRoot, MenuTrigger } from '../ui/menu'
@@ -14,6 +15,8 @@ import { dateValue, SAVE } from './fields'
 import { useAskWhen } from './useAskWhen'
 
 type Props = {
+  /** De que título é, para o nome levar à página do episódio. */
+  identity: Identity
   title: Title | null
   episode: Episode
   /** Conta como visto agora; sem dizer, basta já ter sido visto uma vez. */
@@ -30,7 +33,7 @@ type Props = {
 
 const TOGGLE = 'grid size-11 flex-none place-items-center rounded-full aria-disabled:opacity-60'
 
-export function EpisodeRow({ title, episode, seen: told, anime, next, trackTime, busy, labels, onWatch, onUnwatch }: Props) {
+export function EpisodeRow({ identity, title, episode, seen: told, anime, next, trackTime, busy, labels, onWatch, onUnwatch }: Props) {
   const { t, i18n } = useTranslation()
   const [editing, setEditing] = useState(false)
   const { ask, dialog } = useAskWhen()
@@ -62,13 +65,35 @@ export function EpisodeRow({ title, episode, seen: told, anime, next, trackTime,
       </div>
       <div className="min-w-0 flex-1">
         <p className="font-semibold break-words">
-          <span className="mr-2 text-quiet">{episode.number}</span>
-          {named}
+          <Link
+            to="/titulo/$media/$source/$id/episodio/$code"
+            params={{ media: identity.media_type, source: identity.source, id: identity.media_id, code: episode.code }}
+            className="underline-offset-4 hover:underline focus-visible:underline"
+          >
+            <span className="mr-2 text-quiet">{episode.number}</span>
+            {named}
+          </Link>
         </p>
         {episode.overview && <p className="line-clamp-2 text-sm text-soft">{episode.overview}</p>}
-        <p className="mt-0.5 flex items-center gap-1.5 text-[13px] text-quiet">
-          <Icon size={13} aria-hidden="true" className="flex-none" />
-          {meta}
+        {/* Numa linha estreita, a nota e o coração descem em vez de apertar a data. */}
+        <p className="mt-0.5 flex flex-wrap items-center gap-x-3 text-[13px] text-quiet">
+          <span className="flex min-w-0 items-center gap-1.5">
+            <Icon size={13} aria-hidden="true" className="flex-none" />
+            {meta}
+          </span>
+          {episode.score !== null && (
+            <span className="flex items-center gap-1 text-soft">
+              <Star size={13} aria-hidden="true" fill="currentColor" />
+              <span className="sr-only">{t('title.yourScore')}</span>
+              {formatScore(episode.score, i18n.language)}
+            </span>
+          )}
+          {episode.favorite && (
+            <span className="text-soft">
+              <Heart size={13} aria-hidden="true" fill="currentColor" />
+              <span className="sr-only">{t('card.favorite')}</span>
+            </span>
+          )}
         </p>
       </div>
       {title && !seen && episode.can_mark && (
@@ -97,7 +122,7 @@ export function EpisodeRow({ title, episode, seen: told, anime, next, trackTime,
       )}
       {dialog}
       {title && editing && times > 0 && (
-        <Dates
+        <EpisodeDates
           title={title}
           episode={episode}
           anime={anime}
@@ -113,7 +138,7 @@ export function EpisodeRow({ title, episode, seen: told, anime, next, trackTime,
 type DatesProps = { title: Title; episode: Episode; anime?: boolean; label: string; time: boolean; onClose: () => void }
 
 /** A data de cada vez que o episódio foi visto, para corrigir ou excluir. */
-function Dates({ title, episode, anime, label: heading, time, onClose }: DatesProps) {
+export function EpisodeDates({ title, episode, anime, label: heading, time, onClose }: DatesProps) {
   const { t } = useTranslation()
   const remove = useDeleteEpisodeViewing(anime)
   const [removing, setRemoving] = useState<number | null>(null)

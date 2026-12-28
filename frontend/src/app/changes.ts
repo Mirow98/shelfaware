@@ -47,6 +47,7 @@ export function useRefreshLibrary() {
     void client.invalidateQueries({ queryKey: ['title-info'] })
     void client.invalidateQueries({ queryKey: ['season'] })
     void client.invalidateQueries({ queryKey: ['anime-episodes'] })
+    void client.invalidateQueries({ queryKey: ['episode'] })
   }
 }
 

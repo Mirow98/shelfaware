@@ -9,6 +9,7 @@ import { parseCalendarSearch } from './routes/calendar-search'
 import { DashboardPage } from './routes/dashboard'
 import { parseDashboardSearch } from './routes/dashboard-search'
 import { DiscoverPage } from './routes/discover'
+import { EpisodeRoute } from './routes/episode'
 import { parseDiscoverSearch } from './routes/discover-search'
 import { Home } from './routes/home'
 import { AlbumRoute } from './routes/music-album'
@@ -94,6 +95,11 @@ const routes = [
       season: Number.isInteger(raw.season) ? (raw.season as number) : undefined,
     }),
     component: TitlePage,
+  }),
+  createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/titulo/$media/$source/$id/episodio/$code',
+    component: EpisodeRoute,
   }),
   createRoute({
     getParentRoute: () => rootRoute,

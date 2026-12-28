@@ -7,7 +7,7 @@ from rest_framework import serializers
 
 from app.models import Status
 from shelfaware import states
-from shelfaware.api.music import PlacedSongSerializer
+from shelfaware.api.music import PlacedSongSerializer, ScoreField
 from shelfaware.catalogue import default_source
 from shelfaware.completion import COLLECTION, EXPANSION, NEXT, SEQUEL
 from shelfaware.details import EXTRAS
@@ -1036,6 +1036,9 @@ class EpisodeSerializer(serializers.Serializer):
     runtime_minutes = serializers.IntegerField(allow_null=True)
     image = serializers.URLField(allow_null=True)
     viewings = EpisodeViewingSerializer(many=True)
+    code = serializers.CharField(help_text="How the address of its page names it.")
+    score = serializers.FloatField(allow_null=True, help_text="The user's.")
+    favorite = serializers.BooleanField()
 
 
 class OrphanSerializer(serializers.Serializer):
@@ -1079,6 +1082,43 @@ class AnimeEpisodesSerializer(serializers.Serializer):
         allow_null=True,
         help_text="Where the texts and pictures are from; its terms ask for the link.",
     )
+
+
+class EpisodeRecordSerializer(serializers.Serializer):
+    """What the user says of an episode."""
+
+    score = serializers.FloatField(allow_null=True)
+    note = serializers.CharField(allow_blank=True)
+    favorite = serializers.BooleanField()
+
+
+class EpisodeChangeSerializer(serializers.Serializer):
+    """Change what is said of an episode; only what is sent changes."""
+
+    score = ScoreField(required=False)
+    note = serializers.CharField(required=False, allow_blank=True, max_length=5000)
+    favorite = serializers.BooleanField(required=False)
+
+
+class EpisodePageSerializer(serializers.Serializer):
+    """The page of one episode."""
+
+    media_type = serializers.ChoiceField(choices=["tv", "anime"])
+    source = serializers.CharField()
+    media_id = serializers.CharField()
+    title = serializers.CharField(allow_blank=True)
+    image = serializers.CharField(allow_null=True)
+    season = serializers.IntegerField(allow_null=True, help_text="Of a series.")
+    episode = AnimeEpisodeSerializer()
+    record = EpisodeRecordSerializer(
+        allow_null=True,
+        help_text="Null when the title is not in the library.",
+    )
+    can_record = serializers.BooleanField()
+    previous = serializers.CharField(allow_null=True)
+    next = serializers.CharField(allow_null=True)
+    source_url = serializers.URLField(allow_null=True)
+    failed = serializers.BooleanField(help_text="The source did not answer.")
 
 
 class LanguageSerializer(serializers.Serializer):

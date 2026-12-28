@@ -4,15 +4,15 @@ from celery.signals import task_postrun, task_prerun
 from django.apps import apps
 from django.contrib.auth import get_user_model
 from django.db import DatabaseError, transaction
-from django.db.models.signals import post_save
+from django.db.models.signals import post_delete, post_save
 from django.dispatch import receiver
 from django.utils import timezone
 from django_celery_results.models import TaskResult
 
-from app.models import Anime, Movie, Status
+from app.models import Anime, MediaTypes, Movie, Status
 from shelfaware import anime_marks, import_history, states
 from shelfaware.library import LIBRARY_TYPES
-from shelfaware.models import DiaryEntry, ImportRecord
+from shelfaware.models import DiaryEntry, EpisodeNote, ImportRecord
 
 logger = logging.getLogger(__name__)
 
@@ -56,6 +56,23 @@ def keep_import(sender, instance, raw, **kwargs):  # noqa: ARG001
         # The result of the task is Celery's to store, whatever happens here.
         logger.exception("Could not keep the import %s", instance.task_id)
 
+
+def forget_episodes(sender, instance, **kwargs):  # noqa: ARG001
+    """Taking a series or anime out of the library erases its episode notes."""
+    left = sender.objects.filter(user_id=instance.user_id, item_id=instance.item_id)
+    if not left.exists():
+        EpisodeNote.objects.filter(
+            user_id=instance.user_id,
+            item_id=instance.item_id,
+        ).delete()
+
+
+for media_type in (MediaTypes.TV.value, MediaTypes.ANIME.value):
+    post_delete.connect(
+        forget_episodes,
+        sender=apps.get_model("app", media_type),
+        dispatch_uid=f"shelfaware_episode_notes_{media_type}",
+    )
 
 for media_type in LIBRARY_TYPES:
     post_save.connect(

@@ -3,7 +3,7 @@ import { CheckCheck } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useUnwatchAnimeEpisode, useWatchAnimeEpisode, useWatchAnimeReleased } from '../../app/recording'
-import { useAnimeEpisodes, type AnimeEpisode } from '../../app/titleData'
+import { useAnimeEpisodes, type AnimeEpisode, type Identity } from '../../app/titleData'
 import type { Title } from '../title'
 import { Notice } from '../states'
 import { Chip } from '../ui/chip'
@@ -18,6 +18,7 @@ type Props = { mediaId: string; title: Title | null; trackTime: boolean }
 export function AnimeEpisodes({ mediaId, title, trackTime }: Props) {
   const { t, i18n } = useTranslation()
   const list = useAnimeEpisodes(mediaId, i18n.language)
+  const identity = { media_type: 'anime', source: 'mal', media_id: mediaId }
   const all = useWatchAnimeReleased()
   const [confirming, setConfirming] = useState(false)
   // Sem escolha, o bloco do próximo episódio.
@@ -82,7 +83,14 @@ export function AnimeEpisodes({ mediaId, title, trackTime }: Props) {
       )}
       <ul className={LIST}>
         {shown.map((episode) => (
-          <Row key={episode.number} title={title} episode={episode} next={episode.number === next} trackTime={trackTime} />
+          <Row
+            key={episode.number}
+            identity={identity}
+            title={title}
+            episode={episode}
+            next={episode.number === next}
+            trackTime={trackTime}
+          />
         ))}
       </ul>
       {specials.length > 0 && (
@@ -92,7 +100,14 @@ export function AnimeEpisodes({ mediaId, title, trackTime }: Props) {
           </h2>
           <ul className={LIST}>
             {specials.map((episode) => (
-              <Row key={episode.special} title={title} episode={episode} next={false} trackTime={trackTime} />
+              <Row
+                key={episode.special}
+                identity={identity}
+                title={title}
+                episode={episode}
+                next={false}
+                trackTime={trackTime}
+              />
             ))}
           </ul>
         </section>
@@ -107,9 +122,9 @@ export function AnimeEpisodes({ mediaId, title, trackTime }: Props) {
   )
 }
 
-type RowProps = { title: Title | null; episode: AnimeEpisode; next: boolean; trackTime: boolean }
+type RowProps = { identity: Identity; title: Title | null; episode: AnimeEpisode; next: boolean; trackTime: boolean }
 
-function Row({ title, episode, next, trackTime }: RowProps) {
+function Row({ identity, title, episode, next, trackTime }: RowProps) {
   const { t } = useTranslation()
   const watch = useWatchAnimeEpisode()
   const unwatch = useUnwatchAnimeEpisode()
@@ -135,6 +150,7 @@ function Row({ title, episode, next, trackTime }: RowProps) {
 
   return (
     <EpisodeRow
+      identity={identity}
       title={title}
       episode={episode}
       seen={episode.seen}

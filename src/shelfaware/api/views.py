@@ -22,12 +22,16 @@ from shelfaware import (
     catalogue,
     details,
     discover,
+    episode_page,
     episodes,
     home,
     states,
     stats,
 )
 from shelfaware.api.serializers import (
+    EpisodeChangeSerializer,
+    EpisodePageSerializer,
+    EpisodeRecordSerializer,
     AddedSerializer,
     AddSerializer,
     AnimeEpisodesSerializer,
@@ -526,7 +530,62 @@ class SeasonView(APIView):
             data = details.season(request.user, media_type, source, media_id, number)
         except PROVIDER_ERRORS as error:
             return _provider_down(error)
+        episode_page.mark_rows(request.user, media_type, media_id, data, number)
         return Response(SeasonEpisodesSerializer(data).data)
+
+
+@method_decorator(login_not_required, name="dispatch")
+class EpisodePageView(APIView):
+    """One episode of a series or anime: its page and what is said of it."""
+
+    @extend_schema(
+        parameters=[LanguageSerializer],
+        responses=EpisodePageSerializer,
+        operation_id="episode_page",
+    )
+    def get(self, request, media_type, source, media_id, code):
+        """Return the episode, the ones around it and the user's record."""
+        query = LanguageSerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        try:
+            data = episode_page.page(
+                request.user,
+                media_type,
+                source,
+                media_id,
+                code,
+                query.validated_data["lang"],
+            )
+        except PROVIDER_ERRORS as error:
+            return _provider_down(error)
+        return Response(EpisodePageSerializer(data).data)
+
+    @extend_schema(
+        parameters=[LanguageSerializer],
+        request=EpisodeChangeSerializer,
+        responses=EpisodeRecordSerializer,
+    )
+    def patch(self, request, media_type, source, media_id, code):
+        """Change the score, the note or the favourite mark."""
+        query = LanguageSerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        change = EpisodeChangeSerializer(data=request.data)
+        change.is_valid(raise_exception=True)
+        try:
+            data = episode_page.save(
+                request.user,
+                media_type,
+                source,
+                media_id,
+                code,
+                change.validated_data,
+                query.validated_data["lang"],
+            )
+        except actions.QuickActionError as error:
+            return _refused(error)
+        except PROVIDER_ERRORS as error:
+            return _provider_down(error)
+        return Response(EpisodeRecordSerializer(data).data)
 
 
 @method_decorator(login_not_required, name="dispatch")
@@ -810,6 +869,7 @@ class AnimeEpisodesView(APIView):
             )
         except PROVIDER_ERRORS as error:
             return _provider_down(error)
+        episode_page.mark_rows(request.user, kind, media_id, data)
         return Response(AnimeEpisodesSerializer(data).data)
 
 

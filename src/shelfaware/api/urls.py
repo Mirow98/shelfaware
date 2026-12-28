@@ -66,6 +66,11 @@ urlpatterns = [
         name="shelfaware_api_season",
     ),
     path(
+        "titles/<str:media_type>/<str:source>/<str:media_id>/episodes/<str:code>/",
+        views.EpisodePageView.as_view(),
+        name="shelfaware_api_episode_page",
+    ),
+    path(
         "items/<int:item_id>/seasons/<int:season>/episodes/<int:episode>/",
         views.EpisodeView.as_view(),
         name="shelfaware_api_episode",

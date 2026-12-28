@@ -98,6 +98,9 @@ const episode = (number: number, seen: boolean, released = true): Season['episod
   runtime_minutes: 48,
   image: null,
   viewings: seen ? [{ id: 100 + number, end_date: '2025-12-10T20:00:00-03:00' }] : [],
+  code: `s2e${number}`,
+  score: null,
+  favorite: false,
 })
 
 const SEASON: Season = {
@@ -120,6 +123,9 @@ const animeEpisode = (number: number, more: object = {}) => ({
   image: null,
   viewings: [],
   seen: false,
+  code: String(number),
+  score: null,
+  favorite: false,
   ...more,
 })
 
@@ -697,6 +703,14 @@ describe('title page', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Marcar 1 episódio' }))
 
     expect(sent[0]).toEqual(['POST', '/api/shelfaware/v1/items/5/seasons/2/watch-released/', null])
+  })
+
+  it('leads from the name of an episode to its page', async () => {
+    server()
+    await renderApp(`${PATH}?tab=episodes`)
+
+    const name = await screen.findByRole('link', { name: /Capítulo 4/ })
+    expect(name).toHaveAttribute('href', '/app/titulo/tv/tmdb/8/episodio/s2e4')
   })
 
   describe('episodes of an anime', () => {

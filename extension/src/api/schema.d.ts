@@ -1569,6 +1569,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shelfaware/v1/titles/{media_type}/{source}/{media_id}/episodes/{code}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Return the episode, the ones around it and the user's record. */
+        get: operations["episode_page"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** @description Change the score, the note or the favourite mark. */
+        patch: operations["titles_episodes_partial_update"];
+        trace?: never;
+    };
     "/api/shelfaware/v1/titles/{media_type}/{source}/{media_id}/info/": {
         parameters: {
             query?: never;
@@ -1831,6 +1849,14 @@ export interface components {
             /** Format: uri */
             image: string | null;
             viewings: components["schemas"]["EpisodeViewing"][];
+            /** @description How the address of its page names it. */
+            code: string;
+            /**
+             * Format: double
+             * @description The user's.
+             */
+            score: number | null;
+            favorite: boolean;
             /** @description The id of a special; null for an episode of the season. */
             special: number | null;
             /** @description Watched in the latest entry; `viewings` has those of all. */
@@ -2400,6 +2426,14 @@ export interface components {
             /** Format: uri */
             image: string | null;
             viewings: components["schemas"]["EpisodeViewing"][];
+            /** @description How the address of its page names it. */
+            code: string;
+            /**
+             * Format: double
+             * @description The user's.
+             */
+            score: number | null;
+            favorite: boolean;
         };
         /** @description The episodes of one season or anime, and what else to offer. */
         EpisodeList: {
@@ -2411,6 +2445,39 @@ export interface components {
             episodes: components["schemas"]["PickedEpisode"][];
             /** @description Anime of the same story. */
             related: components["schemas"]["ListedShow"][];
+        };
+        /** @description The page of one episode. */
+        EpisodePage: {
+            media_type: components["schemas"]["EpisodePageMediaTypeEnum"];
+            source: string;
+            media_id: string;
+            title: string;
+            image: string | null;
+            /** @description Of a series. */
+            season: number | null;
+            episode: components["schemas"]["AnimeEpisode"];
+            /** @description Null when the title is not in the library. */
+            record: components["schemas"]["EpisodeRecord"] | null;
+            can_record: boolean;
+            previous: string | null;
+            next: string | null;
+            /** Format: uri */
+            source_url: string | null;
+            /** @description The source did not answer. */
+            failed: boolean;
+        };
+        /**
+         * @description * `tv` - tv
+         *     * `anime` - anime
+         * @enum {string}
+         */
+        EpisodePageMediaTypeEnum: "tv" | "anime";
+        /** @description What the user says of an episode. */
+        EpisodeRecord: {
+            /** Format: double */
+            score: number | null;
+            note: string;
+            favorite: boolean;
         };
         /** @description One time an episode was watched. */
         EpisodeViewing: {
@@ -3276,6 +3343,13 @@ export interface components {
             notes?: string;
             /** @description Games only: minutes played. */
             progress?: number;
+        };
+        /** @description Change what is said of an episode; only what is sent changes. */
+        PatchedEpisodeChange: {
+            /** Format: double */
+            score?: number | null;
+            note?: string;
+            favorite?: boolean;
         };
         /** @description A corrected viewing date. */
         PatchedEpisodeDate: {
@@ -7455,6 +7529,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TitleData"];
+                };
+            };
+        };
+    };
+    episode_page: {
+        parameters: {
+            query?: {
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                code: string;
+                media_id: string;
+                media_type: string;
+                source: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EpisodePage"];
+                };
+            };
+        };
+    };
+    titles_episodes_partial_update: {
+        parameters: {
+            query?: {
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                code: string;
+                media_id: string;
+                media_type: string;
+                source: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["PatchedEpisodeChange"];
+                "application/x-www-form-urlencoded": components["schemas"]["PatchedEpisodeChange"];
+                "multipart/form-data": components["schemas"]["PatchedEpisodeChange"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EpisodeRecord"];
                 };
             };
         };

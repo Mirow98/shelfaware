@@ -1586,3 +1586,54 @@ class ListCounted(models.Model):
     def __str__(self):
         """Return the title and the list."""
         return f"{self.item}: {self.custom_list}"
+
+
+class EpisodeNote(models.Model):
+    """What the user says of one episode (spec 0030): one, however often watched."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="+",
+    )
+    # The series, or the anime entry's title.
+    item = models.ForeignKey("app.Item", on_delete=models.CASCADE, related_name="+")
+    # Of a series only; an anime counts its own episodes, or names a special.
+    season = models.PositiveIntegerField(null=True, blank=True)
+    number = models.PositiveIntegerField(null=True, blank=True)
+    # TheTVDB's id of a special of an anime.
+    special = models.PositiveBigIntegerField(null=True, blank=True)
+    score = models.DecimalField(
+        null=True,
+        blank=True,
+        max_digits=3,
+        decimal_places=1,
+    )
+    note = models.TextField(blank=True)
+    favorite = models.BooleanField(default=False)
+    changed_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        """One per person and episode."""
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "item", "season", "number"],
+                condition=models.Q(season__isnull=False),
+                name="shelfaware_episode_note_of_season",
+            ),
+            models.UniqueConstraint(
+                fields=["user", "item", "number"],
+                condition=models.Q(season__isnull=True, special__isnull=True),
+                name="shelfaware_episode_note_of_number",
+            ),
+            models.UniqueConstraint(
+                fields=["user", "item", "special"],
+                condition=models.Q(special__isnull=False),
+                name="shelfaware_episode_note_of_special",
+            ),
+        ]
+
+    def __str__(self):
+        """Return the title and the episode."""
+        return f"{self.item} {self.season}x{self.number or self.special}"

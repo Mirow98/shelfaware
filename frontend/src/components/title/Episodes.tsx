@@ -149,6 +149,7 @@ function SeasonEpisodes({ identity, title, number, name, next, trackTime }: Seas
         {episodes.map((episode) => (
           <Row
             key={episode.number}
+            identity={identity}
             title={title}
             season={number}
             episode={episode}
@@ -162,9 +163,9 @@ function SeasonEpisodes({ identity, title, number, name, next, trackTime }: Seas
   )
 }
 
-type RowProps = { title: Title | null; season: number; episode: Episode; next: boolean; trackTime: boolean }
+type RowProps = { identity: Identity; title: Title | null; season: number; episode: Episode; next: boolean; trackTime: boolean }
 
-function Row({ title, season, episode, next, trackTime }: RowProps) {
+function Row({ identity, title, season, episode, next, trackTime }: RowProps) {
   const { t } = useTranslation()
   const watch = useWatchEpisode()
   const unwatch = useUnwatchEpisode()
@@ -173,6 +174,7 @@ function Row({ title, season, episode, next, trackTime }: RowProps) {
 
   return (
     <EpisodeRow
+      identity={identity}
       title={title}
       episode={episode}
       next={next}
