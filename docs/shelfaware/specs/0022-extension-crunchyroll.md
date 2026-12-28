@@ -1,6 +1,6 @@
 # Spec 0022: Crunchyroll, by itself
 
-- **Status:** Approved by the owner on 2026-12-26. Built and checked against a fake Crunchyroll; **in local `main` and on the instance since 2026-12-26** (not pushed). Not yet tried as the real extension on the real account
+- **Status:** Approved by the owner on 2026-12-26. Built and checked against a fake Crunchyroll; in `main` and on the instance since 2026-12-26, and in use with the owner's real account since 2026-12-27
 - **Date:** 2026-12-26
 - **Owner:** Project owner
 - **Related:** [spec 0005](0005-streaming-intake.md) (recognising and recording), [spec 0008](0008-extension-base.md) (extension), [spec 0009](0009-extension-netflix.md) (Netflix, the model for this one), [spec 0018](0018-sync-screen.md) (grid of services), [spec 0021](0021-anime-episodes.md) (marks per episode)

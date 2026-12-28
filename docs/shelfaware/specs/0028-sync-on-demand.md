@@ -1,6 +1,6 @@
 # Spec 0028: Sync on demand, and dates judged by the length of the episode
 
-- **Status:** Approved by the owner and built on 2026-12-28. The real sync (task 5) is to be done
+- **Status:** Approved by the owner and built on 2026-12-28. In `main` and on the instance, validated by the owner on 2026-12-28
 - **Date:** 2026-12-28
 - **Owner:** Project owner
 - **Related:** [spec 0022](0022-extension-crunchyroll.md), [spec 0025](0025-sync-screen-redesign.md), [spec 0027](0027-sync-auto-approval.md) (this replaces its limit of 5 minutes and part of its rule 5)

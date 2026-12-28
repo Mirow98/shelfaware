@@ -1,6 +1,6 @@
 # Spec 0027: A clean Crunchyroll sync records by itself
 
-- **Status:** Approved by the owner on 2026-12-28.
+- **Status:** Approved by the owner on 2026-12-28 and built the same day. In `main` and on the instance, validated by the owner on 2026-12-28
 - **Date:** 2026-12-28
 - **Related:** [spec 0005](0005-streaming-intake.md) (recording), [spec 0022](0022-extension-crunchyroll.md), [spec 0025](0025-sync-screen-redesign.md)
 

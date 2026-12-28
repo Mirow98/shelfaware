@@ -1,6 +1,6 @@
 # Spec 0026: Lists and goals
 
-- **Status:** Built on `feat/lists`, in `main` and on the instance since 2026-12-27, waiting for the owner's use. Approved on 2026-12-27 ("pode implementar tudo"), after the mockup
+- **Status:** Built on `feat/lists`, in `main` and on the instance since 2026-12-27, validated by the owner on 2026-12-28. Approved on 2026-12-27 ("pode implementar tudo"), after the mockup
 - **Date:** 2026-12-27
 - **Owner:** Project owner
 - **Mockup:** https://claude.ai/artifact/DBCcUccq4RnX7XJ5pgNreB (private)

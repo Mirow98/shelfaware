@@ -1,9 +1,9 @@
 # Spec 0032: Episode page after the first use
 
-- **Status:** Built
+- **Status:** Built. In `main` and on the instance, validated by the owner on 2026-12-28
 - **Date:** 2026-12-28
 - **Owner:** Project owner
-- **Related:** [spec 0030](0030-episode-page.md) (the page), [spec 0016](0016-videos-and-pictures.md) (gallery), [spec 0017](0017-anime-cast-and-studios.md) (cast of an anime)
+- **Related:** [spec 0030](0030-episode-page.md) (the page), [spec 0016](0016-videos-and-pictures.md) (gallery), [spec 0017](0017-studios-and-anime-cast.md) (cast of an anime)
 
 Labels: `[Decision]` confirmed by the owner · `[Assumption]` inferred, not confirmed.
 

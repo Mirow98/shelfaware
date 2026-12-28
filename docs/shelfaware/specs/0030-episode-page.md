@@ -1,6 +1,6 @@
 # Spec 0030: The page of an episode, with score and note
 
-- **Status:** Approved by the owner on 2026-12-28. Built (parts A, B and C)
+- **Status:** Approved by the owner on 2026-12-28. Built (parts A, B and C). In `main` and on the instance, validated by the owner on 2026-12-28
 - **Date:** 2026-12-28
 - **Owner:** Project owner
 - **Related:** [spec 0003](0003-details.md) (title page), [spec 0020](0020-anime-seasons-one-card.md) (score of an anime), [spec 0021](0021-anime-episodes.md) (episodes of an anime; this brings in what it left out), [spec 0024](0024-music.md) (the page of a song, the pattern)

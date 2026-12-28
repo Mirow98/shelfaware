@@ -1,6 +1,6 @@
 # Spec 0025: Sincronização, redesigned
 
-- **Status:** Built on 2026-12-27 (parts A to D), in `main` and on the instance the same day; waiting for the owner's use
+- **Status:** Built on 2026-12-27 (parts A to D), in `main` and on the instance the same day; validated by the owner on 2026-12-28
 - **Date:** 2026-12-27
 - **Owner:** Project owner
 - **Related:** [spec 0018](0018-sync-screen.md) (the screen this replaces), [spec 0005](0005-streaming-intake.md) (recognition and review), [spec 0007](0007-sync-api.md), [spec 0009](0009-extension-netflix.md), [spec 0020](0020-anime-seasons-one-card.md), [spec 0021](0021-anime-episodes.md), [spec 0023](0023-letterboxd.md), [spec 0024](0024-music.md) (part C adds a Spotify card), mockup approved on 2026-12-27: <https://claude.ai/artifact/JSJQUPAnK3cjY2v9pD4Eht>
@@ -346,7 +346,7 @@ Migrations only add tables and columns; old code ignores them, so rolling back i
 
 ## As built (2026-12-27)
 
-**Checked** with the server, front and extension tests, and in Chromium at 360, 800 and 1440 px on a scratch copy of the owner's data with a real worker: CSV downloaded and imported back, a Netflix preview with six doubts answered by suggestion, recorded and undone, and another anime found by search and listed. The CSV was not downloaded through the instance's proxy, and the time of a review with hundreds of viewings was not measured. The owner's own trial (task D.10) is still to come.
+**Checked** with the server, front and extension tests, and in Chromium at 360, 800 and 1440 px on a scratch copy of the owner's data with a real worker: CSV downloaded and imported back, a Netflix preview with six doubts answered by suggestion, recorded and undone, and another anime found by search and listed. The CSV was not downloaded through the instance's proxy, and the time of a review with hundreds of viewings was not measured. The owner used it on the instance and validated it on 2026-12-28.
 
 **Differences and additions:**
 

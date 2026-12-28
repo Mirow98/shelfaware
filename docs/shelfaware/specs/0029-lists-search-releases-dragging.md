@@ -1,6 +1,6 @@
 # Spec 0029: Lists: finding titles, titles not out yet, and dragging
 
-- **Status:** Approved by the owner on 2026-12-28. Built. Dragging is still to be tried on a real phone
+- **Status:** Approved by the owner on 2026-12-28. Built. In `main` and on the instance, validated by the owner on 2026-12-28
 - **Date:** 2026-12-28
 - **Owner:** Project owner
 - **Related:** [spec 0002](0002-library.md) (search), [spec 0020](0020-anime-seasons-one-card.md) (`AnimeEntry`), [spec 0026](0026-lists-and-goals.md) (lists; this changes how a goal counts)
